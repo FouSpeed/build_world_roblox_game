@@ -11,8 +11,9 @@ Dernière mise à jour : 29 novembre 2026
   1. Retour sur une planète terminée et sa ressource : **validé** (29/11).
   2. Marchand des planètes. 3. Observatoire. 4. Reliques. 5. Planètes 3 à 5 et générateur : pas commencés.
 - Phases 5 et 6 : pas commencées (`PROMPT.md`, section 10).
-- Derniers tests : 82 réussis (29/11). Dans Studio : visite, sacs, ramassage en marchant, portail,
-  réapparition et menu Arbres vérifiés.
+- Derniers tests : 82 réussis (29/11) sur le code actuel. Dans Studio : visite, sacs, ramassage en
+  marchant, portail, réapparition et menu Arbres vérifiés.
+- `phase-4` n'est ni fusionnée dans `main` ni envoyée sur GitHub : attendre la fin de la phase.
 
 ## Prochaine étape
 
