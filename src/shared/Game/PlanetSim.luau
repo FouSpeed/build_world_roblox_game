@@ -181,7 +181,6 @@ local function placeTile(self: Sim, tile: number, by: string)
 	table.insert(data.tiles, tile)
 	self._dropTiles = {}
 	data.blocks -= 1
-	data.coins += GameConfig.Rewards.CoinsPerTile * Economy.coinMultiplier(data)
 	data.xp += GameConfig.Rewards.XpPerTile
 	table.insert(self.events, { type = "tile", tile = tile, by = by })
 	if PlanetSim.isComplete(self) then
@@ -394,6 +393,8 @@ end
 
 function PlanetSim.step(self: Sim, dt: number, playerUp: Vector3?)
 	self.data.playTime += dt
+	-- Les arbres rapportent des pièces tant que le joueur est en jeu, où qu'il soit.
+	self.data.coins += Economy.income(self.data) * dt
 	stepTrees(self, dt)
 	if playerUp then
 		stepPlayer(self, dt, playerUp)

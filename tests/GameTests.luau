@@ -172,11 +172,36 @@ suite:test("le composteur transforme les feuilles déposées en blocs", function
 	return nil
 end)
 
-suite:test("poser un bloc rapporte pièces et XP", function()
+suite:test("les arbres rapportent des pièces chaque seconde, les rares davantage", function()
+	local sim = newSim()
+	local income = GameConfig.Tree.Kinds.basic.CoinsPerSecond
+	run(sim, 20)
+	check(math.abs(sim.data.coins - 20 * income) < 0.01, `{sim.data.coins} pièces en 20 s`)
+	-- Un arbre plus rare (essai) rapporte davantage.
+	local rare = table.clone(GameConfig.Tree.Kinds.basic)
+	rare.CoinsPerSecond = income * 5
+	GameConfig.Tree.Kinds.essai = rare
+	local basic, better = Economy.treeIncome(sim.data, "basic"), Economy.treeIncome(sim.data, "essai")
+	table.insert(sim.data.trees, { tile = freeTile(sim, awayUp(sim), 5), kind = "essai" })
+	local total = Economy.income(sim.data)
+	GameConfig.Tree.Kinds.essai = nil
+	check(better > basic and math.abs(total - basic - better) < 1e-6, "l'arbre rare ne rapporte pas plus")
+	table.remove(sim.data.trees)
+	sim.data.crystals = 2
+	check(Economy.income(sim.data) > income, "les cristaux n'augmentent pas les pièces")
+	table.clear(sim.data.trees)
+	local before = sim.data.coins
+	run(sim, 10)
+	check(sim.data.coins == before, "des pièces sans arbre")
+	return `{income} pièce(s) par seconde pour l'arbre basique`
+end)
+
+suite:test("poser un bloc rapporte de l'XP, pas de pièces", function()
 	local sim = newSim()
 	sim.data.blocks = 3
 	local before = sim.surface.placedCount
-	for _ = 1, 20 do
+	local xp, coins, ticks = sim.data.xp, sim.data.coins, 20
+	for _ = 1, ticks do
 		-- Se tenir sur une tuile posée à côté d'un emplacement.
 		local tile = next(sim.surface.frontier) :: number
 		for _, other in CubeSphere.neighbors(sim.surface.tilesPerEdge)[tile] do
@@ -189,7 +214,9 @@ suite:test("poser un bloc rapporte pièces et XP", function()
 	local placed = sim.surface.placedCount - before
 	check(placed == 3, `{placed} tuiles posées`)
 	check(sim.data.blocks == 0, "blocs non dépensés")
-	check(sim.data.coins == 3 * GameConfig.Rewards.CoinsPerTile, `{sim.data.coins} pièces`)
+	check(sim.data.xp == xp + 3 * GameConfig.Rewards.XpPerTile, `{sim.data.xp} XP`)
+	local fromTree = Economy.income(sim.data) * ticks * 0.1
+	check(sim.data.coins - coins <= fromTree + 0.01, "des pièces en posant des blocs")
 	check(#sim.data.tiles == sim.surface.placedCount, "sauvegarde incohérente")
 	return nil
 end)

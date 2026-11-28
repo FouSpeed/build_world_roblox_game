@@ -77,8 +77,10 @@ local GameConfig = {
 	ShopOrder = { "collector", "composter", "placer" },
 
 	Tree = {
+		-- Les arbres sont la seule source de pièces : un arbre plus rare en rapporte
+		-- davantage chaque seconde.
 		Kinds = {
-			basic = { DropInterval = 1.5, DropRadius = 11, Obstacle = 1.2 },
+			basic = { DropInterval = 1.5, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1 },
 		},
 		MaxGroundLeaves = 40,
 	},
@@ -95,7 +97,6 @@ local GameConfig = {
 	LeavesPerBlock = 2,
 
 	Rewards = {
-		CoinsPerTile = 5,
 		XpPerTile = 2,
 		XpPerBlockRecycled = 1,
 	},

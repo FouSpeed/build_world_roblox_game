@@ -47,7 +47,9 @@ function Kit.screen(name: string, order: number): (ScreenGui, UIScale)
 		if size.X < 1 then
 			return
 		end
-		local factor = math.clamp(math.min(size.X / 1000, size.Y / 560), 0.72, 1.25)
+		-- Jamais trop petit, sauf si l'écran est si étroit que les panneaux se toucheraient.
+		local smallest = math.min(0.72, size.X / 760)
+		local factor = math.clamp(math.min(size.X / 1000, size.Y / 560), smallest, 1.25)
 		scale.Scale = factor
 		root.Size = UDim2.fromScale(1 / factor, 1 / factor)
 	end

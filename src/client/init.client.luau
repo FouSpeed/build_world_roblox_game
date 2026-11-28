@@ -15,6 +15,7 @@ local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local SphereMath = require(Shared.Planet.SphereMath)
+local Economy = require(Shared.Game.Economy)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local Locale = require(Shared.Locale)
 
@@ -162,7 +163,10 @@ local function buildPlanet(snapshot: any)
 		WorldConfig.planetCenter(snapshot.slot),
 		snapshot.tiles,
 		snapshot.trees,
-		snapshot.machines
+		snapshot.machines,
+		function(kind)
+			return Economy.treeIncome(ClientState.data, kind)
+		end
 	)
 	for _, leaf in snapshot.leaves do
 		created:addLeaf(leaf.id, leaf.up)

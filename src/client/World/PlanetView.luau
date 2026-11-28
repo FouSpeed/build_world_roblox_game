@@ -19,6 +19,7 @@ local PlanetRenderer = require(script.Parent.PlanetRenderer)
 local Shapes = require(script.Parent.Shapes)
 
 local GHOST_COLOR = Color3.fromRGB(205, 235, 255)
+local INCOME_COLOR = Color3.fromRGB(255, 215, 70)
 
 export type PlanetView = {
 	index: number,
@@ -49,7 +50,8 @@ function PlanetView.new(
 	center: Vector3,
 	tiles: { number },
 	trees: { PlayerData.Tree },
-	machines: { PlayerData.Machine }
+	machines: { PlayerData.Machine },
+	treeIncome: (kind: string) -> number -- pièces par seconde, affichées sur chaque arbre
 ): PlanetView
 	local kind = PlanetCatalog.Planets[index]
 	local n = kind.TilesPerEdge
@@ -137,7 +139,13 @@ function PlanetView.new(
 			table.insert(built, object)
 		end
 		for _, tree in view.trees do
-			add(Models.tree(frame(CubeSphere.center(tree.tile, n)), kind.Colors))
+			local base = frame(CubeSphere.center(tree.tile, n))
+			local object = Models.tree(base, kind.Colors)
+			local anchor = Shapes.block(object, Vector3.one * 0.2, base * CFrame.new(0, 10.2, 0), GHOST_COLOR)
+			anchor.Transparency = 1
+			local income = string.gsub(string.format("%.1f", treeIncome(tree.kind)), "%.0$", "")
+			Shapes.sign(anchor, Locale.text("tree.income", { n = income }), 7, 55).TextColor3 = INCOME_COLOR
+			add(object)
 		end
 		for _, machine in view.machines do
 			if machine.tile ~= 0 then

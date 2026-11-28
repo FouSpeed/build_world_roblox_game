@@ -45,8 +45,8 @@ Le joueur se trouve sur une petite planète presque vide : quelques tuiles de te
 1. Les feuilles tombent des arbres au fil du temps.
 2. Le joueur les ramasse en marchant dessus, dans un **sac à capacité limitée** (améliorable).
 3. Le composteur transforme les feuilles en blocs.
-4. Le joueur pose les blocs, ce qui rapporte des **pièces** et de l'**XP**.
-5. Les pièces achètent des machines, des améliorations et des œufs.
+4. Le joueur pose les blocs, ce qui rapporte de l'**XP**.
+5. Les **arbres rapportent des pièces** chaque seconde ; les pièces achètent des machines, des améliorations et des œufs.
 
 ### Rythme
 - Première planète : **45 à 60 minutes** de jeu actif.
@@ -58,7 +58,7 @@ Le joueur se trouve sur une petite planète presque vide : quelques tuiles de te
 |---|---|---|
 | Feuilles | Arbres | Alimenter les machines de recyclage |
 | Blocs | Recyclage | Construire la planète |
-| Pièces | Pose de blocs | Achats sur l'île commune |
+| Pièces | Arbres, chaque seconde | Achats sur l'île commune |
 | XP | Pose et recyclage | Niveaux et points de compétence |
 | Cristaux de renaissance | Renaissance | Plus de pièces et production plus rapide, en permanence |
 | Ressource de planète | Retour sur une planète terminée | Améliorations permanentes liées à cette planète |
@@ -73,6 +73,7 @@ Le joueur se trouve sur une petite planète presque vide : quelques tuiles de te
 - Chacune s'améliore par niveaux.
 
 ### Arbres
+- Les arbres sont la **seule source de pièces** : chacun en rapporte chaque seconde, et **plus un arbre est rare, plus il en rapporte**.
 - **Chaque planète a ses propres arbres.** À partir de la planète Roche, leurs feuilles alimentent la machine de recyclage de son matériau.
 - Chaque planète commence avec un **arbre basique**, toujours le même.
 - Le joueur plante d'autres arbres avec des graines pour produire plus de feuilles.
@@ -209,10 +210,11 @@ C'est le **plus gros risque** du projet.
 
 Ces points sont des propositions que je n'ai pas encore validées :
 
-1. **Avant la phase 2** : combien de niveaux de performance ont les arbres, et avec quelles chances ? Les arbres les plus rares sont-ils les plus performants ? Quelle est la probabilité qu'une graine tombe d'un arbre ?
+1. **Avant la phase 2** : combien de niveaux de performance ont les arbres, et avec quelles chances ? Les arbres les plus rares produisent-ils aussi plus de feuilles ? Quelle est la probabilité qu'une graine tombe d'un arbre ?
 2. **Avant la phase 2** : pour les joueurs concernés par les règles sur l'aléatoire, l'achat de graines avec des pièces est-il remplacé par l'achat direct d'une graine dont ils choisissent le niveau ?
 3. **Avant la phase 2** : tous les arbres issus d'une graine du vide restent sur leur planète. Cela remplace la consigne précédente selon laquelle ils suivaient le joueur.
 4. **Avant la phase 2** : un arbre rangé dans l'inventaire, autre que l'arbre unique, peut-il être replanté sur une autre planète ? Si un arbre change de planète, quelles feuilles donne-t-il ?
-5. **Avant la phase 4** : une planète terminée produit-elle aussi quand le joueur est déconnecté, sans limite de durée ? La section 6 limite à 4 heures les gains hors ligne des machines et des animaux.
-6. **Avant la phase 6** : quelles sont les chances de la graine du vide, et que fait l'arbre unique de plus que les autres ?
-7. **Avant la phase 6** : pour les joueurs concernés par les règles sur l'aléatoire, la graine du vide est-elle retirée de la boutique ou remplacée par l'achat direct d'un arbre choisi, arbre unique compris ?
+5. **Avant la phase 2** : les arbres restés sur les planètes terminées rapportent-ils encore des pièces ? Pour l'instant, seuls ceux de la planète en cours en rapportent.
+6. **Avant la phase 4** : une planète terminée produit-elle aussi quand le joueur est déconnecté, sans limite de durée ? La section 6 limite à 4 heures les gains hors ligne des machines et des animaux.
+7. **Avant la phase 6** : quelles sont les chances de la graine du vide, et que fait l'arbre unique de plus que les autres ?
+8. **Avant la phase 6** : pour les joueurs concernés par les règles sur l'aléatoire, la graine du vide est-elle retirée de la boutique ou remplacée par l'achat direct d'un arbre choisi, arbre unique compris ?

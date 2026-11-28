@@ -15,6 +15,20 @@ function Economy.coinMultiplier(data: PlayerData.Data): number
 	return 1 + data.crystals * GameConfig.Rebirth.CoinBonusPerCrystal
 end
 
+-- Pièces rapportées chaque seconde par un arbre de ce type.
+function Economy.treeIncome(data: PlayerData.Data, kind: string): number
+	return GameConfig.Tree.Kinds[kind].CoinsPerSecond * Economy.coinMultiplier(data)
+end
+
+-- Pièces rapportées chaque seconde par tous les arbres de la planète en cours.
+function Economy.income(data: PlayerData.Data): number
+	local total = 0
+	for _, tree in data.trees do
+		total += Economy.treeIncome(data, tree.kind)
+	end
+	return total
+end
+
 function Economy.bagCapacityAt(level: number, rebirths: number): number
 	local bag = GameConfig.Bag
 	local base = bag.BaseCapacity + bag.CapacityPerLevel * level
