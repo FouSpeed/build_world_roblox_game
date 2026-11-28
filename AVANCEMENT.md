@@ -4,15 +4,14 @@ Dernière mise à jour : 28 novembre 2026
 
 ## Où on en est
 
-- Phases **0** (gravité et caméra), **1** (boucle de base, île, sauvegarde, renaissance) et **2** (animaux,
-  œufs, arbres à planter, gains hors ligne) : dans `main` et sur GitHub (`dc7061b`).
-- Phase **3** (arbre de compétences) : **validée** (73 tests réussis dans Studio), commitée sur la branche
-  `phase-3`, pas encore fusionnée dans `main`.
+- Phases **0** (gravité et caméra), **1** (boucle de base, île, sauvegarde, renaissance), **2** (animaux,
+  œufs, arbres à planter, gains hors ligne) et **3** (arbre de compétences) : validées, dans `main` et sur
+  GitHub.
 - Phases 4 à 6 : pas commencées (liste dans `PROMPT.md`, section 10).
 
 ## Prochaine étape
 
-Fusionner la phase 3 dans `main` et l'envoyer sur GitHub (sur demande).
+Phase 4, sur demande : créer la branche `phase-4` depuis `main` et poser les questions avant de coder.
 
 ## Problèmes ouverts
 
@@ -32,4 +31,4 @@ Fusionner la phase 3 dans `main` et l'envoyer sur GitHub (sur demande).
 
 - 28/11 : cadrage et rédaction de `PROMPT.md`.
 - 28/11 : phases 0, 1 et 2 livrées dans `main`.
-- 28/11 : économie de contexte puis carnet de bord installés ; phase 3 ouverte.
+- 28/11 : économie de contexte puis carnet de bord installés ; phase 3 livrée dans `main`.
