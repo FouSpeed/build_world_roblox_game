@@ -6,18 +6,25 @@ Dernière mise à jour : 28 novembre 2026
 
 - Phases **0** (gravité et caméra), **1** (boucle de base, île, sauvegarde, renaissance), **2** (animaux,
   œufs, arbres à planter, gains hors ligne) et **3** (arbre de compétences) : validées, dans `main` et sur
-  GitHub.
-- Phases 4 à 6 : pas commencées (liste dans `PROMPT.md`, section 10).
+  GitHub (fusion `9376c34`).
+- Phase **4** : demandée puis interrompue avant tout travail (aucune branche, aucun code). Phases 5 et 6 :
+  pas commencées (liste dans `PROMPT.md`, section 10).
+- Derniers tests : 73 réussis sur le code de la phase 3, inchangé depuis.
 
 ## Prochaine étape
 
-Phase 4, sur demande : créer la branche `phase-4` depuis `main` et poser les questions avant de coder.
+Lancer la phase 4 : créer la branche `phase-4` depuis `phase-3` (même code que `main`, plus ce carnet),
+puis poser les questions de la section 12 de `PROMPT.md` avant de coder.
 
 ## Problèmes ouverts
 
 - Questions à poser avant la phase 4 : production hors ligne des planètes terminées ; place des animaux
   quand le joueur est sur une planète terminée (`PROMPT.md`, section 12).
 - Cinq questions à poser avant la phase 6 : graine du vide, arbre unique, pass hors ligne (section 12).
+- Jamais vérifié dans les tests automatiques ni dans Studio : vrai téléphone, vraie sauvegarde, plusieurs
+  joueurs, manette, texte anglais à l'écran.
+- À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité).
+- Ne pas republier une phase antérieure sur le même lieu : les sauvegardes converties s'abîmeraient.
 
 ## Décisions récentes
 
