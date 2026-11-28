@@ -29,7 +29,7 @@ Tu développes avec moi un jeu Roblox nommé **Build a Planet Incremental**.
 ## 4. La planète
 
 ### Départ
-Le joueur se trouve sur une petite planète presque vide : quelques tuiles de terre, un arbre, un composteur manuel et le vide autour.
+Le joueur se trouve sur une petite planète presque vide : quelques tuiles de terre, un arbre basique, un composteur manuel et le vide autour.
 
 ### Forme et déplacement
 - Le joueur **marche sur une sphère**, avec une gravité dirigée vers son centre.
@@ -68,10 +68,24 @@ Le joueur se trouve sur une petite planète presque vide : quelques tuiles de te
 ### Machines
 - Achetées sur l'île commune, puis **placées librement** sur une tuile posée de sa planète.
 - Types : composteurs et recycleurs, ramasseurs de feuilles, poseurs de blocs, planteurs.
+- Le **composteur manuel** est offert dès le départ de chaque planète.
 - Chacune s'améliore par niveaux.
 
 ### Arbres
-Le joueur plante d'autres arbres avec des graines pour produire plus de feuilles.
+- **Chaque planète a ses propres arbres.** À partir de la planète Roche, leurs feuilles alimentent la machine de recyclage de son matériau.
+- Chaque planète commence avec un **arbre basique**, toujours le même.
+- Le joueur plante d'autres arbres avec des graines pour produire plus de feuilles.
+- Les arbres issus de graines sont **aléatoires** et **plus ou moins performants** : certains produisent plus de feuilles, d'autres moins.
+- Les graines ordinaires s'obtiennent de deux façons : le joueur les **achète avec des pièces**, ou une graine **tombe toute seule d'un arbre**, avec une certaine probabilité.
+- La **graine du vide** est une graine spéciale, achetable avec des **Robux**, **uniquement dans la boutique**. Elle donne de plus grandes chances d'obtenir les arbres rares et peut donner un **arbre unique**, impossible à obtenir avec une autre graine.
+- **Aucune amélioration** ne modifie les chances de la graine du vide.
+- Quand une planète est terminée, **ses arbres restent sur elle**, y compris ceux issus d'une graine du vide et l'arbre unique.
+- Le joueur peut **toujours enlever un arbre** pour en planter un nouveau, sur la planète en cours comme sur une planète terminée.
+- Un **arbre basique** supprimé est détruit, sans autre effet.
+- Un joueur qui n'a plus aucun arbre à faire pousser sur sa planète en cours (ni planté, ni dans l'inventaire, ni sous forme de graine) reçoit **gratuitement un arbre basique**.
+- Tout arbre **issu d'une graine**, arbre unique compris, n'est pas détruit quand on le supprime : il va dans l'**inventaire** et peut être replanté.
+- L'**arbre unique** peut être replanté sur une autre planète (pour les autres arbres, voir section 12).
+- Comme les graines achetées (avec des pièces ou des Robux) donnent un résultat au hasard, les **Règles Roblox sur l'aléatoire** (ci-dessous) s'appliquent aussi à elles.
 
 ### Animaux (obtenus au hasard dans des œufs)
 - Chaque espèce a un **rôle fixe** : ramasser, poser, recycler ou planter.
@@ -100,8 +114,9 @@ Machines et animaux continuent à produire à **50 %** pendant **4 heures** au m
 
 ### Renaissance
 - Possible quand la planète est complétée à **100 %**.
-- **Remis à zéro** pour la nouvelle planète : feuilles, blocs, pièces, machines, arbres plantés.
-- **Conservé** : XP et compétences, animaux, reliques, cristaux de renaissance, ressources de planète et leurs améliorations, achats Robux.
+- **Remis à zéro** pour la nouvelle planète : feuilles, blocs, pièces, machines.
+- Les **arbres restent sur l'ancienne planète** ; la nouvelle planète commence avec un arbre basique.
+- **Conservé** : XP et compétences, animaux, reliques, cristaux de renaissance, ressources de planète et leurs améliorations, arbres rangés dans l'inventaire, achats Robux.
 
 ### Liste des planètes
 | N° | Planète | Ressource de planète |
@@ -124,9 +139,11 @@ Machines et animaux continuent à produire à **50 %** pendant **4 heures** au m
 - Les reliques tombent rarement du recyclage, et chaque planète terminée en garantit une. Elles ne s'achètent **jamais** avec des Robux.
 
 ### Retour sur une planète terminée
-- Elle garde son apparence et ses arbres. Pas de machines ni de construction.
+- Elle garde son apparence et ses arbres. Pas de machines ni de construction, mais le joueur peut toujours y enlever des arbres et en planter.
+- Sa ressource **dépend de ses arbres** : plus il y a de bons arbres, plus elle en produit.
+- Elle **continue de produire quand le joueur n'y est pas**.
 - Sa ressource **apparaît peu à peu à la surface** et se ramasse en marchant, avec l'aide des animaux.
-- Un stock de **50 au maximum** s'accumule en l'absence du joueur.
+- Elle s'accumule **sans plafond** tant qu'elle n'est pas ramassée.
 - La planète en cours **continue de produire** pendant ce temps.
 - Chaque ressource achète des améliorations permanentes liées à sa planète, chez un **marchand des planètes** sur l'île commune.
 
@@ -147,6 +164,7 @@ Machines et animaux continuent à produire à **50 %** pendant **4 heures** au m
 - **Aucune fenêtre surgissante** et **aucun objet de vente sur la carte**.
 - Pass permanents (Game Passes) : pièces ×2, ramassage automatique, 2 animaux actifs de plus, gains hors ligne pendant 12 heures.
 - Boosts temporaires (produits développeur) : production ×2 pendant 30 minutes.
+- **Graine du vide** (produit développeur) : graine spéciale vendue uniquement dans la boutique (section 6, « Arbres »).
 - Le jeu doit être **entièrement finissable sans payer**.
 - Je crée les pass et les produits sur le tableau de bord Roblox ; mets leurs identifiants dans un fichier de configuration.
 - Chaque achat doit être traité une seule fois et survivre à une déconnexion.
@@ -187,6 +205,11 @@ C'est le **plus gros risque** du projet.
 
 Ces points sont des propositions que je n'ai pas encore validées :
 
-1. **Avant la phase 1** : à partir de la planète Roche, chaque planète a ses propres arbres, dont les feuilles alimentent la machine de recyclage de son matériau.
-2. **Avant la phase 1** : le composteur manuel est offert dès le départ de chaque planète.
-3. **Avant la phase 4** : les planètes 3 à 5 et le générateur sont réalisés en phase 4. Un joueur qui termine la Roche avant cela voit un message « bientôt disponible ».
+1. **Avant la phase 2** : combien de niveaux de performance ont les arbres, et avec quelles chances ? Les arbres les plus rares sont-ils les plus performants ? Quelle est la probabilité qu'une graine tombe d'un arbre ?
+2. **Avant la phase 2** : pour les joueurs concernés par les règles sur l'aléatoire, l'achat de graines avec des pièces est-il remplacé par l'achat direct d'une graine dont ils choisissent le niveau ?
+3. **Avant la phase 2** : tous les arbres issus d'une graine du vide restent sur leur planète. Cela remplace la consigne précédente selon laquelle ils suivaient le joueur.
+4. **Avant la phase 2** : un arbre rangé dans l'inventaire, autre que l'arbre unique, peut-il être replanté sur une autre planète ? Si un arbre change de planète, quelles feuilles donne-t-il ?
+5. **Avant la phase 4** : les planètes 3 à 5 et le générateur sont réalisés en phase 4. Un joueur qui termine la Roche avant cela voit un message « bientôt disponible ».
+6. **Avant la phase 4** : une planète terminée produit-elle aussi quand le joueur est déconnecté, sans limite de durée ? La section 6 limite à 4 heures les gains hors ligne des machines et des animaux.
+7. **Avant la phase 6** : quelles sont les chances de la graine du vide, et que fait l'arbre unique de plus que les autres ?
+8. **Avant la phase 6** : pour les joueurs concernés par les règles sur l'aléatoire, la graine du vide est-elle retirée de la boutique ou remplacée par l'achat direct d'un arbre choisi, arbre unique compris ?
