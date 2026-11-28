@@ -2,7 +2,7 @@
 
 Jeu Roblox : on construit sa planète tuile par tuile. Le cahier des charges est dans `PROMPT.md`.
 
-**Phase en cours : 3** — arbre de compétences.
+**Phase en cours : 4** — retour sur les planètes (puis marchand, observatoire, reliques, planètes 3 à 5).
 
 ## Ce qu'il faut installer (une seule fois)
 
@@ -75,6 +75,7 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `TestAbsence` | secondes | Simule une absence et affiche le bilan (pendant la partie) |
 | `TestTrees` | nombre | Plante des arbres au hasard, au-delà de la limite (fluidité : 40) |
 | `TestFill` | de 0 à 1 | Remplit la planète (`1` : terminée) |
+| `TestVisit` | numéro | Retour sur une planète terminée (`1` : la Terre), tant que l'observatoire n'existe pas ; on en sort par son portail |
 
 Pour retirer un attribut : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
 

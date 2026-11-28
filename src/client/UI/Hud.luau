@@ -30,6 +30,7 @@ export type Menus = {
 -- Quels boutons de menu montrer, et lequel faire clignoter ("machines", "trees" ou "skills").
 export type SideButtons = {
 	planet: boolean, -- machines et arbres
+	machines: boolean, -- faux sur une planète terminée
 	animals: boolean, -- animaux et compétences, accessibles de partout
 	rebirth: boolean,
 	highlight: string?,
@@ -76,6 +77,10 @@ function Hud.new(menus: Menus): Hud
 	-- Progression de la planète et niveau, en haut au centre
 	local progressPanel = Kit.frame(root, UDim2.fromOffset(330, 88), UDim2.new(0.5, 0, 0, 8), Vector2.new(0.5, 0))
 	local progressText = Kit.label(progressPanel, UDim2.new(1, -20, 0, 26), UDim2.fromOffset(10, 6), 22)
+	progressText.TextScaled = true -- le texte d'une planète terminée est plus long
+	local progressLimit = Instance.new("UITextSizeConstraint")
+	progressLimit.MaxTextSize = 22
+	progressLimit.Parent = progressText
 	local _, setProgress = Kit.bar(progressPanel, UDim2.new(1, -28, 0, 16), UDim2.fromOffset(14, 36), Kit.Colors.Green)
 	local levelText = Kit.label(progressPanel, UDim2.new(1, -28, 0, 20), UDim2.fromOffset(14, 55), 19)
 	levelText.TextXAlignment = Enum.TextXAlignment.Left
@@ -159,14 +164,26 @@ function Hud.new(menus: Menus): Hud
 			leaves.TextColor3 = if data.leaves >= Economy.bagCapacity(data) then Kit.Colors.Red else Kit.Colors.Text
 			blocks.Text = tostring(data.blocks)
 
-			local total = CubeSphere.tileCount(kind.TilesPerEdge)
-			local ratio = ClientState.placed / total
-			-- Arrondi vers le bas : 100 % seulement quand la planète est vraiment finie.
-			progressText.Text = Locale.text("hud.progress", {
-				planet = Locale.text(`planet.{kind.Key}`),
-				percent = math.floor(ratio * 100),
-			})
-			setProgress(ratio)
+			local visit = ClientState.visit
+			if visit then
+				-- Sur une planète terminée : sa ressource ramassée à la place de la progression.
+				local visited = PlanetCatalog.Planets[visit.planet]
+				progressText.Text = Locale.text("hud.visit", {
+					planet = Locale.text(`planet.{visited.Key}`),
+					resource = Locale.text(`resource.{visited.Resource}`),
+					n = Locale.number(data.resources[visited.Resource] or 0),
+				})
+				setProgress(1)
+			else
+				local total = CubeSphere.tileCount(kind.TilesPerEdge)
+				local ratio = ClientState.placed / total
+				-- Arrondi vers le bas : 100 % seulement quand la planète est vraiment finie.
+				progressText.Text = Locale.text("hud.progress", {
+					planet = Locale.text(`planet.{kind.Key}`),
+					percent = math.floor(ratio * 100),
+				})
+				setProgress(ratio)
+			end
 			local level, current, needed = Economy.level(data.xp)
 			levelText.Text = Locale.text("hud.level", { n = level })
 			setXp(current / needed)
@@ -212,7 +229,7 @@ function Hud.new(menus: Menus): Hud
 		end,
 
 		sideButtons = function(_, shown: SideButtons)
-			sideButtonList.machines.Visible = shown.planet
+			sideButtonList.machines.Visible = shown.planet and shown.machines
 			sideButtonList.trees.Visible = shown.planet
 			sideButtonList.animals.Visible = shown.animals
 			sideButtonList.skills.Visible = shown.animals

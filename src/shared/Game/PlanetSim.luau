@@ -15,6 +15,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local SimCore = require(script.Parent.SimCore)
 local Skills = require(script.Parent.Skills)
 local TreeRules = require(script.Parent.TreeRules)
+local Visit = require(script.Parent.Visit)
 
 export type Leaf = SimCore.Leaf
 export type Event = SimCore.Event
@@ -87,6 +88,7 @@ local function load(self: Sim)
 	self.occupied = nil
 	self.centers = {}
 	self.workers = {}
+	self.visit = nil
 	AnimalRules.sync(self)
 	TreeRules.ensureTree(self)
 end
@@ -119,6 +121,25 @@ end
 
 function PlanetSim.tileCenter(self: Sim, tile: number): Vector3
 	return SimCore.tileCenter(self, tile)
+end
+
+-- La planète où se trouve le joueur (numéro, surface et tuiles posées) : la planète terminée
+-- qu'il visite, sinon celle en cours.
+function PlanetSim.shownPlanet(self: Sim): (number, PlanetSurface.Surface, { number })
+	local visit = self.visit
+	if visit then
+		return visit.past.planet, visit.surface, visit.tiles
+	end
+	return self.data.planet, self.surface, self.data.tiles
+end
+
+-- Retour sur une planète terminée (voir Visit).
+function PlanetSim.enterVisit(self: Sim, planet: number): boolean
+	return Visit.enter(self, planet)
+end
+
+function PlanetSim.leaveVisit(self: Sim): boolean
+	return Visit.leave(self)
 end
 
 function PlanetSim.machine(self: Sim, id: number): PlayerData.Machine?
@@ -285,8 +306,12 @@ function PlanetSim.step(self: Sim, dt: number, playerUp: Vector3?)
 	-- de toutes ses planètes grandissent.
 	data.coins += Economy.income(data) * dt
 	data.clock += dt
+	Visit.produce(data, dt)
 	TreeRules.step(self, dt)
-	if playerUp then
+	-- `playerUp` est sa place sur la planète où il est : visitée ou en cours.
+	if self.visit then
+		Visit.step(self, dt, playerUp)
+	elseif playerUp then
 		stepPlayer(self, dt, playerUp)
 	end
 	AnimalRules.step(self, dt)
@@ -360,7 +385,7 @@ end
 
 function PlanetSim.placeMachine(self: Sim, id: number, tile: number, playerUp: Vector3?): boolean
 	local machine = PlanetSim.machine(self, id)
-	if not machine or machine.tile ~= 0 then
+	if self.visit or not machine or machine.tile ~= 0 then
 		return false
 	end
 	if not SimCore.canPlaceAt(self, tile, GameConfig.Machines[machine.kind].Obstacle, playerUp) then
@@ -377,7 +402,7 @@ end
 -- Reprendre une machine pour la déplacer : possible depuis n'importe où sur sa planète.
 function PlanetSim.pickUpMachine(self: Sim, id: number): boolean
 	local machine = PlanetSim.machine(self, id)
-	if not machine or machine.tile == 0 then
+	if self.visit or not machine or machine.tile == 0 then
 		return false
 	end
 	machine.tile = 0
@@ -442,7 +467,7 @@ function PlanetSim.animalsState(self: Sim): { { [string]: any } }
 end
 
 function PlanetSim.rebirth(self: Sim): boolean
-	if not PlanetSim.isComplete(self) then
+	if self.visit or not PlanetSim.isComplete(self) then
 		return false
 	end
 	if not PlanetSim.hasNextPlanet(self) then
@@ -454,7 +479,12 @@ function PlanetSim.rebirth(self: Sim): boolean
 	for _, tree in data.trees do
 		table.insert(trees, table.clone(tree))
 	end
-	table.insert(data.history, { planet = data.planet, tilesPerEdge = data.tilesPerEdge, trees = trees })
+	table.insert(data.history, {
+		planet = data.planet,
+		tilesPerEdge = data.tilesPerEdge,
+		trees = trees,
+		waiting = 0,
+	})
 	data.rebirths += 1
 	data.crystals += GameConfig.Rebirth.Crystals
 	PlayerData.startPlanet(data, data.planet + 1)

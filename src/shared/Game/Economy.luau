@@ -80,6 +80,16 @@ function Economy.leafRate(kind: string, level: number): number
 	return Economy.treeBonus(level) / GameConfig.Tree.Kinds[kind].DropInterval
 end
 
+-- Ressource de planète produite chaque seconde par les arbres d'une planète terminée.
+function Economy.resourceRate(data: PlayerData.Data, trees: { PlayerData.Tree }, clock: number?): number
+	local total = 0
+	for _, tree in trees do
+		local level = Economy.levelOf(data, tree, clock)
+		total += GameConfig.Tree.Kinds[tree.kind].ResourcePerSecond * Economy.treeBonus(level)
+	end
+	return total * Economy.speed(data)
+end
+
 -- Arbres plantés au plus sur une planète : les compétences ajoutent des places.
 function Economy.treeLimit(data: PlayerData.Data): number
 	return GameConfig.Tree.Limit + Skills.bonus(data, "treeSlots")

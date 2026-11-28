@@ -8,7 +8,7 @@ local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local Resize = require(script.Parent.Resize)
 
-local VERSION = 2
+local VERSION = 3
 -- Taille des planètes des parties de la version 1, qui ne l'enregistraient pas.
 local V1_TILES_PER_EDGE = { 12, 14 }
 
@@ -30,7 +30,12 @@ export type StoredTree = {
 	growth: number, -- secondes de pousse
 }
 
-export type PastPlanet = { planet: number, tilesPerEdge: number, trees: { Tree } }
+export type PastPlanet = {
+	planet: number,
+	tilesPerEdge: number,
+	trees: { Tree },
+	waiting: number, -- ressource au sol, pas encore ramassée (sans plafond)
+}
 
 export type Data = {
 	version: number,
@@ -60,6 +65,7 @@ export type Data = {
 	clock: number, -- secondes comptées pour la pousse des arbres
 	lastSeen: number, -- date (os.time) de la dernière présence ; 0 : jamais
 	history: { PastPlanet }, -- planètes terminées et leurs arbres
+	resources: { [string]: number }, -- ressources de planète ramassées
 	tutorial: number,
 	playTime: number,
 }
@@ -97,6 +103,7 @@ function PlayerData.template(): Data
 		clock = 0,
 		lastSeen = 0,
 		history = {},
+		resources = {},
 		tutorial = 1,
 		playTime = 0,
 	}
@@ -174,6 +181,11 @@ function PlayerData.migrate(data: Data)
 	end
 	data.version = math.max(data.version, VERSION)
 	data.skills = data.skills or {}
+	-- Version 2 → 3 : les planètes terminées produisent une ressource.
+	data.resources = data.resources or {}
+	for _, past in data.history do
+		past.waiting = past.waiting or 0
+	end
 	if data.planet == 0 then
 		PlayerData.startPlanet(data, 1)
 	end

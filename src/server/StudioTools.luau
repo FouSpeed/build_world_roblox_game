@@ -7,6 +7,7 @@
 --   game.ServerStorage:SetAttribute("TestAbsence", 3600)     absence simulée, en secondes
 --   game.ServerStorage:SetAttribute("TestTrees", 40)         arbres plantés d'un coup
 --   game.ServerStorage:SetAttribute("TestFill", 1)           planète remplie (0,5 : à moitié)
+--   game.ServerStorage:SetAttribute("TestVisit", 1)          retour sur la planète terminée 1
 
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -92,11 +93,15 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 	if not RunService:IsStudio() then
 		return
 	end
-	for _, name in { "TestCoins", "TestXp", "TestAbsence", "TestTrees", "TestFill" } do
+	for _, name in { "TestCoins", "TestXp", "TestAbsence", "TestTrees", "TestFill", "TestVisit" } do
 		ServerStorage:GetAttributeChangedSignal(name):Connect(function()
 			local value = number(name)
 			if value > 0 then
 				apply(name, value)
+				-- Un voyage est un geste : l'attribut est retiré pour pouvoir le redemander.
+				if name == "TestVisit" then
+					ServerStorage:SetAttribute(name, nil)
+				end
 			end
 		end)
 	end

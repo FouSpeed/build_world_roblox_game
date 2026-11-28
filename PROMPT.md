@@ -198,10 +198,12 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 
 ### Retour sur une planète terminée
 - Elle garde son apparence et ses arbres. Pas de machines ni de construction, mais le joueur peut toujours y enlever des arbres et en planter.
-- Sa ressource **dépend de ses arbres** : plus il y a de bons arbres, plus elle en produit.
-- Elle **continue de produire quand le joueur n'y est pas**.
+- Sa ressource **dépend de ses arbres** : plus il y a d'arbres, et plus ils sont **rares et de haut niveau**, plus elle en produit.
+- Elle **continue de produire quand le joueur n'y est pas**. Quand il est déconnecté, comme le reste : à **50 %** pendant **4 heures** au maximum.
 - Sa ressource **apparaît peu à peu à la surface** et se ramasse en marchant, avec l'aide des animaux.
+- Les animaux **ramasseurs** actifs **suivent le joueur** sur la planète terminée ; les poseurs et les recycleurs continuent sur la planète en cours.
 - Elle s'accumule **sans plafond** tant qu'elle n'est pas ramassée.
+- Quand le joueur est sur place, les arbres peuvent **faire tomber des graines** de cette planète (mêmes chances qu'ailleurs). Ces graines **ne s'achètent pas**.
 - La planète en cours **continue de produire** pendant ce temps.
 - Chaque ressource achète des améliorations permanentes liées à sa planète, chez un **marchand des planètes** sur l'île commune.
 
@@ -264,10 +266,8 @@ C'est le **plus gros risque** du projet.
 
 Ces points sont des propositions que je n'ai pas encore validées :
 
-1. **Avant la phase 4** : une planète terminée produit-elle aussi quand le joueur est déconnecté, sans limite de durée ? La section 6 limite à 4 heures les gains hors ligne des machines et des animaux.
-2. **Avant la phase 6** : quelles sont les chances de la graine du vide, et que fait l'arbre unique de plus que les autres ?
-3. **Avant la phase 6** : pour les joueurs concernés par les règles sur l'aléatoire, la graine du vide est-elle retirée de la boutique ou remplacée par l'achat direct d'un arbre choisi, arbre unique compris ?
-4. **Avant la phase 6** : replanté sur une autre planète, l'arbre unique donne-t-il les feuilles de cette planète ?
-5. **Avant la phase 6** : la graine du vide est-elle liée à une planète comme les autres graines, ou peut-on la planter sur n'importe laquelle ?
-6. **Avant la phase 6** : le pass « gains hors ligne pendant 12 heures » allonge-t-il aussi la montée de niveau des arbres hors connexion (4 heures sans le pass) ?
-7. **Avant la phase 4** : quand le joueur est sur une planète terminée, ses animaux l'accompagnent-ils pour ramasser la ressource, ou continuent-ils à travailler sur la planète en cours ?
+1. **Avant la phase 6** : quelles sont les chances de la graine du vide, et que fait l'arbre unique de plus que les autres ?
+2. **Avant la phase 6** : pour les joueurs concernés par les règles sur l'aléatoire, la graine du vide est-elle retirée de la boutique ou remplacée par l'achat direct d'un arbre choisi, arbre unique compris ?
+3. **Avant la phase 6** : replanté sur une autre planète, l'arbre unique donne-t-il les feuilles de cette planète ?
+4. **Avant la phase 6** : la graine du vide est-elle liée à une planète comme les autres graines, ou peut-on la planter sur n'importe laquelle ?
+5. **Avant la phase 6** : le pass « gains hors ligne pendant 12 heures » allonge-t-il aussi la montée de niveau des arbres hors connexion (4 heures sans le pass) ?

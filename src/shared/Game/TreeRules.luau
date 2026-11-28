@@ -14,6 +14,15 @@ type Sim = SimCore.Sim
 
 local TreeRules = {}
 
+-- La planète où le joueur plante : la planète terminée qu'il visite, sinon celle en cours.
+local function plot(sim: Sim): (number, { PlayerData.Tree })
+	local visit = sim.visit
+	if visit then
+		return visit.past.planet, visit.past.trees
+	end
+	return sim.data.planet, sim.data.trees
+end
+
 local function changed(sim: Sim)
 	sim.occupied = nil
 	SimCore.emit(sim, { type = "trees" })
@@ -72,15 +81,16 @@ function TreeRules.seedCount(data: PlayerData.Data, planet: number, seed: string
 	return data.seeds[PlayerData.seedKey(planet, seed)] or 0
 end
 
--- Chaque feuille tombée peut faire tomber une graine, qui va dans l'inventaire.
-local function rollSeed(sim: Sim, tree: PlayerData.Tree)
+-- Chaque feuille tombée peut faire tomber une graine de la planète de l'arbre, qui va dans
+-- l'inventaire.
+function TreeRules.rollSeed(sim: Sim, tree: PlayerData.Tree, planet: number)
 	if sim.random:NextNumber() >= LootConfig.Drop.Chance then
 		return
 	end
 	local level = Economy.levelOf(sim.data, tree)
 	local seed = Loot.pick(Loot.dropOutcomes(tree.kind, level), sim.random).key
-	TreeRules.addSeeds(sim.data, sim.data.planet, seed, 1)
-	SimCore.emit(sim, { type = "seed", seed = seed, tile = tree.tile })
+	TreeRules.addSeeds(sim.data, planet, seed, 1)
+	SimCore.emit(sim, { type = "seed", seed = seed, tile = tree.tile, visit = planet ~= sim.data.planet })
 	SimCore.emit(sim, { type = "inventory" })
 end
 
@@ -94,7 +104,7 @@ function TreeRules.step(sim: Sim, dt: number)
 		while work >= 1 - 1e-9 do
 			work -= 1
 			if sim.leafCount < cap and TreeRules.dropLeaf(sim, tree) then
-				rollSeed(sim, tree)
+				TreeRules.rollSeed(sim, tree, data.planet)
 			end
 		end
 		sim.treeTimers[tree.id] = work
@@ -153,7 +163,8 @@ function TreeRules.buy(sim: Sim, seed: string): boolean
 end
 
 local function limitReached(sim: Sim): boolean
-	if #sim.data.trees >= Economy.treeLimit(sim.data) then
+	local _, trees = plot(sim)
+	if #trees >= Economy.treeLimit(sim.data) then
 		SimCore.notice(sim, "notice.treeLimit", { max = Economy.treeLimit(sim.data) })
 		return true
 	end
@@ -161,14 +172,17 @@ local function limitReached(sim: Sim): boolean
 end
 
 local function plant(sim: Sim, id: number, tile: number, kind: string, growth: number)
-	table.insert(sim.data.trees, { id = id, tile = tile, kind = kind, birth = sim.data.clock - growth })
+	local _, trees = plot(sim)
+	table.insert(trees, { id = id, tile = tile, kind = kind, birth = sim.data.clock - growth })
 	changed(sim)
 end
 
--- Plante une graine de la planète en cours : c'est ici que se décide la rareté de l'arbre.
+-- Plante une graine de la planète où est le joueur : c'est ici que se décide la rareté de
+-- l'arbre.
 function TreeRules.plantSeed(sim: Sim, seed: string, tile: number, playerUp: Vector3?): boolean
 	local data = sim.data
-	if TreeRules.seedCount(data, data.planet, seed) < 1 or limitReached(sim) then
+	local planet = plot(sim)
+	if TreeRules.seedCount(data, planet, seed) < 1 or limitReached(sim) then
 		return false
 	end
 	local fixed = Loot.rank(seed) > 0
@@ -179,7 +193,7 @@ function TreeRules.plantSeed(sim: Sim, seed: string, tile: number, playerUp: Vec
 		return false
 	end
 	local kind = if fixed then seed else Loot.pick(Loot.rarityOutcomes(seed), sim.random).key
-	TreeRules.addSeeds(data, data.planet, seed, -1)
+	TreeRules.addSeeds(data, planet, seed, -1)
 	local id = data.nextTreeId
 	data.nextTreeId += 1
 	plant(sim, id, tile, kind, 0)
@@ -190,9 +204,10 @@ end
 -- Replante un arbre de l'inventaire, avec son niveau.
 function TreeRules.plantStored(sim: Sim, id: number, tile: number, playerUp: Vector3?): boolean
 	local data = sim.data
+	local planet = plot(sim)
 	for index, stored in data.storedTrees do
 		if stored.id == id then
-			if stored.planet ~= data.planet or limitReached(sim) then
+			if stored.planet ~= planet or limitReached(sim) then
 				return false
 			end
 			if not SimCore.canPlaceAt(sim, tile, GameConfig.Tree.Kinds[stored.kind].Obstacle, playerUp) then
@@ -209,15 +224,17 @@ end
 -- Enlève un arbre : un arbre basique est détruit, les autres vont dans l'inventaire.
 function TreeRules.remove(sim: Sim, id: number): boolean
 	local data = sim.data
-	for index, tree in data.trees do
+	local planet, trees = plot(sim)
+	local timers = if sim.visit then sim.visit.treeTimers else sim.treeTimers
+	for index, tree in trees do
 		if tree.id == id then
-			table.remove(data.trees, index)
-			sim.treeTimers[id] = nil
+			table.remove(trees, index)
+			timers[id] = nil
 			if tree.kind ~= "basic" then
 				table.insert(data.storedTrees, {
 					id = tree.id,
 					kind = tree.kind,
-					planet = data.planet,
+					planet = planet,
 					growth = data.clock - tree.birth,
 				})
 			end

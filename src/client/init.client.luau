@@ -221,10 +221,23 @@ end
 
 local islandReady = false
 
-local function treeInfo(tree: PlayerData.Tree): (number, number)
+-- Niveau d'un arbre et texte de son panneau : ses pièces, ou, sur une planète terminée, la
+-- ressource qu'il apporte.
+local function treeInfo(tree: PlayerData.Tree): (number, string)
 	local data = ClientState.data
-	local level = Economy.levelOf(data, tree, ClientState.clock())
-	return level, Economy.treeIncome(data, tree.kind, level)
+	local clock = ClientState.clock()
+	local level = Economy.levelOf(data, tree, clock)
+	local visit = ClientState.visit
+	if visit then
+		return level,
+			Locale.text("tree.sign.resource", {
+				level = level,
+				n = Locale.decimal(Economy.resourceRate(data, { tree }, clock) * 60),
+				resource = Locale.text(`resource.{PlanetCatalog.Planets[visit.planet].Resource}`),
+			})
+	end
+	return level,
+		Locale.text("tree.sign", { level = level, n = Locale.decimal(Economy.treeIncome(data, tree.kind, level)) })
 end
 
 local function showOffline(offline: any)
@@ -235,6 +248,17 @@ local function showOffline(offline: any)
 	for _, key in { "leaves", "blocks", "tiles" } do
 		if offline[key] > 0 then
 			table.insert(lines, Locale.text(`offline.{key}`, { n = Locale.number(offline[key]) }))
+		end
+	end
+	for resource, amount in offline.resources do
+		if amount > 0 then
+			table.insert(
+				lines,
+				Locale.text("offline.resource", {
+					resource = Locale.text(`resource.{resource}`),
+					n = Locale.number(amount),
+				})
+			)
 		end
 	end
 	card:show({ title = Locale.text("offline.title"), body = table.concat(lines, "\n") })
@@ -258,16 +282,32 @@ local function buildPlanet(snapshot: any)
 	if view then
 		view:destroy()
 	end
+	local visit = snapshot.visit
+	local planet = if visit then visit.planet else snapshot.planet
+	local tiles = snapshot.tiles
+	if visit then
+		-- Une planète terminée est entière.
+		tiles = {}
+		for tile = 1, CubeSphere.tileCount(PlanetCatalog.Planets[planet].TilesPerEdge) do
+			table.insert(tiles, tile)
+		end
+	end
 	local created = PlanetView.new(
-		snapshot.planet,
+		planet,
 		WorldConfig.planetCenter(snapshot.slot),
-		snapshot.tiles,
-		snapshot.trees,
-		snapshot.machines,
+		tiles,
+		if visit then visit.trees else snapshot.trees,
+		if visit then {} else snapshot.machines,
 		treeInfo
 	)
-	for _, leaf in snapshot.leaves do
-		created:addLeaf(leaf.id, leaf.up)
+	if visit then
+		for _, pile in visit.piles do
+			created:setPile(pile.id, pile.up, pile.amount)
+		end
+	else
+		for _, leaf in snapshot.leaves do
+			created:addLeaf(leaf.id, leaf.up)
+		end
 	end
 	created.animals:set(snapshot.animals)
 	view = created
@@ -296,6 +336,11 @@ local function noticeText(event: any, current: PlanetView.PlanetView?): string
 		values = { name = Locale.machineName(values.machine, current.kind.Key) }
 	elseif values and values.seed then
 		values = { seed = Locale.text(`seed.{values.seed}`) }
+	elseif values and values.resource then
+		values = {
+			planet = Locale.text(`planet.{values.planet}`),
+			resource = Locale.text(`resource.{values.resource}`),
+		}
 	end
 	return Locale.text(event.key, values)
 end
@@ -310,14 +355,15 @@ ClientState.connect({
 		panels:refresh()
 	end,
 	machines = function()
-		if view then
+		if view and not ClientState.visit then
 			view:setMachines(ClientState.data.machines)
 		end
 		panels:refresh()
 	end,
 	trees = function()
 		if view then
-			view:setTrees(ClientState.data.trees)
+			local _, trees = ClientState.plot()
+			view:setTrees(trees)
 		end
 		panels:refresh()
 	end,
@@ -341,7 +387,8 @@ ClientState.connect({
 			showAnimal(Locale.text("reveal.fused"), event.species, event.stars)
 		elseif event.type == "seed" then
 			hud:notice(Locale.text("notice.seedDrop", { seed = Locale.text(`seed.{event.seed}`) }))
-			if current then
+			-- L'animation seulement si la graine tombe sur la planète affichée.
+			if current and event.visit == (ClientState.visit ~= nil) then
 				current:seedFall(event.tile)
 			end
 		elseif event.type == "planted" then
@@ -355,6 +402,10 @@ ClientState.connect({
 				current:removeLeaf(event.id)
 			elseif event.type == "animal" then
 				current.animals:move(event.index, event.from, event.to, event.duration)
+			elseif event.type == "pile" then
+				current:setPile(event.id, event.up, event.amount)
+			elseif event.type == "pileGone" then
+				current:removePile(event.id)
 			end
 		end
 	end,
@@ -539,9 +590,11 @@ local function updateInterface()
 	if not (current and ClientState.ready) then
 		return
 	end
-	local complete = ClientState.placed >= current.surface.totalCount
+	-- Sur une planète terminée : ni tutoriel, ni machines, ni renaissance.
+	local visiting = ClientState.visit ~= nil
+	local complete = not visiting and ClientState.placed >= current.surface.totalCount
 	advice = Tutorial.advice()
-	if complete and advice.highlight ~= "trees" then
+	if visiting or (complete and advice.highlight ~= "trees") then
 		advice = { text = nil, target = nil, highlight = nil }
 	end
 	local busy = placing ~= nil or removing
@@ -550,6 +603,7 @@ local function updateInterface()
 	local canRebirth = complete and PlanetCatalog.Planets[ClientState.data.planet + 1] ~= nil
 	hud:sideButtons({
 		planet = ClientState.zone == "planet" and not busy,
+		machines = not visiting,
 		animals = not busy,
 		rebirth = canRebirth and not busy,
 		highlight = advice.highlight,

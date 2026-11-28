@@ -14,10 +14,12 @@ export type Colors = {
 	Trunk: Color3,
 	Foliage: Color3,
 	Leaf: Color3,
+	Resource: Color3, -- sacs de la ressource, sur la planète terminée
 }
 
 export type PlanetKind = {
 	Key: string, -- sert aux traductions
+	Resource: string, -- ressource produite une fois la planète terminée
 	Radius: number, -- rayon du sol
 	TilesPerEdge: number, -- 6 faces × TilesPerEdge² tuiles
 	CoreRadius: number,
@@ -34,6 +36,7 @@ export type PlanetKind = {
 local planets: { PlanetKind } = {
 	{
 		Key = "earth",
+		Resource = "humus",
 		Radius = 67,
 		TilesPerEdge = 16,
 		CoreRadius = 61.5,
@@ -51,10 +54,12 @@ local planets: { PlanetKind } = {
 			Trunk = Color3.fromRGB(133, 88, 52),
 			Foliage = Color3.fromRGB(58, 160, 70),
 			Leaf = Color3.fromRGB(255, 176, 46),
+			Resource = Color3.fromRGB(166, 104, 54),
 		},
 	},
 	{
 		Key = "rock",
+		Resource = "quartz",
 		Radius = 75,
 		TilesPerEdge = 18,
 		CoreRadius = 69,
@@ -72,6 +77,7 @@ local planets: { PlanetKind } = {
 			Trunk = Color3.fromRGB(94, 84, 104),
 			Foliage = Color3.fromRGB(122, 170, 232),
 			Leaf = Color3.fromRGB(140, 226, 255),
+			Resource = Color3.fromRGB(226, 214, 255),
 		},
 	},
 }

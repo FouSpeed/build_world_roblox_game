@@ -22,13 +22,30 @@ export type Worker = {
 	to: Vector3,
 	duration: number,
 	elapsed: number,
-	task: string, -- "idle", "leaf", "tile", "compost" ou "wander"
-	target: number?, -- feuille, tuile ou machine visée
+	task: string, -- "idle", "leaf", "tile", "compost", "pile" ou "wander"
+	target: number?, -- feuille, tuile, machine ou sac visé
 	charge: number, -- actions prêtes
 	pause: number,
 }
 
+-- Un sac de ressource posé sur une planète terminée.
+export type Pile = { id: number, up: Vector3, amount: number }
+
+-- La planète terminée sur laquelle se trouve le joueur (voir Visit).
+export type Visit = {
+	past: PlayerData.PastPlanet,
+	surface: PlanetSurface.Surface,
+	tiles: { number },
+	piles: { [number]: Pile },
+	pileCount: number,
+	shown: number, -- ressource répartie dans les sacs
+	nextPileId: number,
+	workers: { Worker }, -- les ramasseurs qui accompagnent le joueur
+	treeTimers: { [number]: number },
+}
+
 export type Sim = {
+	visit: Visit?, -- nil : le joueur n'est pas sur une planète terminée
 	data: PlayerData.Data,
 	surface: PlanetSurface.Surface,
 	leaves: { [number]: Leaf },
@@ -68,44 +85,60 @@ function SimCore.tileCenter(sim: Sim, tile: number): Vector3
 	return center
 end
 
--- Tuiles où rien d'autre ne peut être posé : arbres, machines, départ et portail.
-function SimCore.occupied(sim: Sim): { [number]: boolean }
-	local occupied = sim.occupied
-	if occupied then
-		return occupied
-	end
-	local data = sim.data
-	local kind = PlanetCatalog.Planets[data.planet]
+-- Tuiles d'une planète où rien d'autre ne peut être posé : arbres, machines, départ et
+-- portail.
+function SimCore.builtTiles(
+	planet: number,
+	trees: { PlayerData.Tree },
+	machines: { PlayerData.Machine }
+): { [number]: boolean }
+	local kind = PlanetCatalog.Planets[planet]
 	local n = kind.TilesPerEdge
 	local built: { [number]: boolean } = {
 		[CubeSphere.refId(kind.Spawn, n)] = true,
 		[CubeSphere.refId(kind.Portal, n)] = true,
 	}
-	for _, tree in data.trees do
+	for _, tree in trees do
 		built[tree.tile] = true
 	end
-	for _, machine in data.machines do
+	for _, machine in machines do
 		if machine.tile ~= 0 then
 			built[machine.tile] = true
 		end
 	end
+	return built
+end
+
+-- Les tuiles occupées de la planète en cours.
+function SimCore.occupied(sim: Sim): { [number]: boolean }
+	local occupied = sim.occupied
+	if occupied then
+		return occupied
+	end
+	local built = SimCore.builtTiles(sim.data.planet, sim.data.trees, sim.data.machines)
 	sim.occupied = built
 	return built
 end
 
--- Vrai si le joueur peut poser sur `tile` un objet de rayon `radius` ; sinon explique pourquoi.
+-- Vrai si le joueur peut poser sur `tile` un objet de rayon `radius`, sur la planète où il
+-- se trouve ; sinon explique pourquoi.
 function SimCore.canPlaceAt(sim: Sim, tile: number, radius: number, playerUp: Vector3?): boolean
-	if not sim.surface.placed[tile] or SimCore.occupied(sim)[tile] then
+	local visit = sim.visit
+	local surface = if visit then visit.surface else sim.surface
+	local occupied = if visit
+		then SimCore.builtTiles(visit.past.planet, visit.past.trees, {})
+		else SimCore.occupied(sim)
+	if not surface.placed[tile] or occupied[tile] then
 		SimCore.notice(sim, "notice.tile")
 		return false
 	end
-	local center = SimCore.tileCenter(sim, tile)
+	local center = CubeSphere.center(tile, surface.tilesPerEdge)
 	local clearance = radius + MovementConfig.FootRadius
-	if playerUp and sim.surface:distance(center, playerUp) < clearance - 0.6 then
+	if playerUp and surface:distance(center, playerUp) < clearance - 0.6 then
 		SimCore.notice(sim, "notice.tile") -- le joueur se tient dessus
 		return false
 	end
-	if not playerUp or sim.surface:distance(center, playerUp) > GameConfig.Reach.Machine + GameConfig.Reach.Tolerance then
+	if not playerUp or surface:distance(center, playerUp) > GameConfig.Reach.Machine + GameConfig.Reach.Tolerance then
 		SimCore.notice(sim, "notice.far")
 		return false
 	end

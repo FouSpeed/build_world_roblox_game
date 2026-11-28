@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
 local WorldConfig = require(Shared.Config.WorldConfig)
+local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local Offline = require(Shared.Game.Offline)
 local PlanetSim = require(Shared.Game.PlanetSim)
@@ -30,6 +31,7 @@ export type Session = {
 	spawned: (self: Session) -> (),
 	absent: (self: Session, seconds: number) -> (),
 	resend: (self: Session) -> (),
+	visit: (self: Session, planet: number) -> (),
 }
 
 local PlayerSession = {}
@@ -86,7 +88,8 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 			return nil
 		end
 		local relative = position - WorldConfig.planetCenter(slot)
-		local radius = sim.surface.radius
+		local _, surface = sim:shownPlanet()
+		local radius = surface.radius
 		if relative.Magnitude < radius - 4 or relative.Magnitude > radius + 25 then
 			return nil
 		end
@@ -125,13 +128,31 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 			planet = data.planet,
 			placed = sim.surface.placedCount,
 			clock = data.clock,
+			resources = data.resources,
 		}
 	end
 
 	-- L'horloge des arbres n'y figure pas : le client la fait avancer lui-même.
 	local function economySignature(values: any): string
+		local resources = ""
+		for _, kind in PlanetCatalog.Planets do
+			resources ..= `/{values.resources[kind.Resource] or 0}`
+		end
 		return `{values.coins}/{values.blocks}/{values.leaves}/{values.hopper}/{values.xp}/{values.bagLevel}/`
-			.. `{values.crystals}/{values.tutorial}/{values.planet}/{values.placed}`
+			.. `{values.crystals}/{values.tutorial}/{values.planet}/{values.placed}{resources}`
+	end
+
+	-- La planète terminée visitée, telle que le client doit la dessiner.
+	local function visitState()
+		local visit = sim.visit
+		if not visit then
+			return nil
+		end
+		local piles = {}
+		for _, pile in visit.piles do
+			table.insert(piles, { id = pile.id, up = pile.up, amount = pile.amount })
+		end
+		return { planet = visit.past.planet, trees = visit.past.trees, piles = piles }
 	end
 
 	local function inventory()
@@ -169,21 +190,24 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 			economy = values,
 			zone = session.zone,
 			offline = offline,
+			visit = visitState(),
 		}
 	end
 
 	local function flush()
 		local events = sim:drain()
 		local changed: { [string]: boolean } = {}
-		local rebirth = false
+		local rebirth, moved = false, false
 		for _, event in events do
-			if event.type == "tile" or event.type == "rebirth" then
+			if event.type == "tile" or event.type == "rebirth" or event.type == "visit" then
 				session.tilesChanged = true
 			end
 			if CHANGES[event.type] then
 				changed[event.type] = true
 			elseif event.type == "rebirth" then
 				rebirth = true
+			elseif event.type == "visit" then
+				moved = true
 			end
 		end
 		if not ready then
@@ -191,10 +215,12 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		end
 
 		local message: { [string]: any } = {}
-		if rebirth then
-			-- Nouvelle planète : le client repart d'une image complète.
-			session.zone = "planet"
-			player:SetAttribute("Zone", session.zone)
+		if rebirth or moved then
+			-- Autre planète : le client repart d'une image complète.
+			if rebirth then
+				session.zone = "planet"
+				player:SetAttribute("Zone", session.zone)
+			end
 			message.snapshot = snapshot()
 			local notices = {}
 			for _, event in events do
@@ -204,10 +230,21 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 			end
 			message.events = notices
 		else
+			local visit = sim.visit
 			local sent = {}
 			for _, event in events do
+				local kind = event.type
+				if visit then
+					-- Ce qui se passe sur la planète en cours n'est pas affiché pendant la visite.
+					if kind == "tile" or kind == "leaf" or kind == "leafGone" or kind == "animal" then
+						continue
+					elseif kind == "visitAnimal" then
+						kind = "animal"
+						event.type = kind
+					end
+				end
 				-- La liste complète des animaux remplace leurs déplacements en attente.
-				if not CHANGES[event.type] and not (changed.animals and event.type == "animal") then
+				if not CHANGES[kind] and not (changed.animals and kind == "animal") then
 					table.insert(sent, event)
 				end
 			end
@@ -218,7 +255,7 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 				message.machines = sim.data.machines
 			end
 			if changed.trees then
-				message.trees = sim.data.trees
+				message.trees = if visit then visit.past.trees else sim.data.trees
 			end
 			if changed.inventory then
 				message.inventory = inventory()
@@ -249,9 +286,13 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 	local function travel(target: any)
 		if target == "island" and session.zone == "planet" then
 			local up = planetUp()
-			local kind = sim:kind()
+			local planet, surface = sim:shownPlanet()
+			local kind = PlanetCatalog.Planets[planet]
 			local portal = CubeSphere.center(CubeSphere.refId(kind.Portal, kind.TilesPerEdge), kind.TilesPerEdge)
-			if up and sim.surface:distance(up, portal) <= GameConfig.Reach.Portal + GameConfig.Reach.Tolerance then
+			if up and surface:distance(up, portal) <= GameConfig.Reach.Portal + GameConfig.Reach.Tolerance then
+				-- Quitter une planète terminée : le portail de l'île ramène sur celle en cours.
+				session.zone = "island"
+				sim:leaveVisit()
 				setZone("island")
 			end
 		elseif target == "planet" and session.zone == "island" then
@@ -395,7 +436,16 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 
 		-- Un personnage qui apparaît commence toujours sur sa planète.
 		spawned = function(_)
+			sim:leaveVisit()
 			setZone("planet")
+		end,
+
+		-- Retour sur une planète terminée (aide de test, puis observatoire).
+		visit = function(_, planet: number)
+			if ready and sim:enterVisit(planet) then
+				setZone("planet")
+				flush()
+			end
 		end,
 
 		-- Absence simulée (outil de test).

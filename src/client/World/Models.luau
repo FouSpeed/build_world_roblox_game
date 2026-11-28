@@ -56,6 +56,17 @@ function Models.tree(base: CFrame, colors: PlanetCatalog.Colors, kind: string, s
 	return model
 end
 
+-- Un sac noué plein de ressource, à la couleur de celle-ci ; `scale` grandit avec son contenu.
+function Models.sack(base: CFrame, color: Color3, scale: number): Model
+	local model = newModel("Sack")
+	local tie = Color3.fromRGB(255, 214, 90)
+	local s = scale
+	Shapes.ball(model, 1.9 * s, at(base, 0, 0.9 * s, 0).Position, color)
+	Shapes.pillar(model, 0.75 * s, 0.5 * s, at(base, 0, 1.65 * s, 0), tie)
+	Shapes.ball(model, 0.95 * s, at(base, 0, 2.35 * s, 0).Position, color:Lerp(Color3.new(1, 1, 1), 0.2))
+	return model
+end
+
 -- Bac ouvert : quatre planches et un fond sombre.
 local function bin(model: Model, base: CFrame, width: number, height: number, color: Color3, trim: Color3)
 	Shapes.block(model, Vector3.new(width, 0.4, width), at(base, 0, 0.2, 0), DARK)
