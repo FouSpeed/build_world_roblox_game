@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(/build/**)",
+      "Read(/tools/**)",
+      "Read(/**/*.rbxl)",
+      "Read(/**/*.rbxlx)",
+      "Read(/sourcemap.json)"
+    ]
+  }
+}
