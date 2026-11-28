@@ -8,7 +8,7 @@ Dernière mise à jour : 29 novembre 2026
   œufs, arbres à planter, gains hors ligne) et **3** (arbre de compétences) : validées, dans `main` et sur
   GitHub (fusion `9376c34`).
 - Phase **4** (branche `phase-4`), une fonctionnalité à la fois :
-  1. Retour sur une planète terminée et sa ressource : **codé, à tester par l'utilisateur**.
+  1. Retour sur une planète terminée et sa ressource : **validé** (29/11).
   2. Marchand des planètes. 3. Observatoire. 4. Reliques. 5. Planètes 3 à 5 et générateur : pas commencés.
 - Phases 5 et 6 : pas commencées (`PROMPT.md`, section 10).
 - Derniers tests : 82 réussis (29/11). Dans Studio : visite, sacs, ramassage en marchant, portail,
@@ -16,15 +16,13 @@ Dernière mise à jour : 29 novembre 2026
 
 ## Prochaine étape
 
-Faire tester l'étape 1 : dans Studio, `TestFill` 1, renaître, `TestAbsence` 14400, `TestVisit` 1
-(aides décrites dans `README.md`). Après validation : étape 2, le marchand des planètes.
+Étape 2 de la phase 4, sur la branche `phase-4` : le marchand des planètes (`PROMPT.md`, section 7). Avant
+de coder, demander quelles améliorations achète chaque ressource, leurs prix, et l’aspect du marchand.
 
 ## Problèmes ouverts
 
-- Étape 1 jamais vue à l'écran avec des animaux ramasseurs, ni en plantant à la main pendant une visite
-  (couvert par les tests automatiques seulement).
 - Production de ressource (`GameConfig`, `ResourcePerSecond`) provisoire : à régler avec les prix du
-  marchand. L'Humus ne sert encore à rien. Aspect des sacs à juger.
+  marchand. L’Humus ne sert encore à rien.
 - Tant que l'observatoire n'existe pas, on ne retourne sur une planète qu'avec l'aide de test.
 - Cinq questions à poser avant la phase 6 : graine du vide, arbre unique, pass hors ligne (section 12).
 - Jamais vérifié : vrai téléphone, vraie sauvegarde, plusieurs joueurs, manette, texte anglais à l'écran.
@@ -45,4 +43,4 @@ Faire tester l'étape 1 : dans Studio, `TestFill` 1, renaître, `TestAbsence` 14
 - 28/11 : cadrage et rédaction de `PROMPT.md`.
 - 28/11 : phases 0, 1 et 2 livrées dans `main`.
 - 28/11 : économie de contexte puis carnet de bord installés ; phase 3 livrée dans `main`.
-- 29/11 : phase 4 lancée, étape 1 codée (sauvegarde en version 3).
+- 29/11 : phase 4 lancée, étape 1 validée (sauvegarde en version 3).
