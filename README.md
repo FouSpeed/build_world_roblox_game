@@ -2,7 +2,7 @@
 
 Jeu Roblox : on construit sa planète tuile par tuile. Le cahier des charges est dans `PROMPT.md`.
 
-**Phase en cours : 0** — prototype de la gravité sphérique et de la caméra.
+**Phase en cours : 1** — boucle de base, île commune, sauvegarde et renaissance vers la Roche.
 
 ## Ce qu'il faut installer (une seule fois)
 
@@ -36,16 +36,26 @@ est alors envoyée à Studio. Appuyer sur **Play** (F5) pour jouer.
 
 Le code vit dans ce dépôt : ne jamais créer ou modifier un script directement dans Studio.
 
+## Réglages à faire sur Roblox (une seule fois)
+
+- **8 joueurs par serveur** : sur [create.roblox.com](https://create.roblox.com), réglages de
+  l'expérience, taille de serveur = 8.
+- **Sauvegarde dans Studio** (facultatif) : *Fichier* → *Réglages de l'expérience* → *Sécurité* →
+  activer l'accès de Studio aux services d'API. Sans cela, la partie n'est pas conservée dans
+  Studio. Dans le jeu publié, la sauvegarde fonctionne sans ce réglage.
+
 ## Tester
 
-Tests automatiques (grille, bords, saut, tour complet), dans la barre de commandes de Studio :
+Tests automatiques (planète, règles du jeu, rythme), dans la barre de commandes de Studio :
 
 ```lua
-print(require(game.ServerStorage.Tests.PlanetTests).run())
+print(require(game.ServerStorage.Tests.RunAll).run())
 ```
 
-Tester sur téléphone : dans Studio, *Fichier* → *Publier sur Roblox* (expérience privée), puis
-ouvrir l'expérience dans l'application Roblox du téléphone avec le même compte.
+Le test de rythme simule une partie entière avec un joueur automatique : il dure quelques secondes.
+
+Tester sur téléphone : dans Studio, *Fichier* → *Publier sur Roblox*, puis ouvrir l'expérience
+dans l'application Roblox du téléphone avec le même compte.
 
 ## Commandes
 
@@ -60,11 +70,31 @@ ouvrir l'expérience dans l'application Roblox du téléphone avec le même comp
 | Dossier | Dans Studio | Contenu |
 |---|---|---|
 | `src/shared/Config` | `ReplicatedStorage.Shared.Config` | Toutes les valeurs réglables |
-| `src/shared/Planet` | `ReplicatedStorage.Shared.Planet` | Grille de tuiles et bords |
+| `src/shared/Game` | `ReplicatedStorage.Shared.Game` | Règles du jeu, prix, données sauvegardées |
+| `src/shared/Planet` | `ReplicatedStorage.Shared.Planet` | Grille de tuiles, bords et obstacles |
 | `src/shared/Movement` | `ReplicatedStorage.Shared.Movement` | Simulation du déplacement |
-| `src/client` | `StarterPlayerScripts.Client` | Affichage, commandes, caméra |
-| `src/server` | `ServerScriptService.Server` | Apparition et ambiance |
+| `src/shared/Locale.luau` | `ReplicatedStorage.Shared.Locale` | Tous les textes (français et anglais) |
+| `src/client` | `StarterPlayerScripts.Client` | Personnage, caméra, planète, île, interface |
+| `src/server` | `ServerScriptService.Server` | Joueurs, sauvegarde, vérifications, île |
 | `tests` | `ServerStorage.Tests` | Tests automatiques |
+
+**Le serveur décide.** Le client affiche et envoie des demandes (acheter, poser, voyager,
+renaître) ; le serveur vérifie le lieu, la distance, la fréquence et le solde. La position du
+personnage reste pilotée par le client, comme dans tout jeu Roblox.
+
+## Réglages du jeu
+
+- `GameConfig` : prix, vitesses des machines, arbre, sac, récompenses, renaissance. Après un
+  changement, relancer les tests : le rythme visé (première machine en moins de 10 minutes, Terre
+  en 45 à 60 minutes) est vérifié. Aujourd'hui c'est l'arbre unique qui fixe la durée ; l'ajout
+  d'arbres en phase 2 demandera un nouveau réglage.
+- `PlanetCatalog` : les planètes, leur taille, leurs couleurs et leur zone de départ.
+
+## Module tiers
+
+`src/server/Vendor/ProfileStore.luau` est [ProfileStore](https://github.com/MadStudioRoblox/ProfileStore)
+de loleris, version `45c9847`, licence Apache 2.0 (`ProfileStore.LICENSE`). Il sauvegarde les
+parties avec verrouillage de session.
 
 ## Choix technique : la gravité
 
@@ -72,12 +102,12 @@ La piste `ControllerManager.UpDirection` n'est pas utilisée. Le
 [bug signalé](https://devforum.roblox.com/t/aircontrollermaintainlinearmomentum-doesnt-respect-updirection-when-it-is-disabled/3566450)
 existe toujours (reproduit le 28 novembre 2026, Studio 0.748) : en l'air, sans
 `MaintainLinearMomentum`, la vitesse est freinée par rapport à l'axe Y du monde et non par rapport
-à `UpDirection`. Le personnage est déplacé par un module maison (`PlanetMotor`) : sa position est une direction partant du centre de la planète et une
-hauteur au-dessus du sol. La physique du `Humanoid` est coupée tant qu'il est sur la planète.
+à `UpDirection`. Le personnage est déplacé par un module maison (`PlanetMotor`) : sa position est
+une direction partant du centre de la planète et une hauteur au-dessus du sol. La physique du
+`Humanoid` est coupée tant qu'il est sur la planète, et rendue à Roblox sur l'île.
 
 - La gravité pointe toujours vers le centre, sans réglage ni correction.
 - Les bords sont calculés : on ne peut pas tomber à travers la planète, quelle que soit la vitesse
   de l'appareil.
 - Les tuiles n'ont aucune collision, ce qui allège beaucoup le téléphone.
-- Contrepartie : les futurs obstacles (arbres, machines) devront être ajoutés à ce calcul, et l'île
-  commune réactivera le contrôle normal de Roblox.
+- Contrepartie : chaque obstacle (arbre, machine) doit être ajouté à ce calcul.

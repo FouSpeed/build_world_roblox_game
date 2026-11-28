@@ -1,9 +1,8 @@
 --!strict
--- État de la surface d'une planète : quelles tuiles sont posées, où sont les bords,
--- et comment retenir un personnage dessus. Aucune dépendance à la physique de Roblox.
--- Toutes les positions sont relatives au centre de la planète.
+-- État de la surface d'une planète : quelles tuiles sont posées, où sont les bords et les
+-- obstacles, et comment retenir un personnage dessus. Aucune dépendance à la physique de
+-- Roblox. Toutes les positions sont relatives au centre de la planète.
 
-local PlanetConfig = require(script.Parent.Parent.Config.PlanetConfig)
 local CubeSphere = require(script.Parent.CubeSphere)
 local SphereMath = require(script.Parent.SphereMath)
 
@@ -11,16 +10,23 @@ export type Edge = {
 	a: Vector3,
 	b: Vector3,
 	tileId: number, -- la tuile posée à laquelle appartient ce bord
+	key: string,
+	vertices: { string },
 }
 
+export type Obstacle = { up: Vector3, radius: number }
+
 type SurfaceData = {
-	definition: PlanetConfig.PlanetDefinition,
 	radius: number,
 	tilesPerEdge: number,
+	totalCount: number,
 	placed: { [number]: boolean },
 	placedCount: number,
-	borderEdges: { Edge },
-	nearbyEdges: { [number]: { Edge } },
+	borderEdges: { [string]: Edge },
+	frontier: { [number]: boolean }, -- tuiles manquantes voisines d'une tuile posée
+	obstacles: { Obstacle },
+	_byVertex: { [string]: { [Edge]: boolean } },
+	_nearby: { [number]: { Edge } },
 }
 
 local PlanetSurface = {}
@@ -52,89 +58,78 @@ local function cornerKeys(tileId: number, n: number): { string }
 	return keys
 end
 
-local function buildEdges(self: Surface)
-	local n = self.tilesPerEdge
-
-	-- Un bord est une arête touchée par une seule tuile posée.
-	local seen: { [string]: { count: number, tileId: number, first: number, keys: { string } } } = {}
-	for tileId in self.placed do
-		local keys = cornerKeys(tileId, n)
-		for side = 1, 4 do
-			local first, second = keys[side], keys[side % 4 + 1]
-			local edgeKey = if first < second then `{first}|{second}` else `{second}|{first}`
-			local entry = seen[edgeKey]
-			if entry then
-				entry.count += 1
-			else
-				seen[edgeKey] = { count = 1, tileId = tileId, first = side, keys = { first, second } }
-			end
-		end
+-- Pose une tuile et met les bords à jour. Renvoie les bords apparus et disparus,
+-- ou `false` si la tuile était déjà là.
+function PlanetSurface.addTile(self: Surface, tileId: number): (boolean, { Edge }, { Edge })
+	local added: { Edge } = {}
+	local removed: { Edge } = {}
+	if self.placed[tileId] or tileId < 1 or tileId > self.totalCount then
+		return false, added, removed
 	end
+	self.placed[tileId] = true
+	self.placedCount += 1
 
-	local byVertex: { [string]: { Edge } } = {}
-	for _, entry in seen do
-		if entry.count == 1 then
-			local corners = PlanetSurface.tileCorners(self, entry.tileId)
-			local edge: Edge = { a = corners[entry.first], b = corners[entry.first % 4 + 1], tileId = entry.tileId }
-			table.insert(self.borderEdges, edge)
-			for _, key in entry.keys do
-				local list = byVertex[key]
-				if not list then
-					list = {}
-					byVertex[key] = list
+	local keys = cornerKeys(tileId, self.tilesPerEdge)
+	local corners = PlanetSurface.tileCorners(self, tileId)
+	for side = 1, 4 do
+		local first, second = keys[side], keys[side % 4 + 1]
+		local edgeKey = if first < second then `{first}|{second}` else `{second}|{first}`
+		local existing = self.borderEdges[edgeKey]
+		if existing then
+			-- Le côté est maintenant partagé par deux tuiles : ce n'est plus un bord.
+			self.borderEdges[edgeKey] = nil
+			for _, vertex in existing.vertices do
+				self._byVertex[vertex][existing] = nil
+			end
+			table.insert(removed, existing)
+		else
+			local edge: Edge = {
+				a = corners[side],
+				b = corners[side % 4 + 1],
+				tileId = tileId,
+				key = edgeKey,
+				vertices = { first, second },
+			}
+			self.borderEdges[edgeKey] = edge
+			for _, vertex in edge.vertices do
+				local set = self._byVertex[vertex]
+				if not set then
+					set = {}
+					self._byVertex[vertex] = set
 				end
-				table.insert(list, edge)
+				set[edge] = true
 			end
+			table.insert(added, edge)
 		end
 	end
+	table.clear(self._nearby)
 
-	-- Pour chaque tuile, les bords assez proches pour gêner un personnage qui s'y trouve.
-	for tileId in self.placed do
-		local list: { Edge } = {}
-		local added: { [Edge]: boolean } = {}
-		for _, key in cornerKeys(tileId, n) do
-			for _, edge in byVertex[key] or {} do
-				if not added[edge] then
-					added[edge] = true
-					table.insert(list, edge)
-				end
-			end
+	self.frontier[tileId] = nil
+	for _, neighbor in CubeSphere.neighbors(self.tilesPerEdge)[tileId] do
+		if not self.placed[neighbor] then
+			self.frontier[neighbor] = true
 		end
-		self.nearbyEdges[tileId] = list
 	end
+	return true, added, removed
 end
 
-function PlanetSurface.new(definition: PlanetConfig.PlanetDefinition): Surface
+function PlanetSurface.new(radius: number, tilesPerEdge: number, placed: { number }?): Surface
 	local self: Surface = setmetatable({
-		definition = definition,
-		radius = definition.Radius,
-		tilesPerEdge = definition.TilesPerEdge,
+		radius = radius,
+		tilesPerEdge = tilesPerEdge,
+		totalCount = CubeSphere.tileCount(tilesPerEdge),
 		placed = {},
 		placedCount = 0,
 		borderEdges = {},
-		nearbyEdges = {},
+		frontier = {},
+		obstacles = {},
+		_byVertex = {},
+		_nearby = {},
 	} :: SurfaceData, PlanetSurface)
 
-	local n = definition.TilesPerEdge
-	local function apply(rects: { PlanetConfig.TileRect }, value: boolean?)
-		for _, rect in rects do
-			local faceIndex = CubeSphere.faceIndex(rect.Face)
-			for j = rect.J[1], rect.J[2] do
-				for i = rect.I[1], rect.I[2] do
-					assert(i >= 0 and i < n and j >= 0 and j < n, `Tuile hors de la grille : {rect.Face} {i},{j}`)
-					self.placed[CubeSphere.tileId(faceIndex, i, j, n)] = value
-				end
-			end
-		end
+	for _, tileId in placed or {} do
+		PlanetSurface.addTile(self, tileId)
 	end
-	apply(definition.Layout.Filled, true)
-	apply(definition.Layout.Holes, nil)
-
-	for _ in self.placed do
-		self.placedCount += 1
-	end
-
-	buildEdges(self)
 	return self
 end
 
@@ -145,6 +140,11 @@ end
 
 function PlanetSurface.isSolid(self: Surface, up: Vector3): boolean
 	return self.placed[PlanetSurface.tileAt(self, up)] == true
+end
+
+-- Distance au sol entre deux directions, en suivant la sphère.
+function PlanetSurface.distance(self: Surface, a: Vector3, b: Vector3): number
+	return math.atan2(a:Cross(b).Magnitude, a:Dot(b)) * self.radius
 end
 
 -- Distance au centre du dessus de la tuile dans la direction `up`.
@@ -158,6 +158,26 @@ function PlanetSurface.groundRadius(self: Surface, up: Vector3): number
 	return normal:Dot(a) / normal:Dot(up)
 end
 
+-- Les bords assez proches pour gêner un personnage qui se trouve sur cette tuile.
+local function nearbyEdges(self: Surface, tileId: number): { Edge }
+	local cached = self._nearby[tileId]
+	if cached then
+		return cached
+	end
+	local list: { Edge } = {}
+	local seen: { [Edge]: boolean } = {}
+	for _, key in cornerKeys(tileId, self.tilesPerEdge) do
+		for edge in self._byVertex[key] or {} do
+			if not seen[edge] then
+				seen[edge] = true
+				table.insert(list, edge)
+			end
+		end
+	end
+	self._nearby[tileId] = list
+	return list
+end
+
 local function closestOnSegment(point: Vector3, a: Vector3, b: Vector3): Vector3
 	local segment = b - a
 	local alpha = math.clamp((point - a):Dot(segment) / segment:Dot(segment), 0, 1)
@@ -168,28 +188,43 @@ end
 function PlanetSurface.distanceToEdge(self: Surface, up: Vector3): number
 	local point = up * self.radius
 	local best = math.huge
-	for _, edge in self.nearbyEdges[PlanetSurface.tileAt(self, up)] or {} do
+	for _, edge in nearbyEdges(self, PlanetSurface.tileAt(self, up)) do
 		local delta = SphereMath.tangent(point - closestOnSegment(point, edge.a, edge.b), up)
 		best = math.min(best, delta.Magnitude)
 	end
 	return best
 end
 
--- Repousse un personnage de rayon `footRadius` à l'intérieur des tuiles posées.
--- Renvoie la direction corrigée et indique si un bord a été touché.
+-- Repousse un personnage de rayon `footRadius` hors des obstacles et à l'intérieur des
+-- tuiles posées. Renvoie la direction corrigée et indique si quelque chose a été touché.
 -- Suppose un déplacement plus court que `footRadius` depuis la dernière position valide.
 function PlanetSurface.resolve(self: Surface, up: Vector3, footRadius: number): (Vector3, boolean)
 	local current = up
 	local collided = false
 
 	for _ = 1, RESOLVE_ITERATIONS do
-		local edges = self.nearbyEdges[PlanetSurface.tileAt(self, current)]
-		if not edges then
+		if not PlanetSurface.isSolid(self, current) then
 			return current, true
 		end
-
 		local pushed = false
-		for _, edge in edges do
+
+		for _, obstacle in self.obstacles do
+			if current:Dot(obstacle.up) > 0.9 then
+				local point = current * self.radius
+				local delta = SphereMath.tangent(point - obstacle.up * self.radius, current)
+				local distance = delta.Magnitude
+				local minimum = obstacle.radius + footRadius
+				if distance < minimum - 1e-3 then
+					local away = if distance > 1e-4 then delta / distance else SphereMath.tangentUnit(Vector3.xAxis, current)
+					-- Poussée limitée : un obstacle apparu sous les pieds ne projette pas le personnage.
+					current = (point + away * math.min(minimum - distance, footRadius * 0.4)).Unit
+					pushed = true
+					collided = true
+				end
+			end
+		end
+
+		for _, edge in nearbyEdges(self, PlanetSurface.tileAt(self, current)) do
 			local point = current * self.radius
 			local delta = SphereMath.tangent(point - closestOnSegment(point, edge.a, edge.b), current)
 			local distance = delta.Magnitude

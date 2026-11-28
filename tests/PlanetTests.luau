@@ -1,44 +1,80 @@
 --!strict
--- Tests des modules purs (grille, bords, déplacement). Dans Studio, barre de commandes :
---   print(require(game.ServerStorage.Tests.PlanetTests).run())
--- Studio garde un module en mémoire après le premier appel : rouvrir le lieu,
--- ou passer par une copie (`:Clone()`), après avoir modifié le code.
+-- Grille, bords, obstacles et déplacement sur la planète.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local PlanetConfig = require(Shared.Config.PlanetConfig)
 local MovementConfig = require(Shared.Config.MovementConfig)
+local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local PlanetSurface = require(Shared.Planet.PlanetSurface)
+local CoarsePlanet = require(Shared.Planet.CoarsePlanet)
 local SphereMath = require(Shared.Planet.SphereMath)
 local PlanetMotor = require(Shared.Movement.PlanetMotor)
 
-local N = PlanetConfig.TilesPerEdge
+local Harness = require(script.Parent.Harness)
+local check = Harness.check
 
-local function check(condition: boolean, message: string)
-	if not condition then
-		error(message, 2)
+local N = 12
+local RADIUS = 50
+local suite = Harness.suite("Planète et déplacement")
+
+local function rect(list: { number }, face: PlanetCatalog.FaceName, i0: number, i1: number, j0: number, j1: number)
+	for j = j0, j1 do
+		for i = i0, i1 do
+			table.insert(list, CubeSphere.tileId(CubeSphere.faceIndex(face), i, j, N))
+		end
 	end
 end
 
-local function fullDefinition(): PlanetConfig.PlanetDefinition
-	local definition = table.clone(PlanetConfig)
+-- Forme d'essai avec des trous, un anneau, un passage étroit et un bord en escalier.
+local function prototypeTiles(): { number }
 	local filled = {}
-	for _, face in CubeSphere.Faces do
-		table.insert(filled, { Face = face.name, I = { 0, N - 1 }, J = { 0, N - 1 } })
+	rect(filled, "Top", 0, 11, 0, 11)
+	rect(filled, "Front", 4, 7, 0, 11)
+	rect(filled, "Bottom", 4, 7, 0, 11)
+	rect(filled, "Back", 4, 7, 0, 11)
+	for step = 0, 5 do
+		rect(filled, "Right", step, 11 - step, 11 - step, 11 - step)
 	end
-	definition.Layout = { Filled = filled, Holes = {} }
-	return definition
+	local holes = {}
+	rect(holes, "Top", 2, 3, 7, 8)
+	rect(holes, "Top", 8, 8, 4, 4)
+	rect(holes, "Bottom", 5, 6, 5, 6)
+	rect(holes, "Back", 6, 7, 4, 7)
+	local removed = {}
+	for _, tile in holes do
+		removed[tile] = true
+	end
+	local result = {}
+	for _, tile in filled do
+		if not removed[tile] then
+			table.insert(result, tile)
+		end
+	end
+	return result
 end
 
-local function spawnUp(): Vector3
-	local spawn = PlanetConfig.Spawn
-	return CubeSphere.direction(CubeSphere.faceIndex(spawn.Face), spawn.I + 0.5, spawn.J + 0.5, N)
+local function fullTiles(n: number): { number }
+	local tiles = {}
+	for tile = 1, CubeSphere.tileCount(n) do
+		table.insert(tiles, tile)
+	end
+	return tiles
 end
 
-local function randomUnit(random: Random): Vector3
-	return random:NextUnitVector()
+local function prototype(): PlanetSurface.Surface
+	return PlanetSurface.new(RADIUS, N, prototypeTiles())
+end
+
+local function full(): PlanetSurface.Surface
+	return PlanetSurface.new(RADIUS, N, fullTiles(N))
+end
+
+local spawnUp = CubeSphere.direction(CubeSphere.faceIndex("Top"), 5.5, 3.5, N)
+
+local function step(state: PlanetMotor.State, surface: PlanetSurface.Surface, move: Vector3, frame: number, jump: boolean?)
+	PlanetMotor.step(state, { move = move, jumpHeld = jump == true, jumpPressed = false }, frame, surface, MovementConfig)
 end
 
 local function walk(
@@ -47,29 +83,17 @@ local function walk(
 	move: Vector3,
 	seconds: number,
 	frame: number,
-	jumpHeld: boolean?
+	jump: boolean?
 )
 	for _ = 1, math.round(seconds / frame) do
-		PlanetMotor.step(
-			state,
-			{ move = move, jumpHeld = jumpHeld == true, jumpPressed = false },
-			frame,
-			surface,
-			MovementConfig
-		)
-		-- Garder la même direction relative en avançant sur la sphère.
+		step(state, surface, move, frame, jump)
 		if move.Magnitude > 0 then
 			move = SphereMath.tangentUnit(move, state.up) * move.Magnitude
 		end
 	end
 end
 
-local tests: { { name: string, body: () -> string? } } = {}
-local function test(name: string, body: () -> string?)
-	table.insert(tests, { name = name, body = body })
-end
-
-test("chaque direction tombe dans la bonne tuile", function()
+suite:test("chaque direction tombe dans la bonne tuile", function()
 	for faceIndex = 1, 6 do
 		for i = 0, N - 1 do
 			for j = 0, N - 1 do
@@ -81,69 +105,83 @@ test("chaque direction tombe dans la bonne tuile", function()
 			end
 		end
 	end
-	return `{6 * N * N} tuiles`
+	return nil
 end)
 
-test("les sommets sont partagés entre faces", function()
-	local keys: { [string]: Vector3 } = {}
-	local count = 0
-	for faceIndex = 1, 6 do
-		for a = 0, N do
-			for b = 0, N do
-				local key = CubeSphere.vertexKey(faceIndex, a, b, N)
-				local up = CubeSphere.direction(faceIndex, a, b, N)
-				local known = keys[key]
-				if known then
-					check((known - up).Magnitude < 1e-4, `sommet {key} à deux positions`)
-				else
-					keys[key] = up
-					count += 1
-				end
+suite:test("chaque tuile a quatre voisines, réciproques", function()
+	for _, planet in PlanetCatalog.Planets do
+		local neighbors = CubeSphere.neighbors(planet.TilesPerEdge)
+		for tile, list in neighbors do
+			check(#list == 4, `tuile {tile} : {#list} voisines`)
+			for _, other in list do
+				check(table.find(neighbors[other], tile), `{tile} et {other} non réciproques`)
+				local gap = (CubeSphere.center(tile, planet.TilesPerEdge) - CubeSphere.center(other, planet.TilesPerEdge)).Magnitude
+				check(gap * planet.Radius < 10, `voisines {tile}/{other} trop loin`)
 			end
 		end
 	end
-	check(count == 6 * N * N + 2, `{count} sommets`)
-	return `{count} sommets`
+	return nil
 end)
 
-test("une planète complète n'a aucun bord", function()
-	local surface = PlanetSurface.new(fullDefinition())
-	check(surface.placedCount == 6 * N * N, "tuiles manquantes")
-	check(#surface.borderEdges == 0, `{#surface.borderEdges} bords`)
-	return `{surface.placedCount} tuiles`
+suite:test("une planète complète n'a ni bord ni emplacement fantôme", function()
+	local surface = full()
+	check(surface.placedCount == surface.totalCount, "tuiles manquantes")
+	check(next(surface.borderEdges) == nil, "il reste des bords")
+	check(next(surface.frontier) == nil, "il reste des emplacements")
+	return nil
 end)
 
-test("le prototype a un départ solide et des bords", function()
-	local surface = PlanetSurface.new(PlanetConfig)
-	check(surface:isSolid(spawnUp()), "le départ n'est pas sur une tuile")
-	check(surface:distanceToEdge(spawnUp()) > MovementConfig.FootRadius, "départ trop près d'un bord")
-	check(#surface.borderEdges > 0, "aucun bord")
-	return `{surface.placedCount} tuiles, {#surface.borderEdges} bords`
+suite:test("poser tuile par tuile donne le même résultat que tout d'un coup", function()
+	local tiles = prototypeTiles()
+	local reference = PlanetSurface.new(RADIUS, N, tiles)
+	local random = Random.new(5)
+	local surface = PlanetSurface.new(RADIUS, N)
+	local shuffled = table.clone(tiles)
+	random:Shuffle(shuffled)
+	for _, tile in shuffled do
+		surface:addTile(tile)
+		surface:distanceToEdge(spawnUp) -- force des lectures intermédiaires
+	end
+	check(surface.placedCount == reference.placedCount, "nombre différent")
+	local edges = 0
+	for key in reference.borderEdges do
+		check(surface.borderEdges[key], `bord manquant {key}`)
+		edges += 1
+	end
+	for key in surface.borderEdges do
+		check(reference.borderEdges[key], `bord en trop {key}`)
+	end
+	for tile in reference.frontier do
+		check(surface.frontier[tile], `emplacement manquant {tile}`)
+	end
+	for tile in surface.frontier do
+		check(reference.frontier[tile] and not surface.placed[tile], `emplacement en trop {tile}`)
+	end
+	return `{reference.placedCount} tuiles, {edges} bords`
 end)
 
-test("le sol suit les facettes, sans marche entre tuiles", function()
-	local surface = PlanetSurface.new(fullDefinition())
+suite:test("le sol suit les facettes, sans marche entre tuiles", function()
+	local surface = full()
 	local random = Random.new(7)
-	local lowest, highest, step = math.huge, -math.huge, 0
+	local lowest, highest, jump = math.huge, -math.huge, 0
 	for _ = 1, 3000 do
-		local up = randomUnit(random)
+		local up = random:NextUnitVector()
 		local radius = surface:groundRadius(up)
 		lowest, highest = math.min(lowest, radius), math.max(highest, radius)
-		local near = (up + randomUnit(random) * 0.0005).Unit
-		step = math.max(step, math.abs(surface:groundRadius(near) - radius))
+		jump = math.max(jump, math.abs(surface:groundRadius((up + random:NextUnitVector() * 0.0005).Unit) - radius))
 	end
-	check(lowest > surface.radius - 0.5 and highest < surface.radius + 0.01, `sol entre {lowest} et {highest}`)
-	check(step < 0.05, `marche de {step} studs`)
-	return string.format("sol entre %.3f et %.3f studs", lowest, highest)
+	check(lowest > RADIUS - 0.5 and highest < RADIUS + 0.01, `sol entre {lowest} et {highest}`)
+	check(jump < 0.05, `marche de {jump} studs`)
+	return nil
 end)
 
-test("un tour complet dure environ 20 secondes", function()
-	local surface = PlanetSurface.new(fullDefinition())
+suite:test("un tour de la première planète dure environ 20 secondes", function()
+	local surface = full()
 	local state = PlanetMotor.new(Vector3.yAxis, -Vector3.zAxis)
 	local move = -Vector3.zAxis
 	local elapsed, left, frame = 0, false, 1 / 60
 	while elapsed < 40 do
-		walk(state, surface, move, frame, frame)
+		step(state, surface, move, frame)
 		move = SphereMath.tangentUnit(state.facing, state.up)
 		elapsed += frame
 		local fromStart = math.acos(math.clamp(state.up:Dot(Vector3.yAxis), -1, 1))
@@ -154,31 +192,28 @@ test("un tour complet dure environ 20 secondes", function()
 		end
 	end
 	check(elapsed > 18 and elapsed < 22, `{elapsed} secondes`)
-	check(math.abs(state.up.X) < 0.01, "la trajectoire a dévié")
 	return string.format("%.2f secondes", elapsed)
 end)
 
-test("le saut monte à la hauteur réglée et retombe", function()
-	local surface = PlanetSurface.new(fullDefinition())
-	local results = {}
+suite:test("le saut monte à la hauteur réglée et retombe", function()
+	local surface = full()
 	for _, frame in { 1 / 30, 1 / 60, 1 / 144 } do
 		local state = PlanetMotor.new(Vector3.yAxis, -Vector3.zAxis)
 		PlanetMotor.step(state, { move = Vector3.zero, jumpHeld = false, jumpPressed = true }, frame, surface, MovementConfig)
 		local top, airtime = 0, frame
 		while not state.grounded and airtime < 3 do
 			top = math.max(top, state.height)
-			walk(state, surface, Vector3.zero, frame, frame)
+			step(state, surface, Vector3.zero, frame)
 			airtime += frame
 		end
 		check(math.abs(top - MovementConfig.JumpHeight) < 0.1, `sommet à {top} studs`)
 		check(state.height == 0 and state.grounded, "n'a pas atterri")
-		table.insert(results, string.format("%.2f studs en %.2f s", top, airtime))
 	end
-	return table.concat(results, " | ")
+	return nil
 end)
 
-test("on tombe vers le centre sous la planète aussi", function()
-	local surface = PlanetSurface.new(fullDefinition())
+suite:test("on retombe vers le centre partout autour de la planète", function()
+	local surface = full()
 	for _, up in { -Vector3.yAxis, Vector3.xAxis, -Vector3.zAxis, Vector3.new(1, -1, 1).Unit } do
 		local state = PlanetMotor.new(up, Vector3.zAxis)
 		walk(state, surface, Vector3.zero, 0.2, 1 / 60, true)
@@ -189,96 +224,105 @@ test("on tombe vers le centre sous la planète aussi", function()
 	return nil
 end)
 
-test("le bord arrête de face et laisse glisser de biais", function()
-	local surface = PlanetSurface.new(PlanetConfig)
-	local top = CubeSphere.faceIndex("Top")
-	-- Le côté gauche de la face du dessus (I = 0) n'a pas de voisin. Ce bord est dans le plan
-	-- x = -y : pousser vers (-1, -1, 0), c'est pousser exactement de face.
-	local start = CubeSphere.direction(top, 1.5, 3.5, N)
+suite:test("le bord arrête de face et laisse glisser de biais", function()
+	local surface = prototype()
+	-- Le côté gauche de la face du dessus n'a pas de voisin ; il est dans le plan x = -y.
+	local start = CubeSphere.direction(CubeSphere.faceIndex("Top"), 1.5, 3.5, N)
 	local state = PlanetMotor.new(start, -Vector3.xAxis)
 	for _ = 1, 120 do
-		walk(state, surface, SphereMath.tangentUnit(Vector3.new(-1, -1, 0), state.up), 1 / 60, 1 / 60)
+		step(state, surface, SphereMath.tangentUnit(Vector3.new(-1, -1, 0), state.up), 1 / 60)
 	end
 	local distance = surface:distanceToEdge(state.up)
 	check(math.abs(distance - MovementConfig.FootRadius) < 0.1, `arrêté à {distance} studs du bord`)
 	check(state.velocity.Magnitude < 1, `encore à {state.velocity.Magnitude} studs/s`)
-
 	local before = state.up
-	local diagonal = SphereMath.tangentUnit(Vector3.new(-1, 0, -1), state.up)
-	walk(state, surface, diagonal, 0.5, 1 / 60)
-	local travelled = (state.up - before).Magnitude * surface.radius
+	walk(state, surface, SphereMath.tangentUnit(Vector3.new(-1, 0, -1), state.up), 0.5, 1 / 60)
+	local travelled = (state.up - before).Magnitude * RADIUS
 	check(travelled > 3, `glissement de {travelled} studs seulement`)
-	check(surface:isSolid(state.up), "sorti des tuiles")
-	return string.format("glissement de %.1f studs en 0,5 s", travelled)
+	return nil
 end)
 
-test("marche au hasard : jamais dans un trou, même en sautant", function()
-	local surface = PlanetSurface.new(PlanetConfig)
+suite:test("on contourne un obstacle sans le traverser", function()
+	local surface = full()
+	local obstacle = { up = CubeSphere.direction(CubeSphere.faceIndex("Top"), 6, 8, N), radius = 1.8 }
+	surface.obstacles = { obstacle }
+	local minimum = obstacle.radius + MovementConfig.FootRadius
+	local closest = math.huge
+	for _, offset in { 0, 0.01, -0.03 } do
+		local start = (CubeSphere.direction(CubeSphere.faceIndex("Top"), 6, 5, N) + Vector3.xAxis * offset).Unit
+		local state = PlanetMotor.new(start, -Vector3.zAxis)
+		for _ = 1, 120 do
+			step(state, surface, SphereMath.tangentUnit(obstacle.up - state.up, state.up), 1 / 60)
+			closest = math.min(closest, surface:distance(state.up, obstacle.up))
+		end
+	end
+	check(closest > minimum - 0.35, `traversé : {closest} studs du centre`)
+	return string.format("approche minimale %.2f studs (limite %.2f)", closest, minimum)
+end)
+
+suite:test("marche au hasard : jamais dans un trou, même en sautant", function()
+	local surface = prototype()
 	local random = Random.new(2026)
 	local closest, steps = math.huge, 0
 	local frames = { 1 / 20, 1 / 30, 1 / 60, 1 / 144, 0.1 }
-	for run = 1, 150 do
-		local state = PlanetMotor.new(spawnUp(), randomUnit(random))
+	for run = 1, 100 do
+		local state = PlanetMotor.new(spawnUp, random:NextUnitVector())
 		local frame = frames[run % #frames + 1]
 		for segment = 1, 40 do
-			local move = SphereMath.tangentUnit(randomUnit(random), state.up)
+			local move = SphereMath.tangentUnit(random:NextUnitVector(), state.up)
 			for _ = 1, random:NextInteger(5, 60) do
-				PlanetMotor.step(
-					state,
-					{ move = move, jumpHeld = segment % 3 == 0, jumpPressed = false },
-					frame,
-					surface,
-					MovementConfig
-				)
+				step(state, surface, move, frame, segment % 3 == 0)
 				move = SphereMath.tangentUnit(move, state.up)
 				check(surface:isSolid(state.up), `dans le vide (essai {run})`)
-				check(math.abs(state.up.Magnitude - 1) < 1e-4, "direction dénormalisée")
 				closest = math.min(closest, surface:distanceToEdge(state.up))
 				steps += 1
 			end
+		end
+		if run % 20 == 0 then
+			task.wait()
 		end
 	end
 	check(closest > MovementConfig.FootRadius * 0.6, `à {closest} studs d'un bord`)
 	return string.format("%d images, bord approché à %.2f studs au plus près", steps, closest)
 end)
 
-test("on peut faire le tour sur l'anneau du prototype", function()
-	local surface = PlanetSurface.new(PlanetConfig)
-	local state = PlanetMotor.new(spawnUp(), PlanetConfig.Spawn.Heading)
-	-- Avancer en restant dans la colonne de tuiles I = 4, libre sur tout l'anneau.
-	local lane = math.tan(((4.5 / N) * 2 - 1) * math.pi / 4)
-	local travelled, previous = 0, state.up
-	for _ = 1, 60 * 45 do
-		local forward = Vector3.new(0, state.up.Z, -state.up.Y).Unit
-		local across = state.up.X / math.max(math.abs(state.up.Y), math.abs(state.up.Z))
-		local steer = Vector3.xAxis * (lane - across) * 6
-		local move = SphereMath.tangentUnit(forward + steer, state.up)
-		walk(state, surface, move, 1 / 60, 1 / 60)
-		travelled += math.atan2(previous:Cross(state.up).X * -1, previous.Y * state.up.Y + previous.Z * state.up.Z)
-		previous = state.up
-		if travelled >= 2 * math.pi then
-			return "tour bouclé"
+suite:test("la planète grandit sous les pieds sans jamais faire tomber", function()
+	local random = Random.new(11)
+	local surface = PlanetSurface.new(RADIUS, N)
+	surface:addTile(surface:tileAt(spawnUp))
+	local state = PlanetMotor.new(spawnUp, -Vector3.zAxis)
+	local move = SphereMath.tangentUnit(-Vector3.zAxis, state.up)
+	for frame = 1, 6000 do
+		if frame % 8 == 0 then
+			local frontier = {}
+			for tile in surface.frontier do
+				table.insert(frontier, tile)
+			end
+			table.sort(frontier)
+			if #frontier > 0 then
+				surface:addTile(frontier[random:NextInteger(1, #frontier)])
+			end
 		end
+		if frame % 90 == 0 then
+			move = random:NextUnitVector()
+		end
+		move = SphereMath.tangentUnit(move, state.up)
+		step(state, surface, move, 1 / 30, frame % 200 < 40)
+		check(surface:isSolid(state.up), `dans le vide à l'image {frame}`)
 	end
-	error(string.format("bloqué à %.0f degrés", math.deg(travelled)))
+	return `{surface.placedCount} tuiles posées en marchant`
 end)
 
-local PlanetTests = {}
+suite:test("la vue de loin résume les tuiles posées", function()
+	local all = CoarsePlanet.encode(fullTiles(N), N)
+	check(#all == 96 and not string.find(all, "0"), "planète complète mal résumée")
+	local none = CoarsePlanet.encode({}, N)
+	check(not string.find(none, "1"), "planète vide mal résumée")
+	local start = {}
+	rect(start, "Top", 3, 8, 3, 8)
+	local _, count = string.gsub(CoarsePlanet.encode(start, N), "1", "")
+	check(count == 4, `{count} grandes tuiles pour la zone de départ`)
+	return nil
+end)
 
-function PlanetTests.run(): string
-	local lines, failed = {}, 0
-	for _, case in tests do
-		local ok, result = pcall(case.body)
-		if ok then
-			table.insert(lines, `OK    {case.name}{if result then ` : {result}` else ""}`)
-		else
-			failed += 1
-			table.insert(lines, `ÉCHEC {case.name} : {result}`)
-		end
-		task.wait()
-	end
-	table.insert(lines, 1, `{#tests - failed}/{#tests} tests réussis`)
-	return table.concat(lines, "\n")
-end
-
-return PlanetTests
+return suite

@@ -3,9 +3,9 @@
 -- n × n tuiles, puis gonflé. Le découpage à angles égaux garde des tuiles de tailles proches,
 -- et chaque bord de tuile est un arc de grand cercle.
 
-local PlanetConfig = require(script.Parent.Parent.Config.PlanetConfig)
+local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 
-type FaceName = PlanetConfig.FaceName
+type FaceName = PlanetCatalog.FaceName
 
 export type Face = {
 	name: FaceName,
@@ -62,6 +62,57 @@ function CubeSphere.vertexKey(faceIndex: number, a: number, b: number, n: number
 	local face = faces[faceIndex]
 	local point = face.normal * n + face.uAxis * (2 * a - n) + face.vAxis * (2 * b - n)
 	return `{math.round(point.X)},{math.round(point.Y)},{math.round(point.Z)}`
+end
+
+function CubeSphere.tileCount(n: number): number
+	return 6 * n * n
+end
+
+function CubeSphere.refId(ref: PlanetCatalog.TileRef, n: number): number
+	return CubeSphere.tileId(CubeSphere.faceIndex(ref.Face), ref.I, ref.J, n)
+end
+
+-- Direction du centre d'une tuile.
+function CubeSphere.center(id: number, n: number): Vector3
+	local faceIndex, i, j = CubeSphere.fromId(id, n)
+	return CubeSphere.direction(faceIndex, i + 0.5, j + 0.5, n)
+end
+
+local neighborCache: { [number]: { { number } } } = {}
+
+-- Pour chaque tuile, les quatre tuiles qui partagent un côté avec elle (faces voisines comprises).
+function CubeSphere.neighbors(n: number): { { number } }
+	local cached = neighborCache[n]
+	if cached then
+		return cached
+	end
+	local sides: { [string]: number } = {}
+	local result: { { number } } = table.create(6 * n * n)
+	for id = 1, 6 * n * n do
+		result[id] = {}
+	end
+	for id = 1, 6 * n * n do
+		local faceIndex, i, j = CubeSphere.fromId(id, n)
+		local keys = {
+			CubeSphere.vertexKey(faceIndex, i, j, n),
+			CubeSphere.vertexKey(faceIndex, i + 1, j, n),
+			CubeSphere.vertexKey(faceIndex, i + 1, j + 1, n),
+			CubeSphere.vertexKey(faceIndex, i, j + 1, n),
+		}
+		for side = 1, 4 do
+			local first, second = keys[side], keys[side % 4 + 1]
+			local edgeKey = if first < second then `{first}|{second}` else `{second}|{first}`
+			local other = sides[edgeKey]
+			if other then
+				table.insert(result[id], other)
+				table.insert(result[other], id)
+			else
+				sides[edgeKey] = id
+			end
+		end
+	end
+	neighborCache[n] = result
+	return result
 end
 
 -- Face et tuile qui contiennent une direction partant du centre.

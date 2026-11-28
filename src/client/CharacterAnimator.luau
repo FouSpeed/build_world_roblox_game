@@ -25,6 +25,7 @@ function CharacterAnimator.new(character: Model, humanoid: Humanoid): CharacterA
 	local tracks: { [string]: AnimationTrack } = {}
 	local current: AnimationTrack? = nil
 	local destroyed = false
+	local disabled: BaseScript? = nil
 
 	task.spawn(function()
 		local animator = humanoid:WaitForChild("Animator", 10)
@@ -38,6 +39,7 @@ function CharacterAnimator.new(character: Model, humanoid: Humanoid): CharacterA
 		end
 		if animate:IsA("BaseScript") then
 			animate.Enabled = false
+			disabled = animate
 		end
 		for _, track in animator:GetPlayingAnimationTracks() do
 			track:Stop(0)
@@ -88,6 +90,9 @@ function CharacterAnimator.new(character: Model, humanoid: Humanoid): CharacterA
 			destroyed = true
 			for _, track in tracks do
 				track:Stop(0)
+			end
+			if disabled then
+				disabled.Enabled = true -- Roblox reprend les animations sur l'île
 			end
 		end,
 	}

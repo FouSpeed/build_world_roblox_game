@@ -68,7 +68,8 @@ Le joueur se trouve sur une petite planète presque vide : quelques tuiles de te
 ### Machines
 - Achetées sur l'île commune, puis **placées librement** sur une tuile posée de sa planète.
 - Types : composteurs et recycleurs, ramasseurs de feuilles, poseurs de blocs, planteurs.
-- Le **composteur manuel** est offert dès le départ de chaque planète.
+- Le **composteur manuel** est offert dès le départ de chaque planète. Il suffit de s'en approcher pour y déposer les feuilles du sac, qui se transforment toutes seules.
+- Les machines automatiques se passent les ressources seules : le ramasseur alimente les composteurs, les composteurs remplissent le stock de blocs, les poseurs s'en servent.
 - Chacune s'améliore par niveaux.
 
 ### Arbres
@@ -117,6 +118,7 @@ Machines et animaux continuent à produire à **50 %** pendant **4 heures** au m
 - **Remis à zéro** pour la nouvelle planète : feuilles, blocs, pièces, machines.
 - Les **arbres restent sur l'ancienne planète** ; la nouvelle planète commence avec un arbre basique.
 - **Conservé** : XP et compétences, animaux, reliques, cristaux de renaissance, ressources de planète et leurs améliorations, arbres rangés dans l'inventaire, achats Robux.
+- L'amélioration du sac est **remise à zéro**, mais chaque renaissance augmente la capacité des sacs de **25 %**.
 
 ### Liste des planètes
 | N° | Planète | Ressource de planète |
@@ -129,6 +131,8 @@ Machines et animaux continuent à produire à **50 %** pendant **4 heures** au m
 | 6+ | Planètes générées sans fin | Poussière d'étoile |
 
 - Chaque nouvelle planète apporte de nouveaux matériaux, chacun avec sa **propre machine de recyclage**.
+- La planète **Roche** se construit uniquement avec des blocs de roche ; la machine offerte au départ y transforme les feuilles de ses arbres en blocs de roche.
+- Tant que la planète suivante n'est pas réalisée, le joueur qui termine la sienne voit un message « bientôt disponible » et y reste.
 - La taille augmente jusqu'à **2 000 tuiles au maximum** (environ 160 studs de diamètre). Au-delà, la difficulté vient du coût des matériaux.
 
 ### Observatoire (monde personnel)
@@ -209,7 +213,6 @@ Ces points sont des propositions que je n'ai pas encore validées :
 2. **Avant la phase 2** : pour les joueurs concernés par les règles sur l'aléatoire, l'achat de graines avec des pièces est-il remplacé par l'achat direct d'une graine dont ils choisissent le niveau ?
 3. **Avant la phase 2** : tous les arbres issus d'une graine du vide restent sur leur planète. Cela remplace la consigne précédente selon laquelle ils suivaient le joueur.
 4. **Avant la phase 2** : un arbre rangé dans l'inventaire, autre que l'arbre unique, peut-il être replanté sur une autre planète ? Si un arbre change de planète, quelles feuilles donne-t-il ?
-5. **Avant la phase 4** : les planètes 3 à 5 et le générateur sont réalisés en phase 4. Un joueur qui termine la Roche avant cela voit un message « bientôt disponible ».
-6. **Avant la phase 4** : une planète terminée produit-elle aussi quand le joueur est déconnecté, sans limite de durée ? La section 6 limite à 4 heures les gains hors ligne des machines et des animaux.
-7. **Avant la phase 6** : quelles sont les chances de la graine du vide, et que fait l'arbre unique de plus que les autres ?
-8. **Avant la phase 6** : pour les joueurs concernés par les règles sur l'aléatoire, la graine du vide est-elle retirée de la boutique ou remplacée par l'achat direct d'un arbre choisi, arbre unique compris ?
+5. **Avant la phase 4** : une planète terminée produit-elle aussi quand le joueur est déconnecté, sans limite de durée ? La section 6 limite à 4 heures les gains hors ligne des machines et des animaux.
+6. **Avant la phase 6** : quelles sont les chances de la graine du vide, et que fait l'arbre unique de plus que les autres ?
+7. **Avant la phase 6** : pour les joueurs concernés par les règles sur l'aléatoire, la graine du vide est-elle retirée de la boutique ou remplacée par l'achat direct d'un arbre choisi, arbre unique compris ?

@@ -9,13 +9,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CameraConfig = require(Shared.Config.CameraConfig)
 local PlanetMotor = require(Shared.Movement.PlanetMotor)
-local PlanetSurface = require(Shared.Planet.PlanetSurface)
 local SphereMath = require(Shared.Planet.SphereMath)
 
 local CameraInput = require(script.Parent.CameraInput)
 
 export type PlanetCamera = {
-	reset: (self: PlanetCamera, state: PlanetMotor.State) -> (),
+	-- À appeler en arrivant sur une planète de rayon `radius` centrée en `center`.
+	reset: (self: PlanetCamera, state: PlanetMotor.State, radius: number, center: Vector3) -> (),
 	toWorld: (self: PlanetCamera, move: Vector3) -> Vector3,
 	update: (self: PlanetCamera, state: PlanetMotor.State, dt: number) -> (),
 }
@@ -26,7 +26,9 @@ local function smoothing(rate: number, dt: number): number
 	return 1 - math.exp(-rate * dt)
 end
 
-function PlanetCamera.new(surface: PlanetSurface.Surface, input: CameraInput.CameraInput): PlanetCamera
+function PlanetCamera.new(input: CameraInput.CameraInput): PlanetCamera
+	local radius = 50
+	local center = Vector3.zero
 	local up = Vector3.yAxis
 	local heading = -Vector3.zAxis
 	local pitch = math.rad(CameraConfig.Pitch)
@@ -51,12 +53,15 @@ function PlanetCamera.new(surface: PlanetSurface.Surface, input: CameraInput.Cam
 	end
 
 	return {
-		reset = function(_, state: PlanetMotor.State)
+		reset = function(_, state: PlanetMotor.State, planetRadius: number, planetCenter: Vector3)
+			radius = planetRadius
+			center = planetCenter
 			up = state.up
 			heading = state.facing
 			pitch = math.rad(CameraConfig.Pitch)
 			smoothedHeight = state.height
 			sinceManual = math.huge
+			input:consume(0) -- oublie les gestes faits ailleurs
 		end,
 
 		-- Convertit une commande (X à droite, Z vers l'arrière) en direction sur la planète.
@@ -93,8 +98,7 @@ function PlanetCamera.new(surface: PlanetSurface.Surface, input: CameraInput.Cam
 			autoFollow(state, dt)
 
 			smoothedHeight += (state.height - smoothedHeight) * smoothing(CameraConfig.HeightSmoothing, dt)
-			local focus = surface.definition.Center
-				+ up * (surface.radius + smoothedHeight + CameraConfig.FocusHeight)
+			local focus = center + up * (radius + smoothedHeight + CameraConfig.FocusHeight)
 			local back = up * math.sin(pitch) - heading * math.cos(pitch)
 			local right = heading:Cross(up).Unit
 
