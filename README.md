@@ -2,7 +2,7 @@
 
 Jeu Roblox : on construit sa planète tuile par tuile. Le cahier des charges est dans `PROMPT.md`.
 
-**Phase en cours : 2** — animaux et œufs, arbres à planter, gains hors ligne.
+**Phase en cours : 3** — arbre de compétences.
 
 ## Ce qu'il faut installer (une seule fois)
 
@@ -49,7 +49,7 @@ Le code vit dans ce dépôt : ne jamais créer ou modifier un script directement
 
 ## Tester
 
-Tests automatiques (planète, règles, œufs, arbres, sauvegardes, rythme), dans la barre de
+Tests automatiques (planète, règles, œufs, arbres, sauvegardes, compétences, rythme), dans la barre de
 commandes de Studio, côté serveur pendant une partie :
 
 ```lua
@@ -70,6 +70,7 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | Attribut | Valeur | Effet |
 |---|---|---|
 | `TestCoins` | nombre | Donne des pièces |
+| `TestXp` | nombre | Donne de l'XP, donc des points de compétence |
 | `TestRestricted` | `true` / `false` | Joueur concerné ou non par les règles sur l'aléatoire (à poser avant Play) |
 | `TestAbsence` | secondes | Simule une absence et affiche le bilan (pendant la partie) |
 | `TestTrees` | nombre | Plante des arbres au hasard, au-delà de la limite (fluidité : 40) |
@@ -111,12 +112,13 @@ personnage reste pilotée par le client, comme dans tout jeu Roblox.
 - `LootConfig` : raretés, prix et chances des œufs et des graines, graines tombées des arbres.
   Les chances affichées au joueur viennent de ce fichier.
 - `AnimalConfig` : les 18 espèces, leur puissance et leur apparence.
+- `SkillConfig` : les neuf compétences, leur effet par niveau et leurs limites.
 - `PlanetCatalog` : les planètes, leur taille, leurs couleurs et leur zone de départ. Changer
   une taille adapte les parties déjà commencées (même pourcentage construit, arbres et machines
   sur la tuile la plus proche).
 
 Après un changement, relancer les tests : le rythme visé (première machine en moins de 10 minutes,
-Terre en 45 à 60 minutes, arbres et animaux compris) est vérifié.
+Terre en 45 à 60 minutes, arbres, animaux et compétences compris) est vérifié.
 
 ## Module tiers
 

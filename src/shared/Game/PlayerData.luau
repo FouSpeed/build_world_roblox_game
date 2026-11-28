@@ -56,6 +56,7 @@ export type Data = {
 	active: { string }, -- animaux au travail, mêmes clés que `animals`
 	eggs: { [string]: number }, -- type d'œuf → œufs ouverts, pour la garantie
 	eggsTotal: number,
+	skills: { [string]: number }, -- compétence → niveau
 	clock: number, -- secondes comptées pour la pousse des arbres
 	lastSeen: number, -- date (os.time) de la dernière présence ; 0 : jamais
 	history: { PastPlanet }, -- planètes terminées et leurs arbres
@@ -92,6 +93,7 @@ function PlayerData.template(): Data
 		active = {},
 		eggs = {},
 		eggsTotal = 0,
+		skills = {},
 		clock = 0,
 		lastSeen = 0,
 		history = {},
@@ -171,6 +173,7 @@ function PlayerData.migrate(data: Data)
 		fromVersion1(data)
 	end
 	data.version = math.max(data.version, VERSION)
+	data.skills = data.skills or {}
 	if data.planet == 0 then
 		PlayerData.startPlanet(data, 1)
 	end

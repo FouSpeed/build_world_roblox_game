@@ -138,6 +138,22 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 - **Pas de réinitialisation** : un point dépensé l'est définitivement, et la renaissance conserve tout l'arbre.
 - Chaque compétence est limitée au **niveau 5** au départ ; **chaque renaissance ajoute 5 niveaux** à ce maximum.
 - **Places d'arbres** (branche Récolte) : chaque niveau ajoute une place, de 15 à 20 sans renaissance, puis jusqu'à **40** après quatre renaissances. Cette compétence s'arrête là.
+- Toutes les compétences sont disponibles dès le départ, et chaque niveau coûte **1 point**.
+
+| Branche | Compétence | Effet par niveau |
+|---|---|---|
+| Récolte | Places d'arbres | +1 arbre, jusqu'à 40 |
+| Récolte | Mains vertes | +4 % de pièces des arbres |
+| Récolte | Grand sac | +5 % de capacité du sac |
+| Recyclage | Composteurs rapides | +5 % de vitesse (machines et animaux) |
+| Recyclage | Blocs en bonus | +2 % de chances d'obtenir un bloc de plus |
+| Recyclage | Savoir | +4 % d'XP |
+| Construction | Poseurs rapides | +5 % de vitesse (machines et animaux) |
+| Construction | Longs bras | +4 % de portée de pose |
+| Construction | Bottes | +2 % de vitesse de marche, **arrêt au niveau 15** |
+
+- **Points gagnés** : un niveau d'XP coûte **au plus 300 XP**, soit environ 26 points sur la Terre puis environ 19 par planète.
+- **Rythme** : si les compétences font passer la Terre sous 45 minutes, **ralentis un peu la production de base** plutôt que d'agrandir la Terre.
 
 ### Gains hors ligne
 - Arbres (feuilles et pièces), machines et animaux continuent à produire à **50 %** pendant **4 heures** au maximum.

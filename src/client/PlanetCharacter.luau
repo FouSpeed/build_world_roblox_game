@@ -24,8 +24,13 @@ export type PlanetCharacter = {
 
 local PlanetCharacter = {}
 
--- `view` est relue à chaque image : la planète change quand le joueur renaît.
-function PlanetCharacter.new(character: Model, view: PlanetView.PlanetView): PlanetCharacter?
+-- `view` est relue à chaque image : la planète change quand le joueur renaît. `speed` donne le
+-- multiplicateur de la vitesse de marche (compétence Bottes).
+function PlanetCharacter.new(
+	character: Model,
+	view: PlanetView.PlanetView,
+	speed: () -> number
+): PlanetCharacter?
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if not (humanoid and root and root:IsA("BasePart")) or humanoid.Health <= 0 then
@@ -40,6 +45,8 @@ function PlanetCharacter.new(character: Model, view: PlanetView.PlanetView): Pla
 
 	humanoid.EvaluateStateMachine = false
 	humanoid.AutoRotate = false
+
+	local movement = table.clone(MovementConfig)
 
 	-- Annule la gravité de Roblox (vers le bas) : la nôtre est calculée par PlanetMotor.
 	local attachment = Instance.new("Attachment")
@@ -83,7 +90,8 @@ function PlanetCharacter.new(character: Model, view: PlanetView.PlanetView): Pla
 				return
 			end
 			local surface = view.surface
-			PlanetMotor.step(state, input, dt, surface, MovementConfig)
+			movement.WalkSpeed = MovementConfig.WalkSpeed * speed()
+			PlanetMotor.step(state, input, dt, surface, movement)
 
 			local hipOffset = root.Size.Y / 2
 				+ if humanoid.RigType == Enum.HumanoidRigType.R15 then humanoid.HipHeight else R6_LEG_HEIGHT

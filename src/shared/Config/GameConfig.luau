@@ -25,8 +25,8 @@ local machines: { [string]: MachineKind } = {
 		MaxLevel = 5,
 		UpgradePrice = 60,
 		UpgradeGrowth = 1.9,
-		Rate = 0.25,
-		RatePerLevel = 0.07,
+		Rate = 0.21,
+		RatePerLevel = 0.06,
 		Radius = 0,
 		Obstacle = 1.8,
 	},
@@ -37,8 +37,8 @@ local machines: { [string]: MachineKind } = {
 		MaxLevel = 5,
 		UpgradePrice = 120,
 		UpgradeGrowth = 1.8,
-		Rate = 0.18,
-		RatePerLevel = 0.07,
+		Rate = 0.15,
+		RatePerLevel = 0.06,
 		Radius = 0,
 		Obstacle = 1.8,
 	},
@@ -147,6 +147,7 @@ local GameConfig = {
 	Level = {
 		BaseXp = 20, -- XP du niveau 1 au niveau 2
 		Growth = 1.18,
+		MaxCost = 300, -- un niveau ne coûte jamais plus : des points sur chaque planète
 	},
 
 	Reach = {

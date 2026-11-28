@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
 local Economy = require(Shared.Game.Economy)
+local Skills = require(Shared.Game.Skills)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -58,6 +59,10 @@ function Tutorial.advice(): Advice
 		return advise("tutorial.plant", nil, nil, "trees")
 	end
 	if step >= 6 then
+		-- La première fois qu'un point attend d'être dépensé.
+		if next(data.skills) == nil and Skills.points(data) > 0 then
+			return advise("tutorial.skills", nil, nil, "skills")
+		end
 		return advise(nil, nil)
 	end
 	if step <= 3 and onIsland then

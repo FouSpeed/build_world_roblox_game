@@ -317,7 +317,8 @@ function AnimalRules.step(sim: Sim, dt: number)
 	local speed = Economy.speed(sim.data)
 	for index, worker in sim.workers do
 		if worker.role ~= "recycler" then
-			worker.charge = math.min(MAX_CHARGE, worker.charge + dt * speed * Economy.animalRate(worker.key))
+			local power = Economy.animalPower(sim.data, worker.key)
+			worker.charge = math.min(MAX_CHARGE, worker.charge + dt * speed * power)
 		end
 		if worker.elapsed < worker.duration then
 			worker.elapsed = math.min(worker.duration, worker.elapsed + dt)

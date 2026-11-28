@@ -2,6 +2,7 @@
 -- Aides pour tester, actives dans Studio seulement (jamais dans le jeu publié). Ce sont des
 -- attributs de ServerStorage, à poser depuis la barre de commandes, par exemple :
 --   game.ServerStorage:SetAttribute("TestCoins", 1000000)    pièces données
+--   game.ServerStorage:SetAttribute("TestXp", 5000)          XP donnée (donc des points)
 --   game.ServerStorage:SetAttribute("TestRestricted", true)  joueur sans tirage au sort
 --   game.ServerStorage:SetAttribute("TestAbsence", 3600)     absence simulée, en secondes
 --   game.ServerStorage:SetAttribute("TestTrees", 40)         arbres plantés d'un coup
@@ -75,6 +76,7 @@ end
 -- À l'arrivée d'un joueur.
 function StudioTools.prepare(sim: PlanetSim.Sim)
 	sim.data.coins += number("TestCoins")
+	sim.data.xp += number("TestXp")
 	local share = number("TestFill")
 	if share > 0 then
 		StudioTools.fill(sim, share)
@@ -90,7 +92,7 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 	if not RunService:IsStudio() then
 		return
 	end
-	for _, name in { "TestCoins", "TestAbsence", "TestTrees", "TestFill" } do
+	for _, name in { "TestCoins", "TestXp", "TestAbsence", "TestTrees", "TestFill" } do
 		ServerStorage:GetAttributeChangedSignal(name):Connect(function()
 			local value = number(name)
 			if value > 0 then

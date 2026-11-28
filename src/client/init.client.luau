@@ -10,6 +10,7 @@ local TextChatService = game:GetService("TextChatService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CameraConfig = require(Shared.Config.CameraConfig)
+local MovementConfig = require(Shared.Config.MovementConfig)
 local GameConfig = require(Shared.Config.GameConfig)
 local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
@@ -20,6 +21,7 @@ local Economy = require(Shared.Game.Economy)
 local Loot = require(Shared.Game.Loot)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
+local Skills = require(Shared.Game.Skills)
 local Locale = require(Shared.Locale)
 
 Locale.setLanguage(LocalizationService.RobloxLocaleId)
@@ -122,11 +124,20 @@ local hud = Hud.new({
 		stopActions()
 		panels:openAnimals()
 	end,
+	skills = function()
+		stopActions()
+		panels:openSkills()
+	end,
 	rebirth = function()
 		stopActions()
 		panels:openRebirth()
 	end,
 })
+
+-- La compétence Bottes accélère la marche, sur la planète comme sur l'île.
+local function walkFactor(): number
+	return Skills.factor(ClientState.data, "boots")
+end
 
 local function stopController()
 	if controller then
@@ -142,7 +153,7 @@ local function startController()
 	if controller or not (character and current) or ClientState.zone ~= "planet" then
 		return
 	end
-	local created = PlanetCharacter.new(character, current)
+	local created = PlanetCharacter.new(character, current, walkFactor)
 	if created then
 		controller = created
 		portalArmed = false
@@ -311,6 +322,7 @@ ClientState.connect({
 		panels:refresh()
 	end,
 	inventory = function()
+		hud:refresh() -- une compétence change la capacité du sac et les points
 		panels:refresh()
 	end,
 	animals = function(animals)
@@ -543,6 +555,11 @@ local function updateInterface()
 		highlight = advice.highlight,
 	})
 	hud:context(contextButtons())
+
+	local humanoid = characterReady and characterReady:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = MovementConfig.WalkSpeed * walkFactor()
+	end
 
 	local position = rootPosition()
 	if panels:current() == "shop" then

@@ -64,7 +64,7 @@ local function machines(): { Row }
 		detail = if bagPrice
 			then Locale.text("shop.bag.desc", {
 				now = capacity,
-				next = Economy.bagCapacityAt(data.bagLevel + 1, data.rebirths),
+				next = Economy.bagCapacityAt(data, data.bagLevel + 1),
 			})
 			else Locale.text("shop.bag.max", { now = capacity }),
 		buttons = {

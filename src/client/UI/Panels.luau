@@ -13,6 +13,7 @@ local Window = require(script.Parent.Window)
 local AnimalPage = require(script.Parent.Pages.AnimalPage)
 local MachinePage = require(script.Parent.Pages.MachinePage)
 local ShopPage = require(script.Parent.Pages.ShopPage)
+local SkillPage = require(script.Parent.Pages.SkillPage)
 local TreePage = require(script.Parent.Pages.TreePage)
 
 export type Actions = {
@@ -27,6 +28,7 @@ export type Panels = {
 	openMachines: (self: Panels) -> (),
 	openTrees: (self: Panels) -> (),
 	openAnimals: (self: Panels) -> (),
+	openSkills: (self: Panels) -> (),
 	openRebirth: (self: Panels) -> (),
 	refresh: (self: Panels) -> (),
 	close: (self: Panels) -> (),
@@ -39,6 +41,8 @@ function Panels.new(actions: Actions): Panels
 	local opened: string? = nil
 	local shopTab = "machines"
 	local odds: ShopPage.Odds? = nil
+	local branch = "harvest"
+	local armed: string? = nil -- compétence en attente de confirmation
 	local window: Window.Window
 	local show: (top: boolean?) -> ()
 
@@ -49,7 +53,12 @@ function Panels.new(actions: Actions): Panels
 	end
 
 	window = Window.new(close, function(tab)
-		shopTab = tab
+		if opened == "skills" then
+			branch = tab
+			armed = nil
+		else
+			shopTab = tab
+		end
 		show(true)
 	end)
 
@@ -89,6 +98,11 @@ function Panels.new(actions: Actions): Panels
 			page = TreePage.page(treeActions)
 		elseif opened == "animals" then
 			page = AnimalPage.page()
+		elseif opened == "skills" then
+			page = SkillPage.page(branch, armed, function(key)
+				armed = key
+				show(false)
+			end)
 		else
 			return
 		end
@@ -98,6 +112,7 @@ function Panels.new(actions: Actions): Panels
 	local function open(name: string)
 		opened = name
 		odds = nil
+		armed = nil
 		show(true)
 	end
 
@@ -113,6 +128,9 @@ function Panels.new(actions: Actions): Panels
 		end,
 		openAnimals = function(_)
 			open("animals")
+		end,
+		openSkills = function(_)
+			open("skills")
 		end,
 		openRebirth = function(_)
 			local next = PlanetCatalog.Planets[ClientState.data.planet + 1]

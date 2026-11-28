@@ -175,6 +175,8 @@ StudioTools.watch(function(name: string, value: number)
 	for _, session in sessions do
 		if name == "TestCoins" then
 			session.sim.data.coins += value
+		elseif name == "TestXp" then
+			session.sim.data.xp += value
 		elseif name == "TestAbsence" then
 			session:absent(value)
 		elseif name == "TestTrees" then
