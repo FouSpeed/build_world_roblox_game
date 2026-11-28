@@ -26,7 +26,7 @@ local function describe(key: string): (string, Color3, string)
 		role = Locale.text(`role.{role}`),
 		rarity = Locale.text(`rarity.{rarity}`),
 		-- Actions par minute : plus parlant qu'une fraction par seconde.
-		n = Locale.decimal(Economy.animalRate(key) * Economy.speed(ClientState.data) * 60),
+		n = Locale.decimal(Economy.animalPower(ClientState.data, key) * Economy.speed(ClientState.data) * 60),
 	})
 	return Locale.animalName(key), LootConfig.RarityColors[rarity :: string], detail
 end

@@ -8,7 +8,7 @@ local RunAll = {}
 
 function RunAll.run(): string
 	local reports, failed = {}, 0
-	for _, name in { "PlanetTests", "GameTests", "AnimalTests", "TreeTests", "SaveTests", "PaceTests" } do
+	for _, name in { "PlanetTests", "GameTests", "AnimalTests", "TreeTests", "SaveTests", "SkillTests", "PaceTests" } do
 		local report, count = (require(script.Parent:FindFirstChild(name) :: ModuleScript) :: any).run()
 		table.insert(reports, report)
 		failed += count

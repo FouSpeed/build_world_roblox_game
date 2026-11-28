@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local Economy = require(Shared.Game.Economy)
+local Skills = require(Shared.Game.Skills)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -22,13 +23,14 @@ export type Menus = {
 	machines: () -> (),
 	trees: () -> (),
 	animals: () -> (),
+	skills: () -> (),
 	rebirth: () -> (),
 }
 
--- Quels boutons de menu montrer, et lequel faire clignoter ("machines" ou "trees").
+-- Quels boutons de menu montrer, et lequel faire clignoter ("machines", "trees" ou "skills").
 export type SideButtons = {
 	planet: boolean, -- machines et arbres
-	animals: boolean,
+	animals: boolean, -- animaux et compétences, accessibles de partout
 	rebirth: boolean,
 	highlight: string?,
 }
@@ -97,20 +99,20 @@ function Hud.new(menus: Menus): Hud
 	-- Boutons à droite, au-dessus du bouton de saut ; ceux qui sont cachés ne laissent pas
 	-- de trou.
 	local side = Instance.new("Frame")
-	side.Size = UDim2.fromOffset(150, 240)
+	side.Size = UDim2.fromOffset(150, 256)
 	-- Même avec quatre boutons, un petit téléphone les garde au-dessus du saut.
 	side.Position = UDim2.new(1, -160, 0, 56)
 	side.BackgroundTransparency = 1
 	side.Parent = root
 	local sideLayout = Instance.new("UIListLayout")
-	sideLayout.Padding = UDim.new(0, 8)
+	sideLayout.Padding = UDim.new(0, 6)
 	sideLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	sideLayout.Parent = side
 
 	local sideButtonList: { [string]: TextButton } = {}
 	local pulses: { [string]: { scale: UIScale, tween: Tween } } = {}
 	local function sideButton(order: number, name: string, color: Color3, run: () -> ())
-		local button = Kit.button(side, UDim2.fromOffset(150, 54), UDim2.new(), color, run)
+		local button = Kit.button(side, UDim2.fromOffset(150, 46), UDim2.new(), color, run)
 		button.LayoutOrder = order
 		button.Text = Locale.text(`button.{name}`)
 		button.TextSize = 22
@@ -128,7 +130,8 @@ function Hud.new(menus: Menus): Hud
 	sideButton(1, "machines", Kit.Colors.Blue, menus.machines)
 	sideButton(2, "trees", Kit.Colors.Green, menus.trees)
 	sideButton(3, "animals", Color3.fromRGB(170, 100, 220), menus.animals)
-	sideButton(4, "rebirth", Kit.Colors.Orange, menus.rebirth)
+	sideButton(4, "skills", Color3.fromRGB(35, 170, 175), menus.skills)
+	sideButton(5, "rebirth", Kit.Colors.Orange, menus.rebirth)
 
 	-- Boutons contextuels, en bas au centre, entre le joystick et le saut
 	local actions: { () -> () } = {}
@@ -168,6 +171,12 @@ function Hud.new(menus: Menus): Hud
 			levelText.Text = Locale.text("hud.level", { n = level })
 			setXp(current / needed)
 			crystalText.Text = if data.crystals > 0 then Locale.text("hud.crystals", { n = data.crystals }) else ""
+			-- Le nombre de points à dépenser reste visible sur le bouton.
+			local points = Skills.points(data)
+			sideButtonList.skills.Text = if points > 0
+				then `{Locale.text("button.skills")} ({points})`
+				else Locale.text("button.skills")
+			sideButtonList.skills.TextSize = if points > 0 then 18 else 20
 		end,
 
 		notice = function(_, text: string)
@@ -206,6 +215,7 @@ function Hud.new(menus: Menus): Hud
 			sideButtonList.machines.Visible = shown.planet
 			sideButtonList.trees.Visible = shown.planet
 			sideButtonList.animals.Visible = shown.animals
+			sideButtonList.skills.Visible = shown.animals
 			sideButtonList.rebirth.Visible = shown.rebirth
 			for name, pulse in pulses do
 				if shown.highlight == name and sideButtonList[name].Visible then

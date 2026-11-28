@@ -16,6 +16,7 @@ local Economy = require(Shared.Game.Economy)
 local Loot = require(Shared.Game.Loot)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
+local Skills = require(Shared.Game.Skills)
 
 local Harness = require(script.Parent.Harness)
 local check = Harness.check
@@ -27,6 +28,18 @@ local LIMIT = 4 * 3600
 -- Secondes de revenu que le joueur accepte de mettre dans une graine ou un œuf.
 local SEED_BUDGET = 60
 local EGG_BUDGET = 90
+-- Ordre dans lequel le joueur monte ses compétences, à niveau égal.
+local SKILLS = {
+	"fastPlacers",
+	"fastComposters",
+	"bonusBlocks",
+	"longArms",
+	"boots",
+	"greenHands",
+	"bigBag",
+	"knowledge",
+	"treeSlots",
+}
 
 local Bot = {}
 
@@ -34,6 +47,7 @@ export type Options = {
 	efficiency: number?,
 	seed: number?,
 	machinesOnly: boolean?, -- sans graines ni œufs
+	noSkills: boolean?, -- sans dépenser de points de compétence
 }
 
 export type Result = {
@@ -44,6 +58,7 @@ export type Result = {
 	trees: number,
 	eggs: number,
 	income: number,
+	skills: number, -- points dépensés
 }
 
 -- La meilleure graine ou le meilleur œuf que le joueur juge raisonnable à ce moment.
@@ -214,13 +229,29 @@ local function arrange(sim: PlanetSim.Sim)
 	end
 end
 
+-- Dépense les points : toujours dans la compétence la moins avancée.
+local function train(sim: PlanetSim.Sim)
+	while Skills.points(sim.data) > 0 do
+		local best: string? = nil
+		for _, key in SKILLS do
+			local level = Skills.level(sim.data, key)
+			if level < Skills.maxLevel(sim.data, key) and (not best or level < Skills.level(sim.data, best)) then
+				best = key
+			end
+		end
+		if not best or not sim:learn(best) then
+			return
+		end
+	end
+end
+
 function Bot.play(data: PlayerData.Data, options: Options?): Result
 	local chosen: Options = options or {}
 	local sim = PlanetSim.new(data, chosen.seed or 42)
 	local kind = sim:kind()
 	local up = sim:tileCenter(CubeSphere.refId(kind.Spawn, kind.TilesPerEdge))
 	local portal = sim:tileCenter(CubeSphere.refId(kind.Portal, kind.TilesPerEdge))
-	local speed = MovementConfig.WalkSpeed * (chosen.efficiency or EFFICIENCY)
+	local walk = MovementConfig.WalkSpeed * (chosen.efficiency or EFFICIENCY)
 
 	local time, away, steps = 0, 0, 0
 	local firstMachine, purchases = math.huge, 0
@@ -234,6 +265,9 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 			task.wait()
 		end
 		sinceArrange += DT
+		if steps % 100 == 0 and not chosen.noSkills then
+			train(sim)
+		end
 		if sinceArrange >= 30 and away <= 0 then
 			sinceArrange = 0
 			arrange(sim) -- les graines tombées des arbres
@@ -316,7 +350,7 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 
 		if target then
 			local angle = math.acos(math.clamp(up:Dot(target), -1, 1))
-			local stride = speed * DT / sim.surface.radius
+			local stride = walk * Skills.factor(sim.data, "boots") * DT / sim.surface.radius
 			if angle > stride then
 				local axis = up:Cross(target).Unit
 				up = CFrame.fromAxisAngle(axis, stride):VectorToWorldSpace(up).Unit
@@ -337,6 +371,13 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 		trees = #sim.data.trees,
 		eggs = eggs,
 		income = Economy.income(sim.data),
+		skills = (function()
+			local spent = 0
+			for _, level in sim.data.skills do
+				spent += level
+			end
+			return spent
+		end)(),
 	}
 end
 

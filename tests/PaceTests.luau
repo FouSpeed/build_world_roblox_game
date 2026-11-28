@@ -1,7 +1,7 @@
 --!strict
 -- Rythme de jeu, mesuré avec le joueur automatique de Bot.
--- Objectifs : première machine en moins de 10 minutes, Terre en 45 à 60 minutes, arbres et
--- animaux compris.
+-- Objectifs : première machine en moins de 10 minutes, Terre en 45 à 60 minutes, arbres,
+-- animaux et compétences compris.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -34,18 +34,19 @@ suite:test("première machine automatique en moins de 10 minutes", function()
 	return table.concat(lines, ", ") .. " minutes"
 end)
 
-suite:test("la Terre se termine en 45 à 60 minutes, arbres et animaux compris", function()
+suite:test("la Terre se termine en 45 à 60 minutes, arbres, animaux et compétences compris", function()
 	local lines = {}
 	for _, result in earthResults() do
 		local text = string.format(
-			"%.1f minutes (%d achats, %d arbres, %d œufs)",
+			"%.1f minutes (%d achats, %d arbres, %d œufs, %d points)",
 			result.finished,
 			result.purchases,
 			result.trees,
-			result.eggs
+			result.eggs,
+			result.skills
 		)
 		check(result.finished >= 45 and result.finished <= 60, text)
-		check(result.trees > 5 and result.eggs > 0, "le joueur automatique n'utilise pas les nouveautés")
+		check(result.trees > 5 and result.eggs > 0 and result.skills > 15, "le joueur automatique n'utilise pas tout")
 		table.insert(lines, text)
 	end
 	return table.concat(lines, " ; ")
@@ -59,6 +60,12 @@ suite:test("un joueur lent ou rapide garde un rythme proche (information)", func
 		table.insert(lines, string.format("efficacité %.2f : %.1f minutes", efficiency, result.finished))
 	end
 	return table.concat(lines, ", ")
+end)
+
+suite:test("sans dépenser ses points, la Terre reste finissable (information)", function()
+	local result = Bot.play(PlayerData.template(), { noSkills = true })
+	check(result.finished < 90, `{result.finished} min`)
+	return string.format("%.1f minutes", result.finished)
 end)
 
 suite:test("sans graines ni œufs, la Terre reste finissable (information)", function()

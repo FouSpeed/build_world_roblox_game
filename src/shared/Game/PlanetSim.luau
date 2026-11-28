@@ -13,6 +13,7 @@ local Economy = require(script.Parent.Economy)
 local Offline = require(script.Parent.Offline)
 local PlayerData = require(script.Parent.PlayerData)
 local SimCore = require(script.Parent.SimCore)
+local Skills = require(script.Parent.Skills)
 local TreeRules = require(script.Parent.TreeRules)
 
 export type Leaf = SimCore.Leaf
@@ -212,7 +213,7 @@ local function stepPlayer(self: Sim, dt: number, up: Vector3)
 	self.buildCooldown = math.max(0, self.buildCooldown - dt)
 	if data.blocks >= 1 and self.buildCooldown <= 1e-6 then
 		local tile, distance = SimCore.nearestFrontier(self, up)
-		if tile and distance <= GameConfig.Reach.Build then
+		if tile and distance <= GameConfig.Reach.Build * Skills.factor(data, "longArms") then
 			SimCore.placeTile(self, tile, "player")
 			self.buildCooldown = GameConfig.BuildInterval
 			advanceTutorial(self, 3)
@@ -247,7 +248,8 @@ local function stepMachines(self: Sim, dt: number)
 			end
 			self.machineTimers[machine.id] = timer
 		elseif machine.kind == "placer" then
-			local timer = math.min((self.machineTimers[machine.id] or 0) + dt * speed * rate, 2)
+			local work = dt * speed * rate * Skills.factor(data, "fastPlacers")
+			local timer = math.min((self.machineTimers[machine.id] or 0) + work, 2)
 			if timer >= 1 and data.blocks >= 1 then
 				local tile = SimCore.nearestFrontier(self, SimCore.tileCenter(self, machine.tile))
 				if tile then
@@ -265,16 +267,12 @@ local function stepMachines(self: Sim, dt: number)
 	end
 
 	if data.hopper > 0 and compostRate > 0 then
-		self.compostWork += dt * speed * compostRate
+		self.compostWork += dt * speed * compostRate * Skills.factor(data, "fastComposters")
 		local units = math.min(math.floor(self.compostWork), data.hopper)
 		self.compostWork -= units
 		data.hopper -= units
 		data.compost += units
-		while data.compost >= GameConfig.LeavesPerBlock do
-			data.compost -= GameConfig.LeavesPerBlock
-			data.blocks += 1
-			data.xp += GameConfig.Rewards.XpPerBlockRecycled
-		end
+		SimCore.makeBlocks(self)
 	else
 		self.compostWork = math.min(self.compostWork, 1)
 	end
@@ -385,6 +383,17 @@ function PlanetSim.pickUpMachine(self: Sim, id: number): boolean
 	machine.tile = 0
 	self.machineTimers[id] = nil
 	machinesChanged(self)
+	return true
+end
+
+-- Compétences : dépense un point, pour toujours. Possible de partout.
+function PlanetSim.learn(self: Sim, key: string): boolean
+	local data = self.data
+	if not Skills.get(key) or Skills.points(data) < 1 or Skills.level(data, key) >= Skills.maxLevel(data, key) then
+		return false
+	end
+	data.skills[key] = Skills.level(data, key) + 1
+	SimCore.emit(self, { type = "inventory" })
 	return true
 end
 

@@ -7,6 +7,7 @@ local AnimalConfig = require(script.Parent.Parent.Config.AnimalConfig)
 local LootConfig = require(script.Parent.Parent.Config.LootConfig)
 local Loot = require(script.Parent.Loot)
 local PlayerData = require(script.Parent.PlayerData)
+local Skills = require(script.Parent.Skills)
 
 local Economy = {}
 
@@ -59,7 +60,10 @@ end
 
 -- Pièces rapportées chaque seconde par un arbre de ce type et de ce niveau.
 function Economy.treeIncome(data: PlayerData.Data, kind: string, level: number): number
-	return GameConfig.Tree.Kinds[kind].CoinsPerSecond * Economy.treeBonus(level) * Economy.coinMultiplier(data)
+	return GameConfig.Tree.Kinds[kind].CoinsPerSecond
+		* Economy.treeBonus(level)
+		* Economy.coinMultiplier(data)
+		* Skills.factor(data, "greenHands")
 end
 
 -- Pièces rapportées chaque seconde par tous les arbres de la planète en cours.
@@ -76,8 +80,9 @@ function Economy.leafRate(kind: string, level: number): number
 	return Economy.treeBonus(level) / GameConfig.Tree.Kinds[kind].DropInterval
 end
 
-function Economy.treeLimit(_data: PlayerData.Data): number
-	return GameConfig.Tree.Limit -- l'arbre de compétences l'augmentera (phase 3)
+-- Arbres plantés au plus sur une planète : les compétences ajoutent des places.
+function Economy.treeLimit(data: PlayerData.Data): number
+	return GameConfig.Tree.Limit + Skills.bonus(data, "treeSlots")
 end
 
 function Economy.groundLeafCap(treeCount: number): number
@@ -95,6 +100,20 @@ function Economy.animalRate(key: string): number
 		return 0
 	end
 	return AnimalConfig.Rates[rarity] * (1 + AnimalConfig.StarBonus * stars)
+end
+
+-- Actions par seconde d'un animal avec les compétences de son rôle. Les recycleurs profitent
+-- des composteurs rapides : leur puissance s'ajoute à celle du composteur.
+function Economy.animalPower(data: PlayerData.Data, key: string): number
+	local species = PlayerData.parseAnimal(key)
+	local role = Loot.parseSpecies(species)
+	local factor = 1
+	if role == "placer" then
+		factor = Skills.factor(data, "fastPlacers")
+	elseif role == "recycler" then
+		factor = Skills.factor(data, "fastComposters")
+	end
+	return Economy.animalRate(key) * factor
 end
 
 -- Prix des tirages
@@ -133,14 +152,15 @@ end
 
 -- Sac et machines
 
-function Economy.bagCapacityAt(level: number, rebirths: number): number
+-- Capacité qu'aurait le sac à ce niveau d'amélioration.
+function Economy.bagCapacityAt(data: PlayerData.Data, level: number): number
 	local bag = GameConfig.Bag
 	local base = bag.BaseCapacity + bag.CapacityPerLevel * level
-	return math.floor(base * (1 + bag.RebirthBonus * rebirths) + 0.5)
+	return math.floor(base * (1 + bag.RebirthBonus * data.rebirths) * Skills.factor(data, "bigBag") + 0.5)
 end
 
 function Economy.bagCapacity(data: PlayerData.Data): number
-	return Economy.bagCapacityAt(data.bagLevel, data.rebirths)
+	return Economy.bagCapacityAt(data, data.bagLevel)
 end
 
 -- nil quand le sac est au niveau maximal.
@@ -187,15 +207,7 @@ end
 
 -- Niveau du joueur, XP gagnée dans ce niveau et XP nécessaire pour le suivant.
 function Economy.level(xp: number): (number, number, number)
-	local level, remaining = 1, xp
-	while true do
-		local needed = math.floor(GameConfig.Level.BaseXp * GameConfig.Level.Growth ^ (level - 1) + 0.5)
-		if remaining < needed then
-			return level, math.floor(remaining), needed
-		end
-		remaining -= needed
-		level += 1
-	end
+	return Skills.playerLevel(xp)
 end
 
 return Economy

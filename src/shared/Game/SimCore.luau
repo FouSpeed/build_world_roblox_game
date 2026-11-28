@@ -8,6 +8,7 @@ local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local PlanetSurface = require(script.Parent.Parent.Planet.PlanetSurface)
 local PlayerData = require(script.Parent.PlayerData)
+local Skills = require(script.Parent.Skills)
 
 export type Leaf = { id: number, up: Vector3 }
 export type Event = { [string]: any }
@@ -123,7 +124,7 @@ function SimCore.placeTile(sim: Sim, tile: number, by: string)
 	end
 	table.insert(data.tiles, tile)
 	data.blocks -= 1
-	data.xp += GameConfig.Rewards.XpPerTile
+	Skills.addXp(data, GameConfig.Rewards.XpPerTile)
 	SimCore.emit(sim, { type = "tile", tile = tile, by = by })
 	if SimCore.isComplete(sim) then
 		SimCore.notice(sim, "notice.planetDone")
@@ -170,6 +171,18 @@ end
 -- Une machine qui transforme les feuilles.
 function SimCore.isComposter(kind: string): boolean
 	return kind == "basic" or kind == "composter"
+end
+
+-- Transforme les feuilles déjà dans le bloc en cours ; renvoie les blocs obtenus.
+function SimCore.makeBlocks(sim: Sim): number
+	local data = sim.data
+	local blocks = data.compost // GameConfig.LeavesPerBlock
+	if blocks > 0 then
+		data.compost -= blocks * GameConfig.LeavesPerBlock
+		Skills.addXp(data, blocks * GameConfig.Rewards.XpPerBlockRecycled)
+		data.blocks += blocks + Skills.bonusBlocks(data, blocks, sim.random)
+	end
+	return blocks
 end
 
 return SimCore

@@ -143,6 +143,7 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 			active = data.active,
 			eggs = data.eggs,
 			eggsTotal = data.eggsTotal,
+			skills = data.skills,
 		}
 	end
 
@@ -299,7 +300,12 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 				sim:buyAnimal(species)
 			end
 		end,
-		-- Animaux : de partout.
+		-- Compétences et animaux : de partout.
+		learn = function(key)
+			if isName(key) then
+				sim:learn(key)
+			end
+		end,
 		equip = function(key)
 			if isName(key) then
 				sim:equip(key)
