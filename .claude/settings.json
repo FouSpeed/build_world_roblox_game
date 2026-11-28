@@ -7,5 +7,26 @@
       "Read(/**/*.rbxlx)",
       "Read(/sourcemap.json)"
     ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && git log --oneline -5 && git status --short | head -20"
+          }
+        ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat \"$CLAUDE_PROJECT_DIR/AVANCEMENT.md\""
+          }
+        ]
+      }
+    ]
   }
 }

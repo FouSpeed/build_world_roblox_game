@@ -41,5 +41,22 @@ Demander avant tout téléchargement ou installation.
   construction et de test, les erreurs non résolues.
 - **Après deux corrections ratées** sur le même problème, proposer à l'utilisateur de faire `/clear` et
   de repartir d'un message plus précis.
-- **Une fonctionnalité (ou une phase) par session** : à la fin, mettre à jour `README.md` (phase en cours),
-  puis rappeler qu'on peut faire `/clear`.
+- **Une fonctionnalité (ou une phase) par session** : à la fin, mettre à jour `AVANCEMENT.md` (et la phase
+  en cours dans `README.md`), puis rappeler qu'on peut faire `/clear`.
+
+## Reprendre et arrêter le projet
+
+@AVANCEMENT.md
+
+- **`AVANCEMENT.md` est l'état du projet.** En début de session, partir de lui : ne pas relire tout le code
+  pour savoir où on en est.
+- **Le mettre à jour de soi-même** dès qu'une fonctionnalité est validée par l'utilisateur, qu'une décision
+  est prise ou qu'un problème reste ouvert, puis faire un commit.
+- **Il reste court** (moins de 60 lignes) : condenser les anciennes sessions en une ligne chacune dans
+  « Historique ».
+- **Une fonctionnalité à la fois.** Quand elle marche, l'utilisateur la teste avant la suivante.
+- **Git** : un commit après chaque étape qui marche (message clair en français). Une branche par phase
+  (`phase-N`), ou `feature/nom-court` hors phase, créée avant d'écrire du code ; jamais de commit direct sur
+  `main`. Après validation : `git merge --no-ff` dans `main`, puis suppression de la branche.
+  `AVANCEMENT.md` est mis à jour sur la branche, pour arriver sur `main` avec la fusion. Envoi sur GitHub
+  seulement si l'utilisateur le demande.
