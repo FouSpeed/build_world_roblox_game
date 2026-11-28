@@ -1,14 +1,19 @@
 --!strict
--- Un joueur automatique pour mesurer le rythme : il ramasse, dépose, pose, achète et place
--- avec les règles réelles. Il marche moins vite qu'à pleine vitesse, pour les détours.
+-- Un joueur automatique pour mesurer le rythme : il ramasse, dépose, pose, achète des
+-- machines, des graines et des œufs, plante, fusionne et met ses meilleurs animaux au
+-- travail, avec les règles réelles. Il marche moins vite qu'à pleine vitesse, pour les
+-- détours.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AnimalConfig = require(Shared.Config.AnimalConfig)
 local GameConfig = require(Shared.Config.GameConfig)
+local LootConfig = require(Shared.Config.LootConfig)
 local MovementConfig = require(Shared.Config.MovementConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local Economy = require(Shared.Game.Economy)
+local Loot = require(Shared.Game.Loot)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
 
@@ -18,19 +23,65 @@ local check = Harness.check
 local DT = 0.1
 local EFFICIENCY = 0.65 -- part de la vitesse maximale réellement utile
 local SHOP_TRIP = 14 -- secondes pour aller du portail au marchand, choisir et revenir
-local LIMIT = 3 * 3600
+local LIMIT = 4 * 3600
+-- Secondes de revenu que le joueur accepte de mettre dans une graine ou un œuf.
+local SEED_BUDGET = 60
+local EGG_BUDGET = 90
 
 local Bot = {}
 
-export type Result = { firstMachine: number, finished: number, purchases: number, coinsLeft: number }
+export type Options = {
+	efficiency: number?,
+	seed: number?,
+	machinesOnly: boolean?, -- sans graines ni œufs
+}
 
--- Le prochain achat souhaité : la dépense la moins chère, machines automatiques d'abord.
-local function wish(data: PlayerData.Data): (number?, ((PlanetSim.Sim) -> boolean)?)
-	local bestPrice, bestBuy = nil, nil
+export type Result = {
+	firstMachine: number,
+	finished: number,
+	purchases: number,
+	coinsLeft: number,
+	trees: number,
+	eggs: number,
+	income: number,
+}
+
+-- La meilleure graine ou le meilleur œuf que le joueur juge raisonnable à ce moment.
+local function chooseTier(income: number, seconds: number, price: (LootConfig.Tier) -> number): LootConfig.Tier
+	local chosen = LootConfig.Tiers[1]
+	for _, tier in LootConfig.Tiers do
+		if price(tier) <= income * seconds then
+			chosen = tier
+		end
+	end
+	return chosen
+end
+
+local function seedsInStock(data: PlayerData.Data): number
+	local total = 0
+	for _, tier in LootConfig.Tiers do
+		total += data.seeds[PlayerData.seedKey(data.planet, tier.Key)] or 0
+	end
+	return total
+end
+
+local function weakestTree(data: PlayerData.Data): PlayerData.Tree
+	local weakest = data.trees[1]
+	for _, tree in data.trees do
+		if GameConfig.Tree.Kinds[tree.kind].CoinsPerSecond < GameConfig.Tree.Kinds[weakest.kind].CoinsPerSecond then
+			weakest = tree
+		end
+	end
+	return weakest
+end
+
+-- Le prochain achat souhaité : la dépense la moins chère une fois pondérée, machines
+-- automatiques d'abord.
+local function wish(data: PlayerData.Data, options: Options): (number?, ((PlanetSim.Sim) -> boolean)?)
+	local bestPrice, bestWeighted, bestBuy = nil :: number?, math.huge, nil
 	local function consider(price: number?, weight: number, buy: (PlanetSim.Sim) -> boolean)
-		if price and (not bestPrice or price * weight < bestPrice[2]) then
-			bestPrice = { price, price * weight }
-			bestBuy = buy
+		if price and price * weight < bestWeighted then
+			bestPrice, bestWeighted, bestBuy = price, price * weight, buy
 		end
 	end
 	for _, kind in GameConfig.ShopOrder do
@@ -47,43 +98,134 @@ local function wish(data: PlayerData.Data): (number?, ((PlanetSim.Sim) -> boolea
 			return sim:upgradeMachine(machine.id)
 		end)
 	end
-	return if bestPrice then bestPrice[1] else nil, bestBuy
+	if not options.machinesOnly then
+		local income = Economy.income(data)
+		local seed = chooseTier(income, SEED_BUDGET, function(tier)
+			return tier.SeedPrice
+		end)
+		local planted = #data.trees + seedsInStock(data)
+		local replacing = planted >= Economy.treeLimit(data)
+		-- Une fois la planète pleine, on ne remplace que par de meilleures graines.
+		if not replacing or (seed ~= LootConfig.Tiers[1] and seedsInStock(data) == 0) then
+			consider(seed.SeedPrice, if replacing then 1.5 else 0.7, function(sim)
+				return sim:buySeed(seed.Key)
+			end)
+		end
+		local egg = chooseTier(income, EGG_BUDGET, function(tier)
+			return tier.EggPrice
+		end)
+		consider(egg.EggPrice, if #data.active < AnimalConfig.MaxActive then 0.6 else 1.2, function(sim)
+			return sim:buyEgg(egg.Key)
+		end)
+	end
+	return bestPrice, bestBuy
 end
 
-local function placeStored(sim: PlanetSim.Sim)
-	local tree = sim:tileCenter(sim.data.trees[1].tile)
-	for _, machine in sim.data.machines do
+-- Une tuile libre près d'un point, et l'endroit d'où y poser un objet.
+local function freeSpot(sim: PlanetSim.Sim, near: Vector3, minimum: number): (number?, Vector3)
+	local best, bestDistance = nil :: number?, math.huge
+	for _, tile in sim.data.tiles do
+		local distance = sim.surface:distance(sim:tileCenter(tile), near)
+		if
+			distance > minimum
+			and distance < bestDistance
+			and not PlanetSim.isOccupied(sim.data.planet, sim.data.trees, sim.data.machines, tile)
+		then
+			best, bestDistance = tile, distance
+		end
+	end
+	if not best then
+		return nil, near
+	end
+	return best, (sim:tileCenter(best) + Vector3.new(0.12, 0, 0.12)).Unit
+end
+
+local function arrange(sim: PlanetSim.Sim)
+	local data = sim.data
+	local kind = sim:kind()
+	local grove = sim:tileCenter(CubeSphere.refId(kind.Tree, kind.TilesPerEdge))
+	for _, machine in data.machines do
 		if machine.tile == 0 then
-			local best, bestDistance = nil, math.huge
-			for _, tile in sim.data.tiles do
-				local distance = sim.surface:distance(sim:tileCenter(tile), tree)
-				if
-					distance > 5
-					and distance < bestDistance
-					and not PlanetSim.isOccupied(sim.data.planet, sim.data.trees, sim.data.machines, tile)
-				then
-					best, bestDistance = tile, distance
+			local tile, stand = freeSpot(sim, grove, 5)
+			if tile then
+				sim:placeMachine(machine.id, tile, stand)
+			end
+		end
+	end
+	for _, tier in LootConfig.Tiers do
+		while (data.seeds[PlayerData.seedKey(data.planet, tier.Key)] or 0) > 0 do
+			if #data.trees >= Economy.treeLimit(data) then
+				local weakest = weakestTree(data)
+				local worth = tier ~= LootConfig.Tiers[1]
+				if not worth or Loot.rank(weakest.kind) > 2 then
+					break
 				end
+				sim:removeTree(weakest.id)
 			end
-			if best then
-				-- Le joueur automatique se tient à deux tuiles de l'endroit choisi.
-				local stand = (sim:tileCenter(best) + Vector3.new(0.12, 0, 0.12)).Unit
-				sim:placeMachine(machine.id, best, stand)
+			local tile, stand = freeSpot(sim, grove, 5)
+			if not tile or not sim:plantSeed(tier.Key, tile, stand) then
+				break
 			end
+		end
+	end
+	-- Les arbres rangés les plus rares reprennent les places libres.
+	table.sort(data.storedTrees, function(a, b)
+		return Loot.rank(a.kind) > Loot.rank(b.kind)
+	end)
+	for _, stored in table.clone(data.storedTrees) do
+		local tile, stand = freeSpot(sim, grove, 5)
+		if stored.planet == data.planet and tile and #data.trees < Economy.treeLimit(data) then
+			sim:plantStored(stored.id, tile, stand)
+		end
+	end
+	-- Fusionne tout ce qui peut l'être, puis met les trois meilleurs animaux au travail,
+	-- sans dépasser un par rôle quand c'est possible.
+	local merged = true
+	while merged do
+		merged = false
+		for key, count in table.clone(data.animals) do
+			if count >= AnimalConfig.FusionCount and sim:fuse(key) then
+				merged = true
+			end
+		end
+	end
+	local keys = {}
+	for key in data.animals do
+		table.insert(keys, key)
+	end
+	table.sort(keys, function(a, b)
+		local first, second = Economy.animalRate(a), Economy.animalRate(b)
+		return if first ~= second then first > second else a < b
+	end)
+	while #data.active > 0 do
+		sim:unequip(1)
+	end
+	local used: { [string]: boolean } = {}
+	for _, key in keys do
+		local role = Loot.parseSpecies((PlayerData.parseAnimal(key)))
+		if role and not used[role] and #data.active < AnimalConfig.MaxActive then
+			used[role] = sim:equip(key)
+		end
+	end
+	for _, key in keys do
+		if #data.active < AnimalConfig.MaxActive then
+			sim:equip(key)
 		end
 	end
 end
 
-function Bot.play(data: PlayerData.Data, efficiency: number?): Result
-	local sim = PlanetSim.new(data, 42)
+function Bot.play(data: PlayerData.Data, options: Options?): Result
+	local chosen: Options = options or {}
+	local sim = PlanetSim.new(data, chosen.seed or 42)
 	local kind = sim:kind()
 	local up = sim:tileCenter(CubeSphere.refId(kind.Spawn, kind.TilesPerEdge))
 	local portal = sim:tileCenter(CubeSphere.refId(kind.Portal, kind.TilesPerEdge))
-	local speed = MovementConfig.WalkSpeed * (efficiency or EFFICIENCY)
+	local speed = MovementConfig.WalkSpeed * (chosen.efficiency or EFFICIENCY)
 
 	local time, away, steps = 0, 0, 0
 	local firstMachine, purchases = math.huge, 0
 	local mode = "collect"
+	local sinceArrange = 0
 
 	while not sim:isComplete() and time < LIMIT do
 		time += DT
@@ -91,28 +233,35 @@ function Bot.play(data: PlayerData.Data, efficiency: number?): Result
 		if steps % 3000 == 0 then
 			task.wait()
 		end
+		sinceArrange += DT
+		if sinceArrange >= 30 and away <= 0 then
+			sinceArrange = 0
+			arrange(sim) -- les graines tombées des arbres
+		end
 
 		if away > 0 then
 			away -= DT
 			sim:step(DT, nil)
 			if away <= 0 then
-				local price, buy = wish(sim.data)
-				while price and buy and sim.data.coins >= price do
+				local price, buy = wish(sim.data, chosen)
+				local bought = 0
+				while price and buy and sim.data.coins >= price and bought < 25 do
 					local before = #sim.data.machines
 					check(buy(sim), "achat refusé")
 					purchases += 1
+					bought += 1
 					if #sim.data.machines > before then
 						firstMachine = math.min(firstMachine, time)
 					end
-					price, buy = wish(sim.data)
+					price, buy = wish(sim.data, chosen)
 				end
-				placeStored(sim)
+				arrange(sim)
 			end
 			sim:drain()
 			continue
 		end
 
-		local price = wish(sim.data)
+		local price = wish(sim.data, chosen)
 		local goShopping = price ~= nil and sim.data.coins >= price
 		local capacity = Economy.bagCapacity(sim.data)
 
@@ -179,11 +328,15 @@ function Bot.play(data: PlayerData.Data, efficiency: number?): Result
 		sim:drain()
 	end
 
+	local eggs = sim.data.eggsTotal
 	return {
 		firstMachine = firstMachine / 60,
 		finished = if sim:isComplete() then time / 60 else math.huge,
 		purchases = purchases,
 		coinsLeft = sim.data.coins,
+		trees = #sim.data.trees,
+		eggs = eggs,
+		income = Economy.income(sim.data),
 	}
 end
 

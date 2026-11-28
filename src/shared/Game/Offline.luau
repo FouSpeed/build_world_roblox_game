@@ -1,0 +1,112 @@
+--!strict
+-- Gains hors ligne : pendant l'absence (4 h au plus), arbres, machines et animaux produisent à
+-- 50 %. La construction s'arrête à 99 %, aucune graine ne tombe, et les arbres de toutes les
+-- planètes montent de niveau. Calculé d'un coup au retour, sans rejouer chaque instant.
+
+local GameConfig = require(script.Parent.Parent.Config.GameConfig)
+local AnimalRules = require(script.Parent.AnimalRules)
+local Economy = require(script.Parent.Economy)
+local SimCore = require(script.Parent.SimCore)
+local TreeRules = require(script.Parent.TreeRules)
+
+type Sim = SimCore.Sim
+
+export type Summary = { seconds: number, coins: number, leaves: number, blocks: number, tiles: number }
+
+local Offline = {}
+
+-- Débit de toutes les machines posées d'un rôle.
+local function machineRate(sim: Sim, role: string): number
+	local total = 0
+	for _, machine in sim.data.machines do
+		local matches = machine.kind == role or (role == "composter" and SimCore.isComposter(machine.kind))
+		if machine.tile ~= 0 and matches then
+			total += Economy.machineRate(machine.kind, machine.level)
+		end
+	end
+	return total
+end
+
+-- Pose `count` blocs sur les emplacements les plus proches des poseurs.
+local function build(sim: Sim, count: number)
+	local sources = {}
+	for _, machine in sim.data.machines do
+		if machine.tile ~= 0 and machine.kind == "placer" then
+			table.insert(sources, SimCore.tileCenter(sim, machine.tile))
+		end
+	end
+	for _, worker in sim.workers do
+		if worker.role == "placer" then
+			table.insert(sources, worker.up)
+		end
+	end
+	for index = 1, count do
+		local tile = SimCore.nearestFrontier(sim, sources[(index - 1) % #sources + 1])
+		if not tile then
+			return
+		end
+		SimCore.placeTile(sim, tile, "offline")
+	end
+end
+
+-- `seconds` : durée de l'absence. Renvoie ce qui a été gagné.
+function Offline.apply(sim: Sim, seconds: number): Summary
+	local rules = GameConfig.Offline
+	local data = sim.data
+	local duration = math.clamp(seconds, 0, rules.MaxSeconds)
+	local speed = Economy.speed(data)
+
+	-- Arbres : les niveaux montent pendant l'absence, donc on avance par tranches.
+	local coins, leaves = 0, 0
+	local chunks = math.max(1, math.ceil(duration / rules.ChunkSeconds))
+	local step = duration / chunks
+	for index = 1, chunks do
+		local clock = data.clock + (index - 0.5) * step
+		coins += Economy.income(data, clock) * step * rules.Efficiency
+		for _, tree in data.trees do
+			local rate = Economy.leafRate(tree.kind, Economy.levelOf(data, tree, clock))
+			leaves += rate * speed * step * rules.Efficiency
+		end
+	end
+	data.clock += duration
+	data.coins += coins
+
+	-- Temps de travail utile des machines et des animaux.
+	local worked = duration * rules.Efficiency * speed
+
+	local collectors = machineRate(sim, "collector") + AnimalRules.roleRate(data, "collector")
+	local collected = math.floor(math.min(leaves, collectors * worked))
+	data.hopper += collected
+
+	local composters = machineRate(sim, "composter")
+	if composters > 0 then
+		composters += AnimalRules.roleRate(data, "recycler")
+	end
+	local processed = math.floor(math.min(data.hopper, composters * worked))
+	data.hopper -= processed
+	data.compost += processed
+	local blocks = data.compost // GameConfig.LeavesPerBlock
+	data.compost -= blocks * GameConfig.LeavesPerBlock
+	data.blocks += blocks
+	data.xp += blocks * GameConfig.Rewards.XpPerBlockRecycled
+
+	local placers = machineRate(sim, "placer") + AnimalRules.roleRate(data, "placer")
+	local limit = math.floor(sim.surface.totalCount * rules.BuildLimit)
+	local room = math.max(0, limit - sim.surface.placedCount)
+	local tiles = math.floor(math.min(data.blocks, placers * worked, room))
+	if tiles > 0 then
+		build(sim, tiles)
+	end
+
+	-- Les feuilles que personne n'a ramassées attendent au sol, dans la limite habituelle.
+	local waiting = math.min(math.floor(leaves - collected), Economy.groundLeafCap(#data.trees) - sim.leafCount)
+	for index = 1, waiting do
+		if #data.trees > 0 then
+			TreeRules.dropLeaf(sim, data.trees[(index - 1) % #data.trees + 1])
+		end
+	end
+
+	return { seconds = duration, coins = math.floor(coins), leaves = collected, blocks = blocks, tiles = tiles }
+end
+
+return Offline

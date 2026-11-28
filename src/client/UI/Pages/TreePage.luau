@@ -1,0 +1,149 @@
+--!strict
+-- « Mes arbres » : planter ses graines et ses arbres rangés, en enlever.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LootConfig = require(Shared.Config.LootConfig)
+local PlanetCatalog = require(Shared.Config.PlanetCatalog)
+local Economy = require(Shared.Game.Economy)
+local Loot = require(Shared.Game.Loot)
+local PlayerData = require(Shared.Game.PlayerData)
+local Locale = require(Shared.Locale)
+
+local ClientState = require(script.Parent.Parent.Parent.ClientState)
+local Kit = require(script.Parent.Parent.Kit)
+local Window = require(script.Parent.Parent.Window)
+
+type Row = Window.Row
+
+export type Actions = {
+	plantSeed: (seed: string) -> (),
+	plantTree: (id: number, kind: string) -> (),
+	removeTrees: () -> (),
+}
+
+local TreePage = {}
+
+-- Les graines tirées au sort puis les graines d'une rareté choisie.
+local function seedKinds(): { string }
+	local list = {}
+	for _, tier in LootConfig.Tiers do
+		table.insert(list, tier.Key)
+	end
+	for _, rarity in LootConfig.Rarities do
+		table.insert(list, rarity)
+	end
+	return list
+end
+
+function TreePage.page(actions: Actions): Window.Page
+	local data = ClientState.data
+	local planet = data.planet
+	local limit = Economy.treeLimit(data)
+	local room = #data.trees < limit
+
+	local function plantButton(run: () -> ()): Window.Button
+		return {
+			text = Locale.text("button.plant"),
+			color = if room then Kit.Colors.Green else Kit.Colors.Grey,
+			run = if room then run else function() end,
+		}
+	end
+
+	local rows: { Row } = { { title = Locale.text("trees.planted", { n = #data.trees, max = limit }) } }
+	if #data.trees > 0 then
+		table.insert(rows, {
+			title = Locale.text("trees.remove"),
+			detail = Locale.text("trees.remove.desc"),
+			buttons = { { text = Locale.text("button.choose"), color = Kit.Colors.Blue, run = actions.removeTrees } },
+		})
+	end
+
+	table.insert(rows, {
+		title = Locale.text("trees.seeds", {
+			planet = Locale.text(`planet.{PlanetCatalog.Planets[planet].Key}`),
+		}),
+	})
+	local seeds = 0
+	for _, seed in seedKinds() do
+		local count = data.seeds[PlayerData.seedKey(planet, seed)] or 0
+		if count > 0 then
+			seeds += 1
+			local fixed = Loot.rank(seed) > 0
+			table.insert(rows, {
+				key = seed,
+				title = `{Locale.text(`seed.{seed}`)} × {count}`,
+				accent = if fixed then LootConfig.RarityColors[seed] else nil,
+				detail = if fixed
+					then Locale.text("shop.seeds.direct", { rarity = Locale.text(`rarity.{seed}`) })
+					else Locale.text("trees.seed.random"),
+				buttons = {
+					plantButton(function()
+						actions.plantSeed(seed)
+					end),
+				},
+			})
+		end
+	end
+	if seeds == 0 then
+		table.insert(rows, { title = "", detail = Locale.text("trees.noSeeds") })
+	end
+
+	local stored, elsewhere = {}, 0
+	for _, tree in data.storedTrees do
+		if tree.planet == planet then
+			table.insert(stored, tree)
+		else
+			elsewhere += 1
+		end
+	end
+	if #stored > 0 then
+		table.insert(rows, { title = Locale.text("trees.stored") })
+		table.sort(stored, function(a, b)
+			local first, second = Loot.rank(a.kind), Loot.rank(b.kind)
+			if first ~= second then
+				return first > second
+			end
+			if a.growth ~= b.growth then
+				return a.growth > b.growth
+			end
+			return a.id < b.id
+		end)
+		for _, tree in stored do
+			local level = Economy.treeLevel(tree.growth)
+			table.insert(rows, {
+				key = tostring(tree.id),
+				title = Locale.text(`tree.{tree.kind}`),
+				accent = LootConfig.RarityColors[tree.kind],
+				detail = Locale.text("trees.stored.desc", {
+					level = level,
+					n = Locale.decimal(Economy.treeIncome(data, tree.kind, level)),
+				}),
+				buttons = {
+					plantButton(function()
+						actions.plantTree(tree.id, tree.kind)
+					end),
+				},
+			})
+		end
+	end
+
+	local otherSeeds = 0
+	local prefix = `{planet}:`
+	for key, count in data.seeds do
+		if string.sub(key, 1, #prefix) ~= prefix then
+			otherSeeds += count
+		end
+	end
+	if otherSeeds > 0 or elsewhere > 0 then
+		table.insert(rows, {
+			title = "",
+			detail = Locale.text("trees.elsewhere", { seeds = otherSeeds, trees = elsewhere }),
+		})
+	end
+
+	return { title = Locale.text("trees.title"), rows = rows }
+end
+
+return TreePage

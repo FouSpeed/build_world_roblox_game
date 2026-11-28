@@ -1,0 +1,368 @@
+--!strict
+-- Les animaux : œufs, achat direct, animaux actifs, fusion, et leur travail sur la planète.
+-- Ils choisissent seuls leur tâche et s'y rendent à pied.
+
+local AnimalConfig = require(script.Parent.Parent.Config.AnimalConfig)
+local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
+local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
+local Economy = require(script.Parent.Economy)
+local Loot = require(script.Parent.Loot)
+local PlayerData = require(script.Parent.PlayerData)
+local SimCore = require(script.Parent.SimCore)
+
+type Sim = SimCore.Sim
+type Worker = SimCore.Worker
+
+local MAX_CHARGE = 1.5 -- actions mises de côté pendant la marche
+
+local AnimalRules = {}
+
+local function activeCount(data: PlayerData.Data, key: string): number
+	local count = 0
+	for _, active in data.active do
+		if active == key then
+			count += 1
+		end
+	end
+	return count
+end
+
+local function owned(data: PlayerData.Data, key: string): number
+	return data.animals[key] or 0
+end
+
+-- Ce que le client doit savoir pour montrer les animaux.
+function AnimalRules.state(sim: Sim): { { [string]: any } }
+	local list = {}
+	for _, worker in sim.workers do
+		table.insert(list, {
+			key = worker.key,
+			from = worker.up,
+			to = worker.to,
+			duration = math.max(0, worker.duration - worker.elapsed),
+		})
+	end
+	return list
+end
+
+-- Une place d'arrivée près du départ, différente pour chaque animal.
+local function home(sim: Sim, index: number): Vector3
+	local kind = PlanetCatalog.Planets[sim.data.planet]
+	local up = CubeSphere.center(CubeSphere.refId(kind.Spawn, kind.TilesPerEdge), kind.TilesPerEdge)
+	local side = up:Cross(Vector3.xAxis).Unit
+	local turn = CFrame.fromAxisAngle(up, index * 2.1):VectorToWorldSpace(side)
+	return (up + turn * (4 / sim.surface.radius)).Unit
+end
+
+-- Aligne les animaux au travail sur la liste des animaux actifs, en gardant leurs positions.
+function AnimalRules.sync(sim: Sim)
+	local previous = table.clone(sim.workers)
+	local workers: { Worker } = {}
+	for index, key in sim.data.active do
+		local species = PlayerData.parseAnimal(key)
+		local role = Loot.parseSpecies(species)
+		if not role then
+			continue
+		end
+		local kept: Worker? = nil
+		for position, worker in previous do
+			if worker.key == key then
+				kept = table.remove(previous, position)
+				break
+			end
+		end
+		if not kept then
+			local up = home(sim, index)
+			kept = {
+				key = key,
+				role = role,
+				up = up,
+				from = up,
+				to = up,
+				duration = 0,
+				elapsed = 0,
+				task = "idle",
+				target = nil,
+				charge = 0,
+				pause = 0,
+			}
+		end
+		table.insert(workers, kept :: Worker)
+	end
+	sim.workers = workers
+	SimCore.emit(sim, { type = "animals" })
+end
+
+local function changed(sim: Sim)
+	SimCore.emit(sim, { type = "inventory" })
+	AnimalRules.sync(sim)
+end
+
+local function add(sim: Sim, species: string)
+	local data = sim.data
+	local key = PlayerData.animalKey(species, 0)
+	data.animals[key] = owned(data, key) + 1
+	-- Un nouvel animal se met au travail tout seul s'il reste une place.
+	if #data.active < AnimalConfig.MaxActive then
+		table.insert(data.active, key)
+	end
+	changed(sim)
+end
+
+local function pay(sim: Sim, price: number): boolean
+	if sim.data.coins < price then
+		SimCore.notice(sim, "notice.coins")
+		return false
+	end
+	sim.data.coins -= price
+	return true
+end
+
+-- Ouvre un œuf. Refusé aux joueurs sans tirage au sort.
+function AnimalRules.buyEgg(sim: Sim, tierKey: string): boolean
+	local tier = Loot.tier(tierKey)
+	if not tier or sim.restricted or not pay(sim, tier.EggPrice) then
+		return false
+	end
+	local data = sim.data
+	local opened = data.eggs[tierKey] or 0
+	local guaranteed = Loot.isGuaranteed(opened)
+	local outcome = Loot.pick(Loot.eggOutcomes(tierKey, guaranteed, data.eggsTotal == 0), sim.random)
+	data.eggs[tierKey] = opened + 1
+	data.eggsTotal += 1
+	add(sim, outcome.key)
+	SimCore.emit(sim, { type = "hatched", species = outcome.key, guaranteed = guaranteed })
+	return true
+end
+
+-- Achat direct d'un animal choisi, pour les joueurs sans tirage au sort.
+function AnimalRules.buyDirect(sim: Sim, species: string): boolean
+	local _, rarity = Loot.parseSpecies(species)
+	if not rarity or not sim.restricted then
+		return false
+	end
+	local price = Economy.directAnimalPrice(rarity)
+	if not price or not pay(sim, price) then
+		return false
+	end
+	add(sim, species)
+	SimCore.emit(sim, { type = "hatched", species = species, direct = true })
+	return true
+end
+
+function AnimalRules.equip(sim: Sim, key: string): boolean
+	local data = sim.data
+	if activeCount(data, key) >= owned(data, key) then
+		return false
+	end
+	if #data.active >= AnimalConfig.MaxActive then
+		SimCore.notice(sim, "notice.activeFull", { max = AnimalConfig.MaxActive })
+		return false
+	end
+	table.insert(data.active, key)
+	changed(sim)
+	return true
+end
+
+function AnimalRules.unequip(sim: Sim, index: number): boolean
+	if not sim.data.active[index] then
+		return false
+	end
+	table.remove(sim.data.active, index)
+	changed(sim)
+	return true
+end
+
+-- Trois animaux identiques avec autant d'étoiles en deviennent un avec une étoile de plus.
+function AnimalRules.fuse(sim: Sim, key: string): boolean
+	local data = sim.data
+	local species, stars = PlayerData.parseAnimal(key)
+	local count = owned(data, key)
+	if stars >= AnimalConfig.MaxStars or count < AnimalConfig.FusionCount then
+		return false
+	end
+	local left = count - AnimalConfig.FusionCount
+	data.animals[key] = if left > 0 then left else nil
+	local better = PlayerData.animalKey(species, stars + 1)
+	data.animals[better] = owned(data, better) + 1
+	-- Les animaux fusionnés qui travaillaient laissent leur place au nouveau.
+	for index = #data.active, 1, -1 do
+		if data.active[index] == key and activeCount(data, key) > left then
+			if activeCount(data, better) < owned(data, better) then
+				data.active[index] = better
+			else
+				table.remove(data.active, index)
+			end
+		end
+	end
+	changed(sim)
+	SimCore.emit(sim, { type = "fused", species = species, stars = stars + 1 })
+	return true
+end
+
+-- Envoie un animal vers `to` et prévient le client.
+local function walk(sim: Sim, index: number, worker: Worker, task: string, target: number?, to: Vector3)
+	worker.task = task
+	worker.target = target
+	worker.from = worker.up
+	worker.to = to
+	worker.elapsed = 0
+	worker.duration = sim.surface:distance(worker.up, to) / AnimalConfig.WalkSpeed
+	SimCore.emit(sim, { type = "animal", index = index, from = worker.from, to = to, duration = worker.duration })
+end
+
+-- Les cibles déjà choisies par les autres animaux.
+local function taken(sim: Sim, worker: Worker, task: string): { [number]: boolean }
+	local set: { [number]: boolean } = {}
+	for _, other in sim.workers do
+		if other ~= worker and other.task == task and other.target then
+			set[other.target] = true
+		end
+	end
+	return set
+end
+
+-- Choisit un travail ; renvoie faux s'il n'y en a pas.
+local function findWork(sim: Sim, index: number, worker: Worker): boolean
+	local data = sim.data
+	if worker.role == "collector" then
+		local leaf = SimCore.nearestLeaf(sim, worker.up, math.huge, taken(sim, worker, "leaf"))
+		if leaf then
+			walk(sim, index, worker, "leaf", leaf.id, leaf.up)
+			return true
+		end
+	elseif worker.role == "placer" then
+		if data.blocks >= 1 then
+			local tile = SimCore.nearestFrontier(sim, worker.up, taken(sim, worker, "tile"))
+			if tile then
+				-- Il s'arrête au bord, juste avant l'emplacement vide.
+				local center = SimCore.tileCenter(sim, tile)
+				walk(sim, index, worker, "tile", tile, worker.up:Lerp(center, 0.9).Unit)
+				return true
+			end
+		end
+	elseif data.hopper > 0 then
+		local best, bestDot = nil :: PlayerData.Machine?, -2
+		for _, machine in data.machines do
+			if machine.tile ~= 0 and SimCore.isComposter(machine.kind) then
+				local dot = SimCore.tileCenter(sim, machine.tile):Dot(worker.up)
+				if dot > bestDot then
+					best, bestDot = machine, dot
+				end
+			end
+		end
+		if best then
+			-- À côté du composteur, chacun de son côté.
+			local center = SimCore.tileCenter(sim, best.tile)
+			local side = center:Cross(Vector3.yAxis + Vector3.zAxis * 0.3).Unit
+			local offset = CFrame.fromAxisAngle(center, index * 2.1):VectorToWorldSpace(side)
+			walk(sim, index, worker, "compost", best.id, (center + offset * (3.2 / sim.surface.radius)).Unit)
+			return true
+		end
+	end
+	return false
+end
+
+local function wander(sim: Sim, index: number, worker: Worker)
+	local near = {}
+	local limit = math.cos(AnimalConfig.WanderRadius / sim.surface.radius)
+	local occupied = SimCore.occupied(sim)
+	for _, tile in sim.data.tiles do
+		if SimCore.tileCenter(sim, tile):Dot(worker.up) >= limit and not occupied[tile] then
+			table.insert(near, tile)
+		end
+	end
+	if #near > 0 then
+		walk(sim, index, worker, "wander", nil, SimCore.tileCenter(sim, near[sim.random:NextInteger(1, #near)]))
+	end
+end
+
+-- Un animal arrivé fait son travail dès qu'une action est prête.
+local function work(sim: Sim, worker: Worker)
+	local data = sim.data
+	if worker.task == "leaf" then
+		local leaf = worker.target and sim.leaves[worker.target]
+		if not leaf then
+			worker.task = "idle"
+		elseif worker.charge >= 1 then
+			SimCore.removeLeaf(sim, leaf)
+			data.hopper += 1
+			worker.charge -= 1
+			worker.task = "idle"
+		end
+	elseif worker.task == "tile" then
+		local tile = worker.target
+		if not tile or not sim.surface.frontier[tile] or data.blocks < 1 then
+			worker.task = "idle"
+		elseif worker.charge >= 1 then
+			SimCore.placeTile(sim, tile, "animal")
+			worker.charge -= 1
+			worker.task = "idle"
+		end
+	elseif worker.task == "compost" then
+		-- Il reste tant qu'il y a des feuilles : sa puissance s'ajoute au composteur.
+		local machine = nil
+		for _, candidate in data.machines do
+			if candidate.id == worker.target and candidate.tile ~= 0 then
+				machine = candidate
+			end
+		end
+		if not machine or data.hopper <= 0 then
+			worker.task = "idle"
+		end
+	end
+end
+
+function AnimalRules.step(sim: Sim, dt: number)
+	local speed = Economy.speed(sim.data)
+	for index, worker in sim.workers do
+		if worker.role ~= "recycler" then
+			worker.charge = math.min(MAX_CHARGE, worker.charge + dt * speed * Economy.animalRate(worker.key))
+		end
+		if worker.elapsed < worker.duration then
+			worker.elapsed = math.min(worker.duration, worker.elapsed + dt)
+			local alpha = worker.elapsed / worker.duration
+			worker.up = worker.from:Lerp(worker.to, alpha).Unit
+		end
+		if worker.task == "wander" or worker.task == "idle" then
+			if findWork(sim, index, worker) then
+				continue
+			end
+			if worker.elapsed >= worker.duration then
+				worker.task = "idle"
+				worker.pause += dt
+				if worker.pause >= AnimalConfig.WanderPause then
+					worker.pause = 0
+					wander(sim, index, worker)
+				end
+			end
+		elseif worker.elapsed >= worker.duration then
+			work(sim, worker)
+		end
+	end
+end
+
+-- Feuilles recyclées par seconde par les animaux arrivés à un composteur.
+function AnimalRules.recyclingRate(sim: Sim): number
+	local total = 0
+	for _, worker in sim.workers do
+		if worker.task == "compost" and worker.elapsed >= worker.duration then
+			total += Economy.animalRate(worker.key)
+		end
+	end
+	return total
+end
+
+-- Puissance totale des animaux actifs d'un rôle.
+function AnimalRules.roleRate(data: PlayerData.Data, role: string): number
+	local total = 0
+	for _, key in data.active do
+		local species = PlayerData.parseAnimal(key)
+		if Loot.parseSpecies(species) == role then
+			total += Economy.animalRate(key)
+		end
+	end
+	return total
+end
+
+return AnimalRules

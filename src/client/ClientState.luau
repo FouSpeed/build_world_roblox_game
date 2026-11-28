@@ -17,6 +17,9 @@ export type Listeners = {
 	snapshot: (snapshot: any) -> (),
 	economy: () -> (),
 	machines: () -> (),
+	trees: () -> (),
+	inventory: () -> (),
+	animals: (animals: { any }) -> (),
 	zone: (zone: string) -> (),
 	event: (event: any) -> (),
 }
@@ -28,10 +31,18 @@ local ClientState = {
 	slot = 0,
 	zone = "planet",
 	ready = false,
+	restricted = true, -- tant que le serveur n'a rien dit, aucun tirage n'est proposé
 }
+
+local clockReceived = os.clock()
 
 function ClientState.send(action: string, first: any?, second: any?)
 	actionRemote:FireServer(action, first, second)
+end
+
+-- L'horloge des arbres, qui avance entre deux nouvelles du serveur.
+function ClientState.clock(): number
+	return ClientState.data.clock + (os.clock() - clockReceived)
 end
 
 local function applyEconomy(values: any)
@@ -43,6 +54,16 @@ local function applyEconomy(values: any)
 			data[key] = value
 		end
 	end
+	if values.clock then
+		clockReceived = os.clock()
+	end
+end
+
+local function applyInventory(inventory: any)
+	local data = ClientState.data :: any
+	for key, value in inventory do
+		data[key] = value
+	end
 end
 
 function ClientState.connect(listeners: Listeners)
@@ -50,8 +71,10 @@ function ClientState.connect(listeners: Listeners)
 		if message.snapshot then
 			local snapshot = message.snapshot
 			applyEconomy(snapshot.economy)
+			applyInventory(snapshot.inventory)
 			ClientState.data.machines = snapshot.machines
 			ClientState.data.trees = snapshot.trees
+			ClientState.restricted = snapshot.restricted
 			ClientState.slot = snapshot.slot
 			ClientState.zone = snapshot.zone
 			ClientState.ready = true
@@ -60,15 +83,28 @@ function ClientState.connect(listeners: Listeners)
 		if not ClientState.ready then
 			return
 		end
+		if message.economy then
+			applyEconomy(message.economy)
+		end
+		if message.inventory then
+			applyInventory(message.inventory)
+			listeners.inventory()
+		end
 		if message.machines then
 			ClientState.data.machines = message.machines
 			listeners.machines()
+		end
+		if message.trees then
+			ClientState.data.trees = message.trees
+			listeners.trees()
+		end
+		if message.animals then
+			listeners.animals(message.animals)
 		end
 		for _, event in message.events or {} do
 			listeners.event(event)
 		end
 		if message.economy then
-			applyEconomy(message.economy)
 			listeners.economy()
 		end
 		if message.zone then

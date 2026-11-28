@@ -175,8 +175,10 @@ suite:test("le sol suit les facettes, sans marche entre tuiles", function()
 	return nil
 end)
 
-suite:test("un tour de la première planète dure environ 20 secondes", function()
-	local surface = full()
+suite:test("un tour de la première planète dure environ 26 secondes", function()
+	-- La Terre a été agrandie en phase 2 pour garder 45 à 60 minutes de jeu.
+	local earth = PlanetCatalog.Planets[1]
+	local surface = PlanetSurface.new(earth.Radius, earth.TilesPerEdge, fullTiles(earth.TilesPerEdge))
 	local state = PlanetMotor.new(Vector3.yAxis, -Vector3.zAxis)
 	local move = -Vector3.zAxis
 	local elapsed, left, frame = 0, false, 1 / 60
@@ -191,8 +193,8 @@ suite:test("un tour de la première planète dure environ 20 secondes", function
 			break
 		end
 	end
-	check(elapsed > 18 and elapsed < 22, `{elapsed} secondes`)
-	return string.format("%.2f secondes", elapsed)
+	check(elapsed > 24 and elapsed < 29, `{elapsed} secondes`)
+	return string.format("%.2f secondes, %d tuiles", elapsed, surface.totalCount)
 end)
 
 suite:test("le saut monte à la hauteur réglée et retombe", function()

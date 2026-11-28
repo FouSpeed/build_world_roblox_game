@@ -18,18 +18,33 @@ local NOTICE_SECONDS = 2.6
 
 export type ContextButton = { text: string, color: Color3, run: () -> () }
 
+export type Menus = {
+	machines: () -> (),
+	trees: () -> (),
+	animals: () -> (),
+	rebirth: () -> (),
+}
+
+-- Quels boutons de menu montrer, et lequel faire clignoter ("machines" ou "trees").
+export type SideButtons = {
+	planet: boolean, -- machines et arbres
+	animals: boolean,
+	rebirth: boolean,
+	highlight: string?,
+}
+
 export type Hud = {
 	refresh: (self: Hud) -> (),
 	notice: (self: Hud, text: string) -> (),
 	hint: (self: Hud, text: string?) -> (),
 	-- Jusqu'à deux boutons au bas de l'écran.
 	context: (self: Hud, buttons: { ContextButton }) -> (),
-	sideButtons: (self: Hud, machines: boolean, rebirth: boolean, highlightMachines: boolean) -> (),
+	sideButtons: (self: Hud, shown: SideButtons) -> (),
 }
 
 local Hud = {}
 
-function Hud.new(openMachines: () -> (), openRebirth: () -> ()): Hud
+function Hud.new(menus: Menus): Hud
 	local gui = Kit.screen("Hud", 1)
 	local root = Kit.root(gui)
 
@@ -79,22 +94,41 @@ function Hud.new(openMachines: () -> (), openRebirth: () -> ()): Hud
 	noticeStroke.Parent = noticeText
 	local noticeToken = 0
 
-	-- Boutons à droite, au-dessus du bouton de saut
-	local machinesButton =
-		Kit.button(root, UDim2.fromOffset(150, 64), UDim2.new(1, -160, 0.28, 0), Kit.Colors.Blue, openMachines)
-	machinesButton.Text = Locale.text("button.machines")
-	local pulse = Instance.new("UIScale")
-	pulse.Parent = machinesButton
-	local pulsing = TweenService:Create(
-		pulse,
-		TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{ Scale = 1.14 }
-	)
-	local rebirthButton =
-		Kit.button(root, UDim2.fromOffset(150, 64), UDim2.new(1, -160, 0.28, 76), Kit.Colors.Orange, openRebirth)
-	rebirthButton.Text = Locale.text("button.rebirth")
-	machinesButton.Visible = false
-	rebirthButton.Visible = false
+	-- Boutons à droite, au-dessus du bouton de saut ; ceux qui sont cachés ne laissent pas
+	-- de trou.
+	local side = Instance.new("Frame")
+	side.Size = UDim2.fromOffset(150, 240)
+	-- Même avec quatre boutons, un petit téléphone les garde au-dessus du saut.
+	side.Position = UDim2.new(1, -160, 0, 56)
+	side.BackgroundTransparency = 1
+	side.Parent = root
+	local sideLayout = Instance.new("UIListLayout")
+	sideLayout.Padding = UDim.new(0, 8)
+	sideLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	sideLayout.Parent = side
+
+	local sideButtonList: { [string]: TextButton } = {}
+	local pulses: { [string]: { scale: UIScale, tween: Tween } } = {}
+	local function sideButton(order: number, name: string, color: Color3, run: () -> ())
+		local button = Kit.button(side, UDim2.fromOffset(150, 54), UDim2.new(), color, run)
+		button.LayoutOrder = order
+		button.Text = Locale.text(`button.{name}`)
+		button.TextSize = 22
+		button.Visible = false
+		local scale = Instance.new("UIScale")
+		scale.Parent = button
+		local tween = TweenService:Create(
+			scale,
+			TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Scale = 1.12 }
+		)
+		sideButtonList[name] = button
+		pulses[name] = { scale = scale, tween = tween }
+	end
+	sideButton(1, "machines", Kit.Colors.Blue, menus.machines)
+	sideButton(2, "trees", Kit.Colors.Green, menus.trees)
+	sideButton(3, "animals", Color3.fromRGB(170, 100, 220), menus.animals)
+	sideButton(4, "rebirth", Kit.Colors.Orange, menus.rebirth)
 
 	-- Boutons contextuels, en bas au centre, entre le joystick et le saut
 	local actions: { () -> () } = {}
@@ -117,7 +151,7 @@ function Hud.new(openMachines: () -> (), openRebirth: () -> ()): Hud
 			if not kind then
 				return
 			end
-			coins.Text = tostring(data.coins)
+			coins.Text = Locale.number(data.coins)
 			leaves.Text = `{data.leaves} / {Economy.bagCapacity(data)}`
 			leaves.TextColor3 = if data.leaves >= Economy.bagCapacity(data) then Kit.Colors.Red else Kit.Colors.Text
 			blocks.Text = tostring(data.blocks)
@@ -168,16 +202,20 @@ function Hud.new(openMachines: () -> (), openRebirth: () -> ()): Hud
 			end
 		end,
 
-		sideButtons = function(_, machines: boolean, rebirth: boolean, highlight: boolean)
-			machinesButton.Visible = machines
-			rebirthButton.Visible = rebirth
-			if highlight and machines then
-				if pulsing.PlaybackState ~= Enum.PlaybackState.Playing then
-					pulsing:Play()
+		sideButtons = function(_, shown: SideButtons)
+			sideButtonList.machines.Visible = shown.planet
+			sideButtonList.trees.Visible = shown.planet
+			sideButtonList.animals.Visible = shown.animals
+			sideButtonList.rebirth.Visible = shown.rebirth
+			for name, pulse in pulses do
+				if shown.highlight == name and sideButtonList[name].Visible then
+					if pulse.tween.PlaybackState ~= Enum.PlaybackState.Playing then
+						pulse.tween:Play()
+					end
+				else
+					pulse.tween:Cancel()
+					pulse.scale.Scale = 1
 				end
-			else
-				pulsing:Cancel()
-				pulse.Scale = 1
 			end
 		end,
 	}

@@ -1,0 +1,316 @@
+--!strict
+-- Œufs, chances, garantie, joueur sans tirage au sort, fusion et travail des animaux.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AnimalConfig = require(Shared.Config.AnimalConfig)
+local LootConfig = require(Shared.Config.LootConfig)
+local Economy = require(Shared.Game.Economy)
+local Loot = require(Shared.Game.Loot)
+local PlanetSim = require(Shared.Game.PlanetSim)
+local PlayerData = require(Shared.Game.PlayerData)
+local Policy = require(ServerScriptService.Server.Policy)
+
+local Harness = require(script.Parent.Harness)
+local Helpers = require(script.Parent.Helpers)
+local check = Harness.check
+
+local suite = Harness.suite("Œufs et animaux")
+
+-- Le tableau du cahier des charges (PROMPT.md, « Œufs et graines »).
+local EXPECTED: { [string]: { { [string]: number } | string } } = {
+	simple = { { common = 70, rare = 22, epic = 7, legendary = 1 }, "rare" },
+	golden = { { common = 40, rare = 40, epic = 16, legendary = 3.5, mythic = 0.5 }, "epic" },
+	crystal = { { rare = 50, epic = 33, legendary = 14, mythic = 2.7, celestial = 0.3 }, "legendary" },
+	stellar = { { epic = 55, legendary = 33, mythic = 10, celestial = 2 }, "mythic" },
+}
+
+local function total(outcomes: { Loot.Outcome }): number
+	local sum = 0
+	for _, outcome in outcomes do
+		sum += outcome.chance
+	end
+	return sum
+end
+
+local function rarityOf(species: string): string
+	local _, rarity = Loot.parseSpecies(species)
+	return rarity :: string
+end
+
+local function hatched(sim: PlanetSim.Sim): { any }
+	local list = {}
+	for _, event in sim:drain() do
+		if event.type == "hatched" then
+			table.insert(list, event)
+		end
+	end
+	return list
+end
+
+suite:test("les chances sont celles du cahier des charges et font 100 %", function()
+	check(#LootConfig.Tiers == 4 and #LootConfig.Rarities == 6, "types ou raretés manquants")
+	local lines = {}
+	for _, tier in LootConfig.Tiers do
+		local expected = EXPECTED[tier.Key]
+		local odds = expected[1] :: { [string]: number }
+		check(tier.Guarantee == expected[2], `garantie de {tier.Key}`)
+		for _, rarity in LootConfig.Rarities do
+			check(tier.Odds[rarity] == odds[rarity], `{tier.Key} {rarity} : {tier.Odds[rarity]}`)
+		end
+		for _, guaranteed in { false, true } do
+			check(math.abs(total(Loot.rarityOutcomes(tier.Key, guaranteed)) - 100) < 1e-6, `{tier.Key} : graines`)
+			for _, first in { false, true } do
+				local outcomes = Loot.eggOutcomes(tier.Key, guaranteed, first)
+				check(math.abs(total(outcomes) - 100) < 1e-6, `{tier.Key} : total des espèces`)
+				for _, outcome in outcomes do
+					check(not first or string.find(outcome.key, "^collector_"), "premier œuf : un autre rôle")
+					check(
+						not guaranteed or Loot.rank(outcome.rarity) >= Loot.rank(tier.Guarantee),
+						"œuf garanti : rareté trop basse"
+					)
+				end
+			end
+		end
+		check(tier.EggPrice > 0 and tier.SeedPrice > 0, "prix")
+		table.insert(lines, `{tier.Key} {tier.EggPrice}`)
+	end
+	for index = 2, #LootConfig.Tiers do
+		check(LootConfig.Tiers[index].EggPrice > LootConfig.Tiers[index - 1].EggPrice, "prix des œufs non croissants")
+		check(LootConfig.Tiers[index].SeedPrice > LootConfig.Tiers[index - 1].SeedPrice, "prix des graines")
+	end
+	return table.concat(lines, ", ")
+end)
+
+suite:test("les chances affichées sont assez précises", function()
+	check(Loot.formatChance(70) == "70", Loot.formatChance(70))
+	check(Loot.formatChance(70 / 3, true) == "23,3333", Loot.formatChance(70 / 3, true))
+	check(Loot.formatChance(0.1) == "0.1", Loot.formatChance(0.1))
+	check(Loot.formatChance(3.5 / 3) == "1.1667", Loot.formatChance(3.5 / 3))
+	check(Loot.formatChance(0.0001234567) == "0.00012346", Loot.formatChance(0.0001234567))
+	return nil
+end)
+
+suite:test("les tirages suivent les chances annoncées", function()
+	local random = Random.new(7)
+	local draws = 200000
+	local outcomes = Loot.eggOutcomes("golden")
+	local counts: { [string]: number } = {}
+	for index = 1, draws do
+		local key = Loot.pick(outcomes, random).key
+		counts[key] = (counts[key] or 0) + 1
+		if index % 50000 == 0 then
+			task.wait()
+		end
+	end
+	for _, outcome in outcomes do
+		local measured = (counts[outcome.key] or 0) / draws * 100
+		local margin = 5 * math.sqrt(outcome.chance * (100 - outcome.chance) / draws)
+		check(math.abs(measured - outcome.chance) <= margin, `{outcome.key} : {measured} au lieu de {outcome.chance}`)
+	end
+	return `{draws} tirages`
+end)
+
+suite:test("le tout premier œuf donne un ramasseur, puis tous les rôles", function()
+	local roles: { [string]: boolean } = {}
+	for seed = 1, 150 do
+		local sim = Helpers.newSim(seed)
+		sim.data.coins = 1e9
+		sim:drain()
+		check(sim:buyEgg(LootConfig.Tiers[1 + seed % 4].Key), "achat refusé")
+		check(string.find(hatched(sim)[1].species, "^collector_"), "premier œuf sans ramasseur")
+		check(#sim.data.active == 1, "le premier animal ne travaille pas")
+		check(sim:buyEgg("simple"), "achat refusé")
+		local role = Loot.parseSpecies(hatched(sim)[1].species)
+		roles[role :: string] = true
+	end
+	check(roles.collector and roles.placer and roles.recycler, "rôles manquants après le premier œuf")
+	return nil
+end)
+
+suite:test("le 20e œuf de chaque type est garanti", function()
+	local below = 0
+	for _, tier in LootConfig.Tiers do
+		for seed = 1, 25 do
+			local sim = Helpers.newSim(seed)
+			sim.data.coins = 1e12
+			sim:drain()
+			for index = 1, 60 do
+				check(sim:buyEgg(tier.Key), "achat refusé")
+				local event = hatched(sim)[1]
+				local rank = Loot.rank(rarityOf(event.species))
+				check((index % 20 == 0) == event.guaranteed, `{tier.Key} : œuf {index}`)
+				if index % 20 == 0 then
+					check(rank >= Loot.rank(tier.Guarantee), `{tier.Key} œuf {index} : {event.species}`)
+				elseif rank < Loot.rank(tier.Guarantee) then
+					below += 1
+				end
+			end
+		end
+		task.wait()
+	end
+	check(below > 0, "la garantie s'applique à tous les œufs")
+	-- Chaque type a son propre compteur.
+	local sim = Helpers.newSim(3)
+	sim.data.coins = 1e12
+	for _ = 1, 19 do
+		sim:buyEgg("golden")
+	end
+	sim:drain()
+	sim:buyEgg("simple")
+	check(not hatched(sim)[1].guaranteed, "compteur commun aux types")
+	sim:buyEgg("golden")
+	check(hatched(sim)[1].guaranteed, "20e œuf doré")
+	check(Loot.untilGuaranteed(0) == 20 and Loot.untilGuaranteed(19) == 1 and Loot.untilGuaranteed(20) == 20, "décompte")
+	return nil
+end)
+
+suite:test("un œuf coûte son prix, sans argent rien ne se passe", function()
+	local sim = Helpers.newSim()
+	check(not sim:buyEgg("simple"), "œuf gratuit")
+	check(sim.data.eggsTotal == 0, "œuf compté")
+	sim.data.coins = LootConfig.Tiers[1].EggPrice + 5
+	check(sim:buyEgg("simple") and sim.data.coins == 5, "prix")
+	check(not sim:buyEgg("inconnu"), "œuf inconnu")
+	return nil
+end)
+
+suite:test("un joueur sans tirage au sort achète directement ce qu'il choisit", function()
+	local sim = Helpers.newSim()
+	sim.restricted = true
+	sim.data.coins = 1e12
+	check(not sim:buyEgg("simple"), "œuf vendu à un joueur concerné")
+	check(not sim:buySeed("simple"), "graine au hasard vendue")
+	check(sim.data.eggsTotal == 0 and next(sim.data.seeds) == nil, "achat appliqué")
+	local previousAnimal, previousSeed = 0, 0
+	for _, rarity in LootConfig.Rarities do
+		local animal = Economy.directAnimalPrice(rarity) :: number
+		local seed = Economy.directSeedPrice(rarity) :: number
+		check(animal > previousAnimal and seed > previousSeed, `{rarity} : prix non croissant`)
+		previousAnimal, previousSeed = animal, seed
+		local before = sim.data.coins
+		local species = `recycler_{rarity}`
+		check(sim:buyAnimal(species), "achat direct refusé")
+		check(before - sim.data.coins == animal, "prix direct")
+		check(sim.data.animals[`{species}:0`] == 1, "pas l'animal choisi")
+		check(sim:buySeed(rarity), "graine directe refusée")
+		check(sim.data.seeds[`1:{rarity}`] == 1, "graine absente")
+	end
+	check(not sim:buyAnimal("planter_common"), "espèce inconnue")
+	check(Helpers.plantSeed(sim, "mythic"), "plantation refusée")
+	check(sim.data.trees[#sim.data.trees].kind == "mythic", "l'arbre n'a pas la rareté choisie")
+	-- Les autres joueurs n'ont pas l'achat direct.
+	local free = Helpers.newSim()
+	free.data.coins = 1e12
+	check(not free:buyAnimal("recycler_celestial") and not free:buySeed("celestial"), "achat direct ouvert à tous")
+	local lines = {}
+	for _, rarity in LootConfig.Rarities do
+		table.insert(lines, `{rarity} {Economy.directAnimalPrice(rarity)}`)
+	end
+	return table.concat(lines, ", ")
+end)
+
+suite:test("si Roblox ne répond pas, le joueur est considéré concerné", function()
+	check(Policy.restricted(false, "erreur"), "échec ignoré")
+	check(Policy.restricted(true, nil), "réponse vide")
+	check(Policy.restricted(true, {}), "champ absent")
+	check(Policy.restricted(true, { ArePaidRandomItemsRestricted = true }), "joueur concerné")
+	check(not Policy.restricted(true, { ArePaidRandomItemsRestricted = false }), "joueur non concerné")
+	return nil
+end)
+
+suite:test("trois identiques fusionnent, jusqu'à trois étoiles", function()
+	local sim = Helpers.newSim()
+	local data = sim.data
+	data.animals["collector_common:0"] = 28
+	data.animals["placer_common:0"] = 2
+	sim:equip("collector_common:0")
+	check(not sim:fuse("placer_common:0"), "fusion à deux")
+	for _ = 1, 9 do
+		check(sim:fuse("collector_common:0"), "fusion refusée")
+	end
+	check(data.animals["collector_common:0"] == 1 and data.animals["collector_common:1"] == 9, "première étoile")
+	check(data.active[1] == "collector_common:0", "l'actif restant change")
+	for _ = 1, 3 do
+		check(sim:fuse("collector_common:1"), "deuxième étoile")
+	end
+	check(sim:fuse("collector_common:2"), "troisième étoile")
+	check(data.animals["collector_common:3"] == 1, "pas d'animal à trois étoiles")
+	data.animals["collector_common:3"] = 3
+	check(not sim:fuse("collector_common:3"), "quatrième étoile")
+	-- Les animaux au travail suivent la fusion.
+	sim:unequip(1)
+	data.animals["collector_rare:0"] = 3
+	for _ = 1, 3 do
+		check(sim:equip("collector_rare:0"), "mise au travail")
+	end
+	check(sim:fuse("collector_rare:0"), "fusion d'actifs")
+	check(#data.active == 1 and data.active[1] == "collector_rare:1", table.concat(data.active, ","))
+	check(#sim.workers == 1, "animaux affichés")
+	local rate0 = Economy.animalRate("collector_rare:0")
+	check(Economy.animalRate("collector_rare:1") > rate0, "l'étoile n'ajoute rien")
+	check(Economy.animalRate("collector_epic:0") > rate0, "la rareté n'ajoute rien")
+	return nil
+end)
+
+suite:test("trois animaux au travail au maximum", function()
+	local sim = Helpers.newSim()
+	sim.data.animals["placer_common:0"] = 5
+	for _ = 1, AnimalConfig.MaxActive do
+		check(sim:equip("placer_common:0"), "mise au travail")
+	end
+	check(not sim:equip("placer_common:0"), "quatrième animal")
+	check(sim:unequip(2) and #sim.data.active == 2, "repos")
+	check(not sim:unequip(9), "place vide")
+	sim.data.animals["placer_rare:0"] = 1
+	check(sim:equip("placer_rare:0"), "place libérée")
+	check(not sim:equip("placer_epic:0"), "animal non possédé")
+	return nil
+end)
+
+suite:test("les animaux ramassent, recyclent et posent seuls", function()
+	local sim = Helpers.newSim()
+	local data = sim.data
+	for _, species in { "collector_celestial", "placer_celestial", "recycler_celestial" } do
+		data.animals[`{species}:0`] = 1
+		check(sim:equip(`{species}:0`), "mise au travail")
+	end
+	local placed = sim.surface.placedCount
+	Helpers.run(sim, 180) -- joueur absent de la planète
+	check(data.leaves == 0, "le sac du joueur se remplit")
+	check(sim.surface.placedCount > placed + 10, `{sim.surface.placedCount - placed} tuiles posées`)
+	-- Le recycleur ajoute sa puissance au composteur.
+	local function made(withAnimal: boolean): number
+		local other = Helpers.newSim()
+		other.data.trees = {}
+		other.data.hopper = 500
+		if withAnimal then
+			other.data.animals["recycler_celestial:0"] = 1
+			other:equip("recycler_celestial:0")
+		end
+		Helpers.run(other, 60)
+		return other.data.blocks
+	end
+	local alone, helped = made(false), made(true)
+	check(helped > alone * 1.5, `{helped} blocs avec le recycleur, {alone} sans`)
+	return `{sim.surface.placedCount - placed} tuiles en 3 min ; composteur : {alone} → {helped} blocs par minute`
+end)
+
+suite:test("la renaissance conserve les animaux", function()
+	local sim = Helpers.newSim()
+	sim.data.animals["placer_epic:2"] = 1
+	sim.data.eggs.simple = 12
+	sim.data.eggsTotal = 12
+	sim:equip("placer_epic:2")
+	Helpers.fill(sim, 0)
+	check(sim:rebirth(), "renaissance")
+	check(sim.data.animals["placer_epic:2"] == 1 and sim.data.active[1] == "placer_epic:2", "animaux perdus")
+	check(sim.data.eggs.simple == 12 and #sim.workers == 1, "compteurs perdus")
+	return nil
+end)
+
+local _ = PlayerData
+
+return suite

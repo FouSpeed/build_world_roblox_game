@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 
 local Shapes = require(script.Parent.Shapes)
@@ -28,14 +29,29 @@ local function at(base: CFrame, x: number, y: number, z: number): CFrame
 	return base * CFrame.new(x, y, z)
 end
 
-function Models.tree(base: CFrame, colors: PlanetCatalog.Colors): Model
+-- Un arbre de la planète. Les arbres issus de graines ont le feuillage teinté et des fruits à
+-- la couleur de leur rareté ; `scale` grandit avec le niveau.
+function Models.tree(base: CFrame, colors: PlanetCatalog.Colors, kind: string, scale: number): Model
 	local model = newModel("Tree")
-	Shapes.pillar(model, 1.4, 5, base, colors.Trunk)
-	Shapes.ball(model, 5, at(base, 0, 6.2, 0).Position, colors.Foliage)
-	Shapes.ball(model, 3.4, at(base, 1.8, 5.2, 0.6).Position, colors.Foliage)
-	Shapes.ball(model, 3, at(base, -1.7, 5.6, -0.8).Position, colors.Foliage)
+	local foliage, fruit = colors.Foliage, colors.Leaf
+	if kind ~= "basic" then
+		fruit = LootConfig.RarityColors[kind]
+		foliage = colors.Foliage:Lerp(fruit, 0.55)
+	end
+	local s = scale
+	Shapes.pillar(model, 1.4 * s, 5 * s, base, colors.Trunk)
+	local function leaves(diameter: number, x: number, y: number, z: number)
+		Shapes.ball(model, diameter * s, at(base, x * s, y * s, z * s).Position, foliage)
+	end
+	leaves(5, 0, 6.2, 0)
+	leaves(3.4, 1.8, 5.2, 0.6)
+	leaves(3, -1.7, 5.6, -0.8)
 	for _, spot in { Vector3.new(1.4, 7.4, 1.4), Vector3.new(-2, 6.4, 0.9), Vector3.new(0.4, 6, -2.4) } do
-		Shapes.ball(model, 0.9, base:PointToWorldSpace(spot), colors.Leaf)
+		local ball = Shapes.ball(model, 0.9 * s, base:PointToWorldSpace(spot * s), fruit)
+		-- Les raretés les plus hautes brillent.
+		if kind == "legendary" or kind == "mythic" or kind == "celestial" then
+			ball.Material = Enum.Material.Neon
+		end
 	end
 	return model
 end

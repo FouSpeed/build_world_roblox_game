@@ -1,25 +1,44 @@
 --!strict
--- La planète du joueur, en détail : sol, emplacements fantômes, arbres, machines, portail,
--- feuilles et aperçu de pose. Reflète ce que le serveur envoie.
+-- La planète du joueur, en détail : sol, emplacements fantômes, arbres, machines, animaux,
+-- portail, feuilles et aperçu de pose. Reflète ce que le serveur envoie.
 
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local PlanetSurface = require(Shared.Planet.PlanetSurface)
 local SphereMath = require(Shared.Planet.SphereMath)
+local Economy = require(Shared.Game.Economy)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
 local Locale = require(Shared.Locale)
 
+local AnimalView = require(script.Parent.AnimalView)
 local Models = require(script.Parent.Models)
 local PlanetRenderer = require(script.Parent.PlanetRenderer)
 local Shapes = require(script.Parent.Shapes)
 
 local GHOST_COLOR = Color3.fromRGB(205, 235, 255)
-local INCOME_COLOR = Color3.fromRGB(255, 215, 70)
+local MARK_COLOR = Color3.fromRGB(255, 80, 80)
+local SEED_COLOR = Color3.fromRGB(255, 230, 90)
+
+local SIGN_DISTANCE = 16 -- seuls les arbres proches affichent leur niveau
+local FADE = 0.75 -- transparence d'un arbre qui cache le personnage
+
+type TreeObject = {
+	model: Model,
+	label: TextLabel,
+	sign: BillboardGui,
+	parts: { BasePart },
+	up: Vector3,
+	crown: Vector3, -- centre du feuillage
+	radius: number,
+	faded: boolean,
+	signature: string,
+}
 
 export type PlanetView = {
 	index: number,
@@ -29,11 +48,22 @@ export type PlanetView = {
 	trees: { PlayerData.Tree },
 	machines: { PlayerData.Machine },
 	leaves: { [number]: Vector3 }, -- direction de chaque feuille au sol
+	animals: AnimalView.AnimalView,
 
 	portalUp: (self: PlanetView) -> Vector3,
 	frame: (self: PlanetView, up: Vector3, heading: Vector3?) -> CFrame,
 	addTile: (self: PlanetView, tile: number) -> (),
 	setMachines: (self: PlanetView, machines: { PlayerData.Machine }) -> (),
+	setTrees: (self: PlanetView, trees: { PlayerData.Tree }) -> (),
+	-- Met à jour taille, niveau et pièces affichés quand les arbres grandissent.
+	refreshTrees: (self: PlanetView) -> (),
+	-- Rend transparents les arbres entre la caméra et le personnage, et ne montre que les
+	-- panneaux des arbres proches.
+	focusTrees: (self: PlanetView, playerUp: Vector3, camera: Vector3) -> (),
+	-- Entoure l'arbre que le joueur s'apprête à enlever.
+	markTree: (self: PlanetView, tile: number?) -> (),
+	-- Une graine tombe de l'arbre posé sur cette tuile.
+	seedFall: (self: PlanetView, tile: number) -> (),
 	-- Feuilles déposées qui attendent d'être transformées.
 	setQueue: (self: PlanetView, leaves: number) -> (),
 	addLeaf: (self: PlanetView, id: number, up: Vector3) -> (),
@@ -51,7 +81,7 @@ function PlanetView.new(
 	tiles: { number },
 	trees: { PlayerData.Tree },
 	machines: { PlayerData.Machine },
-	treeIncome: (kind: string) -> number -- pièces par seconde, affichées sur chaque arbre
+	treeInfo: (tree: PlayerData.Tree) -> (number, number) -- niveau et pièces par seconde
 ): PlanetView
 	local kind = PlanetCatalog.Planets[index]
 	local n = kind.TilesPerEdge
@@ -69,10 +99,13 @@ function PlanetView.new(
 	end
 	local ghostFolder = folder("Ghosts")
 	local objectFolder = folder("Objects")
+	local treeFolder = folder("Trees")
 	local leafFolder = folder("Leaves")
+	local animalFolder = folder("Animals")
 
 	local ghosts: { [number]: Part } = {}
 	local leafParts: { [number]: Part } = {}
+	local treeObjects: { [number]: TreeObject } = {}
 	local view: PlanetView
 
 	-- Repère posé au sol dans la direction `up`.
@@ -118,6 +151,10 @@ function PlanetView.new(
 	preview.Material = Enum.Material.Neon
 	preview.Transparency = 1
 
+	local mark = Shapes.pillar(objectFolder, 7, 0.2, CFrame.new(center), MARK_COLOR)
+	mark.Material = Enum.Material.Neon
+	mark.Transparency = 1
+
 	local built: { Instance } = {}
 	local queued = 0
 	local queueLabel: TextLabel? = nil
@@ -128,25 +165,16 @@ function PlanetView.new(
 		end
 	end
 
-	local function buildObjects()
+	local function updateObstacles()
+		surface.obstacles = PlanetSim.obstacles(index, view.trees, view.machines)
+	end
+
+	local function buildMachines()
 		for _, object in built do
 			object:Destroy()
 		end
 		table.clear(built)
 		queueLabel = nil
-		local function add(object: Model)
-			object.Parent = objectFolder
-			table.insert(built, object)
-		end
-		for _, tree in view.trees do
-			local base = frame(CubeSphere.center(tree.tile, n))
-			local object = Models.tree(base, kind.Colors)
-			local anchor = Shapes.block(object, Vector3.one * 0.2, base * CFrame.new(0, 10.2, 0), GHOST_COLOR)
-			anchor.Transparency = 1
-			local income = string.gsub(string.format("%.1f", treeIncome(tree.kind)), "%.0$", "")
-			Shapes.sign(anchor, Locale.text("tree.income", { n = income }), 7, 55).TextColor3 = INCOME_COLOR
-			add(object)
-		end
 		for _, machine in view.machines do
 			if machine.tile ~= 0 then
 				local object = Models.machine(machine.kind, frame(CubeSphere.center(machine.tile, n)), kind.Colors, kind.Key)
@@ -166,11 +194,67 @@ function PlanetView.new(
 						queueLabel = Shapes.sign(queueAnchor, "", 3.6, 45)
 					end
 				end
-				add(object)
+				object.Parent = objectFolder
+				table.insert(built, object)
 			end
 		end
-		surface.obstacles = PlanetSim.obstacles(index, view.trees, view.machines)
 		showQueue()
+	end
+
+	-- Ne reconstruit un arbre que si son aspect a changé.
+	local function refreshTrees()
+		local present: { [number]: boolean } = {}
+		for _, tree in view.trees do
+			present[tree.id] = true
+			local level, income = treeInfo(tree)
+			local scale = Economy.treeScale(level)
+			local signature = `{tree.tile}/{tree.kind}/{math.floor(scale * 50 + 0.5)}`
+			local object = treeObjects[tree.id]
+			if not object or object.signature ~= signature then
+				if object then
+					object.model:Destroy()
+				end
+				local up = CubeSphere.center(tree.tile, n)
+				local base = frame(up)
+				local built = Models.tree(base, kind.Colors, tree.kind, scale)
+				local parts = {}
+				for _, child in built:GetChildren() do
+					if child:IsA("BasePart") then
+						table.insert(parts, child)
+					end
+				end
+				local anchor = Shapes.block(built, Vector3.one * 0.2, base * CFrame.new(0, 10.4 * scale, 0), GHOST_COLOR)
+				anchor.Transparency = 1
+				local label = Shapes.sign(anchor, "", 5.5, 60)
+				label.TextColor3 = LootConfig.RarityColors[tree.kind]
+				local sign = label.Parent :: BillboardGui
+				sign.Enabled = false
+				built.Parent = treeFolder
+				object = {
+					model = built,
+					label = label,
+					sign = sign,
+					parts = parts,
+					up = up,
+					crown = (base * CFrame.new(0, 6 * scale, 0)).Position,
+					radius = 3.8 * scale,
+					faded = false,
+					signature = signature,
+				}
+				treeObjects[tree.id] = object :: TreeObject
+			end
+			local text = Locale.text("tree.sign", { level = level, n = Locale.decimal(income) })
+			local current = object :: TreeObject
+			if current.label.Text ~= text then
+				current.label.Text = text
+			end
+		end
+		for id, object in treeObjects do
+			if not present[id] then
+				object.model:Destroy()
+				treeObjects[id] = nil
+			end
+		end
 	end
 
 	local portalTile = CubeSphere.refId(kind.Portal, n)
@@ -184,6 +268,7 @@ function PlanetView.new(
 		trees = trees,
 		machines = machines,
 		leaves = {},
+		animals = AnimalView.new(animalFolder, frame),
 
 		portalUp = function(_)
 			return portalUp
@@ -201,7 +286,67 @@ function PlanetView.new(
 
 		setMachines = function(_, list: { PlayerData.Machine })
 			view.machines = list
-			buildObjects()
+			buildMachines()
+			updateObstacles()
+		end,
+
+		setTrees = function(_, list: { PlayerData.Tree })
+			view.trees = list
+			refreshTrees()
+			updateObstacles()
+		end,
+
+		refreshTrees = function(_)
+			refreshTrees()
+		end,
+
+		focusTrees = function(_, playerUp: Vector3, camera: Vector3)
+			local head = center + playerUp * (surface.radius + 3)
+			local line = head - camera
+			local length = line.Magnitude
+			if length < 1e-3 then
+				return
+			end
+			local direction = line / length
+			for _, object in treeObjects do
+				-- Distance entre le feuillage et le segment qui va de la caméra au personnage.
+				local along = math.clamp((object.crown - camera):Dot(direction), 0, length - 2)
+				local faded = (camera + direction * along - object.crown).Magnitude < object.radius + 0.5
+				if faded ~= object.faded then
+					object.faded = faded
+					for _, part in object.parts do
+						part.LocalTransparencyModifier = if faded then FADE else 0
+					end
+				end
+				object.sign.Enabled = not faded and surface:distance(object.up, playerUp) <= SIGN_DISTANCE
+			end
+		end,
+
+		markTree = function(_, tile: number?)
+			if not tile then
+				mark.Transparency = 1
+				return
+			end
+			local base = frame(CubeSphere.center(tile, n))
+			mark.CFrame = base * CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.pi / 2)
+			mark.Transparency = 0.35
+		end,
+
+		seedFall = function(_, tile: number)
+			local base = frame(CubeSphere.center(tile, n))
+			local seed = Shapes.ball(leafFolder, 1.4, (base * CFrame.new(2.5, 8, 0)).Position, SEED_COLOR)
+			seed.Material = Enum.Material.Neon
+			local fall = TweenService:Create(
+				seed,
+				TweenInfo.new(1.1, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out),
+				{ Position = (base * CFrame.new(3.2, 0.7, 0)).Position }
+			)
+			fall.Completed:Once(function()
+				task.delay(0.8, function()
+					seed:Destroy()
+				end)
+			end)
+			fall:Play()
 		end,
 
 		setQueue = function(_, leaves: number)
@@ -258,7 +403,9 @@ function PlanetView.new(
 		end,
 	}
 
-	buildObjects()
+	buildMachines()
+	refreshTrees()
+	updateObstacles()
 	local portalHeading = SphereMath.tangentUnit(
 		CubeSphere.center(CubeSphere.refId(kind.Spawn, n), n) - portalUp,
 		portalUp

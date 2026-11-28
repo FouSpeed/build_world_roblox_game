@@ -17,6 +17,8 @@ local Locale = require(Shared.Locale)
 local DataService = require(script.DataService)
 local IslandBuilder = require(script.IslandBuilder)
 local PlayerSession = require(script.PlayerSession)
+local Policy = require(script.Policy)
+local StudioTools = require(script.StudioTools)
 
 local CHARACTER_GROUP = "Characters"
 local BOARD_INTERVAL = 2
@@ -143,7 +145,16 @@ local function onPlayerAdded(player: Player)
 		player:Kick(Locale.textFor(player.LocaleId, "notice.loadFailed"))
 	end)
 
-	local session = PlayerSession.new(player, slot, profile, updateRemote)
+	local restricted = StudioTools.restricted()
+	if restricted == nil then
+		restricted = Policy.check(player)
+	end
+	if profiles[player] ~= profile then
+		return -- parti pendant l'attente
+	end
+
+	local session = PlayerSession.new(player, slot, profile, restricted :: boolean, updateRemote)
+	StudioTools.prepare(session.sim)
 	sessions[player] = session
 	slots[slot]:SetAttribute("Owner", player.UserId)
 	slots[slot]:SetAttribute("OwnerName", player.DisplayName)
@@ -159,6 +170,22 @@ local function onPlayerRemoving(player: Player)
 		profile:EndSession()
 	end
 end
+
+StudioTools.watch(function(name: string, value: number)
+	for _, session in sessions do
+		if name == "TestCoins" then
+			session.sim.data.coins += value
+		elseif name == "TestAbsence" then
+			session:absent(value)
+		elseif name == "TestTrees" then
+			StudioTools.plantTrees(session.sim, value)
+			session:resend()
+		elseif name == "TestFill" then
+			StudioTools.fill(session.sim, value)
+			session:resend()
+		end
+	end
+end)
 
 actionRemote.OnServerEvent:Connect(function(player: Player, action: any, first: any, second: any)
 	local session = sessions[player]

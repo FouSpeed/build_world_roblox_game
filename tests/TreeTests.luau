@@ -1,0 +1,253 @@
+--!strict
+-- Arbres et graines : niveaux, plantation, limite, retrait, graines tombées.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared.Config.GameConfig)
+local LootConfig = require(Shared.Config.LootConfig)
+local Economy = require(Shared.Game.Economy)
+local Loot = require(Shared.Game.Loot)
+
+local Harness = require(script.Parent.Harness)
+local Helpers = require(script.Parent.Helpers)
+local check = Harness.check
+
+local suite = Harness.suite("Arbres et graines")
+
+local ORDER = { "common", "rare", "epic", "legendary", "mythic", "celestial" }
+
+suite:test("le niveau monte avec le temps, sans maximum", function()
+	check(Economy.treeLevel(0) == 1, "niveau de départ")
+	for _, level in { 2, 10, 25, 50, 100, 1000 } do
+		local growth = Economy.growthFor(level)
+		check(Economy.treeLevel(growth + 0.01) == level, `niveau {level}`)
+		check(Economy.treeLevel(growth - 1) == level - 1, `juste avant {level}`)
+	end
+	local sim = Helpers.newSim()
+	sim.data.clock += Economy.growthFor(5)
+	check(Economy.levelOf(sim.data, sim.data.trees[1]) == 5, "l'arbre ne grandit pas")
+	local coins = sim.data.coins
+	check(coins == 0, "le niveau ne s'achète pas")
+	return string.format(
+		"niveau 10 en %d min, 25 en %.1f h, 50 en %.1f h",
+		math.round(Economy.growthFor(10) / 60),
+		Economy.growthFor(25) / 3600,
+		Economy.growthFor(50) / 3600
+	)
+end)
+
+suite:test("un arbre grossit aux niveaux 10, 25, 50 et 100, jusqu'à une taille maximale", function()
+	for _, level in { 10, 25, 50, 100 } do
+		check(Economy.treeScale(level) > Economy.treeScale(level - 1), `pas de palier au niveau {level}`)
+	end
+	check(Economy.treeScale(11) == Economy.treeScale(24), "taille entre deux paliers")
+	check(Economy.treeScale(150) > Economy.treeScale(100), "ne grandit plus après 100")
+	check(Economy.treeScale(10000) == GameConfig.Tree.MaxScale, "pas de taille maximale")
+	return nil
+end)
+
+suite:test("la rareté et le niveau augmentent feuilles, pièces et graines", function()
+	local data = Helpers.newSim().data
+	local previousCoins, previousLeaves = Economy.treeIncome(data, "basic", 1), Economy.leafRate("basic", 1)
+	for _, kind in ORDER do
+		local coins, leaves = Economy.treeIncome(data, kind, 1), Economy.leafRate(kind, 1)
+		check(coins > previousCoins and leaves > previousLeaves, `{kind} pas meilleur`)
+		previousCoins, previousLeaves = coins, leaves
+		check(Economy.treeIncome(data, kind, 20) > coins and Economy.leafRate(kind, 20) > leaves, `{kind} : niveau`)
+	end
+	-- Qualité moyenne de la graine tombée : le rang moyen de la graine.
+	local function quality(kind: string, level: number): number
+		local sum, total = 0, 0
+		for index, outcome in Loot.dropOutcomes(kind, level) do
+			sum += index * outcome.chance
+			total += outcome.chance
+		end
+		check(math.abs(total - 100) < 1e-6, "chances des graines tombées")
+		return sum / total
+	end
+	local previous = quality("basic", 1)
+	for _, kind in ORDER do
+		check(quality(kind, 1) > previous, `{kind} : graine pas meilleure`)
+		previous = quality(kind, 1)
+		check(quality(kind, 100) > previous, `{kind} niveau 100`)
+	end
+	local lines = {}
+	for _, sample in { { "basic", 1 }, { "celestial", 100 } } do
+		local parts = {}
+		for _, outcome in Loot.dropOutcomes(sample[1] :: string, sample[2] :: number) do
+			table.insert(parts, string.format("%s %.1f %%", outcome.key, outcome.chance))
+		end
+		table.insert(lines, `{sample[1]} niv. {sample[2]} : {table.concat(parts, ", ")}`)
+	end
+	return table.concat(lines, " | ")
+end)
+
+suite:test("une graine plantée donne un arbre tiré avec les chances de son type", function()
+	local counts: { [string]: number } = {}
+	for seed = 1, 400 do
+		local sim = Helpers.newSim(seed)
+		sim.data.coins = LootConfig.Tiers[1].SeedPrice
+		check(sim:buySeed("simple") and sim.data.coins == 0, "achat de graine")
+		check(Helpers.plantSeed(sim, "simple"), "plantation refusée")
+		local tree = sim.data.trees[#sim.data.trees]
+		counts[tree.kind] = (counts[tree.kind] or 0) + 1
+		check(next(sim.data.seeds) == nil, "graine non consommée")
+		check(Economy.levelOf(sim.data, tree) == 1, "niveau de départ")
+		if seed % 100 == 0 then
+			task.wait()
+		end
+	end
+	check(counts.mythic == nil and counts.celestial == nil, "rareté impossible")
+	check(counts.common > 220 and counts.common < 340, `{counts.common} communs sur 400`)
+	return `{counts.common} communs, {counts.rare} rares sur 400`
+end)
+
+suite:test("on plante sur une tuile posée, libre et proche", function()
+	local sim = Helpers.newSim()
+	sim.data.seeds["1:simple"] = 3
+	local tile, stand = Helpers.spot(sim)
+	assert(tile)
+	check(not sim:plantSeed("simple", sim.data.trees[1].tile, stand), "sur un arbre")
+	check(not sim:plantSeed("simple", next(sim.surface.frontier) :: number, stand), "dans le vide")
+	check(not sim:plantSeed("simple", tile, -stand), "de très loin")
+	check(not sim:plantSeed("simple", tile, nil), "sans être sur la planète")
+	check(not sim:plantSeed("simple", tile, sim:tileCenter(tile)), "sous les pieds")
+	check(not sim:plantSeed("golden", tile, stand), "sans cette graine")
+	check(not sim:plantSeed("inconnue", tile, stand), "graine inconnue")
+	check(sim.data.seeds["1:simple"] == 3, "graines consommées")
+	check(sim:plantSeed("simple", tile, stand), "plantation refusée")
+	check(#sim.surface.obstacles == 0 and sim.data.seeds["1:simple"] == 2, "compte des graines")
+	return nil
+end)
+
+suite:test("15 arbres au maximum par planète", function()
+	local sim = Helpers.newSim()
+	Helpers.fill(sim, 400)
+	sim.data.seeds["1:simple"] = 30
+	for _ = 2, GameConfig.Tree.Limit do
+		check(Helpers.plantSeed(sim, "simple"), "plantation refusée")
+	end
+	check(#sim.data.trees == 15, `{#sim.data.trees} arbres`)
+	check(not Helpers.plantSeed(sim, "simple"), "seizième arbre")
+	table.insert(sim.data.storedTrees, { id = 999, kind = "rare", planet = 1, growth = 0 })
+	check(not Helpers.plantStored(sim, 999), "seizième arbre depuis l'inventaire")
+	check(sim.data.seeds["1:simple"] == 30 - 14, "graine perdue")
+	return nil
+end)
+
+suite:test("les graines et les arbres rangés restent liés à leur planète", function()
+	local sim = Helpers.newSim()
+	sim.data.seeds["2:simple"] = 1
+	table.insert(sim.data.storedTrees, { id = 999, kind = "rare", planet = 2, growth = 0 })
+	check(not Helpers.plantSeed(sim, "simple"), "graine d'une autre planète")
+	check(not Helpers.plantStored(sim, 999), "arbre d'une autre planète")
+	sim.data.seeds["1:golden"] = 2
+	Helpers.fill(sim, 0)
+	check(sim:rebirth(), "renaissance")
+	check(sim.data.seeds["1:golden"] == 2, "graines perdues à la renaissance")
+	check(not Helpers.plantSeed(sim, "golden"), "graine de la Terre plantée sur la Roche")
+	check(Helpers.plantSeed(sim, "simple"), "graine de la Roche")
+	check(Helpers.plantStored(sim, 999), "arbre de la Roche")
+	return nil
+end)
+
+suite:test("un arbre enlevé garde son niveau, un arbre basique est détruit", function()
+	local sim = Helpers.newSim()
+	sim.data.seeds["1:rare"] = 1
+	check(Helpers.plantSeed(sim, "rare"), "plantation")
+	local tree = sim.data.trees[2]
+	sim.data.clock += Economy.growthFor(12) + 1
+	check(sim:removeTree(tree.id), "retrait")
+	local stored = sim.data.storedTrees[1]
+	check(stored.kind == "rare" and stored.planet == 1 and Economy.treeLevel(stored.growth) == 12, "arbre rangé")
+	sim.data.clock += Economy.growthFor(40)
+	check(Economy.treeLevel(sim.data.storedTrees[1].growth) == 12, "il pousse dans l'inventaire")
+	check(Helpers.plantStored(sim, stored.id), "replantation")
+	check(Economy.levelOf(sim.data, sim.data.trees[2]) == 12, "niveau perdu")
+	check(#sim.data.storedTrees == 0, "arbre en double")
+	local basic = sim.data.trees[1]
+	check(sim:removeTree(basic.id), "retrait du basique")
+	check(#sim.data.storedTrees == 0 and #sim.data.trees == 1, "le basique n'est pas détruit")
+	check(not sim:removeTree(basic.id), "retrait deux fois")
+	return nil
+end)
+
+suite:test("un joueur sans rien à planter reçoit un arbre basique gratuit", function()
+	local sim = Helpers.newSim()
+	check(sim:removeTree(sim.data.trees[1].id), "retrait")
+	check(#sim.data.storedTrees == 1 and sim.data.storedTrees[1].kind == "basic", "pas d'arbre offert")
+	check(Helpers.plantStored(sim, sim.data.storedTrees[1].id), "plantation de l'arbre offert")
+	-- Rien d'offert s'il reste une graine ou un arbre rangé pour cette planète.
+	sim.data.seeds["1:simple"] = 1
+	sim:removeTree(sim.data.trees[1].id)
+	check(#sim.data.storedTrees == 0, "arbre offert malgré une graine")
+	sim.data.seeds = { ["2:simple"] = 4 }
+	check(Helpers.plantSeed(sim, "simple") == false, "graine d'ailleurs")
+	table.insert(sim.data.storedTrees, { id = 500, kind = "epic", planet = 1, growth = 0 })
+	check(Helpers.plantStored(sim, 500), "plantation")
+	sim:removeTree(500)
+	check(#sim.data.storedTrees == 1 and sim.data.storedTrees[1].id == 500, "arbre offert en trop")
+	-- Une graine d'une autre planète ou un arbre d'ailleurs ne compte pas.
+	local other = Helpers.newSim()
+	other.data.seeds["2:simple"] = 1
+	other:removeTree(other.data.trees[1].id)
+	check(#other.data.storedTrees == 1 and other.data.storedTrees[1].kind == "basic", "arbre non offert")
+	return nil
+end)
+
+suite:test("les arbres des planètes terminées grandissent mais ne rapportent plus", function()
+	local sim = Helpers.newSim()
+	sim.data.seeds["1:celestial"] = 1
+	Helpers.plantSeed(sim, "celestial")
+	Helpers.fill(sim, 0)
+	check(sim:rebirth(), "renaissance")
+	local past = sim.data.history[1].trees
+	check(#past == 2, "arbres oubliés")
+	check(#sim.data.trees == 1 and sim.data.trees[1].kind == "basic", "arbre de la nouvelle planète")
+	local income = Economy.income(sim.data)
+	check(math.abs(income - Economy.treeIncome(sim.data, "basic", 1)) < 1e-6, "l'ancienne planète rapporte")
+	sim.data.clock += Economy.growthFor(30)
+	check(Economy.levelOf(sim.data, past[2]) >= 30, "l'arbre laissé ne grandit pas")
+	return nil
+end)
+
+suite:test("chaque feuille tombée a 0,1 % de chances de donner une graine", function()
+	check(LootConfig.Drop.Chance == 0.001, "chance modifiée")
+	local chance = LootConfig.Drop.Chance
+	LootConfig.Drop.Chance = 0.05 -- plus grande le temps de la mesure
+	local sim = Helpers.newSim(11)
+	local leaves, seeds = 0, 0
+	local ok, problem = pcall(function()
+		for index = 1, 60000 do
+			sim:step(0.5, nil)
+			for _, event in sim:drain() do
+				if event.type == "leaf" then
+					leaves += 1
+				elseif event.type == "seed" then
+					seeds += 1
+				end
+			end
+			-- Le sol est vidé pour que les feuilles continuent à tomber.
+			table.clear(sim.leaves)
+			sim.leafCount = 0
+			sim.data.clock = 0
+			if index % 5000 == 0 then
+				task.wait()
+			end
+		end
+	end)
+	LootConfig.Drop.Chance = chance
+	check(ok, tostring(problem))
+	local total = 0
+	for key, count in sim.data.seeds do
+		check(string.sub(key, 1, 2) == "1:", "graine d'une autre planète")
+		total += count
+	end
+	check(total == seeds, "graines hors inventaire")
+	local ratio = seeds / leaves
+	check(math.abs(ratio - 0.05) < 0.006, `{ratio} graine par feuille`)
+	return `{seeds} graines pour {leaves} feuilles (mesure à 5 %)`
+end)
+
+return suite

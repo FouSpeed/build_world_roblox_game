@@ -1,0 +1,175 @@
+--!strict
+-- Ce que partagent les modules de règles : l'état d'un joueur en jeu et les gestes de base
+-- sur sa planète (poser une tuile, trouver une feuille, vérifier un emplacement).
+
+local GameConfig = require(script.Parent.Parent.Config.GameConfig)
+local MovementConfig = require(script.Parent.Parent.Config.MovementConfig)
+local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
+local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
+local PlanetSurface = require(script.Parent.Parent.Planet.PlanetSurface)
+local PlayerData = require(script.Parent.PlayerData)
+
+export type Leaf = { id: number, up: Vector3 }
+export type Event = { [string]: any }
+
+-- Un animal au travail sur la planète. Il marche de `from` à `to` en `duration` secondes.
+export type Worker = {
+	key: string,
+	role: string,
+	up: Vector3,
+	from: Vector3,
+	to: Vector3,
+	duration: number,
+	elapsed: number,
+	task: string, -- "idle", "leaf", "tile", "compost" ou "wander"
+	target: number?, -- feuille, tuile ou machine visée
+	charge: number, -- actions prêtes
+	pause: number,
+}
+
+export type Sim = {
+	data: PlayerData.Data,
+	surface: PlanetSurface.Surface,
+	leaves: { [number]: Leaf },
+	leafCount: number,
+	events: { Event },
+	restricted: boolean, -- joueur sans tirage au sort payant (règles Roblox)
+	workers: { Worker },
+	random: Random,
+	nextLeafId: number,
+	treeTimers: { [number]: number },
+	machineTimers: { [number]: number },
+	compostWork: number,
+	depositBudget: number,
+	buildCooldown: number,
+	bagNoticeCooldown: number,
+	reach: { [number]: { number } }, -- tuiles à portée de chaque tuile d'arbre
+	occupied: { [number]: boolean }?,
+	centers: { [number]: Vector3 },
+}
+
+local SimCore = {}
+
+function SimCore.emit(sim: Sim, event: Event)
+	table.insert(sim.events, event)
+end
+
+function SimCore.notice(sim: Sim, key: string, values: { [string]: any }?)
+	table.insert(sim.events, { type = "notice", key = key, values = values })
+end
+
+function SimCore.tileCenter(sim: Sim, tile: number): Vector3
+	local center = sim.centers[tile]
+	if not center then
+		center = CubeSphere.center(tile, sim.surface.tilesPerEdge)
+		sim.centers[tile] = center
+	end
+	return center
+end
+
+-- Tuiles où rien d'autre ne peut être posé : arbres, machines, départ et portail.
+function SimCore.occupied(sim: Sim): { [number]: boolean }
+	local occupied = sim.occupied
+	if occupied then
+		return occupied
+	end
+	local data = sim.data
+	local kind = PlanetCatalog.Planets[data.planet]
+	local n = kind.TilesPerEdge
+	local built: { [number]: boolean } = {
+		[CubeSphere.refId(kind.Spawn, n)] = true,
+		[CubeSphere.refId(kind.Portal, n)] = true,
+	}
+	for _, tree in data.trees do
+		built[tree.tile] = true
+	end
+	for _, machine in data.machines do
+		if machine.tile ~= 0 then
+			built[machine.tile] = true
+		end
+	end
+	sim.occupied = built
+	return built
+end
+
+-- Vrai si le joueur peut poser sur `tile` un objet de rayon `radius` ; sinon explique pourquoi.
+function SimCore.canPlaceAt(sim: Sim, tile: number, radius: number, playerUp: Vector3?): boolean
+	if not sim.surface.placed[tile] or SimCore.occupied(sim)[tile] then
+		SimCore.notice(sim, "notice.tile")
+		return false
+	end
+	local center = SimCore.tileCenter(sim, tile)
+	local clearance = radius + MovementConfig.FootRadius
+	if playerUp and sim.surface:distance(center, playerUp) < clearance - 0.6 then
+		SimCore.notice(sim, "notice.tile") -- le joueur se tient dessus
+		return false
+	end
+	if not playerUp or sim.surface:distance(center, playerUp) > GameConfig.Reach.Machine + GameConfig.Reach.Tolerance then
+		SimCore.notice(sim, "notice.far")
+		return false
+	end
+	return true
+end
+
+function SimCore.isComplete(sim: Sim): boolean
+	return sim.surface.placedCount >= sim.surface.totalCount
+end
+
+-- Pose un bloc sur un emplacement : tuile enregistrée et XP.
+function SimCore.placeTile(sim: Sim, tile: number, by: string)
+	local data = sim.data
+	if not sim.surface:addTile(tile) then
+		return
+	end
+	table.insert(data.tiles, tile)
+	data.blocks -= 1
+	data.xp += GameConfig.Rewards.XpPerTile
+	SimCore.emit(sim, { type = "tile", tile = tile, by = by })
+	if SimCore.isComplete(sim) then
+		SimCore.notice(sim, "notice.planetDone")
+		if not PlanetCatalog.Planets[data.planet + 1] then
+			SimCore.notice(sim, "notice.comingSoon")
+		end
+	end
+end
+
+-- L'emplacement vide, voisin d'une tuile posée, le plus proche de `up`.
+function SimCore.nearestFrontier(sim: Sim, up: Vector3, skip: { [number]: boolean }?): (number?, number)
+	local best, bestDot = nil :: number?, -2
+	for tile in sim.surface.frontier do
+		local dot = SimCore.tileCenter(sim, tile):Dot(up)
+		if (dot > bestDot or (dot == bestDot and best and tile < best)) and not (skip and skip[tile]) then
+			best, bestDot = tile, dot
+		end
+	end
+	if not best then
+		return nil, math.huge
+	end
+	return best, sim.surface:distance(SimCore.tileCenter(sim, best), up)
+end
+
+function SimCore.nearestLeaf(sim: Sim, up: Vector3, radius: number, skip: { [number]: boolean }?): Leaf?
+	-- Compare des cosinus : plus le cosinus est grand, plus la feuille est proche.
+	local best: Leaf? = nil
+	local bestDot = math.cos(math.min(radius / sim.surface.radius, math.pi)) - 1e-9
+	for _, leaf in sim.leaves do
+		local dot = leaf.up:Dot(up)
+		if dot >= bestDot and not (skip and skip[leaf.id]) then
+			best, bestDot = leaf, dot
+		end
+	end
+	return best
+end
+
+function SimCore.removeLeaf(sim: Sim, leaf: Leaf)
+	sim.leaves[leaf.id] = nil
+	sim.leafCount -= 1
+	SimCore.emit(sim, { type = "leafGone", id = leaf.id })
+end
+
+-- Une machine qui transforme les feuilles.
+function SimCore.isComposter(kind: string): boolean
+	return kind == "basic" or kind == "composter"
+end
+
+return SimCore

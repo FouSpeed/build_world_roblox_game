@@ -101,8 +101,19 @@ local function buildMerchant(parent: Instance)
 	for _, x in { -0.4, 0.4 } do
 		decoration(part(model, Vector3.new(0.25, 0.35, 0.1), base * CFrame.new(x, 5.6, -0.58), Color3.new()))
 	end
-	for _, spot in { Vector3.new(-4, 3.6, 1.5), Vector3.new(-2.4, 3.5, 1.5), Vector3.new(3.4, 3.7, 1.5) } do
-		decoration(part(model, Vector3.one * 1.1, base * CFrame.new(spot), Color3.fromRGB(255, 176, 46), Enum.PartType.Ball))
+	-- Sur le comptoir : des œufs à gauche et des sacs de graines à droite.
+	local eggs = { Color3.fromRGB(250, 245, 230), Color3.fromRGB(255, 200, 60), Color3.fromRGB(130, 225, 245) }
+	for index, color in eggs do
+		local position = base * CFrame.new(-5.4 + index * 1.3, 3.75, 1.5)
+		local egg = part(model, Vector3.new(1.1, 1.5, 1.1), position, color)
+		local round = Instance.new("SpecialMesh")
+		round.MeshType = Enum.MeshType.Sphere
+		round.Parent = egg
+		decoration(egg)
+	end
+	for _, x in { 2.2, 3.8 } do
+		decoration(part(model, Vector3.new(1.1, 1.2, 0.9), base * CFrame.new(x, 3.6, 1.5), Color3.fromRGB(196, 158, 104)))
+		decoration(part(model, Vector3.one * 0.6, base * CFrame.new(x, 4.4, 1.5), Color3.fromRGB(96, 190, 80), Enum.PartType.Ball))
 	end
 
 	local anchor = part(model, Vector3.one, base * CFrame.new(0, 11.5, 0), PATH)

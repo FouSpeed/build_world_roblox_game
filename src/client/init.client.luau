@@ -11,12 +11,15 @@ local TextChatService = game:GetService("TextChatService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CameraConfig = require(Shared.Config.CameraConfig)
 local GameConfig = require(Shared.Config.GameConfig)
+local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local SphereMath = require(Shared.Planet.SphereMath)
 local Economy = require(Shared.Game.Economy)
+local Loot = require(Shared.Game.Loot)
 local PlanetSim = require(Shared.Game.PlanetSim)
+local PlayerData = require(Shared.Game.PlayerData)
 local Locale = require(Shared.Locale)
 
 Locale.setLanguage(LocalizationService.RobloxLocaleId)
@@ -26,6 +29,7 @@ local ClientState = require(script.ClientState)
 local MoveInput = require(script.MoveInput)
 local PlanetCamera = require(script.PlanetCamera)
 local PlanetCharacter = require(script.PlanetCharacter)
+local Card = require(script.UI.Card)
 local Hud = require(script.UI.Hud)
 local Panels = require(script.UI.Panels)
 local Tutorial = require(script.UI.Tutorial)
@@ -36,9 +40,12 @@ local PlanetView = require(script.World.PlanetView)
 
 local MAX_FRAME_TIME = 0.1 -- au-delà, le jeu ralentit au lieu de faire un grand saut
 local INTERFACE_INTERVAL = 0.2
-local PLACE_AHEAD = 8.5 -- distance devant le joueur où l'on pose une machine
+local TREE_INTERVAL = 1 -- les niveaux des arbres changent lentement
+local PLACE_AHEAD = 8.5 -- distance devant le joueur où l'on pose un objet
+local REMOVE_REACH = 9 -- distance à laquelle on désigne l'arbre à enlever
 local PORTAL_REARM = 1.5
 local TRAVEL_RETRY = 0.4
+local REVEAL_SECONDS = 4
 
 local localPlayer = Players.LocalPlayer
 
@@ -48,11 +55,17 @@ if chatWindow then
 	chatWindow.VerticalAlignment = Enum.VerticalAlignment.Bottom
 end
 
+-- Ce que le joueur est en train de poser : l'action envoyée et son premier argument.
+type Placing = { action: string, item: any, radius: number }
+
 local view: PlanetView.PlanetView? = nil
 local controller: PlanetCharacter.PlanetCharacter? = nil
 local characterReady: Model? = nil
-local placing: number? = nil -- machine en cours de pose
+local placing: Placing? = nil
 local placeTile: number? = nil
+local removing = false
+local removeTarget: PlayerData.Tree? = nil
+local confirmRemove: number? = nil -- arbre basique dont la destruction attend un second appui
 local portalArmed = false
 local generation = 0
 
@@ -60,16 +73,60 @@ local moveInput = MoveInput.new()
 local camera = PlanetCamera.new(CameraInput.new())
 local distant = DistantPlanets.new()
 local arrow = Models.arrow()
+local card = Card.new()
 
-local hud: Hud.Hud
-local panels = Panels.new(function(id)
-	placing = id
-end)
-hud = Hud.new(function()
-	panels:openMachines()
-end, function()
-	panels:openRebirth()
-end)
+local function stopActions()
+	placing = nil
+	removing = false
+	removeTarget = nil
+	confirmRemove = nil
+end
+
+local function startPlacing(action: string, item: any, radius: number)
+	stopActions()
+	placing = { action = action, item = item, radius = radius }
+end
+
+local treeRadius = GameConfig.Tree.Kinds.basic.Obstacle
+
+local panels = Panels.new({
+	placeMachine = function(id)
+		for _, machine in ClientState.data.machines do
+			if machine.id == id then
+				startPlacing("placeMachine", id, GameConfig.Machines[machine.kind].Obstacle)
+			end
+		end
+	end,
+	plantSeed = function(seed)
+		startPlacing("plantSeed", seed, treeRadius)
+	end,
+	plantTree = function(id, kind)
+		startPlacing("plantTree", id, GameConfig.Tree.Kinds[kind].Obstacle)
+	end,
+	removeTrees = function()
+		stopActions()
+		removing = true
+	end,
+})
+
+local hud = Hud.new({
+	machines = function()
+		stopActions()
+		panels:openMachines()
+	end,
+	trees = function()
+		stopActions()
+		panels:openTrees()
+	end,
+	animals = function()
+		stopActions()
+		panels:openAnimals()
+	end,
+	rebirth = function()
+		stopActions()
+		panels:openRebirth()
+	end,
+})
 
 local function stopController()
 	if controller then
@@ -117,7 +174,7 @@ local function applyZone()
 	if not current then
 		return
 	end
-	placing = nil
+	stopActions()
 	panels:close()
 	if ClientState.zone == "planet" then
 		current:setVisible(true)
@@ -153,8 +210,40 @@ end
 
 local islandReady = false
 
+local function treeInfo(tree: PlayerData.Tree): (number, number)
+	local data = ClientState.data
+	local level = Economy.levelOf(data, tree, ClientState.clock())
+	return level, Economy.treeIncome(data, tree.kind, level)
+end
+
+local function showOffline(offline: any)
+	local lines = {
+		Locale.text("offline.time", { time = Locale.duration(offline.seconds) }),
+		Locale.text("offline.coins", { n = Locale.number(offline.coins) }),
+	}
+	for _, key in { "leaves", "blocks", "tiles" } do
+		if offline[key] > 0 then
+			table.insert(lines, Locale.text(`offline.{key}`, { n = Locale.number(offline[key]) }))
+		end
+	end
+	card:show({ title = Locale.text("offline.title"), body = table.concat(lines, "\n") })
+end
+
+-- Un nouvel animal (œuf ou achat) ou une fusion.
+local function showAnimal(title: string, species: string, stars: number)
+	local role, rarity = Loot.parseSpecies(species)
+	card:show({
+		title = title,
+		name = Locale.animalName(PlayerData.animalKey(species, stars)),
+		color = LootConfig.RarityColors[rarity :: string],
+		body = `{Locale.text(`rarity.{rarity}`)} · {Locale.text(`role.{role}`)}\n{Locale.text(`role.{role}.desc`)}`,
+		seconds = REVEAL_SECONDS,
+	})
+end
+
 local function buildPlanet(snapshot: any)
 	stopController()
+	stopActions()
 	if view then
 		view:destroy()
 	end
@@ -164,13 +253,12 @@ local function buildPlanet(snapshot: any)
 		snapshot.tiles,
 		snapshot.trees,
 		snapshot.machines,
-		function(kind)
-			return Economy.treeIncome(ClientState.data, kind)
-		end
+		treeInfo
 	)
 	for _, leaf in snapshot.leaves do
 		created:addLeaf(leaf.id, leaf.up)
 	end
+	created.animals:set(snapshot.animals)
 	view = created
 	created:setQueue(snapshot.economy.hopper)
 
@@ -178,12 +266,27 @@ local function buildPlanet(snapshot: any)
 		islandReady = true
 		task.spawn(IslandView.setup, snapshot.slot, function()
 			if ClientState.zone == "island" then
+				stopActions()
 				panels:openShop()
 			end
 		end)
 	end
 	hud:refresh()
 	applyZone()
+	if snapshot.offline then
+		showOffline(snapshot.offline)
+	end
+end
+
+-- Remplace les noms internes d'un message par des noms lisibles.
+local function noticeText(event: any, current: PlanetView.PlanetView?): string
+	local values = event.values
+	if values and values.machine and current then
+		values = { name = Locale.machineName(values.machine, current.kind.Key) }
+	elseif values and values.seed then
+		values = { seed = Locale.text(`seed.{values.seed}`) }
+	end
+	return Locale.text(event.key, values)
 end
 
 ClientState.connect({
@@ -201,15 +304,36 @@ ClientState.connect({
 		end
 		panels:refresh()
 	end,
+	trees = function()
+		if view then
+			view:setTrees(ClientState.data.trees)
+		end
+		panels:refresh()
+	end,
+	inventory = function()
+		panels:refresh()
+	end,
+	animals = function(animals)
+		if view then
+			view.animals:set(animals)
+		end
+	end,
 	zone = applyZone,
 	event = function(event)
 		local current = view
 		if event.type == "notice" then
-			local values = event.values
-			if values and values.machine and current then
-				values = { name = Locale.machineName(values.machine, current.kind.Key) }
+			hud:notice(noticeText(event, current))
+		elseif event.type == "hatched" then
+			showAnimal(Locale.text(if event.guaranteed then "reveal.guaranteed" else "reveal.new"), event.species, 0)
+		elseif event.type == "fused" then
+			showAnimal(Locale.text("reveal.fused"), event.species, event.stars)
+		elseif event.type == "seed" then
+			hud:notice(Locale.text("notice.seedDrop", { seed = Locale.text(`seed.{event.seed}`) }))
+			if current then
+				current:seedFall(event.tile)
 			end
-			hud:notice(Locale.text(event.key, values))
+		elseif event.type == "planted" then
+			hud:notice(Locale.text("notice.planted", { rarity = Locale.text(`rarity.{event.kind}`) }))
 		elseif current then
 			if event.type == "tile" then
 				current:addTile(event.tile)
@@ -217,6 +341,8 @@ ClientState.connect({
 				current:addLeaf(event.id, event.up)
 			elseif event.type == "leafGone" then
 				current:removeLeaf(event.id)
+			elseif event.type == "animal" then
+				current.animals:move(event.index, event.from, event.to, event.duration)
 			end
 		end
 	end,
@@ -271,6 +397,22 @@ local function updatePlacement(current: PlanetView.PlanetView, character: Planet
 		and not PlanetSim.isOccupied(current.index, current.trees, current.machines, tile)
 	placeTile = if valid then tile else nil
 	current:setPreview(tile, valid)
+end
+
+-- L'arbre le plus proche du joueur, celui qu'on propose d'enlever.
+local function updateRemoval(current: PlanetView.PlanetView, character: PlanetCharacter.PlanetCharacter?)
+	removeTarget = nil
+	if removing and character then
+		local best = REMOVE_REACH
+		for _, tree in current.trees do
+			local up = CubeSphere.center(tree.tile, current.surface.tilesPerEdge)
+			local distance = current.surface:distance(up, character.state.up)
+			if distance <= best then
+				removeTarget, best = tree, distance
+			end
+		end
+	end
+	current:markTree(if removeTarget then removeTarget.tile else nil)
 end
 
 -- Direction du but sur la planète, et hauteur à laquelle placer la flèche.
@@ -330,8 +472,55 @@ local function updateArrow(target: string?)
 	end
 end
 
-local advice: Tutorial.Advice = { text = nil, target = nil, highlightMachines = false }
+local function contextButtons(): { Hud.ContextButton }
+	local green = Color3.fromRGB(72, 190, 90)
+	local grey = Color3.fromRGB(110, 106, 130)
+	local red = Color3.fromRGB(220, 80, 80)
+	local buttons: { Hud.ContextButton } = {}
+	local current = placing
+	if current then
+		local tree = current.action ~= "placeMachine"
+		table.insert(buttons, {
+			text = Locale.text(if tree then "button.plant" else "button.place"),
+			color = if placeTile then green else grey,
+			run = function()
+				if placing and placeTile then
+					ClientState.send(placing.action, placing.item, placeTile)
+					placing = nil
+				end
+			end,
+		})
+		table.insert(buttons, { text = Locale.text("button.cancel"), color = red, run = stopActions })
+	elseif removing then
+		local target = removeTarget
+		local confirming = target ~= nil and confirmRemove == target.id
+		table.insert(buttons, {
+			text = if confirming
+				then Locale.text("button.destroy")
+				elseif target then `{Locale.text("button.remove")} : {Locale.text(`tree.{target.kind}`)}`
+				else Locale.text("button.remove"),
+			color = if not target then grey elseif confirming then red else green,
+			run = function()
+				if not target then
+					return
+				end
+				-- Un arbre basique est détruit : on demande de confirmer.
+				if target.kind == "basic" and confirmRemove ~= target.id then
+					confirmRemove = target.id
+					return
+				end
+				confirmRemove = nil
+				ClientState.send("removeTree", target.id)
+			end,
+		})
+		table.insert(buttons, { text = Locale.text("button.stop"), color = grey, run = stopActions })
+	end
+	return buttons
+end
+
+local advice: Tutorial.Advice = { text = nil, target = nil, highlight = nil }
 local sinceInterface = INTERFACE_INTERVAL
+local sinceTrees = 0
 
 local function updateInterface()
 	local current = view
@@ -339,33 +528,21 @@ local function updateInterface()
 		return
 	end
 	local complete = ClientState.placed >= current.surface.totalCount
-	advice = if complete then { text = nil, target = nil, highlightMachines = false } else Tutorial.advice()
-	hud:hint(if placing then nil else advice.text)
+	advice = Tutorial.advice()
+	if complete and advice.highlight ~= "trees" then
+		advice = { text = nil, target = nil, highlight = nil }
+	end
+	local busy = placing ~= nil or removing
+	hud:hint(if busy then nil else advice.text)
 
 	local canRebirth = complete and PlanetCatalog.Planets[ClientState.data.planet + 1] ~= nil
-	hud:sideButtons(ClientState.zone == "planet" and not placing, canRebirth, advice.highlightMachines)
-
-	local buttons: { Hud.ContextButton } = {}
-	if placing then
-		table.insert(buttons, {
-			text = Locale.text("button.place"),
-			color = if placeTile then Color3.fromRGB(72, 190, 90) else Color3.fromRGB(110, 106, 130),
-			run = function()
-				if placing and placeTile then
-					ClientState.send("placeMachine", placing, placeTile)
-					placing = nil
-				end
-			end,
-		})
-		table.insert(buttons, {
-			text = Locale.text("button.cancel"),
-			color = Color3.fromRGB(220, 80, 80),
-			run = function()
-				placing = nil
-			end,
-		})
-	end
-	hud:context(buttons)
+	hud:sideButtons({
+		planet = ClientState.zone == "planet" and not busy,
+		animals = not busy,
+		rebirth = canRebirth and not busy,
+		highlight = advice.highlight,
+	})
+	hud:context(contextButtons())
 
 	local position = rootPosition()
 	if panels:current() == "shop" then
@@ -398,18 +575,30 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 		camera:update(controller.state, dt)
 		checkPortal(current.surface:distance(controller.state.up, current:portalUp()), "island")
 		updatePlacement(current, controller)
+		updateRemoval(current, controller)
+		current.animals:update(frameTime)
+		local viewer = workspace.CurrentCamera
+		if viewer then
+			current:focusTrees(controller.state.up, viewer.CFrame.Position)
+		end
 	else
 		current:setPreview(nil)
+		current:markTree(nil)
 		local position = rootPosition()
 		if ClientState.zone == "island" and position then
 			checkPortal(horizontalDistance(position, WorldConfig.portalCFrame(ClientState.slot).Position), "planet")
 		end
 	end
 
+	sinceTrees += dt
+	if sinceTrees >= TREE_INTERVAL then
+		sinceTrees = 0
+		current:refreshTrees()
+	end
 	sinceInterface += dt
 	if sinceInterface >= INTERFACE_INTERVAL then
 		sinceInterface = 0
 		updateInterface()
 	end
-	updateArrow(if placing then nil else advice.target)
+	updateArrow(if placing or removing then nil else advice.target)
 end)

@@ -78,11 +78,48 @@ local GameConfig = {
 
 	Tree = {
 		-- Les arbres sont la seule source de pièces : un arbre plus rare en rapporte
-		-- davantage chaque seconde.
+		-- davantage chaque seconde et fait tomber plus de feuilles.
 		Kinds = {
 			basic = { DropInterval = 1.5, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1 },
+			common = { DropInterval = 1.4, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1.2 },
+			rare = { DropInterval = 1.15, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1.8 },
+			epic = { DropInterval = 0.95, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 3 },
+			legendary = { DropInterval = 0.75, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 5.5 },
+			mythic = { DropInterval = 0.6, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 10 },
+			celestial = { DropInterval = 0.45, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 20 },
 		},
+
+		Limit = 15, -- arbres par planète au départ, arbre basique compris
+
+		-- Le niveau monte avec le temps : il faut LevelSeconds × (niveau - 1)^LevelExponent
+		-- secondes pour l'atteindre (niveau 10 en 27 min, 25 en 2 h, 50 en 5 h 40).
+		LevelSeconds = 60,
+		LevelExponent = 1.5,
+		BonusPerLevel = 0.03, -- feuilles et pièces en plus à chaque niveau
+
+		-- Taille affichée : elle grandit aux paliers, puis un peu à chaque niveau.
+		Stages = {
+			{ Level = 1, Scale = 0.75 },
+			{ Level = 10, Scale = 0.9 },
+			{ Level = 25, Scale = 1.05 },
+			{ Level = 50, Scale = 1.2 },
+			{ Level = 100, Scale = 1.35 },
+		},
+		ScalePerLevelAfter = 0.002,
+		MaxScale = 1.55,
+
+		-- Feuilles au sol : le maximum augmente avec le nombre d'arbres.
 		MaxGroundLeaves = 40,
+		GroundLeavesPerTree = 6,
+		GroundLeavesLimit = 150,
+	},
+
+	Offline = {
+		Efficiency = 0.5, -- part de la production normale quand le joueur est déconnecté
+		MaxSeconds = 4 * 3600, -- durée comptée au plus (production et niveaux des arbres)
+		BuildLimit = 0.99, -- la construction hors ligne s'arrête à cette part de la planète
+		ChunkSeconds = 300, -- pas de calcul : les arbres montent de niveau pendant l'absence
+		SummaryAfter = 60, -- absence minimale pour afficher le bilan au retour
 	},
 
 	Bag = {
@@ -94,7 +131,7 @@ local GameConfig = {
 		RebirthBonus = 0.25, -- +25 % de capacité par renaissance, additionnés
 	},
 
-	LeavesPerBlock = 2,
+	LeavesPerBlock = 3,
 
 	Rewards = {
 		XpPerTile = 2,

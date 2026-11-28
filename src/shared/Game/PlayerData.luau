@@ -1,13 +1,16 @@
 --!strict
 -- Forme des données sauvegardées. Tout doit pouvoir être enregistré tel quel : nombres,
--- textes, booléens, listes sans trou. Ajouter un champ : le mettre dans `template`
--- (il sera ajouté aux anciennes parties). Changer la forme d'un champ : augmenter
--- VERSION et convertir dans `migrate`.
+-- textes, booléens, listes sans trou, tables aux clés textes. Ajouter un champ : le mettre
+-- dans `template` (il sera ajouté aux anciennes parties). Changer la forme d'un champ :
+-- augmenter VERSION et convertir dans `migrate`. Aucune donnée d'un joueur n'est jetée.
 
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
+local Resize = require(script.Parent.Resize)
 
-local VERSION = 1
+local VERSION = 2
+-- Taille des planètes des parties de la version 1, qui ne l'enregistraient pas.
+local V1_TILES_PER_EDGE = { 12, 14 }
 
 export type Machine = {
 	id: number,
@@ -16,13 +19,23 @@ export type Machine = {
 	tile: number, -- 0 : pas encore placée
 }
 
-export type Tree = { tile: number, kind: string }
+-- Un arbre planté. Son âge est `clock - birth` (voir `clock`).
+export type Tree = { id: number, tile: number, kind: string, birth: number }
 
-export type PastPlanet = { planet: number, trees: { Tree } }
+-- Un arbre rangé dans l'inventaire : il ne pousse pas.
+export type StoredTree = {
+	id: number,
+	kind: string,
+	planet: number, -- planète d'origine, la seule où le replanter
+	growth: number, -- secondes de pousse
+}
+
+export type PastPlanet = { planet: number, tilesPerEdge: number, trees: { Tree } }
 
 export type Data = {
 	version: number,
 	planet: number, -- numéro dans PlanetCatalog ; 0 tant que rien n'est commencé
+	tilesPerEdge: number, -- taille de la planète quand les tuiles ont été enregistrées
 	rebirths: number,
 	crystals: number,
 	xp: number,
@@ -36,6 +49,15 @@ export type Data = {
 	machines: { Machine },
 	nextMachineId: number,
 	trees: { Tree },
+	nextTreeId: number,
+	storedTrees: { StoredTree },
+	seeds: { [string]: number }, -- "planète:graine" → quantité
+	animals: { [string]: number }, -- "espèce:étoiles" → quantité
+	active: { string }, -- animaux au travail, mêmes clés que `animals`
+	eggs: { [string]: number }, -- type d'œuf → œufs ouverts, pour la garantie
+	eggsTotal: number,
+	clock: number, -- secondes comptées pour la pousse des arbres
+	lastSeen: number, -- date (os.time) de la dernière présence ; 0 : jamais
 	history: { PastPlanet }, -- planètes terminées et leurs arbres
 	tutorial: number,
 	playTime: number,
@@ -49,6 +71,7 @@ function PlayerData.template(): Data
 	return {
 		version = VERSION,
 		planet = 0,
+		tilesPerEdge = 0,
 		rebirths = 0,
 		crystals = 0,
 		xp = 0,
@@ -62,10 +85,32 @@ function PlayerData.template(): Data
 		machines = {},
 		nextMachineId = 1,
 		trees = {},
+		nextTreeId = 1,
+		storedTrees = {},
+		seeds = {},
+		animals = {},
+		active = {},
+		eggs = {},
+		eggsTotal = 0,
+		clock = 0,
+		lastSeen = 0,
 		history = {},
 		tutorial = 1,
 		playTime = 0,
 	}
+end
+
+function PlayerData.animalKey(species: string, stars: number): string
+	return `{species}:{stars}`
+end
+
+function PlayerData.parseAnimal(key: string): (string, number)
+	local species, stars = string.match(key, "^(.-):(%d+)$")
+	return species or key, tonumber(stars) or 0
+end
+
+function PlayerData.seedKey(planet: number, seed: string): string
+	return `{planet}:{seed}`
 end
 
 -- Installe le joueur au début de la planète `index` : ce qui repart à zéro à la
@@ -76,6 +121,7 @@ function PlayerData.startPlanet(data: Data, index: number)
 	local n = kind.TilesPerEdge
 
 	data.planet = index
+	data.tilesPerEdge = n
 	data.coins = 0
 	data.leaves = 0
 	data.hopper = 0
@@ -83,28 +129,52 @@ function PlayerData.startPlanet(data: Data, index: number)
 	data.blocks = 0
 	data.bagLevel = 0
 
-	local tiles = {}
-	local face = CubeSphere.faceIndex(kind.Start.Face)
-	for j = kind.Start.J[1], kind.Start.J[2] do
-		for i = kind.Start.I[1], kind.Start.I[2] do
-			table.insert(tiles, CubeSphere.tileId(face, i, j, n))
-		end
-	end
-	data.tiles = tiles
+	data.tiles = Resize.startTiles(index)
 
 	data.machines = {
 		{ id = data.nextMachineId, kind = "basic", level = 1, tile = CubeSphere.refId(kind.Composter, n) },
 	}
 	data.nextMachineId += 1
-	data.trees = { { tile = CubeSphere.refId(kind.Tree, n), kind = "basic" } }
+	data.trees = {
+		{ id = data.nextTreeId, tile = CubeSphere.refId(kind.Tree, n), kind = "basic", birth = data.clock },
+	}
+	data.nextTreeId += 1
 end
 
--- Met une partie chargée au format actuel et démarre la première planète si besoin.
+-- Version 1 → 2 : les arbres reçoivent un numéro et un âge, les planètes leur taille.
+local function fromVersion1(data: Data)
+	local function upgrade(trees: { Tree })
+		for _, tree in trees do
+			if tree.id == nil then
+				tree.id = data.nextTreeId
+				data.nextTreeId += 1
+			end
+			if tree.birth == nil then
+				tree.birth = data.clock
+			end
+		end
+	end
+	if data.planet > 0 then
+		data.tilesPerEdge = V1_TILES_PER_EDGE[data.planet] or PlanetCatalog.Planets[data.planet].TilesPerEdge
+	end
+	upgrade(data.trees)
+	for _, past in data.history do
+		past.tilesPerEdge = V1_TILES_PER_EDGE[past.planet] or PlanetCatalog.Planets[past.planet].TilesPerEdge
+		upgrade(past.trees)
+	end
+end
+
+-- Met une partie chargée au format actuel, adapte ses planètes à leur taille actuelle et
+-- démarre la première planète si besoin.
 function PlayerData.migrate(data: Data)
-	data.version = VERSION
+	if data.version < 2 then
+		fromVersion1(data)
+	end
+	data.version = math.max(data.version, VERSION)
 	if data.planet == 0 then
 		PlayerData.startPlanet(data, 1)
 	end
+	Resize.apply(data)
 end
 
 return PlayerData

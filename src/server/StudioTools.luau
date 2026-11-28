@@ -1,0 +1,103 @@
+--!strict
+-- Aides pour tester, actives dans Studio seulement (jamais dans le jeu publié). Ce sont des
+-- attributs de ServerStorage, à poser depuis la barre de commandes, par exemple :
+--   game.ServerStorage:SetAttribute("TestCoins", 1000000)    pièces données
+--   game.ServerStorage:SetAttribute("TestRestricted", true)  joueur sans tirage au sort
+--   game.ServerStorage:SetAttribute("TestAbsence", 3600)     absence simulée, en secondes
+--   game.ServerStorage:SetAttribute("TestTrees", 40)         arbres plantés d'un coup
+--   game.ServerStorage:SetAttribute("TestFill", 1)           planète remplie (0,5 : à moitié)
+
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LootConfig = require(Shared.Config.LootConfig)
+local PlanetSim = require(Shared.Game.PlanetSim)
+local SimCore = require(Shared.Game.SimCore)
+
+local StudioTools = {}
+
+local function number(name: string): number
+	local value = ServerStorage:GetAttribute(name)
+	return if RunService:IsStudio() and type(value) == "number" then value else 0
+end
+
+-- Vrai ou faux quand l'attribut impose la réponse, nil sinon.
+function StudioTools.restricted(): boolean?
+	local value = ServerStorage:GetAttribute("TestRestricted")
+	if RunService:IsStudio() and type(value) == "boolean" then
+		return value
+	end
+	return nil
+end
+
+-- Pose des tuiles jusqu'à la part voulue de la planète (1 : terminée).
+function StudioTools.fill(sim: PlanetSim.Sim, share: number)
+	local goal = math.floor(math.min(share, 1) * sim.surface.totalCount)
+	local start = sim:tileCenter(sim.data.tiles[1])
+	while sim.surface.placedCount < goal do
+		local tile = SimCore.nearestFrontier(sim, start)
+		if not tile then
+			return
+		end
+		sim.data.blocks += 1
+		SimCore.placeTile(sim, tile, "test")
+	end
+end
+
+-- Plante des arbres au hasard jusqu'à en avoir `count`, sans tenir compte de la limite, en
+-- agrandissant le sol s'il le faut.
+function StudioTools.plantTrees(sim: PlanetSim.Sim, count: number)
+	local data = sim.data
+	local random = Random.new(5)
+	local kinds = LootConfig.Rarities
+	StudioTools.fill(sim, math.min(count * 6, sim.surface.totalCount - 20) / sim.surface.totalCount)
+	for _, tile in data.tiles do
+		if #data.trees >= count then
+			break
+		end
+		if tile % 3 == 0 and not SimCore.occupied(sim)[tile] then
+			local level = random:NextInteger(1, 120)
+			table.insert(data.trees, {
+				id = data.nextTreeId,
+				tile = tile,
+				kind = kinds[random:NextInteger(1, #kinds)],
+				birth = data.clock - 60 * (level - 1) ^ 1.5,
+			})
+			data.nextTreeId += 1
+			sim.occupied = nil
+		end
+	end
+	SimCore.emit(sim, { type = "trees" })
+end
+
+-- À l'arrivée d'un joueur.
+function StudioTools.prepare(sim: PlanetSim.Sim)
+	sim.data.coins += number("TestCoins")
+	local share = number("TestFill")
+	if share > 0 then
+		StudioTools.fill(sim, share)
+	end
+	local trees = number("TestTrees")
+	if trees > 0 then
+		StudioTools.plantTrees(sim, trees)
+	end
+end
+
+-- Réagit aux attributs changés pendant la partie. `apply` reçoit chaque joueur connecté.
+function StudioTools.watch(apply: (name: string, value: number) -> ())
+	if not RunService:IsStudio() then
+		return
+	end
+	for _, name in { "TestCoins", "TestAbsence", "TestTrees", "TestFill" } do
+		ServerStorage:GetAttributeChangedSignal(name):Connect(function()
+			local value = number(name)
+			if value > 0 then
+				apply(name, value)
+			end
+		end)
+	end
+end
+
+return StudioTools

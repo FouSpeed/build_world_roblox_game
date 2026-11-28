@@ -8,11 +8,16 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
+local Offline = require(Shared.Game.Offline)
 local PlanetSim = require(Shared.Game.PlanetSim)
 
 local ACTIONS_PER_SECOND = 8
 local ACTION_BURST = 16
 local SNAPSHOT_INTERVAL = 1 -- une image complète au plus par seconde
+local MAX_TEXT = 40 -- longueur maximale d'un nom envoyé par le client
+
+-- Ces événements ne font que signaler un changement : le client reçoit la nouvelle liste.
+local CHANGES = { machines = true, trees = true, inventory = true, animals = true }
 
 export type Session = {
 	player: Player,
@@ -23,6 +28,8 @@ export type Session = {
 	step: (self: Session, dt: number) -> (),
 	handle: (self: Session, action: string, first: any, second: any) -> (),
 	spawned: (self: Session) -> (),
+	absent: (self: Session, seconds: number) -> (),
+	resend: (self: Session) -> (),
 }
 
 local PlayerSession = {}
@@ -31,13 +38,33 @@ local function isInteger(value: any): boolean
 	return type(value) == "number" and value == value and value % 1 == 0 and math.abs(value) < 1e9
 end
 
-function PlayerSession.new(player: Player, slot: number, profile: any, update: RemoteEvent): Session
+local function isName(value: any): boolean
+	return type(value) == "string" and #value <= MAX_TEXT
+end
+
+function PlayerSession.new(player: Player, slot: number, profile: any, restricted: boolean, update: RemoteEvent): Session
 	local sim = PlanetSim.new(profile.Data)
+	sim.restricted = restricted
 	local ready = false
 	local lastSnapshot = -math.huge
 	local tokens = ACTION_BURST
 	local lastEconomy = ""
+	local welcome: Offline.Summary? = nil -- bilan de l'absence, envoyé une fois
 	local session: Session
+
+	local function leaveTime(seconds: number)
+		local summary = sim:absent(seconds)
+		if summary.seconds >= GameConfig.Offline.SummaryAfter then
+			welcome = summary
+		end
+	end
+
+	-- Ce qui a été produit depuis la dernière visite.
+	local lastSeen = sim.data.lastSeen
+	if lastSeen > 0 and os.time() > lastSeen then
+		leaveTime(os.time() - lastSeen)
+	end
+	sim.data.lastSeen = os.time()
 
 	local function rootPosition(): Vector3?
 		local character = player.Character
@@ -97,12 +124,26 @@ function PlayerSession.new(player: Player, slot: number, profile: any, update: R
 			tutorial = data.tutorial,
 			planet = data.planet,
 			placed = sim.surface.placedCount,
+			clock = data.clock,
 		}
 	end
 
+	-- L'horloge des arbres n'y figure pas : le client la fait avancer lui-même.
 	local function economySignature(values: any): string
 		return `{values.coins}/{values.blocks}/{values.leaves}/{values.hopper}/{values.xp}/{values.bagLevel}/`
 			.. `{values.crystals}/{values.tutorial}/{values.planet}/{values.placed}`
+	end
+
+	local function inventory()
+		local data = sim.data
+		return {
+			storedTrees = data.storedTrees,
+			seeds = data.seeds,
+			animals = data.animals,
+			active = data.active,
+			eggs = data.eggs,
+			eggsTotal = data.eggsTotal,
+		}
 	end
 
 	local function snapshot()
@@ -112,28 +153,34 @@ function PlayerSession.new(player: Player, slot: number, profile: any, update: R
 		end
 		local values = economy()
 		lastEconomy = economySignature(values)
+		local offline = welcome
+		welcome = nil
 		return {
 			slot = slot,
 			planet = sim.data.planet,
 			tiles = sim.data.tiles,
 			trees = sim.data.trees,
 			machines = sim.data.machines,
+			inventory = inventory(),
+			animals = sim:animalsState(),
+			restricted = sim.restricted,
 			leaves = leaves,
 			economy = values,
 			zone = session.zone,
+			offline = offline,
 		}
 	end
 
 	local function flush()
 		local events = sim:drain()
-		local message: { [string]: any } = {}
+		local changed: { [string]: boolean } = {}
 		local rebirth = false
 		for _, event in events do
 			if event.type == "tile" or event.type == "rebirth" then
 				session.tilesChanged = true
 			end
-			if event.type == "machines" then
-				message.machines = sim.data.machines
+			if CHANGES[event.type] then
+				changed[event.type] = true
 			elseif event.type == "rebirth" then
 				rebirth = true
 			end
@@ -142,11 +189,12 @@ function PlayerSession.new(player: Player, slot: number, profile: any, update: R
 			return
 		end
 
+		local message: { [string]: any } = {}
 		if rebirth then
 			-- Nouvelle planète : le client repart d'une image complète.
 			session.zone = "planet"
 			player:SetAttribute("Zone", session.zone)
-			message = { snapshot = snapshot() }
+			message.snapshot = snapshot()
 			local notices = {}
 			for _, event in events do
 				if event.type == "notice" then
@@ -155,12 +203,31 @@ function PlayerSession.new(player: Player, slot: number, profile: any, update: R
 			end
 			message.events = notices
 		else
-			if #events > 0 then
-				message.events = events
+			local sent = {}
+			for _, event in events do
+				-- La liste complète des animaux remplace leurs déplacements en attente.
+				if not CHANGES[event.type] and not (changed.animals and event.type == "animal") then
+					table.insert(sent, event)
+				end
+			end
+			if #sent > 0 then
+				message.events = sent
+			end
+			if changed.machines then
+				message.machines = sim.data.machines
+			end
+			if changed.trees then
+				message.trees = sim.data.trees
+			end
+			if changed.inventory then
+				message.inventory = inventory()
+			end
+			if changed.animals then
+				message.animals = sim:animalsState()
 			end
 			local values = economy()
 			local signature = economySignature(values)
-			if signature ~= lastEconomy then
+			if signature ~= lastEconomy or changed.trees then
 				lastEconomy = signature
 				message.economy = values
 			end
@@ -193,12 +260,17 @@ function PlayerSession.new(player: Player, slot: number, profile: any, update: R
 		end
 	end
 
+	local function onPlanet(): boolean
+		return session.zone == "planet"
+	end
+
 	local actions: { [string]: (any, any) -> () } = {
 		travel = function(target)
 			travel(target)
 		end,
+		-- Achats : chez le marchand de l'île seulement.
 		buy = function(kind)
-			if type(kind) == "string" and nearMerchant() then
+			if isName(kind) and nearMerchant() then
 				sim:buy(kind)
 			end
 		end,
@@ -212,20 +284,75 @@ function PlayerSession.new(player: Player, slot: number, profile: any, update: R
 				sim:upgradeBag()
 			end
 		end,
+		buySeed = function(seed)
+			if isName(seed) and nearMerchant() then
+				sim:buySeed(seed)
+			end
+		end,
+		buyEgg = function(tier)
+			if isName(tier) and nearMerchant() then
+				sim:buyEgg(tier)
+			end
+		end,
+		buyAnimal = function(species)
+			if isName(species) and nearMerchant() then
+				sim:buyAnimal(species)
+			end
+		end,
+		-- Animaux : de partout.
+		equip = function(key)
+			if isName(key) then
+				sim:equip(key)
+			end
+		end,
+		unequip = function(index)
+			if isInteger(index) then
+				sim:unequip(index)
+			end
+		end,
+		fuse = function(key)
+			if isName(key) then
+				sim:fuse(key)
+			end
+		end,
+		-- Pose et retrait : sur sa planète.
 		placeMachine = function(id, tile)
-			if isInteger(id) and isInteger(tile) and session.zone == "planet" then
+			if isInteger(id) and isInteger(tile) and onPlanet() then
 				sim:placeMachine(id, tile, planetUp())
 			end
 		end,
 		pickUpMachine = function(id)
-			if isInteger(id) and session.zone == "planet" then
+			if isInteger(id) and onPlanet() then
 				sim:pickUpMachine(id)
+			end
+		end,
+		plantSeed = function(seed, tile)
+			if isName(seed) and isInteger(tile) and onPlanet() then
+				sim:plantSeed(seed, tile, planetUp())
+			end
+		end,
+		plantTree = function(id, tile)
+			if isInteger(id) and isInteger(tile) and onPlanet() then
+				sim:plantStored(id, tile, planetUp())
+			end
+		end,
+		removeTree = function(id)
+			if isInteger(id) and onPlanet() then
+				sim:removeTree(id)
 			end
 		end,
 		rebirth = function()
 			sim:rebirth()
 		end,
 	}
+
+	local function resend()
+		if ready then
+			sim:drain() -- l'image complète contient déjà ces changements
+			session.tilesChanged = true
+			update:FireClient(player, { snapshot = snapshot() })
+		end
+	end
 
 	session = {
 		player = player,
@@ -237,6 +364,7 @@ function PlayerSession.new(player: Player, slot: number, profile: any, update: R
 		step = function(_, dt: number)
 			tokens = math.min(ACTION_BURST, tokens + ACTIONS_PER_SECOND * dt)
 			sim:step(dt, planetUp())
+			sim.data.lastSeen = os.time()
 			flush()
 		end,
 
@@ -262,6 +390,16 @@ function PlayerSession.new(player: Player, slot: number, profile: any, update: R
 		-- Un personnage qui apparaît commence toujours sur sa planète.
 		spawned = function(_)
 			setZone("planet")
+		end,
+
+		-- Absence simulée (outil de test).
+		absent = function(_, seconds: number)
+			leaveTime(seconds)
+			resend()
+		end,
+
+		resend = function(_)
+			resend()
 		end,
 	}
 	player:SetAttribute("Zone", session.zone)

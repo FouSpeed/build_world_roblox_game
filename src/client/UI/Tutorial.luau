@@ -11,24 +11,52 @@ local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
 
--- "leaf", "composter", "ghost", "portal" : sur la planète. "islandPortal", "merchant" : sur l'île.
-export type Advice = { text: string?, target: string?, highlightMachines: boolean }
+-- `target` : "leaf", "composter", "ghost", "portal" sur la planète ; "islandPortal",
+-- "merchant" sur l'île. `highlight` : bouton de menu à faire clignoter.
+export type Advice = { text: string?, target: string?, highlight: string? }
 
 local Tutorial = {}
+
+-- Vrai si le joueur a de quoi planter alors qu'il n'a encore aucun arbre issu d'une graine.
+local function canPlantMore(): boolean
+	local data = ClientState.data
+	local trees = data.trees
+	if #trees > 1 or (#trees == 1 and trees[1].kind ~= "basic") then
+		return false
+	end
+	for _, stored in data.storedTrees do
+		if stored.planet == data.planet then
+			return true
+		end
+	end
+	local prefix = `{data.planet}:`
+	for key, count in data.seeds do
+		if count > 0 and string.sub(key, 1, #prefix) == prefix then
+			return true
+		end
+	end
+	return false
+end
 
 function Tutorial.advice(): Advice
 	local data = ClientState.data
 	local onIsland = ClientState.zone == "island"
 	local step = data.tutorial
 
-	local function advise(key: string?, target: string?, values: { [string]: any }?, highlight: boolean?): Advice
+	local function advise(key: string?, target: string?, values: { [string]: any }?, highlight: string?): Advice
 		return {
 			text = if key then Locale.text(key, values) else nil,
 			target = target,
-			highlightMachines = highlight == true,
+			highlight = highlight,
 		}
 	end
 
+	if canPlantMore() and (#data.trees == 0 or step >= 6) then
+		if onIsland then
+			return advise("tutorial.home", "islandPortal")
+		end
+		return advise("tutorial.plant", nil, nil, "trees")
+	end
 	if step >= 6 then
 		return advise(nil, nil)
 	end
@@ -62,7 +90,7 @@ function Tutorial.advice(): Advice
 	if onIsland then
 		return advise("tutorial.home", "islandPortal")
 	end
-	return advise("tutorial.place", nil, nil, true)
+	return advise("tutorial.place", nil, nil, "machines")
 end
 
 return Tutorial

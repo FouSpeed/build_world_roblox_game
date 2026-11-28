@@ -5,7 +5,9 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AnimalConfig = require(Shared.Config.AnimalConfig)
 local GameConfig = require(Shared.Config.GameConfig)
+local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local Economy = require(Shared.Game.Economy)
@@ -177,16 +179,8 @@ suite:test("les arbres rapportent des pièces chaque seconde, les rares davantag
 	local income = GameConfig.Tree.Kinds.basic.CoinsPerSecond
 	run(sim, 20)
 	check(math.abs(sim.data.coins - 20 * income) < 0.01, `{sim.data.coins} pièces en 20 s`)
-	-- Un arbre plus rare (essai) rapporte davantage.
-	local rare = table.clone(GameConfig.Tree.Kinds.basic)
-	rare.CoinsPerSecond = income * 5
-	GameConfig.Tree.Kinds.essai = rare
-	local basic, better = Economy.treeIncome(sim.data, "basic"), Economy.treeIncome(sim.data, "essai")
-	table.insert(sim.data.trees, { tile = freeTile(sim, awayUp(sim), 5), kind = "essai" })
-	local total = Economy.income(sim.data)
-	GameConfig.Tree.Kinds.essai = nil
-	check(better > basic and math.abs(total - basic - better) < 1e-6, "l'arbre rare ne rapporte pas plus")
-	table.remove(sim.data.trees)
+	local basic = Economy.treeIncome(sim.data, "basic", 1)
+	check(Economy.treeIncome(sim.data, "rare", 1) > basic, "l'arbre rare ne rapporte pas plus")
 	sim.data.crystals = 2
 	check(Economy.income(sim.data) > income, "les cristaux n'augmentent pas les pièces")
 	table.clear(sim.data.trees)
@@ -375,6 +369,18 @@ suite:test("tous les textes existent en français et en anglais", function()
 	end
 	for key in Locale.tables.en do
 		check(Locale.tables.fr[key], `français manquant : {key}`)
+	end
+	for _, rarity in LootConfig.Rarities do
+		for _, key in { `rarity.{rarity}`, `tree.{rarity}`, `seed.{rarity}` } do
+			check(Locale.tables.en[key], `texte manquant : {key}`)
+		end
+		for _, role in AnimalConfig.Roles do
+			check(Locale.tables.en[`animal.{role}_{rarity}`], `nom d'animal {role}_{rarity}`)
+			check(AnimalConfig.Looks[`{role}_{rarity}`], `apparence {role}_{rarity}`)
+		end
+	end
+	for _, tier in LootConfig.Tiers do
+		check(Locale.tables.en[`egg.{tier.Key}`] and Locale.tables.en[`seed.{tier.Key}`], `noms {tier.Key}`)
 	end
 	for _, planet in PlanetCatalog.Planets do
 		check(Locale.tables.en[`planet.{planet.Key}`], `nom de planète {planet.Key}`)

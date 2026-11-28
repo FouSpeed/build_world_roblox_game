@@ -2,7 +2,7 @@
 
 Jeu Roblox : on construit sa planète tuile par tuile. Le cahier des charges est dans `PROMPT.md`.
 
-**Phase en cours : 1** — boucle de base, île commune, sauvegarde et renaissance vers la Roche.
+**Phase en cours : 2** — animaux et œufs, arbres à planter, gains hors ligne.
 
 ## Ce qu'il faut installer (une seule fois)
 
@@ -40,19 +40,42 @@ Le code vit dans ce dépôt : ne jamais créer ou modifier un script directement
 
 - **8 joueurs par serveur** : sur [create.roblox.com](https://create.roblox.com), réglages de
   l'expérience, taille de serveur = 8.
+- **Questionnaire de maturité du contenu** : sur [create.roblox.com](https://create.roblox.com),
+  déclarer que le jeu contient des **objets aléatoires payants** (œufs et graines achetés avec
+  des pièces, que des pass et boosts payants feront gagner plus vite en phase 6).
 - **Sauvegarde dans Studio** (facultatif) : *Fichier* → *Réglages de l'expérience* → *Sécurité* →
   activer l'accès de Studio aux services d'API. Sans cela, la partie n'est pas conservée dans
   Studio. Dans le jeu publié, la sauvegarde fonctionne sans ce réglage.
 
 ## Tester
 
-Tests automatiques (planète, règles du jeu, rythme), dans la barre de commandes de Studio :
+Tests automatiques (planète, règles, œufs, arbres, sauvegardes, rythme), dans la barre de
+commandes de Studio, côté serveur pendant une partie :
 
 ```lua
 print(require(game.ServerStorage.Tests.RunAll).run())
 ```
 
-Le test de rythme simule une partie entière avec un joueur automatique : il dure quelques secondes.
+Le test de rythme simule des parties entières avec un joueur automatique : il dure environ une
+minute.
+
+### Aides de test (Studio seulement)
+
+Dans la barre de commandes, avant ou pendant une partie. Elles sont ignorées dans le jeu publié.
+
+```lua
+game.ServerStorage:SetAttribute("TestCoins", 1000000)
+```
+
+| Attribut | Valeur | Effet |
+|---|---|---|
+| `TestCoins` | nombre | Donne des pièces |
+| `TestRestricted` | `true` / `false` | Joueur concerné ou non par les règles sur l'aléatoire (à poser avant Play) |
+| `TestAbsence` | secondes | Simule une absence et affiche le bilan (pendant la partie) |
+| `TestTrees` | nombre | Plante des arbres au hasard, au-delà de la limite (fluidité : 40) |
+| `TestFill` | de 0 à 1 | Remplit la planète (`1` : terminée) |
+
+Pour retirer un attribut : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
 
 Tester sur téléphone : dans Studio, *Fichier* → *Publier sur Roblox*, puis ouvrir l'expérience
 dans l'application Roblox du téléphone avec le même compte.
@@ -84,11 +107,16 @@ personnage reste pilotée par le client, comme dans tout jeu Roblox.
 
 ## Réglages du jeu
 
-- `GameConfig` : prix, vitesses des machines, arbre, sac, récompenses, renaissance. Après un
-  changement, relancer les tests : le rythme visé (première machine en moins de 10 minutes, Terre
-  en 45 à 60 minutes) est vérifié. Aujourd'hui c'est l'arbre unique qui fixe la durée ; l'ajout
-  d'arbres en phase 2 demandera un nouveau réglage.
-- `PlanetCatalog` : les planètes, leur taille, leurs couleurs et leur zone de départ.
+- `GameConfig` : prix, vitesses des machines, arbres, sac, récompenses, renaissance, hors ligne.
+- `LootConfig` : raretés, prix et chances des œufs et des graines, graines tombées des arbres.
+  Les chances affichées au joueur viennent de ce fichier.
+- `AnimalConfig` : les 18 espèces, leur puissance et leur apparence.
+- `PlanetCatalog` : les planètes, leur taille, leurs couleurs et leur zone de départ. Changer
+  une taille adapte les parties déjà commencées (même pourcentage construit, arbres et machines
+  sur la tuile la plus proche).
+
+Après un changement, relancer les tests : le rythme visé (première machine en moins de 10 minutes,
+Terre en 45 à 60 minutes, arbres et animaux compris) est vérifié.
 
 ## Module tiers
 
