@@ -9,8 +9,8 @@ Dernière mise à jour : 29 novembre 2026
   GitHub (fusion `9376c34`).
 - Phase **4** (retour sur les planètes, marchand, observatoire, reliques, planètes 3 à 5 et planètes
   générées sans fin) : validée, dans `main` et sur GitHub (29/11, fusion `b31907e`).
-- Phase **5** (visites entre joueurs et réglages d'accès) : validée et fusionnée dans `main` (29/11),
-  pas encore envoyée sur GitHub.
+- Phase **5** (visites entre joueurs et réglages d'accès) : validée, dans `main` et sur GitHub (29/11,
+  fusion `e558754`).
 - Phase 6 : pas commencée (`PROMPT.md`, section 10).
 - Derniers tests : 136 réussis (29/11, sauvegarde toujours en version 4, un champ ajouté : `guests`).
   Test Studio à 2 joueurs simulés : entrée par le portail, suivi à l'observatoire et sur une planète
