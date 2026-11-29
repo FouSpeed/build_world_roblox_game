@@ -207,6 +207,20 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 - La planète en cours **continue de produire** pendant ce temps.
 - Chaque ressource achète des améliorations permanentes liées à sa planète, chez un **marchand des planètes** sur l'île commune.
 
+### Marchand des planètes
+- Sur l'île commune, à l'écart du marchand habituel : un stand violet et bleu nuit tenu par un petit astronaute, avec des planètes miniatures.
+- Chaque amélioration a **10 niveaux** de **+5 %** (+50 % au maximum) ; chaque niveau coûte **1,5 fois** le précédent, à partir de **90** (environ 41 000 pour les quatre de l'Humus, soit 3 à 4 jours).
+- Rien n'est vendu avant d'avoir terminé la planète de la ressource.
+
+| Amélioration (Humus) | Effet par niveau | Portée |
+|---|---|---|
+| Terreau doré | +5 % de pièces des arbres | partout |
+| Feuillage touffu | +5 % de feuilles des arbres | partout |
+| Pluie de graines | +5 % de chances qu'une graine tombe (raretés inchangées) | partout |
+| Terre fertile | +5 % d'Humus produit | la Terre |
+
+Les améliorations du Quartz seront décidées avec la planète 3.
+
 ## 8. Multijoueur
 
 - **8 joueurs** par serveur.

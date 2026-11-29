@@ -57,9 +57,9 @@ suite:test("une planète terminée produit selon la rareté et le niveau de ses 
 	local data = sim.data
 	local function rate(kind: string, level: number): number
 		local tree = { id = 1, tile = 1, kind = kind, birth = data.clock - Economy.growthFor(level) - 0.01 }
-		return Economy.resourceRate(data, { tree })
+		return Economy.resourceRate(data, 1, { tree })
 	end
-	check(Economy.resourceRate(data, {}) == 0, "production sans arbre")
+	check(Economy.resourceRate(data, 1, {}) == 0, "production sans arbre")
 	local previous = 0
 	for _, kind in LootConfig.Rarities do
 		check(rate(kind, 1) > previous, `rareté {kind}`)
@@ -67,9 +67,9 @@ suite:test("une planète terminée produit selon la rareté et le niveau de ses 
 	end
 	check(rate("basic", 20) > rate("basic", 1), "le niveau ne compte pas")
 	local past = data.history[1]
-	local low = Economy.resourceRate(data, past.trees) * 100
+	local low = Economy.resourceRate(data, 1, past.trees) * 100
 	Helpers.run(sim, 100)
-	local high = Economy.resourceRate(data, past.trees) * 100
+	local high = Economy.resourceRate(data, 1, past.trees) * 100
 	check(past.waiting >= low - 0.01 and past.waiting <= high + 0.01, `{past.waiting} entre {low} et {high}`)
 	check((data.resources.humus or 0) == 0, "ramassée sans y aller")
 	return string.format("%.1f Humus par minute avec 2 arbres", past.waiting * 0.6)
@@ -110,7 +110,7 @@ suite:test("marcher sur un sac le ramasse, sans rien créer ni perdre", function
 	local gathered = data.resources.humus or 0
 	check(gathered >= 30, `{gathered} ramassé`)
 	local produced = gathered + past.waiting - before
-	local expected = Economy.resourceRate(data, past.trees) * 6
+	local expected = Economy.resourceRate(data, 1, past.trees) * 6
 	check(produced >= 0 and produced <= expected + 0.01, `{produced} créé pour {expected}`)
 	check(inPiles(sim) <= past.waiting + 1e-6, "sacs en trop")
 	return nil
@@ -211,9 +211,9 @@ suite:test("hors ligne, la ressource arrive à 50 % pendant 4 h au plus", functi
 	local data = sim.data
 	local past = data.history[1]
 	local counted = GameConfig.Offline.MaxSeconds * GameConfig.Offline.Efficiency
-	local low = Economy.resourceRate(data, past.trees) * counted
+	local low = Economy.resourceRate(data, 1, past.trees) * counted
 	local summary = sim:absent(10 * 3600)
-	local high = Economy.resourceRate(data, past.trees) * counted
+	local high = Economy.resourceRate(data, 1, past.trees) * counted
 	check(past.waiting > low and past.waiting < high, `{past.waiting} entre {low} et {high}`)
 	check(summary.resources.humus == math.floor(past.waiting), "bilan")
 	return `{summary.resources.humus} Humus au retour avec 2 arbres`

@@ -120,7 +120,7 @@ function TreePage.page(actions: Actions): Window.Page
 				local planted = { id = tree.id, tile = 0, kind = tree.kind, birth = -tree.growth }
 				detail = Locale.text("trees.stored.desc.resource", {
 					level = level,
-					n = Locale.decimal(Economy.resourceRate(data, { planted }, 0) * 60),
+					n = Locale.decimal(Economy.resourceRate(data, planet, { planted }, 0) * 60),
 					resource = Locale.text(`resource.{PlanetCatalog.Planets[planet].Resource}`),
 				})
 			else

@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local PlanetUpgradeConfig = require(Shared.Config.PlanetUpgradeConfig)
 local PlayerData = require(Shared.Game.PlayerData)
 
 local Bot = require(script.Parent.Bot)
@@ -81,6 +82,19 @@ suite:test("la Roche reste finissable (information)", function()
 	PlayerData.startPlanet(data, 2)
 	local result = Bot.play(data)
 	check(result.finished < 150, `Roche en {result.finished} min`)
+	return string.format("%.1f minutes", result.finished)
+end)
+
+suite:test("la Roche avec toutes les améliorations de l'Humus (information)", function()
+	local data = PlayerData.template()
+	data.rebirths = 1
+	data.crystals = 1
+	PlayerData.startPlanet(data, 2)
+	for _, upgrade in PlanetUpgradeConfig.Upgrades do
+		data.upgrades[upgrade.Key] = PlanetUpgradeConfig.MaxLevel
+	end
+	local result = Bot.play(data)
+	check(result.finished > 30, `Roche en {result.finished} min`)
 	return string.format("%.1f minutes", result.finished)
 end)
 

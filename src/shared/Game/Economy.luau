@@ -5,7 +5,9 @@
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local AnimalConfig = require(script.Parent.Parent.Config.AnimalConfig)
 local LootConfig = require(script.Parent.Parent.Config.LootConfig)
+local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local Loot = require(script.Parent.Loot)
+local PlanetUpgrades = require(script.Parent.PlanetUpgrades)
 local PlayerData = require(script.Parent.PlayerData)
 local Skills = require(script.Parent.Skills)
 
@@ -64,6 +66,7 @@ function Economy.treeIncome(data: PlayerData.Data, kind: string, level: number):
 		* Economy.treeBonus(level)
 		* Economy.coinMultiplier(data)
 		* Skills.factor(data, "greenHands")
+		* PlanetUpgrades.factor(data, "coins")
 end
 
 -- Pièces rapportées chaque seconde par tous les arbres de la planète en cours.
@@ -80,14 +83,25 @@ function Economy.leafRate(kind: string, level: number): number
 	return Economy.treeBonus(level) / GameConfig.Tree.Kinds[kind].DropInterval
 end
 
--- Ressource de planète produite chaque seconde par les arbres d'une planète terminée.
-function Economy.resourceRate(data: PlayerData.Data, trees: { PlayerData.Tree }, clock: number?): number
+-- Par quoi multiplier les feuilles par seconde d'un arbre : renaissances et améliorations.
+function Economy.leafSpeed(data: PlayerData.Data): number
+	return Economy.speed(data) * PlanetUpgrades.factor(data, "leaves")
+end
+
+-- Ressource produite chaque seconde par les arbres de la planète terminée `planet`.
+function Economy.resourceRate(
+	data: PlayerData.Data,
+	planet: number,
+	trees: { PlayerData.Tree },
+	clock: number?
+): number
 	local total = 0
 	for _, tree in trees do
 		local level = Economy.levelOf(data, tree, clock)
 		total += GameConfig.Tree.Kinds[tree.kind].ResourcePerSecond * Economy.treeBonus(level)
 	end
-	return total * Economy.speed(data)
+	local resource = PlanetCatalog.Planets[planet].Resource
+	return total * Economy.speed(data) * PlanetUpgrades.factor(data, "resource", resource)
 end
 
 -- Arbres plantés au plus sur une planète : les compétences ajoutent des places.

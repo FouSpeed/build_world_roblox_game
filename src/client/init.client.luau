@@ -232,7 +232,7 @@ local function treeInfo(tree: PlayerData.Tree): (number, string)
 		return level,
 			Locale.text("tree.sign.resource", {
 				level = level,
-				n = Locale.decimal(Economy.resourceRate(data, { tree }, clock) * 60),
+				n = Locale.decimal(Economy.resourceRate(data, visit.planet, { tree }, clock) * 60),
 				resource = Locale.text(`resource.{PlanetCatalog.Planets[visit.planet].Resource}`),
 			})
 	end
@@ -320,6 +320,11 @@ local function buildPlanet(snapshot: any)
 				stopActions()
 				panels:openShop()
 			end
+		end, function()
+			if ClientState.zone == "island" then
+				stopActions()
+				panels:openPlanetShop()
+			end
 		end)
 	end
 	hud:refresh()
@@ -337,10 +342,7 @@ local function noticeText(event: any, current: PlanetView.PlanetView?): string
 	elseif values and values.seed then
 		values = { seed = Locale.text(`seed.{values.seed}`) }
 	elseif values and values.resource then
-		values = {
-			planet = Locale.text(`planet.{values.planet}`),
-			resource = Locale.text(`resource.{values.resource}`),
-		}
+		values = { resource = Locale.text(`resource.{values.resource}`) }
 	end
 	return Locale.text(event.key, values)
 end
@@ -616,8 +618,12 @@ local function updateInterface()
 	end
 
 	local position = rootPosition()
-	if panels:current() == "shop" then
-		local merchant = WorldConfig.Island.MerchantPosition
+	-- Un menu de marchand se ferme quand on s'en éloigne.
+	local opened = panels:current()
+	if opened == "shop" or opened == "planetShop" then
+		local merchant = if opened == "shop"
+			then WorldConfig.Island.MerchantPosition
+			else WorldConfig.Island.PlanetMerchantPosition
 		if
 			ClientState.zone ~= "island"
 			or not position

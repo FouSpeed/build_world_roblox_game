@@ -24,7 +24,7 @@ local Visit = {}
 function Visit.produce(data: PlayerData.Data, seconds: number, clock: number?): { [string]: number }
 	local produced: { [string]: number } = {}
 	for _, past in data.history do
-		local amount = Economy.resourceRate(data, past.trees, clock) * seconds
+		local amount = Economy.resourceRate(data, past.planet, past.trees, clock) * seconds
 		if amount > 0 then
 			past.waiting += amount
 			local key = PlanetCatalog.Planets[past.planet].Resource
@@ -148,7 +148,7 @@ function Visit.step(sim: Sim, dt: number, playerUp: Vector3?)
 	local data = sim.data
 
 	-- Graines : mêmes chances qu'ailleurs, au rythme des feuilles (qui ne tombent pas ici).
-	local speed = Economy.speed(data)
+	local speed = Economy.leafSpeed(data)
 	for _, tree in visit.past.trees do
 		local rate = Economy.leafRate(tree.kind, Economy.levelOf(data, tree))
 		local work = (visit.treeTimers[tree.id] or 0) + dt * speed * rate
@@ -208,7 +208,7 @@ function Visit.enter(sim: Sim, planet: number): boolean
 	AnimalRules.sync(sim)
 	Visit.sync(sim)
 	SimCore.emit(sim, { type = "visit" })
-	SimCore.notice(sim, "notice.visit", { planet = kind.Key, resource = kind.Resource })
+	SimCore.notice(sim, "notice.visit", { resource = kind.Resource })
 	return true
 end
 

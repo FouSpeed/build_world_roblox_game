@@ -62,6 +62,7 @@ export type Data = {
 	eggs: { [string]: number }, -- type d'œuf → œufs ouverts, pour la garantie
 	eggsTotal: number,
 	skills: { [string]: number }, -- compétence → niveau
+	upgrades: { [string]: number }, -- amélioration de planète → niveau
 	clock: number, -- secondes comptées pour la pousse des arbres
 	lastSeen: number, -- date (os.time) de la dernière présence ; 0 : jamais
 	history: { PastPlanet }, -- planètes terminées et leurs arbres
@@ -100,6 +101,7 @@ function PlayerData.template(): Data
 		eggs = {},
 		eggsTotal = 0,
 		skills = {},
+		upgrades = {},
 		clock = 0,
 		lastSeen = 0,
 		history = {},
@@ -181,6 +183,7 @@ function PlayerData.migrate(data: Data)
 	end
 	data.version = math.max(data.version, VERSION)
 	data.skills = data.skills or {}
+	data.upgrades = data.upgrades or {}
 	-- Version 2 → 3 : les planètes terminées produisent une ressource.
 	data.resources = data.resources or {}
 	for _, past in data.history do

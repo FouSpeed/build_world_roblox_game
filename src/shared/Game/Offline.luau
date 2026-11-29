@@ -65,6 +65,7 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 	local data = sim.data
 	local duration = math.clamp(seconds, 0, rules.MaxSeconds)
 	local speed = Economy.speed(data)
+	local leafSpeed = Economy.leafSpeed(data)
 
 	-- Arbres : les niveaux montent pendant l'absence, donc on avance par tranches.
 	local coins, leaves = 0, 0
@@ -79,7 +80,7 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 		end
 		for _, tree in data.trees do
 			local rate = Economy.leafRate(tree.kind, Economy.levelOf(data, tree, clock))
-			leaves += rate * speed * step * rules.Efficiency
+			leaves += rate * leafSpeed * step * rules.Efficiency
 		end
 	end
 	data.clock += duration

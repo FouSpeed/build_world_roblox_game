@@ -113,6 +113,10 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		return nearIslandPoint(WorldConfig.Island.MerchantPosition, GameConfig.Reach.Merchant)
 	end
 
+	local function nearPlanetMerchant(): boolean
+		return nearIslandPoint(WorldConfig.Island.PlanetMerchantPosition, GameConfig.Reach.Merchant)
+	end
+
 	local function economy()
 		local data = sim.data
 		return {
@@ -157,7 +161,14 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 
 	local function inventory()
 		local data = sim.data
+		-- Du passé, le client n'a besoin que des planètes terminées.
+		local finished = {}
+		for _, past in data.history do
+			table.insert(finished, { planet = past.planet })
+		end
 		return {
+			history = finished,
+			upgrades = data.upgrades,
 			storedTrees = data.storedTrees,
 			seeds = data.seeds,
 			animals = data.animals,
@@ -339,6 +350,12 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		buyAnimal = function(species)
 			if isName(species) and nearMerchant() then
 				sim:buyAnimal(species)
+			end
+		end,
+		-- Améliorations des planètes : chez le marchand des planètes seulement.
+		buyUpgrade = function(key)
+			if isName(key) and nearPlanetMerchant() then
+				sim:buyUpgrade(key)
 			end
 		end,
 		-- Compétences et animaux : de partout.

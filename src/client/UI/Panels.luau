@@ -12,6 +12,7 @@ local ClientState = require(script.Parent.Parent.ClientState)
 local Window = require(script.Parent.Window)
 local AnimalPage = require(script.Parent.Pages.AnimalPage)
 local MachinePage = require(script.Parent.Pages.MachinePage)
+local PlanetShopPage = require(script.Parent.Pages.PlanetShopPage)
 local ShopPage = require(script.Parent.Pages.ShopPage)
 local SkillPage = require(script.Parent.Pages.SkillPage)
 local TreePage = require(script.Parent.Pages.TreePage)
@@ -25,6 +26,7 @@ export type Actions = {
 
 export type Panels = {
 	openShop: (self: Panels) -> (),
+	openPlanetShop: (self: Panels) -> (),
 	openMachines: (self: Panels) -> (),
 	openTrees: (self: Panels) -> (),
 	openAnimals: (self: Panels) -> (),
@@ -92,6 +94,8 @@ function Panels.new(actions: Actions): Panels
 					show(true)
 				end)
 			end
+		elseif opened == "planetShop" then
+			page = PlanetShopPage.page()
 		elseif opened == "machines" then
 			page = MachinePage.page(placeMachine)
 		elseif opened == "trees" then
@@ -119,6 +123,9 @@ function Panels.new(actions: Actions): Panels
 	return {
 		openShop = function(_)
 			open("shop")
+		end,
+		openPlanetShop = function(_)
+			open("planetShop")
 		end,
 		openMachines = function(_)
 			open("machines")

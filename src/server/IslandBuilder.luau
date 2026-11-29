@@ -1,6 +1,6 @@
 --!strict
 -- L'île commune, construite avec des pièces Roblox simples : sol, barrière invisible,
--- étal du marchand, un portail par planète et un peu de décor. Les panneaux écrits sont
+-- étals des deux marchands, un portail par planète et un peu de décor. Les panneaux écrits sont
 -- ajoutés par chaque client, dans sa langue.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -56,6 +56,7 @@ local function buildGround(parent: Instance)
 	disc(parent, Vector3.zero, radius * 0.7, thickness, -2 - thickness, STONE)
 	disc(parent, Vector3.zero, radius * 0.4, thickness, -2 - thickness * 2, STONE)
 	decoration(disc(parent, island.MerchantPosition, 13, 0.2, 0.1, PATH))
+	decoration(disc(parent, island.PlanetMerchantPosition, 10, 0.2, 0.09, PATH))
 	decoration(disc(parent, island.SpawnPosition, 7, 0.2, 0.08, PATH))
 
 	-- Barrière invisible pour ne pas tomber dans le vide.
@@ -122,6 +123,77 @@ local function buildMerchant(parent: Instance)
 	decoration(anchor)
 end
 
+-- Le marchand des planètes : un petit astronaute derrière un stand violet et bleu nuit, avec
+-- des planètes miniatures sur le comptoir. Le devant est tourné vers le centre de l'île.
+local function buildPlanetMerchant(parent: Instance)
+	local model = Instance.new("Model")
+	model.Name = "PlanetMerchant"
+	model.Parent = parent
+	local position = island.PlanetMerchantPosition
+	local base = CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
+	local NIGHT = Color3.fromRGB(42, 46, 100)
+	local PURPLE = Color3.fromRGB(128, 86, 205)
+	local GOLD = Color3.fromRGB(255, 215, 80)
+	local SUIT = Color3.fromRGB(238, 240, 248)
+
+	local function at(x: number, y: number, z: number): CFrame
+		return base * CFrame.new(x, y, z)
+	end
+	local function ball(diameter: number, cframe: CFrame, color: Color3): Part
+		local created = part(model, Vector3.one * diameter, cframe, color, Enum.PartType.Ball)
+		decoration(created)
+		return created
+	end
+
+	-- Le stand
+	part(model, Vector3.new(11, 3, 2), at(0, 1.5, -1.5), NIGHT).Name = "Counter"
+	decoration(part(model, Vector3.new(11.4, 0.35, 2.4), at(0, 3.1, -1.5), PURPLE))
+	for _, x in { -5.5, 5.5 } do
+		for _, z in { -2, 4 } do
+			part(model, Vector3.new(0.8, 9, 0.8), at(x, 4.5, z), PURPLE)
+		end
+	end
+	decoration(part(model, Vector3.new(12.6, 0.8, 8), at(0, 9.3, 1), NIGHT))
+	decoration(part(model, Vector3.new(13.2, 0.3, 8.6), at(0, 8.8, 1), PURPLE))
+	for index, x in { -4.2, -1.4, 1.4, 4.2 } do
+		local star = part(
+			model,
+			Vector3.new(0.7, 0.7, 0.2),
+			at(x, if index % 2 == 0 then 9.45 else 9.2, -3.05) * CFrame.Angles(0, 0, math.pi / 4),
+			GOLD
+		)
+		star.Material = Enum.Material.Neon
+		decoration(star)
+	end
+
+	-- L'astronaute
+	part(model, Vector3.new(2.4, 3, 1.4), at(0, 2.8, 1.2), SUIT)
+	decoration(part(model, Vector3.new(1.8, 2.2, 0.8), at(0, 3.2, 2.2), PURPLE))
+	ball(2.6, at(0, 5.5, 1.2), SUIT)
+	local visor = ball(1.9, at(0, 5.5, 0.65), Color3.fromRGB(60, 150, 230))
+	visor.Material = Enum.Material.Glass
+	decoration(part(model, Vector3.new(0.15, 1, 0.15), at(0.7, 7.1, 1.2), SUIT))
+	ball(0.45, at(0.7, 7.75, 1.2), GOLD).Material = Enum.Material.Neon
+
+	-- Planètes miniatures sur le comptoir : Terre, Roche, une planète à anneau.
+	ball(1.5, at(-3.8, 4.1, -1.5), Color3.fromRGB(96, 190, 80))
+	ball(1.2, at(-2, 3.95, -1.5), Color3.fromRGB(163, 166, 178))
+	ball(1.4, at(3.2, 4.3, -1.5), Color3.fromRGB(240, 150, 60))
+	local ring = part(
+		model,
+		Vector3.new(0.12, 2.6, 2.6),
+		at(3.2, 4.3, -1.5) * CFrame.Angles(0, 0, math.pi / 2 - 0.4),
+		GOLD,
+		Enum.PartType.Cylinder
+	)
+	decoration(ring)
+
+	local anchor = part(model, Vector3.one, at(0, 11.5, 0), GOLD)
+	anchor.Name = "Sign"
+	anchor.Transparency = 1
+	decoration(anchor)
+end
+
 local function buildPortal(parent: Instance, slot: number)
 	local model = Instance.new("Model")
 	model.Name = `Portal{slot}`
@@ -181,6 +253,7 @@ function IslandBuilder.build()
 	model.Name = "Island"
 	buildGround(model)
 	buildMerchant(model)
+	buildPlanetMerchant(model)
 	for slot = 1, WorldConfig.SlotCount do
 		buildPortal(model, slot)
 	end

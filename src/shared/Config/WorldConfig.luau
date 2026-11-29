@@ -19,6 +19,8 @@ local WorldConfig = {
 		Thickness = 14,
 		SpawnPosition = Vector3.new(0, 0, 8),
 		MerchantPosition = Vector3.new(0, 0, -24),
+		-- Entre deux arrivées de portail, à l'écart de l'autre marchand.
+		PlanetMerchantPosition = Vector3.new(26, 0, 0),
 		PortalRing = 62,
 		WallHeight = 30,
 	},

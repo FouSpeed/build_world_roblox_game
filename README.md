@@ -75,6 +75,7 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `TestAbsence` | secondes | Simule une absence et affiche le bilan (pendant la partie) |
 | `TestTrees` | nombre | Plante des arbres au hasard, au-delà de la limite (fluidité : 40) |
 | `TestFill` | de 0 à 1 | Remplit la planète (`1` : terminée) |
+| `TestResource` | nombre | Donne des ressources de planète (Humus, Quartz) |
 | `TestVisit` | numéro | Retour sur une planète terminée (`1` : la Terre), tant que l'observatoire n'existe pas ; on en sort par son portail |
 
 Pour retirer un attribut : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
@@ -114,6 +115,7 @@ personnage reste pilotée par le client, comme dans tout jeu Roblox.
   Les chances affichées au joueur viennent de ce fichier.
 - `AnimalConfig` : les 18 espèces, leur puissance et leur apparence.
 - `SkillConfig` : les neuf compétences, leur effet par niveau et leurs limites.
+- `PlanetUpgradeConfig` : les améliorations du marchand des planètes, leurs effets et leurs prix.
 - `PlanetCatalog` : les planètes, leur taille, leurs couleurs et leur zone de départ. Changer
   une taille adapte les parties déjà commencées (même pourcentage construit, arbres et machines
   sur la tuile la plus proche).

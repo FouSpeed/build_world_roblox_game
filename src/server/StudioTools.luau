@@ -8,6 +8,7 @@
 --   game.ServerStorage:SetAttribute("TestTrees", 40)         arbres plantés d'un coup
 --   game.ServerStorage:SetAttribute("TestFill", 1)           planète remplie (0,5 : à moitié)
 --   game.ServerStorage:SetAttribute("TestVisit", 1)          retour sur la planète terminée 1
+--   game.ServerStorage:SetAttribute("TestResource", 50000)   ressources de planète données
 
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -15,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LootConfig = require(Shared.Config.LootConfig)
+local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local SimCore = require(Shared.Game.SimCore)
 
@@ -74,10 +76,21 @@ function StudioTools.plantTrees(sim: PlanetSim.Sim, count: number)
 	SimCore.emit(sim, { type = "trees" })
 end
 
+-- Donne `amount` de chaque ressource de planète.
+function StudioTools.giveResources(sim: PlanetSim.Sim, amount: number)
+	if amount <= 0 then
+		return
+	end
+	for _, kind in PlanetCatalog.Planets do
+		sim.data.resources[kind.Resource] = (sim.data.resources[kind.Resource] or 0) + amount
+	end
+end
+
 -- À l'arrivée d'un joueur.
 function StudioTools.prepare(sim: PlanetSim.Sim)
 	sim.data.coins += number("TestCoins")
 	sim.data.xp += number("TestXp")
+	StudioTools.giveResources(sim, number("TestResource"))
 	local share = number("TestFill")
 	if share > 0 then
 		StudioTools.fill(sim, share)
@@ -93,7 +106,7 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 	if not RunService:IsStudio() then
 		return
 	end
-	for _, name in { "TestCoins", "TestXp", "TestAbsence", "TestTrees", "TestFill", "TestVisit" } do
+	for _, name in { "TestCoins", "TestXp", "TestAbsence", "TestTrees", "TestFill", "TestVisit", "TestResource" } do
 		ServerStorage:GetAttributeChangedSignal(name):Connect(function()
 			local value = number(name)
 			if value > 0 then

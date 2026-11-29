@@ -11,6 +11,7 @@ local PlanetSurface = require(script.Parent.Parent.Planet.PlanetSurface)
 local AnimalRules = require(script.Parent.AnimalRules)
 local Economy = require(script.Parent.Economy)
 local Offline = require(script.Parent.Offline)
+local PlanetUpgrades = require(script.Parent.PlanetUpgrades)
 local PlayerData = require(script.Parent.PlayerData)
 local SimCore = require(script.Parent.SimCore)
 local Skills = require(script.Parent.Skills)
@@ -419,6 +420,30 @@ function PlanetSim.learn(self: Sim, key: string): boolean
 	end
 	data.skills[key] = Skills.level(data, key) + 1
 	SimCore.emit(self, { type = "inventory" })
+	return true
+end
+
+-- Amélioration de planète, payée avec la ressource d'une planète terminée. Le serveur vérifie
+-- avant que le joueur est chez le marchand des planètes.
+function PlanetSim.buyUpgrade(self: Sim, key: string): boolean
+	local data = self.data
+	local upgrade = PlanetUpgrades.get(key)
+	if not upgrade or not PlanetUpgrades.unlocked(data, upgrade.Resource) then
+		return false
+	end
+	local price = PlanetUpgrades.price(data, key)
+	if not price then
+		return false
+	end
+	local balance = data.resources[upgrade.Resource] or 0
+	if balance < price then
+		notice(self, "notice.resource", { resource = upgrade.Resource })
+		return false
+	end
+	data.resources[upgrade.Resource] = balance - price
+	data.upgrades[key] = PlanetUpgrades.level(data, key) + 1
+	SimCore.emit(self, { type = "inventory" })
+	notice(self, "notice.upgraded")
 	return true
 end
 
