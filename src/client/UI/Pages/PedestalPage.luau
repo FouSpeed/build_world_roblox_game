@@ -5,7 +5,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local RelicConfig = require(Shared.Config.RelicConfig)
 local Relics = require(Shared.Game.Relics)
 local Locale = require(Shared.Locale)
@@ -15,10 +14,6 @@ local Kit = require(script.Parent.Parent.Kit)
 local Window = require(script.Parent.Parent.Window)
 
 local PedestalPage = {}
-
-local function planetName(planet: number): string
-	return Locale.text(`planet.{PlanetCatalog.Planets[planet].Key}`)
-end
 
 -- `done` : appelé quand le joueur a posé ou retiré une relique.
 function PedestalPage.page(planet: number, done: () -> ()): Window.Page
@@ -47,7 +42,7 @@ function PedestalPage.page(planet: number, done: () -> ()): Window.Page
 			}
 		else
 			if elsewhere then
-				detail ..= `\n{Locale.text("pedestal.elsewhere", { planet = planetName(elsewhere) })}`
+				detail ..= `\n{Locale.text("pedestal.elsewhere", { planet = Locale.planetName(elsewhere) })}`
 			end
 			button = {
 				text = Locale.text(if elsewhere then "button.move" else "button.place"),
@@ -73,7 +68,7 @@ function PedestalPage.page(planet: number, done: () -> ()): Window.Page
 		table.insert(rows, { title = "", detail = Locale.text("pedestal.empty") })
 	end
 	table.insert(rows, { key = "how", title = "", detail = Locale.text("pedestal.how") })
-	return { title = Locale.text("pedestal.title", { planet = planetName(planet) }), rows = rows }
+	return { title = Locale.text("pedestal.title", { planet = Locale.planetName(planet) }), rows = rows }
 end
 
 return PedestalPage

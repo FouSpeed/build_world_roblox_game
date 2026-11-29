@@ -4,6 +4,7 @@
 
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local LootConfig = require(script.Parent.Parent.Config.LootConfig)
+local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local Economy = require(script.Parent.Economy)
 local Loot = require(script.Parent.Loot)
@@ -85,7 +86,10 @@ end
 -- Chaque feuille tombée peut faire tomber une graine de la planète de l'arbre, qui va dans
 -- l'inventaire.
 function TreeRules.rollSeed(sim: Sim, tree: PlayerData.Tree, planet: number)
-	if sim.random:NextNumber() >= LootConfig.Drop.Chance * PlanetUpgrades.factor(sim.data, "seeds") then
+	local chance = LootConfig.Drop.Chance
+		* PlanetUpgrades.factor(sim.data, "seeds")
+		* PlanetCatalog.boost(planet, "seeds")
+	if sim.random:NextNumber() >= chance then
 		return
 	end
 	local level = Economy.levelOf(sim.data, tree)

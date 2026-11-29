@@ -2,7 +2,7 @@
 
 Jeu Roblox : on construit sa planète tuile par tuile. Le cahier des charges est dans `PROMPT.md`.
 
-**Phase en cours : 4** — retour sur les planètes, marchand, observatoire, reliques et planètes 3 à 5 (puis le générateur de planètes).
+**Phase en cours : 4** — retour sur les planètes, marchand, observatoire, reliques, planètes 3 à 5 et planètes générées sans fin.
 
 ## Ce qu'il faut installer (une seule fois)
 
@@ -78,6 +78,7 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `TestResource` | nombre | Donne des ressources de planète (toutes) |
 | `TestVisit` | numéro | Retour direct sur une planète terminée (`1` : la Terre), sans passer par l'observatoire ; son portail y ramène |
 | `TestRelics` | nombre | Donne des reliques au hasard (un doublon fait monter la relique) |
+| `TestPlanet` | numéro | Termine les planètes et renaît jusqu'à celle-ci (`12` : trois pages à l'observatoire) |
 
 Pour retirer un attribut : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
 
@@ -117,10 +118,13 @@ personnage reste pilotée par le client, comme dans tout jeu Roblox.
 - `AnimalConfig` : les 18 espèces, leur puissance et leur apparence.
 - `SkillConfig` : les neuf compétences, leur effet par niveau et leurs limites.
 - `PlanetUpgradeConfig` : les améliorations du marchand des planètes, leurs effets et leurs prix.
-- `PlanetCatalog` : les planètes, leur taille, le nombre de feuilles par bloc, leurs couleurs et leur
-  zone de départ. Changer une taille adapte les parties déjà commencées (même pourcentage construit,
-  arbres et machines sur la tuile la plus proche). La forme des arbres et des machines est dans
-  `src/client/World/Models`, les motifs du sol et les particules dans `PlanetStyle`.
+- `PlanetCatalog` : les cinq planètes faites à la main, leur taille, le nombre de feuilles par bloc,
+  leurs couleurs et leur zone de départ. Changer une taille adapte les parties déjà commencées (même
+  pourcentage construit, arbres et machines sur la tuile la plus proche). La forme des arbres et des
+  machines est dans `src/client/World/Models`, les motifs du sol et les particules dans `PlanetStyle`.
+- `GeneratedPlanetConfig` : les planètes 6 et suivantes (durée visée, feuilles par bloc, atouts,
+  teintes, noms). `src/shared/Planet/PlanetGenerator` les invente à partir de leur numéro : changer
+  une liste change l'apparence, le nom ou l'atout de planètes que des joueurs ont déjà.
 
 Après un changement, relancer les tests : le rythme visé (première machine en moins de 10 minutes,
 Terre en 45 à 60 minutes, arbres, animaux et compétences compris) est vérifié.

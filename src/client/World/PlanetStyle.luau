@@ -40,7 +40,7 @@ function PlanetStyle.tileColor(kind: PlanetCatalog.PlanetKind, tile: number, n: 
 	local colors = kind.Colors
 	local _, i, j = CubeSphere.fromId(tile, n)
 	local even = (i + j) % 2 == 0
-	if kind.Key == "ocean" then
+	if kind.Look.Ground == "ocean" then
 		local base = if isWater(CubeSphere.center(tile, n)) then colors.TileDark else colors.TileLight
 		return if even then base else base:Lerp(colors.Side, SEA_SHADE)
 	end
@@ -112,6 +112,23 @@ local motifs: { [string]: Motif } = {
 			end
 		end,
 	},
+	-- Style cosmique : des petites étoiles à huit branches.
+	cosmic = {
+		share = 0.17,
+		draw = function(parent, colors, spot, random)
+			local color = colors.DetailAlt :: Color3
+			for index = 1, random:NextInteger(1, 2) do
+				local x, z = random:NextNumber(-1.3, 1.3), (index - 1.5) * 1.5
+				local size, turn = random:NextNumber(0.55, 1), random:NextNumber(0, 1)
+				for half = 0, 1 do
+					local mark = spot(x, z, turn + half * math.pi / 4)
+					-- L'un un peu plus haut que l'autre, pour que les faces ne scintillent pas.
+					local square = Shapes.block(parent, Vector3.new(size, 0.08 + half * 0.02, size), mark, color)
+					square.Material = Enum.Material.Neon
+				end
+			end
+		end,
+	},
 }
 
 -- Pose sur une tuile son motif, si sa planète en a et si le sort l'a choisie (toujours les
@@ -123,7 +140,7 @@ function PlanetStyle.decorate(
 	center: Vector3,
 	tile: number
 )
-	local motif = motifs[kind.Key]
+	local motif = motifs[kind.Look.Ground]
 	if not motif then
 		return
 	end
@@ -142,7 +159,7 @@ function PlanetStyle.decorate(
 		local position = center + direction * (surface:groundRadius(direction) + MOTIF_LIFT)
 		return CFrame.new(position) * base.Rotation * CFrame.Angles(0, turn, 0)
 	end
-	motif.draw(parent, kind.Colors, spot, random, kind.Key == "ocean" and isWater(up))
+	motif.draw(parent, kind.Colors, spot, random, kind.Look.Ground == "ocean" and isWater(up))
 end
 
 type Air = {
@@ -191,6 +208,17 @@ local air: { [string]: Air } = {
 		lift = 1.4,
 		wind = 0.5,
 	},
+	cosmic = {
+		texture = SPARKLE,
+		colors = { Color3.fromRGB(255, 236, 150), Color3.fromRGB(190, 160, 255) },
+		size = 0.5,
+		rate = 20,
+		lifetime = NumberRange.new(3, 5),
+		speed = NumberRange.new(0.2, 0.8),
+		glow = 1,
+		lift = 0.25,
+		wind = 0.3,
+	},
 }
 
 -- Les particules d'une planète. Renvoie la fonction qui les garde autour du joueur, placé dans
@@ -200,7 +228,7 @@ function PlanetStyle.ambiance(
 	kind: PlanetCatalog.PlanetKind,
 	center: Vector3
 ): ((up: Vector3) -> ())?
-	local look = air[kind.Key]
+	local look = air[kind.Look.Air]
 	if not look then
 		return nil
 	end

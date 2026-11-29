@@ -21,13 +21,18 @@ function PlanetUpgrades.level(data: PlayerData.Data, key: string): number
 	return data.upgrades[key] or 0
 end
 
--- Prix du niveau suivant, dans la ressource de l'amélioration ; nil au niveau maximal.
+-- Prix du niveau suivant, dans la ressource de l'amélioration ; nil au niveau maximal ou pour
+-- une amélioration inconnue.
 function PlanetUpgrades.price(data: PlayerData.Data, key: string): number?
+	local upgrade = PlanetUpgrades.get(key)
 	local level = PlanetUpgrades.level(data, key)
-	if level >= PlanetUpgradeConfig.MaxLevel then
+	if not upgrade or (not upgrade.Endless and level >= PlanetUpgradeConfig.MaxLevel) then
 		return nil
 	end
-	return math.floor(PlanetUpgradeConfig.Price * PlanetUpgradeConfig.PriceGrowth ^ level + 0.5)
+	local growth = if upgrade.Endless
+		then PlanetUpgradeConfig.EndlessPriceGrowth
+		else PlanetUpgradeConfig.PriceGrowth
+	return math.floor(PlanetUpgradeConfig.Price * growth ^ level + 0.5)
 end
 
 -- Les bonus achetés pour un effet, additionnés (0,15 = 15 %). `resource` : pour l'effet
@@ -50,7 +55,7 @@ end
 -- Une ressource est connue du joueur dès qu'il a terminé une planète qui la produit.
 function PlanetUpgrades.unlocked(data: PlayerData.Data, resource: string): boolean
 	for _, past in data.history do
-		if PlanetCatalog.Planets[past.planet].Resource == resource then
+		if PlanetCatalog.get(past.planet).Resource == resource then
 			return true
 		end
 	end

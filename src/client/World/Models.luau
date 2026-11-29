@@ -37,6 +37,23 @@ local function foliageColor(colors: PlanetCatalog.Colors, kind: string): Color3
 	return colors.Foliage:Lerp(LootConfig.RarityColors[kind], 0.55)
 end
 
+-- Style cosmique : des cristaux dressés sur un tronc.
+local function crystal(model: Model, base: CFrame, colors: PlanetCatalog.Colors, foliage: Color3, s: number): { Vector3 }
+	Shapes.pillar(model, 1.3 * s, 3.8 * s, base, colors.Trunk)
+	-- Un cristal : un prisme penché, terminé par une pointe en losange.
+	local function shard(foot: CFrame, width: number, height: number)
+		local body = foot * CFrame.Angles(0, math.pi / 4, 0)
+		Shapes.block(model, Vector3.new(width, height, width) * s, at(body, 0, height / 2 * s, 0), foliage)
+		local tip = at(foot, 0, height * s, 0) * CFrame.Angles(0, math.pi / 4, 0) * CFrame.Angles(math.pi / 4, 0, math.pi / 4)
+		Shapes.block(model, Vector3.one * (width * 0.72 * s), tip, foliage:Lerp(Color3.new(1, 1, 1), 0.3))
+	end
+	shard(at(base, 0, 3.4 * s, 0), 1.7, 4)
+	shard(at(base, 0.5 * s, 3.2 * s, 0.2 * s) * CFrame.Angles(0, 0, -0.65), 1.15, 3)
+	shard(at(base, -0.5 * s, 3.4 * s, -0.2 * s) * CFrame.Angles(0.2, 0, 0.7), 1, 2.6)
+	shard(at(base, 0, 3.2 * s, -0.5 * s) * CFrame.Angles(-0.7, 0, 0), 0.9, 2.2)
+	return { Vector3.new(2.8, 5.8, 0.3), Vector3.new(-2.3, 5.6, -0.4), Vector3.new(0.1, 8.7, 0) }
+end
+
 -- Chaque forme d'arbre dessine son bois et son feuillage et dit où accrocher les fruits, en
 -- studs à l'échelle 1. Toutes tiennent dans le même volume (9 studs de haut, 4 de rayon).
 type Shape = (model: Model, base: CFrame, colors: PlanetCatalog.Colors, foliage: Color3, s: number) -> { Vector3 }
@@ -110,6 +127,7 @@ local treeShapes: { [string]: Shape } = {
 	desert = cactus,
 	ocean = pine,
 	lava = charred,
+	cosmic = crystal,
 }
 
 -- Un arbre de la planète, à la forme de celle-ci. Les arbres issus de graines ont le feuillage
@@ -118,7 +136,7 @@ function Models.tree(base: CFrame, planet: PlanetCatalog.PlanetKind, kind: strin
 	local model = newModel("Tree")
 	local colors = planet.Colors
 	local fruit = if kind == "basic" then colors.Leaf else LootConfig.RarityColors[kind]
-	local shape = treeShapes[planet.Key] or leafy
+	local shape = treeShapes[planet.Look.Tree] or leafy
 	for _, spot in shape(model, base, colors, foliageColor(colors, kind), scale) do
 		local ball = Shapes.ball(model, 0.9 * scale, base:PointToWorldSpace(spot * scale), fruit)
 		-- Les raretés les plus hautes brillent.
@@ -140,20 +158,25 @@ function Models.distantTree(parent: Instance, base: CFrame, planet: PlanetCatalo
 	local function ball(x: number, y: number, diameter: number, paint: Color3): Part
 		return Shapes.ball(parent, diameter * s, at(base, x * s, y * s, 0).Position, paint)
 	end
-	if planet.Key == "desert" then
+	local shape = planet.Look.Tree
+	if shape == "desert" then
 		pillar(0, 0, 2.6, 8.5, color)
 		pillar(2.8, 3.2, 1.8, 3.6, color)
 		pillar(-2.8, 4.4, 1.8, 3, color)
 		Shapes.block(parent, Vector3.new(5.6, 1.5, 1.5) * s, at(base, 0, 4.4 * s, 0), color)
-	elseif planet.Key == "ocean" then
+	elseif shape == "ocean" then
 		pillar(0, 1.6, 6.8, 2, color)
 		pillar(0, 3.6, 5, 2, color)
 		pillar(0, 5.6, 3.2, 2, color)
 		ball(0, 8.2, 2.2, SNOW)
-	elseif planet.Key == "lava" then
+	elseif shape == "lava" then
 		pillar(0, 0, 1.8, 6, colors.Trunk)
 		ball(0, 7, 4.4, color).Material = Enum.Material.Neon
 		ball(2.6, 4.8, 2.6, color).Material = Enum.Material.Neon
+	elseif shape == "cosmic" then
+		pillar(0, 0, 1.6, 4, colors.Trunk)
+		local diamond = at(base, 0, 6.6 * s, 0) * CFrame.Angles(0, math.pi / 4, 0) * CFrame.Angles(math.pi / 4, 0, math.pi / 4)
+		Shapes.block(parent, Vector3.one * (4.4 * s), diamond, color)
 	else
 		pillar(0, 0, 1.6, 5, colors.Trunk)
 		ball(0, 6.2, 6.5, color)
@@ -240,18 +263,34 @@ local function forge(model: Model, base: CFrame): { Vector3 }
 	return { Vector3.new(-0.9, 0.7, 1.55), Vector3.new(1, 0.6, 1.6), Vector3.new(-0.7, 2.3, 0.8) }
 end
 
+-- Style cosmique : un réacteur entouré d'un anneau lumineux.
+local function reactor(model: Model, base: CFrame, colors: PlanetCatalog.Colors): { Vector3 }
+	local shell = Color3.fromRGB(232, 230, 246)
+	local glow = colors.DetailAlt or colors.Foliage
+	Shapes.pillar(model, 3.4, 0.5, base, METAL)
+	Shapes.pillar(model, 2.2, 1.4, at(base, 0, 0.5, 0), shell)
+	Shapes.pillar(model, 2.5, 0.3, at(base, 0, 1.9, 0), METAL)
+	Shapes.ball(model, 1.5, at(base, 0, 2.8, 0).Position, glow).Material = Enum.Material.Neon
+	for index = 0, 11 do
+		local around = base * CFrame.Angles(0, index * math.pi / 6, 0)
+		Shapes.block(model, Vector3.new(0.85, 0.22, 0.26), at(around, 0, 2.8, 1.45), glow).Material = Enum.Material.Neon
+	end
+	return { Vector3.new(-1.2, 0.9, 1), Vector3.new(1.3, 0.8, 0.7), Vector3.new(0.2, 0.8, 1.55) }
+end
+
 local recyclers: { [string]: Recycler } = {
 	earth = crate,
 	rock = crusher,
 	desert = kiln,
 	ocean = press,
 	lava = forge,
+	cosmic = reactor,
 }
 
-local function basic(base: CFrame, colors: PlanetCatalog.Colors, planetKey: string): Model
+local function basic(base: CFrame, colors: PlanetCatalog.Colors, style: string): Model
 	local model = newModel("basic")
 	-- Quelques feuilles attendent dessus ou devant.
-	for _, spot in (recyclers[planetKey] or crate)(model, base, colors) do
+	for _, spot in (recyclers[style] or crate)(model, base, colors) do
 		Shapes.ball(model, 0.9, base:PointToWorldSpace(spot), colors.Leaf)
 	end
 	return model
@@ -294,8 +333,9 @@ local machines: { [string]: (CFrame, PlanetCatalog.Colors, string) -> Model } = 
 	placer = placer,
 }
 
-function Models.machine(kind: string, base: CFrame, colors: PlanetCatalog.Colors, planetKey: string): Model
-	return machines[kind](base, colors, planetKey)
+-- `style` : la forme de la machine offerte de la planète.
+function Models.machine(kind: string, base: CFrame, colors: PlanetCatalog.Colors, style: string): Model
+	return machines[kind](base, colors, style)
 end
 
 function Models.portal(base: CFrame): Model

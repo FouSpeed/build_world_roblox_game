@@ -57,7 +57,7 @@ end
 
 -- Une place d'arrivée près du départ, différente pour chaque animal.
 local function home(planet: number, radius: number, index: number): Vector3
-	local kind = PlanetCatalog.Planets[planet]
+	local kind = PlanetCatalog.get(planet)
 	local up = CubeSphere.center(CubeSphere.refId(kind.Spawn, kind.TilesPerEdge), kind.TilesPerEdge)
 	local side = up:Cross(Vector3.xAxis).Unit
 	local turn = CFrame.fromAxisAngle(up, index * 2.1):VectorToWorldSpace(side)

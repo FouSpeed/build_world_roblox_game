@@ -133,7 +133,7 @@ end
 -- Installe le joueur au début de la planète `index` : ce qui repart à zéro à la
 -- renaissance est remis ici, le reste n'est pas touché.
 function PlayerData.startPlanet(data: Data, index: number)
-	local kind = PlanetCatalog.Planets[index]
+	local kind = PlanetCatalog.get(index)
 	assert(kind, `Planète inconnue : {index}`)
 	local n = kind.TilesPerEdge
 
@@ -172,11 +172,11 @@ local function fromVersion1(data: Data)
 		end
 	end
 	if data.planet > 0 then
-		data.tilesPerEdge = V1_TILES_PER_EDGE[data.planet] or PlanetCatalog.Planets[data.planet].TilesPerEdge
+		data.tilesPerEdge = V1_TILES_PER_EDGE[data.planet] or PlanetCatalog.get(data.planet).TilesPerEdge
 	end
 	upgrade(data.trees)
 	for _, past in data.history do
-		past.tilesPerEdge = V1_TILES_PER_EDGE[past.planet] or PlanetCatalog.Planets[past.planet].TilesPerEdge
+		past.tilesPerEdge = V1_TILES_PER_EDGE[past.planet] or PlanetCatalog.get(past.planet).TilesPerEdge
 		upgrade(past.trees)
 	end
 end

@@ -6,7 +6,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -150,14 +149,11 @@ function Panels.new(actions: Actions): Panels
 			open("pedestal")
 		end,
 		openRebirth = function(_)
-			local next = PlanetCatalog.Planets[ClientState.data.planet + 1]
-			if not next then
-				return
-			end
+			local next = ClientState.data.planet + 1
 			opened = "rebirth"
 			window:confirm(
 				Locale.text("rebirth.title"),
-				Locale.text("rebirth.body", { planet = Locale.text(`planet.{next.Key}`) }),
+				Locale.text("rebirth.body", { planet = Locale.planetName(next) }),
 				Locale.text("button.confirm"),
 				Locale.text("button.later"),
 				function()

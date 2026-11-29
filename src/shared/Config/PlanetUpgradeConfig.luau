@@ -14,13 +14,14 @@
 --   "offline"  part de la production gardée hors ligne (ajoutée aux 50 %)
 --   "growth"   vitesse de pousse des arbres (leurs niveaux)
 --   "walk"     vitesse de marche
--- Les bonus d'un même effet s'additionnent.
+-- Les bonus d'un même effet s'additionnent. `Endless` : aucun niveau maximal.
 
 export type Upgrade = {
 	Key: string, -- sert aux traductions et à la sauvegarde : ne pas le changer
 	Resource: string, -- ressource qui la paie
 	Effect: string,
 	PerLevel: number, -- 0,05 = +5 % par niveau
+	Endless: boolean?,
 }
 
 local upgrades: { Upgrade } = {
@@ -48,6 +49,11 @@ local upgrades: { Upgrade } = {
 	{ Key = "obsidianRecycle", Resource = "obsidian", Effect = "recycle", PerLevel = 0.05 },
 	{ Key = "obsidianBuild", Resource = "obsidian", Effect = "build", PerLevel = 0.05 },
 	{ Key = "obsidianResource", Resource = "obsidian", Effect = "resource", PerLevel = 0.05 },
+	-- Poussière d'étoile : sans fin, par petits pas
+	{ Key = "stardustCoins", Resource = "stardust", Effect = "coins", PerLevel = 0.02, Endless = true },
+	{ Key = "stardustLeaves", Resource = "stardust", Effect = "leaves", PerLevel = 0.02, Endless = true },
+	{ Key = "stardustRecycle", Resource = "stardust", Effect = "recycle", PerLevel = 0.02, Endless = true },
+	{ Key = "stardustResource", Resource = "stardust", Effect = "resource", PerLevel = 0.02, Endless = true },
 }
 
 local PlanetUpgradeConfig = {
@@ -57,6 +63,7 @@ local PlanetUpgradeConfig = {
 	-- 41 000 pour les quatre améliorations d'une ressource, soit 3 à 4 jours.
 	Price = 90,
 	PriceGrowth = 1.5,
+	EndlessPriceGrowth = 1.2, -- pour les améliorations sans niveau maximal
 }
 
 return PlanetUpgradeConfig

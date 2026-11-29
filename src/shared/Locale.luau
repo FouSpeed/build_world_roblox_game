@@ -2,6 +2,8 @@
 -- Tous les textes affichés au joueur. Les scripts ne manipulent que des clés.
 -- Les valeurs entre accolades sont remplacées : Locale.text("hud.level", { n = 3 }).
 
+local GeneratedPlanetConfig = require(script.Parent.Config.GeneratedPlanetConfig)
+local PlanetCatalog = require(script.Parent.Config.PlanetCatalog)
 local Loot = require(script.Parent.Game.Loot)
 
 local fr: { [string]: string } = {
@@ -15,6 +17,28 @@ local fr: { [string]: string } = {
 	["resource.amber"] = "Ambre",
 	["resource.pearl"] = "Perle",
 	["resource.obsidian"] = "Obsidienne",
+	["resource.stardust"] = "Poussière d'étoile",
+	["upgrade.stardustCoins"] = "Pluie dorée",
+	["upgrade.stardustCoins.desc"] = "+2 % de pièces des arbres, partout. Sans fin.",
+	["upgrade.stardustLeaves"] = "Brise céleste",
+	["upgrade.stardustLeaves.desc"] = "+2 % de feuilles des arbres, partout. Sans fin.",
+	["upgrade.stardustRecycle"] = "Étincelle",
+	["upgrade.stardustRecycle.desc"] = "+2 % de vitesse de recyclage (machines et animaux). Sans fin.",
+	["upgrade.stardustResource"] = "Traîne de comète",
+	["upgrade.stardustResource.desc"] = "+2 % de Poussière d'étoile produite. Sans fin.",
+	["planetShop.level"] = "niveau {n}",
+	["machine.basic.generated"] = "Recycleur cosmique",
+	["machine.composter.generated"] = "Recycleur auto",
+	["perk.title"] = "Nouvelle planète !",
+	["perk.line"] = "Atout : {perk}",
+	["perk.hint"] = "Il vaut seulement sur cette planète.",
+	["perk.coins"] = "pièces des arbres +{n} %",
+	["perk.recycle"] = "recyclage +{n} %",
+	["perk.build"] = "pose +{n} %",
+	["perk.seeds"] = "graines tombées +{n} %",
+	["perk.resource"] = "Poussière d'étoile +{n} %",
+	["observatory.pages"] = "Planètes {first} à {last}",
+	["observatory.page.one"] = "Planète {n}",
 	["upgrade.quartzRecycle"] = "Rouage de quartz",
 	["upgrade.quartzRecycle.desc"] = "+5 % de vitesse de recyclage (machines et animaux).",
 	["upgrade.quartzBuild"] = "Pointe de quartz",
@@ -129,7 +153,6 @@ local fr: { [string]: string } = {
 	["notice.bought"] = "{name} acheté ! Place-le sur ta planète.",
 	["notice.upgraded"] = "Amélioration réussie !",
 	["notice.planetDone"] = "Planète terminée ! Bravo !",
-	["notice.comingSoon"] = "Planète suivante : bientôt disponible !",
 	["notice.rebirth"] = "Bienvenue sur ta nouvelle planète !",
 	["notice.loadFailed"] = "Impossible de charger ta partie. Reviens dans un instant.",
 	["notice.serverFull"] = "Ce serveur est complet.",
@@ -348,6 +371,28 @@ local en: { [string]: string } = {
 	["resource.amber"] = "Amber",
 	["resource.pearl"] = "Pearl",
 	["resource.obsidian"] = "Obsidian",
+	["resource.stardust"] = "Stardust",
+	["upgrade.stardustCoins"] = "Golden rain",
+	["upgrade.stardustCoins.desc"] = "+2% coins from trees, everywhere. Endless.",
+	["upgrade.stardustLeaves"] = "Sky breeze",
+	["upgrade.stardustLeaves.desc"] = "+2% leaves from trees, everywhere. Endless.",
+	["upgrade.stardustRecycle"] = "Spark",
+	["upgrade.stardustRecycle.desc"] = "+2% recycling speed (machines and animals). Endless.",
+	["upgrade.stardustResource"] = "Comet trail",
+	["upgrade.stardustResource.desc"] = "+2% Stardust produced. Endless.",
+	["planetShop.level"] = "level {n}",
+	["machine.basic.generated"] = "Cosmic recycler",
+	["machine.composter.generated"] = "Auto recycler",
+	["perk.title"] = "New planet!",
+	["perk.line"] = "Perk: {perk}",
+	["perk.hint"] = "It only works on this planet.",
+	["perk.coins"] = "coins from trees +{n}%",
+	["perk.recycle"] = "recycling +{n}%",
+	["perk.build"] = "placing +{n}%",
+	["perk.seeds"] = "dropped seeds +{n}%",
+	["perk.resource"] = "Stardust +{n}%",
+	["observatory.pages"] = "Planets {first} to {last}",
+	["observatory.page.one"] = "Planet {n}",
 	["upgrade.quartzRecycle"] = "Quartz gear",
 	["upgrade.quartzRecycle.desc"] = "+5% recycling speed (machines and animals).",
 	["upgrade.quartzBuild"] = "Quartz tip",
@@ -462,7 +507,6 @@ local en: { [string]: string } = {
 	["notice.bought"] = "{name} bought! Place it on your planet.",
 	["notice.upgraded"] = "Upgrade done!",
 	["notice.planetDone"] = "Planet complete! Well done!",
-	["notice.comingSoon"] = "Next planet: coming soon!",
 	["notice.rebirth"] = "Welcome to your new planet!",
 	["notice.loadFailed"] = "Your game could not be loaded. Please come back in a moment.",
 	["notice.serverFull"] = "This server is full.",
@@ -698,6 +742,22 @@ end
 function Locale.textFor(localeId: string, key: string): string
 	local language = if string.sub(string.lower(localeId), 1, 2) == "fr" then fr else en
 	return language[key] or key
+end
+
+-- Nom de la planète numéro `planet` : traduit, ou inventé pour une planète générée.
+function Locale.planetName(planet: number): string
+	local kind = PlanetCatalog.get(planet)
+	return kind.Name or Locale.text(`planet.{kind.Key}`)
+end
+
+-- La ligne qui annonce l'atout d'une planète ; nil si elle n'en a pas.
+function Locale.perkLine(planet: number): string?
+	local perk = PlanetCatalog.get(planet).Perk
+	if not perk then
+		return nil
+	end
+	local n = math.floor(GeneratedPlanetConfig.PerkBonus * 100 + 0.5)
+	return Locale.text("perk.line", { perk = Locale.text(`perk.{perk}`, { n = n }) })
 end
 
 -- Nom d'une machine, qui peut dépendre de la planète (composteur ou broyeur).

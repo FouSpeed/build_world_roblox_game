@@ -51,9 +51,12 @@ function PlanetShopPage.page(): Window.Page
 			button = { text = Locale.text("button.max"), color = Kit.Colors.Grey, run = function() end }
 		end
 		local now = Locale.text("planetShop.now", { n = math.floor(level * upgrade.PerLevel * 100 + 0.5) })
+		local progress = if upgrade.Endless
+			then Locale.text("planetShop.level", { n = level })
+			else `{level}/{PlanetUpgradeConfig.MaxLevel}`
 		table.insert(rows, {
 			key = key,
-			title = `{Locale.text(`upgrade.{key}`)} · {level}/{PlanetUpgradeConfig.MaxLevel}`,
+			title = `{Locale.text(`upgrade.{key}`)} · {progress}`,
 			detail = `{Locale.text(`upgrade.{key}.desc`)}\n{now}`,
 			buttons = { button },
 		})

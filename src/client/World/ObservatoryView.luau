@@ -55,9 +55,9 @@ export type Placed = { key: string, level: number }
 
 export type ObservatoryView = {
 	show: (self: ObservatoryView, slot: number, planets: { Planet }, clock: number) -> (),
-	-- Dessine un socle par planète terminée du ciel, avec la relique qu'il porte (clés :
-	-- numéros des planètes).
-	pedestals: (self: ObservatoryView, relics: { [number]: Placed }) -> (),
+	-- Dessine les socles ouverts, ceux des planètes `open`, avec la relique que chacun porte
+	-- (clés : numéros des planètes).
+	pedestals: (self: ObservatoryView, open: { number }, relics: { [number]: Placed }) -> (),
 	-- La planète du socle que traverse le rayon, nil si aucun.
 	pickPedestal: (self: ObservatoryView, origin: Vector3, direction: Vector3) -> number?,
 	hide: (self: ObservatoryView) -> (),
@@ -177,7 +177,7 @@ function ObservatoryView.new(): ObservatoryView
 	local view: ObservatoryView
 
 	local function drawPlanet(parent: Instance, entry: Planet, center: Vector3, clock: number)
-		local kind = PlanetCatalog.Planets[entry.planet]
+		local kind = PlanetCatalog.get(entry.planet)
 		local lean = leaning(platform + Vector3.yAxis * EYE_HEIGHT - center)
 		local model = Instance.new("Model")
 		model.Name = `Planet{entry.planet}`
@@ -277,7 +277,7 @@ function ObservatoryView.new(): ObservatoryView
 				local center = platform + Vector3.yAxis * EYE_HEIGHT + Observatory.offset(index, #planets)
 				drawPlanet(model, entry, center, clock)
 				-- Un peu plus large que la planète : plus facile à toucher du doigt.
-				spheres[index] = { center = center, radius = PlanetCatalog.Planets[entry.planet].Radius * 1.15 }
+				spheres[index] = { center = center, radius = PlanetCatalog.get(entry.planet).Radius * 1.15 }
 			end
 			shown = planets
 			dust(model)
@@ -286,16 +286,14 @@ function ObservatoryView.new(): ObservatoryView
 			model.Parent = workspace
 		end,
 
-		pedestals = function(_, relics: { [number]: Placed })
+		pedestals = function(_, open: { number }, relics: { [number]: Placed })
 			if not sky then
 				return
 			end
 			local parts = {}
-			for _, entry in shown do
-				local placed = relics[entry.planet]
-				if entry.finished then
-					table.insert(parts, if placed then `{entry.planet}={placed.key}{placed.level}` else `{entry.planet}`)
-				end
+			for _, planet in open do
+				local placed = relics[planet]
+				table.insert(parts, if placed then `{planet}={placed.key}{placed.level}` else `{planet}`)
 			end
 			local wanted = table.concat(parts, "|")
 			if plinths and wanted == drawnRelics then
@@ -310,16 +308,14 @@ function ObservatoryView.new(): ObservatoryView
 			table.clear(floating)
 			local model = Instance.new("Model")
 			model.Name = "MyPedestals"
-			for index, entry in shown do
-				if entry.finished then
-					local foot = platform + Observatory.pedestalOffset(index, #shown)
-					local relic = drawPedestal(model, foot, relics[entry.planet])
-					if relic then
-						table.insert(floating, { model = relic, position = foot + Vector3.yAxis * RELIC_HEIGHT })
-					end
-					table.insert(plinthSpheres, { center = foot + Vector3.yAxis * PICK_HEIGHT, radius = PICK_RADIUS })
-					table.insert(plinthPlanets, entry.planet)
+			for _, planet in open do
+				local foot = platform + Observatory.pedestalOffset(planet)
+				local relic = drawPedestal(model, foot, relics[planet])
+				if relic then
+					table.insert(floating, { model = relic, position = foot + Vector3.yAxis * RELIC_HEIGHT })
 				end
+				table.insert(plinthSpheres, { center = foot + Vector3.yAxis * PICK_HEIGHT, radius = PICK_RADIUS })
+				table.insert(plinthPlanets, planet)
 			end
 			plinths = model
 			model.Parent = workspace
@@ -350,7 +346,7 @@ function ObservatoryView.new(): ObservatoryView
 		addTile = function(_, planet: number, tile: number)
 			local drawn = folders[planet]
 			if drawn then
-				drawTile(drawn.folder, PlanetCatalog.Planets[planet], drawn.center, drawn.lean, tile)
+				drawTile(drawn.folder, PlanetCatalog.get(planet), drawn.center, drawn.lean, tile)
 			end
 		end,
 

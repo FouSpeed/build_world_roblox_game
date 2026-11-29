@@ -33,8 +33,12 @@ function Relics.bonusAt(level: number): number
 	return RelicConfig.BaseBonus + RelicConfig.BonusPerLevel * (level - 1)
 end
 
--- Il y a un socle par planète terminée et quittée par renaissance.
+-- Les socles : un pour chacune des premières planètes terminées et quittées par renaissance,
+-- autant qu'il y a de reliques.
 function Relics.hasPedestal(data: PlayerData.Data, planet: number): boolean
+	if planet > RelicConfig.Pedestals then
+		return false
+	end
 	for _, past in data.history do
 		if past.planet == planet then
 			return true

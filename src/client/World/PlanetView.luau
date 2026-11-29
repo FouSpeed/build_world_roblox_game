@@ -90,7 +90,7 @@ function PlanetView.new(
 	treeInfo: (tree: PlayerData.Tree) -> (number, string), -- niveau et texte du panneau
 	portalKey: string -- texte du panneau du portail : où il mène
 ): PlanetView
-	local kind = PlanetCatalog.Planets[index]
+	local kind = PlanetCatalog.get(index)
 	local n = kind.TilesPerEdge
 	local surface = PlanetSurface.new(kind.Radius, n, tiles)
 
@@ -190,7 +190,8 @@ function PlanetView.new(
 		queueLabel = nil
 		for _, machine in view.machines do
 			if machine.tile ~= 0 then
-				local object = Models.machine(machine.kind, frame(CubeSphere.center(machine.tile, n)), kind.Colors, kind.Key)
+				local base = frame(CubeSphere.center(machine.tile, n))
+				local object = Models.machine(machine.kind, base, kind.Colors, kind.Look.Machine)
 				local first = object:FindFirstChildWhichIsA("BasePart")
 				if first then
 					local anchor = Shapes.block(

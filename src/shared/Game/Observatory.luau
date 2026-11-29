@@ -2,19 +2,18 @@
 -- L'observatoire : quelles planètes montrer dans le ciel, à quelle place, ce que dit leur
 -- fiche et laquelle le joueur désigne.
 
+local RelicConfig = require(script.Parent.Parent.Config.RelicConfig)
 local Economy = require(script.Parent.Economy)
 local PlayerData = require(script.Parent.PlayerData)
 
--- Une rangée en arc ; au-delà, une nouvelle rangée plus haute et plus lointaine.
-local PER_ROW = 5
-local SPACING = math.rad(22) -- entre deux planètes d'une rangée
+-- Les planètes se montrent en arc, cinq à la fois ; au-delà, on change de page.
+local PER_PAGE = 5
+local SPACING = math.rad(22) -- entre deux planètes
 local DISTANCE = 520
-local ROW_DISTANCE = 70
 local ELEVATION = math.rad(5)
-local ROW_ELEVATION = math.rad(19)
--- Les socles des reliques : près du bord de la plateforme, chaque rangée un peu en retrait.
+-- Les socles des reliques : à des places fixes, près du bord de la plateforme.
 local PEDESTAL_RADIUS = 27
-local PEDESTAL_ROW_STEP = 6
+local PEDESTAL_SPACING = math.rad(20)
 
 export type Entry = { planet: number, finished: boolean }
 export type Sphere = { center: Vector3, radius: number }
@@ -40,29 +39,32 @@ function Observatory.entries(planet: number, history: { { planet: number } }): {
 	return list
 end
 
--- Rangée (0 : la première) et direction de la planète numéro `index` sur `count`.
-local function place(index: number, count: number): (number, number)
-	local row = (index - 1) // PER_ROW
-	local inRow = math.min(PER_ROW, count - row * PER_ROW)
-	local column = (index - 1) % PER_ROW
-	return row, (column - (inRow - 1) / 2) * SPACING
+-- Nombre de pages pour `count` planètes (une au moins).
+function Observatory.pageCount(count: number): number
+	return math.max(1, math.ceil(count / PER_PAGE))
 end
 
--- Place de la planète numéro `index` sur `count`, vue du centre de la plateforme : de gauche
--- à droite quand on regarde vers -Z.
+-- Les planètes d'une page. La page 1 montre les cinq plus récentes, la suivante les cinq
+-- d'avant : seule la plus ancienne page peut en montrer moins.
+function Observatory.page(entries: { Entry }, page: number): { Entry }
+	local last = #entries - (page - 1) * PER_PAGE
+	local first = math.max(1, last - PER_PAGE + 1)
+	return table.move(entries, first, last, 1, {})
+end
+
+-- Place de la planète numéro `index` sur les `count` d'une page, vue du centre de la
+-- plateforme : de gauche à droite quand on regarde vers -Z.
 function Observatory.offset(index: number, count: number): Vector3
-	local row, azimuth = place(index, count)
-	local elevation = ELEVATION + row * ROW_ELEVATION
-	local flat = math.cos(elevation)
-	return Vector3.new(math.sin(azimuth) * flat, math.sin(elevation), -math.cos(azimuth) * flat)
-		* (DISTANCE + row * ROW_DISTANCE)
+	local azimuth = (index - (count + 1) / 2) * SPACING
+	local flat = math.cos(ELEVATION)
+	return Vector3.new(math.sin(azimuth) * flat, math.sin(ELEVATION), -math.cos(azimuth) * flat) * DISTANCE
 end
 
--- Place, au sol de la plateforme, du socle de la planète numéro `index` sur `count` : en
--- arc au bord, sous sa planète.
-function Observatory.pedestalOffset(index: number, count: number): Vector3
-	local row, azimuth = place(index, count)
-	return Vector3.new(math.sin(azimuth), 0, -math.cos(azimuth)) * (PEDESTAL_RADIUS - row * PEDESTAL_ROW_STEP)
+-- Place, au sol de la plateforme, du socle de la planète `planet` : en arc au bord, de gauche
+-- à droite.
+function Observatory.pedestalOffset(planet: number): Vector3
+	local azimuth = (planet - (RelicConfig.Pedestals + 1) / 2) * PEDESTAL_SPACING
+	return Vector3.new(math.sin(azimuth), 0, -math.cos(azimuth)) * PEDESTAL_RADIUS
 end
 
 -- Ressource qu'une planète terminée produit en une heure, le joueur connecté.

@@ -192,15 +192,22 @@ end
 -- Les socles de l'observatoire et les reliques qu'ils portent.
 local function showPedestals()
 	local data = ClientState.data
+	local open: { number } = {}
 	local placed: { [number]: ObservatoryView.Placed } = {}
 	for _, past in data.history do
-		local key = Relics.on(data, past.planet)
-		if key then
-			placed[past.planet] = { key = key, level = Relics.level(data, key) }
+		if Relics.hasPedestal(data, past.planet) then
+			table.insert(open, past.planet)
+			local key = Relics.on(data, past.planet)
+			if key then
+				placed[past.planet] = { key = key, level = Relics.level(data, key) }
+			end
 		end
 	end
-	observatory:pedestals(placed)
+	table.sort(open)
+	observatory:pedestals(open, placed)
 end
+
+local skyPage = 1 -- 1 : les planètes les plus récentes
 
 -- Les planètes du ciel de l'observatoire : les terminées telles que le serveur les envoie,
 -- celle en cours telle qu'elle est dessinée ici.
@@ -213,8 +220,12 @@ local function showSky(current: PlanetView.PlanetView)
 		finished[past.planet] = past.trees
 	end
 	local planets: { ObservatoryView.Planet } = {}
-	for _, entry in Observatory.entries(ClientState.data.planet, ClientState.observatory) do
-		local name = Locale.text(`planet.{PlanetCatalog.Planets[entry.planet].Key}`)
+	local entries = Observatory.entries(ClientState.data.planet, ClientState.observatory)
+	local pages = Observatory.pageCount(#entries)
+	skyPage = math.clamp(skyPage, 1, pages)
+	local onPage = Observatory.page(entries, skyPage)
+	for _, entry in onPage do
+		local name = Locale.planetName(entry.planet)
 		local tiles: { number }? = nil
 		if not entry.finished then
 			local placed = {}
@@ -234,6 +245,26 @@ local function showSky(current: PlanetView.PlanetView)
 	end
 	observatory:show(ClientState.slot, planets, ClientState.clock())
 	showPedestals()
+
+	if pages == 1 then
+		hud:pages(nil)
+		return
+	end
+	local function turn(step: number): () -> ()
+		return function()
+			skyPage += step
+			card:close("observatory")
+			showSky(current)
+		end
+	end
+	local first, last = onPage[1].planet, onPage[#onPage].planet
+	hud:pages({
+		label = if first == last
+			then Locale.text("observatory.page.one", { n = first })
+			else Locale.text("observatory.pages", { first = first, last = last }),
+		older = if skyPage < pages then turn(1) else nil,
+		newer = if skyPage > 1 then turn(-1) else nil,
+	})
 end
 
 local function applyZone()
@@ -250,6 +281,7 @@ local function applyZone()
 	if zone ~= "observatory" then
 		card:close("observatory")
 		observatory:hide()
+		hud:pages(nil)
 	end
 	if zone == "planet" then
 		current:setVisible(true)
@@ -261,6 +293,9 @@ local function applyZone()
 	current:setVisible(false)
 	if zone == "observatory" then
 		distant:hideAll()
+		if arrived then
+			skyPage = 1
+		end
 		showSky(current)
 		if arrived then
 			-- Le regard passe presque à l'horizontale, vers les planètes.
@@ -282,27 +317,38 @@ end
 
 -- La fiche d'une planète touchée dans le ciel.
 local function showPlanetCard(planet: number)
-	local kind = PlanetCatalog.Planets[planet]
-	local name = Locale.text(`planet.{kind.Key}`)
+	local kind = PlanetCatalog.get(planet)
+	local name = Locale.planetName(planet)
+	local perk = Locale.perkLine(planet)
 	for _, past in ClientState.observatory do
 		if past.planet == planet then
 			local perHour = Observatory.perHour(ClientState.data, planet, past.trees, ClientState.clock())
 			local waiting = past.waiting + perHour / 3600 * (os.clock() - ClientState.observatoryAt)
-			local relic = Relics.on(ClientState.data, planet)
-			card:show({
-				title = name,
-				name = Locale.text("observatory.finished"),
-				color = kind.Colors.TileLight,
-				body = table.concat({
-					Locale.text("observatory.resource", { resource = Locale.text(`resource.{kind.Resource}`) }),
-					Locale.text("observatory.rate", { n = Locale.number(math.floor(perHour + 0.5)) }),
-					Locale.text("observatory.waiting", { n = Locale.number(math.floor(waiting)) }),
+			local lines = {
+				Locale.text("observatory.resource", { resource = Locale.text(`resource.{kind.Resource}`) }),
+				Locale.text("observatory.rate", { n = Locale.number(math.floor(perHour + 0.5)) }),
+				Locale.text("observatory.waiting", { n = Locale.number(math.floor(waiting)) }),
+			}
+			-- Seules les premières planètes ont un socle.
+			if Relics.hasPedestal(ClientState.data, planet) then
+				local relic = Relics.on(ClientState.data, planet)
+				table.insert(
+					lines,
 					if relic
 						then Locale.text("observatory.relic", {
 							relic = Locale.relicName(relic, Relics.level(ClientState.data, relic)),
 						})
-						else Locale.text("observatory.noRelic"),
-				}, "\n"),
+						else Locale.text("observatory.noRelic")
+				)
+			end
+			if perk then
+				table.insert(lines, perk)
+			end
+			card:show({
+				title = name,
+				name = Locale.text("observatory.finished"),
+				color = kind.Colors.TileLight,
+				body = table.concat(lines, "\n"),
 				action = {
 					text = Locale.text("button.go"),
 					run = function()
@@ -320,7 +366,7 @@ local function showPlanetCard(planet: number)
 		card:show({
 			title = name,
 			color = kind.Colors.TileLight,
-			body = Locale.text("observatory.progress", { percent = percent }),
+			body = Locale.text("observatory.progress", { percent = percent }) .. (if perk then `\n{perk}` else ""),
 			tag = "observatory",
 		})
 	end
@@ -380,7 +426,7 @@ local function treeInfo(tree: PlayerData.Tree): (number, string)
 			Locale.text("tree.sign.resource", {
 				level = level,
 				n = Locale.decimal(Economy.resourceRate(data, visit.planet, { tree }, clock) * 60),
-				resource = Locale.text(`resource.{PlanetCatalog.Planets[visit.planet].Resource}`),
+				resource = Locale.text(`resource.{PlanetCatalog.get(visit.planet).Resource}`),
 			})
 	end
 	return level,
@@ -432,7 +478,7 @@ local function showRelic(event: any)
 	local key: string = event.key
 	local title = if event.planet
 		then Locale.text("relic.reward", {
-			planet = Locale.text(`planet.{PlanetCatalog.Planets[event.planet].Key}`),
+			planet = Locale.planetName(event.planet),
 		})
 		else Locale.text(if event.level == 1 then "relic.new" else "relic.stronger")
 	local hint = if Relics.placedOn(data, key)
@@ -452,6 +498,20 @@ local function showRelic(event: any)
 	})
 end
 
+-- L'arrivée sur une planète générée : son nom, un de ses arbres et son atout.
+local function showArrival(planet: number)
+	local kind = PlanetCatalog.get(planet)
+	local tree = Models.tree(CFrame.identity, kind, "basic", 0.3)
+	tree.WorldPivot = CFrame.new((tree:GetBoundingBox()).Position)
+	card:queue({
+		title = Locale.text("perk.title"),
+		name = Locale.planetName(planet),
+		color = kind.Colors.Foliage,
+		preview = tree,
+		body = `{Locale.perkLine(planet)}\n{Locale.text("perk.hint")}`,
+	})
+end
+
 local function buildPlanet(snapshot: any)
 	stopController()
 	stopActions()
@@ -464,7 +524,7 @@ local function buildPlanet(snapshot: any)
 	if visit then
 		-- Une planète terminée est entière.
 		tiles = {}
-		for tile = 1, CubeSphere.tileCount(PlanetCatalog.Planets[planet].TilesPerEdge) do
+		for tile = 1, CubeSphere.tileCount(PlanetCatalog.get(planet).TilesPerEdge) do
 			table.insert(tiles, tile)
 		end
 	end
@@ -570,6 +630,8 @@ ClientState.connect({
 			showAnimal(Locale.text("reveal.fused"), event.species, event.stars)
 		elseif event.type == "relic" then
 			showRelic(event)
+		elseif event.type == "arrival" then
+			showArrival(event.planet)
 		elseif event.type == "seed" then
 			hud:notice(Locale.text("notice.seedDrop", { seed = Locale.text(`seed.{event.seed}`) }))
 			-- L'animation seulement si la graine tombe sur la planète affichée.
@@ -802,7 +864,7 @@ local function updateInterface()
 	local busy = placing ~= nil or removing
 	hud:hint(if busy then nil else advice.text)
 
-	local canRebirth = complete and PlanetCatalog.Planets[ClientState.data.planet + 1] ~= nil
+	local canRebirth = complete
 	hud:sideButtons({
 		planet = ClientState.zone == "planet" and not busy,
 		machines = not visiting,

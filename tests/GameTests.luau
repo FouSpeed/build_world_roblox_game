@@ -317,15 +317,15 @@ suite:test("la renaissance attend 100 % et remet à zéro ce qu'il faut", functi
 	return nil
 end)
 
-suite:test("la dernière planète annonce « bientôt disponible »", function()
+suite:test("après la dernière planète faite à la main viennent les planètes générées", function()
 	local data = PlayerData.template()
 	PlayerData.startPlanet(data, #PlanetCatalog.Planets)
 	local sim = PlanetSim.new(data, 1)
 	fill(sim, 0)
 	sim:drain()
-	check(not sim:rebirth(), "renaissance sans planète suivante")
-	check(hasNotice(sim:drain(), "notice.comingSoon"), "message manquant")
-	check(sim.data.planet == #PlanetCatalog.Planets, "planète changée")
+	check(sim:rebirth(), "renaissance refusée")
+	check(sim.data.planet == #PlanetCatalog.Planets + 1, "planète inchangée")
+	check(sim:kind().Key == "generated", "planète non générée")
 	return nil
 end)
 

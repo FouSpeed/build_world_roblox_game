@@ -92,7 +92,7 @@ function SimCore.builtTiles(
 	trees: { PlayerData.Tree },
 	machines: { PlayerData.Machine }
 ): { [number]: boolean }
-	local kind = PlanetCatalog.Planets[planet]
+	local kind = PlanetCatalog.get(planet)
 	local n = kind.TilesPerEdge
 	local built: { [number]: boolean } = {
 		[CubeSphere.refId(kind.Spawn, n)] = true,
@@ -161,9 +161,6 @@ function SimCore.placeTile(sim: Sim, tile: number, by: string)
 	SimCore.emit(sim, { type = "tile", tile = tile, by = by })
 	if SimCore.isComplete(sim) then
 		SimCore.notice(sim, "notice.planetDone")
-		if not PlanetCatalog.Planets[data.planet + 1] then
-			SimCore.notice(sim, "notice.comingSoon")
-		end
 	end
 end
 
@@ -209,7 +206,7 @@ end
 -- Transforme les feuilles déjà dans le bloc en cours ; renvoie les blocs obtenus.
 function SimCore.makeBlocks(sim: Sim): number
 	local data = sim.data
-	local cost = PlanetCatalog.Planets[data.planet].LeavesPerBlock
+	local cost = PlanetCatalog.get(data.planet).LeavesPerBlock
 	local blocks = data.compost // cost
 	if blocks > 0 then
 		data.compost -= blocks * cost

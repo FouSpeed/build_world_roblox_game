@@ -71,7 +71,7 @@ local function publish(session: PlayerSession.Session)
 	-- La planète affichée est celle où se trouve le joueur : un autre le voit marcher dessus.
 	local planet, _, tiles = session.sim:shownPlanet()
 	entry:SetAttribute("Planet", planet)
-	entry:SetAttribute("Coarse", CoarsePlanet.encode(tiles, PlanetCatalog.Planets[planet].TilesPerEdge))
+	entry:SetAttribute("Coarse", CoarsePlanet.encode(tiles, PlanetCatalog.get(planet).TilesPerEdge))
 	session.tilesChanged = false
 end
 
@@ -191,6 +191,8 @@ StudioTools.watch(function(name: string, value: number)
 			session:resend()
 		elseif name == "TestVisit" then
 			session:visit(value)
+		elseif name == "TestPlanet" then
+			StudioTools.advance(session.sim, value)
 		end
 	end
 end)

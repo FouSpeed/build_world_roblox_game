@@ -36,7 +36,12 @@ export type SideButtons = {
 	highlight: string?,
 }
 
+-- Le changement de page de l'observatoire ; une flèche sans fonction est grisée.
+export type Pages = { label: string, older: (() -> ())?, newer: (() -> ())? }
+
 export type Hud = {
+	-- Les deux grosses flèches et leur repère, au bas de l'écran ; nil : les cacher.
+	pages: (self: Hud, shown: Pages?) -> (),
 	refresh: (self: Hud) -> (),
 	notice: (self: Hud, text: string) -> (),
 	hint: (self: Hud, text: string?) -> (),
@@ -88,6 +93,13 @@ function Hud.new(menus: Menus): Hud
 	crystalText.TextXAlignment = Enum.TextXAlignment.Right
 	crystalText.TextColor3 = Color3.fromRGB(150, 230, 255)
 	local _, setXp = Kit.bar(progressPanel, UDim2.new(1, -28, 0, 5), UDim2.fromOffset(14, 78), Kit.Colors.Blue)
+	-- L'atout d'une planète générée, sous le reste.
+	local perkText = Kit.label(progressPanel, UDim2.new(1, -20, 0, 22), UDim2.fromOffset(10, 88), 18)
+	perkText.TextColor3 = Kit.Colors.Coins
+	perkText.TextScaled = true
+	local perkLimit = Instance.new("UITextSizeConstraint")
+	perkLimit.MaxTextSize = 18
+	perkLimit.Parent = perkText
 
 	local hintPanel = Kit.frame(root, UDim2.fromOffset(380, 50), UDim2.new(0.5, 0, 0, 104), Vector2.new(0.5, 0))
 	hintPanel.BackgroundColor3 = Kit.Colors.Orange
@@ -152,10 +164,46 @@ function Hud.new(menus: Menus): Hud
 		contextButtons[index] = button
 	end
 
+	-- Les flèches des pages : à la place des boutons contextuels, que l'observatoire n'a pas.
+	local older: (() -> ())? = nil
+	local newer: (() -> ())? = nil
+	local function arrow(text: string, offset: number, run: () -> ()): TextButton
+		local button = Kit.button(root, UDim2.fromOffset(84, 66), UDim2.new(0.5, offset, 1, -14), Kit.Colors.Blue, run)
+		button.AnchorPoint = Vector2.new(0.5, 1)
+		button.Text = text
+		button.TextSize = 44
+		button.Visible = false
+		return button
+	end
+	local olderButton = arrow("<", -176, function()
+		if older then
+			older()
+		end
+	end)
+	local newerButton = arrow(">", 176, function()
+		if newer then
+			newer()
+		end
+	end)
+	local pagePanel = Kit.frame(root, UDim2.fromOffset(248, 66), UDim2.new(0.5, 0, 1, -14), Vector2.new(0.5, 1))
+	pagePanel.Visible = false
+	local pageText = Kit.label(pagePanel, UDim2.new(1, -16, 1, -8), UDim2.fromOffset(8, 4), 22)
+
 	return {
+		pages = function(_, shown: Pages?)
+			older = shown and shown.older
+			newer = shown and shown.newer
+			pagePanel.Visible = shown ~= nil
+			pageText.Text = if shown then shown.label else ""
+			for _, entry in { { button = olderButton, run = older }, { button = newerButton, run = newer } } do
+				entry.button.Visible = shown ~= nil
+				entry.button.BackgroundColor3 = if entry.run then Kit.Colors.Blue else Kit.Colors.Grey
+			end
+		end,
+
 		refresh = function(_)
 			local data = ClientState.data
-			local kind = PlanetCatalog.Planets[data.planet]
+			local kind = PlanetCatalog.get(data.planet)
 			if not kind then
 				return
 			end
@@ -167,9 +215,9 @@ function Hud.new(menus: Menus): Hud
 			local visit = ClientState.visit
 			if visit then
 				-- Sur une planète terminée : sa ressource ramassée à la place de la progression.
-				local visited = PlanetCatalog.Planets[visit.planet]
+				local visited = PlanetCatalog.get(visit.planet)
 				progressText.Text = Locale.text("hud.visit", {
-					planet = Locale.text(`planet.{visited.Key}`),
+					planet = Locale.planetName(visit.planet),
 					resource = Locale.text(`resource.{visited.Resource}`),
 					n = Locale.number(data.resources[visited.Resource] or 0),
 				})
@@ -179,11 +227,15 @@ function Hud.new(menus: Menus): Hud
 				local ratio = ClientState.placed / total
 				-- Arrondi vers le bas : 100 % seulement quand la planète est vraiment finie.
 				progressText.Text = Locale.text("hud.progress", {
-					planet = Locale.text(`planet.{kind.Key}`),
+					planet = Locale.planetName(data.planet),
 					percent = math.floor(ratio * 100),
 				})
 				setProgress(ratio)
 			end
+			local perk = Locale.perkLine(if visit then visit.planet else data.planet)
+			perkText.Text = perk or ""
+			progressPanel.Size = UDim2.fromOffset(330, if perk then 114 else 88)
+			hintPanel.Position = UDim2.new(0.5, 0, 0, if perk then 130 else 104)
 			local level, current, needed = Economy.level(data.xp)
 			levelText.Text = Locale.text("hud.level", { n = level })
 			setXp(current / needed)

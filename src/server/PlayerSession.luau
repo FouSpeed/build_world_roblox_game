@@ -160,8 +160,8 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 	-- L'horloge des arbres n'y figure pas : le client la fait avancer lui-même.
 	local function economySignature(values: any): string
 		local resources = ""
-		for _, kind in PlanetCatalog.Planets do
-			resources ..= `/{values.resources[kind.Resource] or 0}`
+		for _, resource in PlanetCatalog.Resources do
+			resources ..= `/{values.resources[resource] or 0}`
 		end
 		return `{values.coins}/{values.blocks}/{values.leaves}/{values.hopper}/{values.xp}/{values.bagLevel}/`
 			.. `{values.crystals}/{values.tutorial}/{values.planet}/{values.placed}{resources}`
@@ -269,7 +269,7 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 			message.snapshot = snapshot()
 			local announced = {}
 			for _, event in events do
-				if event.type == "notice" or event.type == "relic" then
+				if event.type == "notice" or event.type == "relic" or event.type == "arrival" then
 					table.insert(announced, event)
 				end
 			end
@@ -335,7 +335,7 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 			return false
 		end
 		local planet, surface = sim:shownPlanet()
-		local kind = PlanetCatalog.Planets[planet]
+		local kind = PlanetCatalog.get(planet)
 		local portal = CubeSphere.center(CubeSphere.refId(kind.Portal, kind.TilesPerEdge), kind.TilesPerEdge)
 		return surface:distance(up, portal) <= GameConfig.Reach.Portal + GameConfig.Reach.Tolerance
 	end

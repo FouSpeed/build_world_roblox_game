@@ -82,10 +82,10 @@ end)
 
 suite:test("chaque ressource vend quatre améliorations, traduites, dont sa production", function()
 	local seen: { [string]: boolean } = {}
-	for _, kind in PlanetCatalog.Planets do
+	for _, resource in PlanetCatalog.Resources do
 		local count, production = 0, 0
 		for _, upgrade in PlanetUpgradeConfig.Upgrades do
-			if upgrade.Resource == kind.Resource then
+			if upgrade.Resource == resource then
 				count += 1
 				production += if upgrade.Effect == "resource" then 1 else 0
 				check(not seen[upgrade.Key], `clé en double : {upgrade.Key}`)
@@ -94,12 +94,12 @@ suite:test("chaque ressource vend quatre améliorations, traduites, dont sa prod
 				check(translated(`upgrade.{upgrade.Key}.desc`), `{upgrade.Key}.desc`)
 			end
 		end
-		check(count == 4 and production == 1, `{kind.Resource} : {count} améliorations`)
+		check(count == 4 and production == 1, `{resource} : {count} améliorations`)
 	end
 	return nil
 end)
 
-suite:test("de la Terre à la Lave, puis « bientôt disponible »", function()
+suite:test("de la Terre à la Lave, avec le retour sur chaque planète", function()
 	local sim = after(4)
 	local data = sim.data
 	check(data.planet == 5 and sim:kind().Key == "lava", `planète {data.planet}`)
@@ -109,8 +109,6 @@ suite:test("de la Terre à la Lave, puis « bientôt disponible »", function()
 	sim:step(0.1, nil)
 	check(data.relicGifts["5"], "relique de la Lave")
 	sim:drain()
-	check(not sim:rebirth(), "renaissance sans planète suivante")
-	check(data.planet == 5, "planète changée")
 	for index = 1, 4 do
 		check(data.history[index].planet == index, "ordre des planètes")
 		check(sim:enterVisit(index), `retour sur la planète {index}`)

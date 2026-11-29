@@ -20,6 +20,8 @@ local relics: { Relic } = {
 local RelicConfig = {
 	Relics = relics,
 	MaxLevel = 5,
+	-- Un socle par relique : celui du numéro d'une planète s'ouvre quand on l'a quittée.
+	Pedestals = #relics,
 	BaseBonus = 0.10, -- bonus au niveau 1 (0,1 = 10 %)
 	BonusPerLevel = 0.05, -- ajouté à chaque niveau suivant
 	DropChance = 0.001, -- par bloc recyclé, en jeu seulement

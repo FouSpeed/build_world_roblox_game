@@ -1,6 +1,10 @@
 --!strict
--- Les planètes du jeu, dans l'ordre des renaissances. Distances en studs.
--- Une nouvelle planète = une entrée de plus dans `Planets`.
+-- Les planètes du jeu, dans l'ordre des renaissances. Distances en studs. Les cinq premières
+-- sont décrites dans `Planets`, les suivantes sont générées (voir PlanetGenerator) : toujours
+-- passer par `PlanetCatalog.get`.
+
+local GeneratedPlanetConfig = require(script.Parent.GeneratedPlanetConfig)
+local PlanetGenerator = require(script.Parent.Parent.Planet.PlanetGenerator)
 
 export type FaceName = "Right" | "Left" | "Top" | "Bottom" | "Back" | "Front"
 
@@ -19,8 +23,13 @@ export type Colors = {
 	DetailAlt: Color3?,
 }
 
+export type Look = PlanetGenerator.Look
+
 export type PlanetKind = {
-	Key: string, -- sert aux traductions
+	Key: string, -- sert aux traductions ; "generated" pour les planètes générées
+	Name: string?, -- nom inventé d'une planète générée
+	Perk: string?, -- atout d'une planète générée (voir `boost`)
+	Look: Look, -- formes des arbres, du sol, de la machine offerte et des particules
 	Resource: string, -- ressource produite une fois la planète terminée
 	LeavesPerBlock: number, -- feuilles que coûte un bloc de ce matériau
 	Radius: number, -- rayon du sol
@@ -41,6 +50,7 @@ export type PlanetKind = {
 local function large(key: string, resource: string, leavesPerBlock: number, colors: Colors): PlanetKind
 	return {
 		Key = key,
+		Look = { Tree = key, Ground = key, Machine = key, Air = key },
 		Resource = resource,
 		LeavesPerBlock = leavesPerBlock,
 		Radius = 75,
@@ -59,6 +69,7 @@ end
 local planets: { PlanetKind } = {
 	{
 		Key = "earth",
+		Look = { Tree = "earth", Ground = "earth", Machine = "earth", Air = "earth" },
 		Resource = "humus",
 		LeavesPerBlock = 3,
 		Radius = 67,
@@ -83,6 +94,7 @@ local planets: { PlanetKind } = {
 	},
 	{
 		Key = "rock",
+		Look = { Tree = "rock", Ground = "rock", Machine = "rock", Air = "rock" },
 		Resource = "quartz",
 		LeavesPerBlock = 3,
 		Radius = 75,
@@ -144,11 +156,47 @@ local planets: { PlanetKind } = {
 }
 
 local PlanetCatalog = {
-	Planets = planets,
+	Planets = planets, -- celles faites à la main
+	-- Toutes les ressources de planète, dans l'ordre.
+	Resources = { "humus", "quartz", "amber", "pearl", "obsidian", GeneratedPlanetConfig.Resource },
 	-- Formes communes à toutes les planètes.
 	TileThickness = 0.4,
 	CliffDepth = 2,
 	CliffThickness = 0.3,
 }
+
+local generated: { [number]: PlanetKind } = {}
+
+-- La planète numéro `index` ; nil si ce n'est pas un numéro de planète.
+function PlanetCatalog.get(index: number): PlanetKind
+	local made = planets[index] or generated[index]
+	if made then
+		return made
+	end
+	if type(index) ~= "number" or index % 1 ~= 0 or index < GeneratedPlanetConfig.First then
+		return nil :: any
+	end
+	local traits = PlanetGenerator.traits(index)
+	local kind = large(
+		"generated",
+		GeneratedPlanetConfig.Resource,
+		traits.leavesPerBlock,
+		(traits.colors :: any) :: Colors
+	)
+	kind.Name = traits.name
+	kind.Perk = traits.perk
+	kind.Look = traits.look
+	generated[index] = kind
+	return kind
+end
+
+-- Par quoi l'atout de la planète `index` multiplie `effect` : 1 si elle ne l'a pas.
+function PlanetCatalog.boost(index: number, effect: string): number
+	local kind = PlanetCatalog.get(index)
+	if kind and kind.Perk == effect then
+		return 1 + GeneratedPlanetConfig.PerkBonus
+	end
+	return 1
+end
 
 return PlanetCatalog

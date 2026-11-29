@@ -112,7 +112,7 @@ suite:test("les planètes du ciel sont devant, au-dessus et sans se toucher", fu
 	for _, kind in PlanetCatalog.Planets do
 		widest = math.max(widest, kind.Radius)
 	end
-	for _, count in { 1, 2, 5, 6, 12, 15 } do
+	for count = 1, 5 do
 		for index = 1, count do
 			local place = Observatory.offset(index, count)
 			check(place.Y > 0 and place.Z < 0, `{count} planètes : la {index} n'est pas visible`)

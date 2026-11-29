@@ -33,7 +33,7 @@ function PlanetSim.obstacles(
 	trees: { PlayerData.Tree },
 	machines: { PlayerData.Machine }
 ): { PlanetSurface.Obstacle }
-	local n = PlanetCatalog.Planets[planet].TilesPerEdge
+	local n = PlanetCatalog.get(planet).TilesPerEdge
 	local list = {}
 	for _, tree in trees do
 		table.insert(list, { up = CubeSphere.center(tree.tile, n), radius = GameConfig.Tree.Kinds[tree.kind].Obstacle })
@@ -56,7 +56,7 @@ function PlanetSim.isOccupied(
 	machines: { PlayerData.Machine },
 	tile: number
 ): boolean
-	local kind = PlanetCatalog.Planets[planet]
+	local kind = PlanetCatalog.get(planet)
 	local n = kind.TilesPerEdge
 	if tile == CubeSphere.refId(kind.Spawn, n) or tile == CubeSphere.refId(kind.Portal, n) then
 		return true
@@ -77,7 +77,7 @@ end
 -- Prépare la planète en cours : surface, feuilles au sol et animaux.
 local function load(self: Sim)
 	local data = self.data
-	local kind = PlanetCatalog.Planets[data.planet]
+	local kind = PlanetCatalog.get(data.planet)
 	self.surface = PlanetSurface.new(kind.Radius, kind.TilesPerEdge, data.tiles)
 	self.leaves = {}
 	self.leafCount = 0
@@ -110,15 +110,11 @@ function PlanetSim.new(data: PlayerData.Data, seed: number?): Sim
 end
 
 function PlanetSim.kind(self: Sim): PlanetCatalog.PlanetKind
-	return PlanetCatalog.Planets[self.data.planet]
+	return PlanetCatalog.get(self.data.planet)
 end
 
 function PlanetSim.isComplete(self: Sim): boolean
 	return SimCore.isComplete(self)
-end
-
-function PlanetSim.hasNextPlanet(self: Sim): boolean
-	return PlanetCatalog.Planets[self.data.planet + 1] ~= nil
 end
 
 function PlanetSim.tileCenter(self: Sim, tile: number): Vector3
@@ -544,10 +540,6 @@ function PlanetSim.rebirth(self: Sim): boolean
 	if self.visit or not PlanetSim.isComplete(self) then
 		return false
 	end
-	if not PlanetSim.hasNextPlanet(self) then
-		notice(self, "notice.comingSoon")
-		return false
-	end
 	rewardPlanets(self) -- avant de la quitter, si elle vient tout juste d'être finie
 	local data = self.data
 	local trees = {}
@@ -565,6 +557,9 @@ function PlanetSim.rebirth(self: Sim): boolean
 	PlayerData.startPlanet(data, data.planet + 1)
 	load(self)
 	SimCore.emit(self, { type = "rebirth" })
+	if PlanetSim.kind(self).Perk then
+		SimCore.emit(self, { type = "arrival", planet = data.planet }) -- annonce son atout
+	end
 	notice(self, "notice.rebirth")
 	return true
 end

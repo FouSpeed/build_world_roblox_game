@@ -36,7 +36,7 @@ function DistantPlanets.new(): DistantPlanets
 		end
 		local index = entry:GetAttribute("Planet")
 		local coarse = entry:GetAttribute("Coarse")
-		local kind = PlanetCatalog.Planets[index :: number]
+		local kind = PlanetCatalog.get(index :: number)
 		if not kind or type(coarse) ~= "string" then
 			return
 		end

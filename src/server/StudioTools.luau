@@ -10,6 +10,7 @@
 --   game.ServerStorage:SetAttribute("TestVisit", 1)          retour sur la planète terminée 1
 --   game.ServerStorage:SetAttribute("TestResource", 50000)   ressources de planète données
 --   game.ServerStorage:SetAttribute("TestRelics", 3)         reliques données au hasard
+--   game.ServerStorage:SetAttribute("TestPlanet", 12)        renaissances jusqu'à la planète 12
 
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -82,8 +83,33 @@ function StudioTools.giveResources(sim: PlanetSim.Sim, amount: number)
 	if amount <= 0 then
 		return
 	end
-	for _, kind in PlanetCatalog.Planets do
-		sim.data.resources[kind.Resource] = (sim.data.resources[kind.Resource] or 0) + amount
+	for _, resource in PlanetCatalog.Resources do
+		sim.data.resources[resource] = (sim.data.resources[resource] or 0) + amount
+	end
+end
+
+-- Termine les planètes et renaît jusqu'à la planète `target`.
+function StudioTools.advance(sim: PlanetSim.Sim, target: number)
+	if sim.visit or sim.data.planet >= target then
+		return
+	end
+	local arrival = nil
+	while sim.data.planet < target do
+		StudioTools.fill(sim, 1)
+		if not sim:rebirth() then
+			break
+		end
+		-- Sans les annonces de chaque étape : seule la dernière arrivée est montrée.
+		arrival = nil
+		for _, event in sim:drain() do
+			if event.type == "arrival" then
+				arrival = event
+			end
+		end
+	end
+	SimCore.emit(sim, { type = "rebirth" })
+	if arrival then
+		SimCore.emit(sim, arrival)
 	end
 end
 
@@ -99,6 +125,10 @@ function StudioTools.prepare(sim: PlanetSim.Sim)
 	sim.data.xp += number("TestXp")
 	StudioTools.giveResources(sim, number("TestResource"))
 	StudioTools.giveRelics(sim, number("TestRelics"))
+	local planet = number("TestPlanet")
+	if planet > 0 then
+		StudioTools.advance(sim, planet)
+	end
 	local share = number("TestFill")
 	if share > 0 then
 		StudioTools.fill(sim, share)
@@ -114,7 +144,17 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 	if not RunService:IsStudio() then
 		return
 	end
-	local names = { "TestCoins", "TestXp", "TestAbsence", "TestTrees", "TestFill", "TestVisit", "TestResource", "TestRelics" }
+	local names = {
+		"TestCoins",
+		"TestXp",
+		"TestAbsence",
+		"TestTrees",
+		"TestFill",
+		"TestVisit",
+		"TestResource",
+		"TestRelics",
+		"TestPlanet",
+	}
 	for _, name in names do
 		ServerStorage:GetAttributeChangedSignal(name):Connect(function()
 			local value = number(name)
@@ -122,7 +162,7 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 				apply(name, value)
 				-- Un voyage ou un cadeau est un geste : l'attribut est retiré pour pouvoir le
 				-- redemander.
-				if name == "TestVisit" or name == "TestRelics" then
+				if name == "TestVisit" or name == "TestRelics" or name == "TestPlanet" then
 					ServerStorage:SetAttribute(name, nil)
 				end
 			end

@@ -63,7 +63,7 @@ function TreePage.page(actions: Actions): Window.Page
 
 	table.insert(rows, {
 		title = Locale.text("trees.seeds", {
-			planet = Locale.text(`planet.{PlanetCatalog.Planets[planet].Key}`),
+			planet = Locale.planetName(planet),
 		}),
 	})
 	local seeds = 0
@@ -121,7 +121,7 @@ function TreePage.page(actions: Actions): Window.Page
 				detail = Locale.text("trees.stored.desc.resource", {
 					level = level,
 					n = Locale.decimal(Economy.resourceRate(data, planet, { planted }, 0) * 60),
-					resource = Locale.text(`resource.{PlanetCatalog.Planets[planet].Resource}`),
+					resource = Locale.text(`resource.{PlanetCatalog.get(planet).Resource}`),
 				})
 			else
 				detail = Locale.text("trees.stored.desc", {

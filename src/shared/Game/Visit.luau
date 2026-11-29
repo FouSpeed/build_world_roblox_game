@@ -27,7 +27,7 @@ function Visit.produce(data: PlayerData.Data, seconds: number, clock: number?): 
 		local amount = Economy.resourceRate(data, past.planet, past.trees, clock) * seconds
 		if amount > 0 then
 			past.waiting += amount
-			local key = PlanetCatalog.Planets[past.planet].Resource
+			local key = PlanetCatalog.get(past.planet).Resource
 			produced[key] = (produced[key] or 0) + amount
 		end
 	end
@@ -87,7 +87,7 @@ end
 -- Ramasse `amount` unités d'un sac.
 local function take(sim: Sim, visit: SimCore.Visit, pile: Pile, amount: number)
 	local data = sim.data
-	local key = PlanetCatalog.Planets[visit.past.planet].Resource
+	local key = PlanetCatalog.get(visit.past.planet).Resource
 	pile.amount -= amount
 	visit.shown -= amount
 	visit.past.waiting = math.max(0, visit.past.waiting - amount)
@@ -188,7 +188,7 @@ function Visit.enter(sim: Sim, planet: number): boolean
 		return false
 	end
 	local past = found :: PlayerData.PastPlanet
-	local kind = PlanetCatalog.Planets[planet]
+	local kind = PlanetCatalog.get(planet)
 	local n = kind.TilesPerEdge
 	local tiles = table.create(CubeSphere.tileCount(n))
 	for tile = 1, CubeSphere.tileCount(n) do
