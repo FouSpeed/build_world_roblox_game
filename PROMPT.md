@@ -184,6 +184,22 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 - Tant que la planète suivante n'est pas réalisée, le joueur qui termine la sienne voit un message « bientôt disponible » et y reste.
 - La taille augmente jusqu'à **2 000 tuiles au maximum** (environ 160 studs de diamètre). Au-delà, la difficulté vient du coût des matériaux.
 
+### Planètes 3 à 5
+- **Taille** : celle de la Roche (1 944 tuiles, même rayon). Le cran au-dessus dépasserait 2 000 tuiles.
+- **Durée visée**, en jouant activement : Désert environ **1 h**, Océan et glace **1 h 10**, Lave **1 h 20**.
+- **Difficulté** : un bloc demande **plus de feuilles** à chaque nouvelle planète (valeur par planète dans `PlanetCatalog`). Les prix des machines, œufs et graines ne changent pas ; la Terre et la Roche non plus.
+- **Style** : en pièces Roblox simples, sans nouveau son ni téléchargement. La rareté d'un arbre reste montrée par sa couleur, ses fruits et son panneau.
+
+| | Désert | Océan et glace | Lave |
+|---|---|---|---|
+| Matériau | grès | glace | basalte |
+| Arbres | cactus à deux bras, fleuris | sapins enneigés | arbres noirs calcinés à boules de braise |
+| Sol (damier de deux teintes) | sable doré et orangé, falaises ocre | tuiles d'eau turquoise et de glace blanche mêlées | roche noire et gris sombre, falaises rouge foncé |
+| Motifs plats | cailloux, rides de sable | écume, flocons | fissures orange qui brillent |
+| Noyau | rouge orangé | bleu profond | jaune vif |
+| Machine offerte | four en dôme de terre cuite | cuve givrée surmontée d'un cube de glace | forge : enclume et cheminée rougeoyante |
+| Particules autour du joueur | grains de sable | flocons | braises |
+
 ### Taille des planètes
 - La taille d'une planète peut être modifiée pour tenir le rythme visé, y compris pour les parties déjà commencées.
 - La planète garde alors le **même pourcentage de construction** : une planète terminée reste terminée.
@@ -245,7 +261,16 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 | Pluie de graines | +5 % de chances qu'une graine tombe (raretés inchangées) | partout |
 | Terre fertile | +5 % d'Humus produit | la Terre |
 
-Les améliorations du Quartz seront décidées avec la planète 3.
+Chaque ressource suivante vend aussi **quatre améliorations**, aux mêmes niveaux et aux mêmes prix, dont une pour sa propre production. Elles s'additionnent avec les compétences et entre elles.
+
+| Ressource | Améliorations (effet par niveau) |
+|---|---|
+| Quartz (l'atelier) | recyclage +5 %, pose +5 %, capacité du sac +5 %, Quartz produit +5 % |
+| Ambre (l'aventure) | XP +5 %, ramassage des ramasseurs et animaux +5 %, blocs en bonus +1 %, Ambre produit +5 % |
+| Perle (le repos) | production hors ligne +2 % (de 50 à 70 %), pousse des arbres +5 %, vitesse de marche +1 %, Perle produite +5 % |
+| Obsidienne (la puissance) | pièces des arbres +5 %, recyclage +5 %, pose +5 %, Obsidienne produite +5 % |
+
+Les améliorations de la Poussière d'étoile seront décidées avec le générateur.
 
 ## 8. Multijoueur
 
