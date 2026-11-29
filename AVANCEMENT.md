@@ -54,7 +54,5 @@ fusion de `phase-4` dans `main` (avec accord), puis la phase 5 (visites entre jo
 
 ## Historique
 
-- 28/11 : cadrage et rédaction de `PROMPT.md` ; phases 0, 1 et 2 livrées dans `main`.
-- 28/11 : économie de contexte puis carnet de bord ; phase 3 livrée dans `main` (neuf compétences, XP à
-  300 au plus par niveau, composteurs ralentis pour garder la Terre à 48-52 min).
+- 28/11 : cadrage (`PROMPT.md`), carnet de bord, phases 0 à 3 livrées dans `main`.
 - 29/11 : phase 4 lancée, étapes 1 à 4 puis 5a validées (sauvegarde en version 4).
