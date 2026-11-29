@@ -181,7 +181,7 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 
 - Chaque nouvelle planète apporte de nouveaux matériaux, chacun avec sa **propre machine de recyclage**.
 - La planète **Roche** se construit uniquement avec des blocs de roche ; la machine offerte au départ y transforme les feuilles de ses arbres en blocs de roche.
-- Tant que la planète suivante n'est pas réalisée, le joueur qui termine la sienne voit un message « bientôt disponible » et y reste.
+- Les planètes s'enchaînent sans fin : à partir de la 6, elles sont **générées** (voir « Planètes générées »).
 - La taille augmente jusqu'à **2 000 tuiles au maximum** (environ 160 studs de diamètre). Au-delà, la difficulté vient du coût des matériaux.
 
 ### Planètes 3 à 5
@@ -200,6 +200,17 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 | Machine offerte | four en dôme de terre cuite | cuve givrée surmontée d'un cube de glace | forge : enclume et cheminée rougeoyante |
 | Particules autour du joueur | grains de sable | flocons | braises |
 
+### Planètes générées
+- Planètes **6 et suivantes**, à la taille de la Roche ; toutes donnent de la **Poussière d'étoile**.
+- **Le numéro décide de tout** (nom, apparence, atout) : la planète 8 est la même pour tous les joueurs.
+- **Durée visée** : environ 1 h 25 pour la 6, puis 5 min de plus à chaque planète jusqu'à **2 h** (planète 13), ensuite stable. La difficulté vient du nombre de feuilles par bloc.
+- **Atout** : un par planète, **+25 %**, parmi : pièces des arbres, recyclage, pose, graines tombées, Poussière d'étoile produite. Il vaut seulement sur elle (construction, puis graines en visite et Poussière).
+- **Nom** : inventé, suivi du numéro (« Zorvia 6 »), le même en français et en anglais.
+- **Couleurs** : féériques et vives (violet, rose, turquoise, vert menthe, or).
+- **Formes** : chaque planète pioche à part ses arbres, ses motifs au sol, sa machine offerte et ses particules parmi les styles existants et un style **cosmique** (cristaux sur un tronc, petites étoiles plates, réacteur à anneau lumineux, poussière d'étoiles). La Terre et la Roche n'ayant ni motifs ni particules, ceux-ci se piochent parmi les autres.
+- **Noms de la machine offerte** : « Recycleur cosmique », quelle que soit sa forme.
+- **Atout affiché** : une carte au centre à l'arrivée, puis un rappel sous la barre de progression et sur la fiche de la planète à l'observatoire.
+
 ### Taille des planètes
 - La taille d'une planète peut être modifiée pour tenir le rythme visé, y compris pour les parties déjà commencées.
 - La planète garde alors le **même pourcentage de construction** : une planète terminée reste terminée.
@@ -209,12 +220,13 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 - Une plateforme personnelle dans l'espace, accessible par un portail.
 - On y voit **au loin dans le ciel** toutes ses planètes terminées et celle en cours, avec leur véritable apparence. Ce ne sont **pas des miniatures** : le joueur doit avoir l'impression d'observer de très grands astres de très loin.
 - En sélectionnant une planète, on voit son nom et son bonus, avec un bouton **« Y aller »** pour les planètes terminées.
-- Un **socle par planète terminée** accueille une **relique** à bonus permanent.
+- **Six socles** au plus, un par relique, accueillent les **reliques** à bonus permanent.
 - Les reliques tombent rarement du recyclage, et chaque planète terminée en garantit une. Elles ne s'achètent **jamais** avec des Robux.
 - **Entrée** : un portail unique sur l'île commune, près du marchand des planètes : un grand anneau rond bleu nuit, voile étoilé, petite planète qui tourne au-dessus. Chacun arrive sur sa propre plateforme.
 - **Plateforme** : un disque flottant bleu nuit et violet, bords lumineux, grand télescope cartoon, portail de retour vers l'île, et les socles des reliques (voir « Reliques »).
 - **Ciel** : le ciel de nuit, quelques étoiles filantes et une poussière scintillante près de la plateforme. Ni nouveau son ni téléchargement.
 - **Planètes** : en arc et dans l'ordre, avec leurs vraies tuiles et leurs arbres (rendu allégé). On touche une planète pour ouvrir sa fiche.
+- **Pages de 5** : au-delà de cinq planètes, deux grosses flèches à l'écran changent de groupe, avec un repère (« Planètes 3 à 7 »). Les groupes se comptent depuis la plus récente ; on arrive sur les 5 dernières.
 - **Fiche** : planète terminée : nom, ressource, production par heure, quantité en attente, « Y aller ». Planète en cours : nom et pourcentage construit, sans bouton.
 - Le portail d'une planète visitée **ramène à l'observatoire**.
 
@@ -234,9 +246,9 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 - **Chute** : 1 chance sur 1 000 par bloc recyclé (composteurs et animaux), **en jeu seulement** (rien hors ligne). Les blocs offerts par « Blocs en bonus » ne comptent pas.
 - **Garantie** : une relique quand une planète atteint **100 %**, tirée parmi celles que le joueur n'a pas encore ; s'il les a toutes, un doublon.
 - **Anciennes parties** : à la connexion, une relique par planète déjà terminée, planète en cours à 100 % comprise.
-- **Socles** : un par planète terminée et quittée par renaissance. **Seules les reliques posées agissent.** On touche un socle sur sa plateforme et on change librement et gratuitement. Poser une relique déjà posée ailleurs la déplace. Un nouveau socle est vide.
+- **Socles** : six au plus, à des places fixes qui ne changent pas avec les pages. Le socle 1 à 6 s'ouvre quand la planète du même numéro est terminée et quittée par renaissance. **Seules les reliques posées agissent.** On touche un socle sur sa plateforme et on change librement et gratuitement. Poser une relique déjà posée ailleurs la déplace. Un nouveau socle est vide.
 - La fiche d'une planète terminée indique sa relique.
-- **Style** : trésors cartoon en pièces Roblox simples, dont la forme dit le bonus. Socles : colonne bleu nuit, dessus violet, anneau lumineux ; vide, un halo pâle avec « ? ». En arc au bord de la plateforme, côté ciel, chacun sous sa planète. La relique flotte, tourne lentement et scintille ; **1 à 5 étoiles dorées** disent son niveau. À l'arrivée, une **carte au centre** avec la relique, son nom, son bonus et son niveau. Aucun nouveau son.
+- **Style** : trésors cartoon en pièces Roblox simples, dont la forme dit le bonus. Socles : colonne bleu nuit, dessus violet, anneau lumineux ; vide, un halo pâle avec « ? ». En arc au bord de la plateforme, côté ciel. La relique flotte, tourne lentement et scintille ; **1 à 5 étoiles dorées** disent son niveau. À l'arrivée, une **carte au centre** avec la relique, son nom, son bonus et son niveau. Aucun nouveau son.
 
 ### Retour sur une planète terminée
 - Elle garde son apparence et ses arbres. Pas de machines ni de construction, mais le joueur peut toujours y enlever des arbres et en planter.
@@ -270,7 +282,7 @@ Chaque ressource suivante vend aussi **quatre améliorations**, aux mêmes nivea
 | Perle (le repos) | production hors ligne +2 % (de 50 à 70 %), pousse des arbres +5 %, vitesse de marche +1 %, Perle produite +5 % |
 | Obsidienne (la puissance) | pièces des arbres +5 %, recyclage +5 %, pose +5 %, Obsidienne produite +5 % |
 
-Les améliorations de la Poussière d'étoile seront décidées avec le générateur.
+La **Poussière d'étoile** vend quatre améliorations **sans niveau maximal**, à +2 % par niveau : pièces des arbres, feuilles des arbres, recyclage et Poussière d'étoile produite. Le premier niveau coûte 90, chaque suivant **20 % de plus**.
 
 ## 8. Multijoueur
 
