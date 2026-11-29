@@ -9,8 +9,8 @@ Dernière mise à jour : 29 novembre 2026
   GitHub (fusion `9376c34`).
 - Phase **4** (retour sur les planètes, marchand, observatoire, reliques, planètes 3 à 5 et planètes
   générées sans fin) : validée, dans `main` et sur GitHub (29/11, fusion `b31907e`).
-- Phase **5** (visites entre joueurs et réglages d'accès) : **écrite sur la branche `phase-5`, à tester
-  par l'utilisateur** ; ni fusionnée ni envoyée.
+- Phase **5** (visites entre joueurs et réglages d'accès) : validée et fusionnée dans `main` (29/11),
+  pas encore envoyée sur GitHub.
 - Phase 6 : pas commencée (`PROMPT.md`, section 10).
 - Derniers tests : 136 réussis (29/11, sauvegarde toujours en version 4, un champ ajouté : `guests`).
   Test Studio à 2 joueurs simulés : entrée par le portail, suivi à l'observatoire et sur une planète
@@ -21,8 +21,8 @@ Dernière mise à jour : 29 novembre 2026
 
 ## Prochaine étape
 
-Faire tester la phase 5 (PC, téléphone, plusieurs joueurs). Après accord : `git merge --no-ff` dans
-`main`. Puis phase **6** (boutique Robux), après les cinq questions de la section 12.
+Phase **6** (boutique Robux, `PROMPT.md` sections 9 et 10), après les cinq questions de la section 12,
+sur une branche `phase-6` créée avant d'écrire du code.
 
 ## Problèmes ouverts
 
@@ -56,4 +56,4 @@ Faire tester la phase 5 (PC, téléphone, plusieurs joueurs). Après accord : `g
 
 ## Historique
 
-- 28/11 : phases 0 à 3 dans `main`. 29/11 : phase 4 validée (sauvegarde v4), phase 5 écrite.
+- 28/11 : phases 0 à 3 dans `main`. 29/11 : phases 4 (sauvegarde v4) et 5 validées.
