@@ -9,15 +9,15 @@ Dernière mise à jour : 29 novembre 2026
 - Phase **4** (planètes terminées, marchand, observatoire, reliques, planètes sans fin) : validée, dans
   `main` et sur GitHub (29/11, fusion `b31907e`).
 - Phase **5** (visites entre joueurs) : validée, dans `main` et sur GitHub (29/11, fusion `e558754`).
-- Phase **6** (boutique Robux) : **validée par l'utilisateur** (29/11), sur la branche `phase-6` ; pas encore
-  fusionnée ni envoyée. Identifiants des pass et produits pas encore remplis.
+- Phase **6** (boutique Robux) : validée et dans `main` (29/11), **pas encore sur GitHub**.
+  Identifiants des pass et produits pas encore remplis.
 - Derniers tests : 158 réussis (29/11, sauvegarde en version 5 : `passes`, `boost`, `voidSeeds`,
   `receipts`). Boutique d'essai en jeu (Studio, 1 joueur, français) : pass pièces, boost, achat et
   plantation d'une graine du vide, arbre unique, joueur concerné, hors ligne 12 h ; aucune erreur.
 
 ## Prochaine étape
 
-1. Avec son accord : fusion de `phase-6` dans `main`, envoi sur GitHub s'il le demande.
+1. Envoi de `main` sur GitHub seulement s'il le demande.
 2. L'utilisateur crée les 4 pass et 2 produits (`README.md`, « Boutique Robux ») ; mettre les 6
    identifiants dans `src/shared/Config/StoreConfig.luau`, puis essayer la vraie fenêtre d'achat de test
    dans Studio (`TestStore` retiré). C'était la dernière phase prévue.
