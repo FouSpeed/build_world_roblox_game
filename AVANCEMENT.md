@@ -7,21 +7,20 @@ Dernière mise à jour : 29 novembre 2026
 - Phases **0** (gravité et caméra), **1** (boucle de base, île, sauvegarde, renaissance), **2** (animaux,
   œufs, arbres à planter, gains hors ligne) et **3** (arbre de compétences) : validées, dans `main` et sur
   GitHub (fusion `9376c34`).
-- Phase **4** (branche `phase-4`) : retour sur les planètes, marchand, observatoire, reliques et **5a**
-  (planètes 3 à 5) **validés** (29/11) ; **5b** (planètes générées, Poussière d'étoile, pages et six
-  socles) **codée, à tester**.
+- Phase **4** (branche `phase-4`) : **validée en entier** (29/11) : retour sur les planètes, marchand,
+  observatoire, reliques, planètes 3 à 5 et planètes générées sans fin.
 - Phases 5 et 6 : pas commencées (`PROMPT.md`, section 10).
 - Derniers tests : 125 réussis (29/11, sauvegarde toujours en version 4). Dans Studio : saut à la planète
   12, carte et rappel de l'atout, trois pages à l'observatoire, formes des planètes 1 à 40 dessinées sans
   erreur.
 - Rythme simulé : planètes 6 à 9 en 86, 99, 97 et 102 min (visé 85, 90, 95, 100), palier d'environ
   120 min mesuré sur une partie jusqu'à la planète 18.
-- `phase-4` n'est ni fusionnée dans `main` ni envoyée sur GitHub : attendre la validation de la 5b.
+- `phase-4` n'est ni fusionnée dans `main` ni envoyée sur GitHub : accord à demander.
 
 ## Prochaine étape
 
-Faire tester la 5b (`TestPlanet`, voir `README.md`). Après validation, la phase 4 est finie : proposer la
-fusion de `phase-4` dans `main` (avec accord), puis la phase 5 (visites entre joueurs).
+Fusionner `phase-4` dans `main` (avec accord), puis la phase **5** : visites entre joueurs et réglages
+d'accès (`PROMPT.md`, sections 8 et 10), sur une branche `phase-5`.
 
 ## Problèmes ouverts
 
@@ -29,7 +28,8 @@ fusion de `phase-4` dans `main` (avec accord), puis la phase 5 (visites entre jo
   en jouant. Sur les suites de planètes, le joueur automatique ne va chez le marchand que toutes les
   3 minutes au plus, et n'achète aucune amélioration de planète (elles accélèrent le jeu).
 - Jusqu'à la planète 7 environ, le recyclage freine la construction (feuilles en attente) ; à partir de
-  la 9, c'est le ramassage des feuilles.
+  la 9, ce sont les feuilles : l'atout « recyclage » y sert sans doute peu, et un atout « feuilles »
+  (écarté sur la foi des premières planètes) n'a pas été mesuré.
 - Changer les listes de `GeneratedPlanetConfig` change le nom, l'apparence ou l'atout de planètes que des
   joueurs ont déjà : à figer avant publication.
 - Studio n'affiche plus le bouton Rojo (module pourtant installé) : reconstruire le lieu avec
@@ -55,4 +55,4 @@ fusion de `phase-4` dans `main` (avec accord), puis la phase 5 (visites entre jo
 ## Historique
 
 - 28/11 : cadrage (`PROMPT.md`), carnet de bord, phases 0 à 3 livrées dans `main`.
-- 29/11 : phase 4 lancée, étapes 1 à 4 puis 5a validées (sauvegarde en version 4).
+- 29/11 : phase 4 lancée et validée en cinq étapes (sauvegarde en version 4).
