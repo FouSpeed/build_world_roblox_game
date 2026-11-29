@@ -9,6 +9,7 @@
 --   game.ServerStorage:SetAttribute("TestFill", 1)           planète remplie (0,5 : à moitié)
 --   game.ServerStorage:SetAttribute("TestVisit", 1)          retour sur la planète terminée 1
 --   game.ServerStorage:SetAttribute("TestResource", 50000)   ressources de planète données
+--   game.ServerStorage:SetAttribute("TestRelics", 3)         reliques données au hasard
 
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -86,11 +87,18 @@ function StudioTools.giveResources(sim: PlanetSim.Sim, amount: number)
 	end
 end
 
+function StudioTools.giveRelics(sim: PlanetSim.Sim, count: number)
+	for _ = 1, count do
+		sim:giveRelic()
+	end
+end
+
 -- À l'arrivée d'un joueur.
 function StudioTools.prepare(sim: PlanetSim.Sim)
 	sim.data.coins += number("TestCoins")
 	sim.data.xp += number("TestXp")
 	StudioTools.giveResources(sim, number("TestResource"))
+	StudioTools.giveRelics(sim, number("TestRelics"))
 	local share = number("TestFill")
 	if share > 0 then
 		StudioTools.fill(sim, share)
@@ -106,13 +114,15 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 	if not RunService:IsStudio() then
 		return
 	end
-	for _, name in { "TestCoins", "TestXp", "TestAbsence", "TestTrees", "TestFill", "TestVisit", "TestResource" } do
+	local names = { "TestCoins", "TestXp", "TestAbsence", "TestTrees", "TestFill", "TestVisit", "TestResource", "TestRelics" }
+	for _, name in names do
 		ServerStorage:GetAttributeChangedSignal(name):Connect(function()
 			local value = number(name)
 			if value > 0 then
 				apply(name, value)
-				-- Un voyage est un geste : l'attribut est retiré pour pouvoir le redemander.
-				if name == "TestVisit" then
+				-- Un voyage ou un cadeau est un geste : l'attribut est retiré pour pouvoir le
+				-- redemander.
+				if name == "TestVisit" or name == "TestRelics" then
 					ServerStorage:SetAttribute(name, nil)
 				end
 			end

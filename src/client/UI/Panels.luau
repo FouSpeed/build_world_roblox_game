@@ -1,6 +1,7 @@
 --!strict
--- Les menus ouverts par le joueur : boutique du marchand, machines, arbres, animaux et
--- renaissance. Ils affichent les prix et les chances ; le serveur vérifie et décide.
+-- Les menus ouverts par le joueur : boutique du marchand, machines, arbres, animaux,
+-- socles des reliques et renaissance. Ils affichent les prix et les chances ; le serveur
+-- vérifie et décide.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,6 +13,7 @@ local ClientState = require(script.Parent.Parent.ClientState)
 local Window = require(script.Parent.Window)
 local AnimalPage = require(script.Parent.Pages.AnimalPage)
 local MachinePage = require(script.Parent.Pages.MachinePage)
+local PedestalPage = require(script.Parent.Pages.PedestalPage)
 local PlanetShopPage = require(script.Parent.Pages.PlanetShopPage)
 local ShopPage = require(script.Parent.Pages.ShopPage)
 local SkillPage = require(script.Parent.Pages.SkillPage)
@@ -32,6 +34,7 @@ export type Panels = {
 	openAnimals: (self: Panels) -> (),
 	openSkills: (self: Panels) -> (),
 	openRebirth: (self: Panels) -> (),
+	openPedestal: (self: Panels, planet: number) -> (),
 	refresh: (self: Panels) -> (),
 	close: (self: Panels) -> (),
 	current: (self: Panels) -> string?,
@@ -45,6 +48,7 @@ function Panels.new(actions: Actions): Panels
 	local odds: ShopPage.Odds? = nil
 	local branch = "harvest"
 	local armed: string? = nil -- compétence en attente de confirmation
+	local pedestal = 1 -- planète du socle ouvert
 	local window: Window.Window
 	local show: (top: boolean?) -> ()
 
@@ -107,6 +111,8 @@ function Panels.new(actions: Actions): Panels
 				armed = key
 				show(false)
 			end)
+		elseif opened == "pedestal" then
+			page = PedestalPage.page(pedestal, close)
 		else
 			return
 		end
@@ -138,6 +144,10 @@ function Panels.new(actions: Actions): Panels
 		end,
 		openSkills = function(_)
 			open("skills")
+		end,
+		openPedestal = function(_, planet: number)
+			pedestal = planet
+			open("pedestal")
 		end,
 		openRebirth = function(_)
 			local next = PlanetCatalog.Planets[ClientState.data.planet + 1]

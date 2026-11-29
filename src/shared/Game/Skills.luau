@@ -5,6 +5,7 @@
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local SkillConfig = require(script.Parent.Parent.Config.SkillConfig)
 local PlayerData = require(script.Parent.PlayerData)
+local Relics = require(script.Parent.Relics)
 
 local Skills = {}
 
@@ -68,8 +69,9 @@ function Skills.factor(data: PlayerData.Data, key: string): number
 	return 1 + Skills.bonus(data, key)
 end
 
+-- Toute l'XP gagnée passe par ici : compétence « Savoir » et relique.
 function Skills.addXp(data: PlayerData.Data, amount: number)
-	data.xp += amount * Skills.factor(data, "knowledge")
+	data.xp += amount * Skills.factor(data, "knowledge") * Relics.factor(data, "xp")
 end
 
 -- Blocs offerts pour `blocks` blocs recyclés : chacun a la chance d'en donner un de plus

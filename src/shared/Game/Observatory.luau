@@ -12,6 +12,9 @@ local DISTANCE = 520
 local ROW_DISTANCE = 70
 local ELEVATION = math.rad(5)
 local ROW_ELEVATION = math.rad(19)
+-- Les socles des reliques : près du bord de la plateforme, chaque rangée un peu en retrait.
+local PEDESTAL_RADIUS = 27
+local PEDESTAL_ROW_STEP = 6
 
 export type Entry = { planet: number, finished: boolean }
 export type Sphere = { center: Vector3, radius: number }
@@ -37,17 +40,29 @@ function Observatory.entries(planet: number, history: { { planet: number } }): {
 	return list
 end
 
--- Place de la planète numéro `index` sur `count`, vue du centre de la plateforme : de gauche
--- à droite quand on regarde vers -Z.
-function Observatory.offset(index: number, count: number): Vector3
+-- Rangée (0 : la première) et direction de la planète numéro `index` sur `count`.
+local function place(index: number, count: number): (number, number)
 	local row = (index - 1) // PER_ROW
 	local inRow = math.min(PER_ROW, count - row * PER_ROW)
 	local column = (index - 1) % PER_ROW
-	local azimuth = (column - (inRow - 1) / 2) * SPACING
+	return row, (column - (inRow - 1) / 2) * SPACING
+end
+
+-- Place de la planète numéro `index` sur `count`, vue du centre de la plateforme : de gauche
+-- à droite quand on regarde vers -Z.
+function Observatory.offset(index: number, count: number): Vector3
+	local row, azimuth = place(index, count)
 	local elevation = ELEVATION + row * ROW_ELEVATION
 	local flat = math.cos(elevation)
 	return Vector3.new(math.sin(azimuth) * flat, math.sin(elevation), -math.cos(azimuth) * flat)
 		* (DISTANCE + row * ROW_DISTANCE)
+end
+
+-- Place, au sol de la plateforme, du socle de la planète numéro `index` sur `count` : en
+-- arc au bord, sous sa planète.
+function Observatory.pedestalOffset(index: number, count: number): Vector3
+	local row, azimuth = place(index, count)
+	return Vector3.new(math.sin(azimuth), 0, -math.cos(azimuth)) * (PEDESTAL_RADIUS - row * PEDESTAL_ROW_STEP)
 end
 
 -- Ressource qu'une planète terminée produit en une heure, le joueur connecté.

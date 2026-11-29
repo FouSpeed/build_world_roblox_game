@@ -8,7 +8,6 @@ local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local AnimalRules = require(script.Parent.AnimalRules)
 local Economy = require(script.Parent.Economy)
 local SimCore = require(script.Parent.SimCore)
-local Skills = require(script.Parent.Skills)
 local TreeRules = require(script.Parent.TreeRules)
 local Visit = require(script.Parent.Visit)
 
@@ -95,7 +94,7 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 
 	local composters = machineRate(sim, "composter")
 	if composters > 0 then
-		composters = (composters + AnimalRules.roleRate(data, "recycler")) * Skills.factor(data, "fastComposters")
+		composters = (composters + AnimalRules.roleRate(data, "recycler")) * Economy.recycleFactor(data)
 	end
 	local processed = math.floor(math.min(data.hopper, composters * worked))
 	data.hopper -= processed
@@ -104,8 +103,7 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 	SimCore.makeBlocks(sim)
 	local blocks = data.blocks - before
 
-	local placers = (machineRate(sim, "placer") + AnimalRules.roleRate(data, "placer"))
-		* Skills.factor(data, "fastPlacers")
+	local placers = (machineRate(sim, "placer") + AnimalRules.roleRate(data, "placer")) * Economy.buildFactor(data)
 	local limit = math.floor(sim.surface.totalCount * rules.BuildLimit)
 	local room = math.max(0, limit - sim.surface.placedCount)
 	local tiles = math.floor(math.min(data.blocks, placers * worked, room))

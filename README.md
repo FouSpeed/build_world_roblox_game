@@ -2,7 +2,7 @@
 
 Jeu Roblox : on construit sa planète tuile par tuile. Le cahier des charges est dans `PROMPT.md`.
 
-**Phase en cours : 4** — retour sur les planètes, marchand et observatoire (puis reliques, planètes 3 à 5).
+**Phase en cours : 4** — retour sur les planètes, marchand, observatoire et reliques (puis planètes 3 à 5 et générateur).
 
 ## Ce qu'il faut installer (une seule fois)
 
@@ -77,6 +77,7 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `TestFill` | de 0 à 1 | Remplit la planète (`1` : terminée) |
 | `TestResource` | nombre | Donne des ressources de planète (Humus, Quartz) |
 | `TestVisit` | numéro | Retour direct sur une planète terminée (`1` : la Terre), sans passer par l'observatoire ; son portail y ramène |
+| `TestRelics` | nombre | Donne des reliques au hasard (un doublon fait monter la relique) |
 
 Pour retirer un attribut : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
 

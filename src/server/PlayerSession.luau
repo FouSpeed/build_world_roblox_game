@@ -52,7 +52,23 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 	local tokens = ACTION_BURST
 	local lastEconomy = ""
 	local welcome: Offline.Summary? = nil -- bilan de l'absence, envoyé une fois
+	local news: { any } = {} -- reliques reçues, pas encore annoncées au joueur
 	local session: Session
+
+	-- Une image complète remplace les événements en attente, sauf les annonces de reliques.
+	local function keepNews(events: { any })
+		for _, event in events do
+			if event.type == "relic" then
+				table.insert(news, event)
+			end
+		end
+	end
+
+	local function takeNews(): { any }
+		local taken = news
+		news = {}
+		return taken
+	end
 
 	local function leaveTime(seconds: number)
 		local summary = sim:absent(seconds)
@@ -183,6 +199,8 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		return {
 			history = finished,
 			upgrades = data.upgrades,
+			relics = data.relics,
+			pedestals = data.pedestals,
 			storedTrees = data.storedTrees,
 			seeds = data.seeds,
 			animals = data.animals,
@@ -237,6 +255,7 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 			end
 		end
 		if not ready then
+			keepNews(events)
 			return
 		end
 
@@ -248,13 +267,13 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 				player:SetAttribute("Zone", session.zone)
 			end
 			message.snapshot = snapshot()
-			local notices = {}
+			local announced = {}
 			for _, event in events do
-				if event.type == "notice" then
-					table.insert(notices, event)
+				if event.type == "notice" or event.type == "relic" then
+					table.insert(announced, event)
 				end
 			end
-			message.events = notices
+			message.events = announced
 		else
 			local visit = sim.visit
 			local sent = {}
@@ -346,10 +365,14 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		end
 	end
 
+	-- Vrai si le joueur est sur sa plateforme de l'observatoire.
+	local function onPlatform(): boolean
+		return nearPoint("observatory", WorldConfig.observatoryCenter(slot), WorldConfig.Observatory.Radius)
+	end
+
 	-- « Y aller » : depuis sa plateforme, vers une planète terminée.
 	local function goTo(planet: number)
-		local onPlatform = nearPoint("observatory", WorldConfig.observatoryCenter(slot), WorldConfig.Observatory.Radius)
-		if onPlatform and sim:enterVisit(planet) then
+		if onPlatform() and sim:enterVisit(planet) then
 			-- Le client change de zone avec l'image complète de la planète, envoyée ensuite.
 			session.zone = "planet"
 			player:SetAttribute("Zone", session.zone)
@@ -367,6 +390,17 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		visit = function(planet)
 			if isInteger(planet) then
 				goTo(planet)
+			end
+		end,
+		-- Reliques : sur sa plateforme de l'observatoire seulement.
+		placeRelic = function(planet, key)
+			if isInteger(planet) and isName(key) and onPlatform() then
+				sim:placeRelic(planet, key)
+			end
+		end,
+		removeRelic = function(planet)
+			if isInteger(planet) and onPlatform() then
+				sim:removeRelic(planet)
 			end
 		end,
 		-- Achats : chez le marchand de l'île seulement.
@@ -460,9 +494,9 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 
 	local function resend()
 		if ready then
-			sim:drain() -- l'image complète contient déjà ces changements
+			keepNews(sim:drain()) -- l'image complète contient déjà les autres changements
 			session.tilesChanged = true
-			update:FireClient(player, { snapshot = snapshot() })
+			update:FireClient(player, { snapshot = snapshot(), events = takeNews() })
 		end
 	end
 
@@ -484,9 +518,9 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 			if action == "ready" then
 				if os.clock() - lastSnapshot >= SNAPSHOT_INTERVAL then
 					lastSnapshot = os.clock()
-					sim:drain() -- l'image complète contient déjà ces changements
+					keepNews(sim:drain()) -- l'image complète contient déjà les autres changements
 					ready = true
-					update:FireClient(player, { snapshot = snapshot() })
+					update:FireClient(player, { snapshot = snapshot(), events = takeNews() })
 				end
 				return
 			end

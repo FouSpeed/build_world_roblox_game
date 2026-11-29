@@ -23,6 +23,8 @@ local Loot = require(Shared.Game.Loot)
 local Observatory = require(Shared.Game.Observatory)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
+local RelicConfig = require(Shared.Config.RelicConfig)
+local Relics = require(Shared.Game.Relics)
 local Skills = require(Shared.Game.Skills)
 local Locale = require(Shared.Locale)
 
@@ -42,6 +44,7 @@ local IslandView = require(script.World.IslandView)
 local Models = require(script.World.Models)
 local ObservatoryView = require(script.World.ObservatoryView)
 local PlanetView = require(script.World.PlanetView)
+local RelicModels = require(script.World.RelicModels)
 
 local MAX_FRAME_TIME = 0.1 -- au-delà, le jeu ralentit au lieu de faire un grand saut
 local INTERFACE_INTERVAL = 0.2
@@ -187,6 +190,19 @@ local function teleport(arrival: CFrame, height: number, aim: number)
 	table.clear(portalArmed)
 end
 
+-- Les socles de l'observatoire et les reliques qu'ils portent.
+local function showPedestals()
+	local data = ClientState.data
+	local placed: { [number]: ObservatoryView.Placed } = {}
+	for _, past in data.history do
+		local key = Relics.on(data, past.planet)
+		if key then
+			placed[past.planet] = { key = key, level = Relics.level(data, key) }
+		end
+	end
+	observatory:pedestals(placed)
+end
+
 -- Les planètes du ciel de l'observatoire : les terminées telles que le serveur les envoie,
 -- celle en cours telle qu'elle est dessinée ici.
 local function showSky(current: PlanetView.PlanetView)
@@ -218,6 +234,7 @@ local function showSky(current: PlanetView.PlanetView)
 		})
 	end
 	observatory:show(ClientState.slot, planets, ClientState.clock())
+	showPedestals()
 end
 
 local function applyZone()
@@ -249,7 +266,9 @@ local function applyZone()
 		if arrived then
 			-- Le regard passe presque à l'horizontale, vers les planètes.
 			teleport(ObservatoryView.arrival(ClientState.slot), 5, 3)
-			hud:notice(Locale.text("observatory.hint"))
+			-- Dès la première planète terminée, il y a des socles à toucher.
+			local pedestals = #ClientState.data.history > 0
+			hud:notice(Locale.text(if pedestals then "observatory.hint.relics" else "observatory.hint"))
 		end
 	else
 		distant:hide(nil)
@@ -270,6 +289,7 @@ local function showPlanetCard(planet: number)
 		if past.planet == planet then
 			local perHour = Observatory.perHour(ClientState.data, planet, past.trees, ClientState.clock())
 			local waiting = past.waiting + perHour / 3600 * (os.clock() - ClientState.observatoryAt)
+			local relic = Relics.on(ClientState.data, planet)
 			card:show({
 				title = name,
 				name = Locale.text("observatory.finished"),
@@ -278,6 +298,11 @@ local function showPlanetCard(planet: number)
 					Locale.text("observatory.resource", { resource = Locale.text(`resource.{kind.Resource}`) }),
 					Locale.text("observatory.rate", { n = Locale.number(math.floor(perHour + 0.5)) }),
 					Locale.text("observatory.waiting", { n = Locale.number(math.floor(waiting)) }),
+					if relic
+						then Locale.text("observatory.relic", {
+							relic = Locale.relicName(relic, Relics.level(ClientState.data, relic)),
+						})
+						else Locale.text("observatory.noRelic"),
 				}, "\n"),
 				action = {
 					text = Locale.text("button.go"),
@@ -308,8 +333,16 @@ local function touchSky(position: Vector2)
 		return
 	end
 	local ray = viewer:ScreenPointToRay(position.X, position.Y)
+	-- Les socles passent devant : ils cachent le bas des planètes.
+	local pedestal = observatory:pickPedestal(ray.Origin, ray.Direction)
+	if pedestal then
+		card:close("observatory")
+		panels:openPedestal(pedestal)
+		return
+	end
 	local planet = observatory:pick(ray.Origin, ray.Direction)
 	if planet then
+		panels:close()
 		showPlanetCard(planet)
 	end
 end
@@ -388,6 +421,32 @@ local function showAnimal(title: string, species: string, stars: number)
 		color = LootConfig.RarityColors[rarity :: string],
 		body = `{Locale.text(`rarity.{rarity}`)} · {Locale.text(`role.{role}`)}\n{Locale.text(`role.{role}.desc`)}`,
 		seconds = REVEAL_SECONDS,
+	})
+end
+
+-- Une relique reçue : tombée du recyclage, ou offerte par une planète terminée.
+local function showRelic(event: any)
+	local data = ClientState.data
+	local key: string = event.key
+	local title = if event.planet
+		then Locale.text("relic.reward", {
+			planet = Locale.text(`planet.{PlanetCatalog.Planets[event.planet].Key}`),
+		})
+		else Locale.text(if event.level == 1 then "relic.new" else "relic.stronger")
+	local hint = if Relics.placedOn(data, key)
+		then "relic.hint.active"
+		elseif #data.history == 0 then "relic.hint.later"
+		else "relic.hint.place"
+	card:queue({
+		title = title,
+		name = Locale.text(`relic.{key}`),
+		color = (Relics.get(key) :: any).Color,
+		preview = RelicModels.create(key),
+		body = table.concat({
+			Locale.relicBonus(key, Relics.bonusAt(event.level)),
+			`{Locale.text("relic.level", { level = event.level, max = RelicConfig.MaxLevel })} {string.rep("★", event.level)}`,
+			Locale.text(hint),
+		}, "\n"),
 	})
 end
 
@@ -489,6 +548,9 @@ ClientState.connect({
 	inventory = function()
 		hud:refresh() -- une compétence change la capacité du sac et les points
 		panels:refresh()
+		if ClientState.zone == "observatory" then
+			showPedestals()
+		end
 	end,
 	animals = function(animals)
 		if view then
@@ -504,6 +566,8 @@ ClientState.connect({
 			showAnimal(Locale.text(if event.guaranteed then "reveal.guaranteed" else "reveal.new"), event.species, 0)
 		elseif event.type == "fused" then
 			showAnimal(Locale.text("reveal.fused"), event.species, event.stars)
+		elseif event.type == "relic" then
+			showRelic(event)
 		elseif event.type == "seed" then
 			hud:notice(Locale.text("notice.seedDrop", { seed = Locale.text(`seed.{event.seed}`) }))
 			-- L'animation seulement si la graine tombe sur la planète affichée.

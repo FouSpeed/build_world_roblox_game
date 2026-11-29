@@ -179,6 +179,8 @@ StudioTools.watch(function(name: string, value: number)
 			session.sim.data.xp += value
 		elseif name == "TestResource" then
 			StudioTools.giveResources(session.sim, value)
+		elseif name == "TestRelics" then
+			StudioTools.giveRelics(session.sim, value)
 		elseif name == "TestAbsence" then
 			session:absent(value)
 		elseif name == "TestTrees" then

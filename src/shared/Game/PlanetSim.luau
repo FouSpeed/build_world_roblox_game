@@ -13,6 +13,7 @@ local Economy = require(script.Parent.Economy)
 local Offline = require(script.Parent.Offline)
 local PlanetUpgrades = require(script.Parent.PlanetUpgrades)
 local PlayerData = require(script.Parent.PlayerData)
+local Relics = require(script.Parent.Relics)
 local SimCore = require(script.Parent.SimCore)
 local Skills = require(script.Parent.Skills)
 local TreeRules = require(script.Parent.TreeRules)
@@ -243,6 +244,26 @@ local function stepPlayer(self: Sim, dt: number, up: Vector3)
 	end
 end
 
+-- Prévient le joueur de la relique qu'il vient de recevoir (rien si `gift` est nil).
+local function announce(self: Sim, gift: Relics.Gift?)
+	if gift then
+		SimCore.emit(self, { type = "relic", key = gift.key, level = gift.level, planet = gift.planet })
+		SimCore.emit(self, { type = "inventory" })
+	end
+end
+
+-- La relique garantie de chaque planète à 100 % qui ne l'a pas encore donnée : celle en
+-- cours et, pour les anciennes parties, celles déjà terminées.
+local function rewardPlanets(self: Sim)
+	local data = self.data
+	for _, past in data.history do
+		announce(self, Relics.reward(data, past.planet, self.random))
+	end
+	if SimCore.isComplete(self) then
+		announce(self, Relics.reward(data, data.planet, self.random))
+	end
+end
+
 local function stepMachines(self: Sim, dt: number)
 	local data = self.data
 	local speed = Economy.speed(data)
@@ -270,7 +291,7 @@ local function stepMachines(self: Sim, dt: number)
 			end
 			self.machineTimers[machine.id] = timer
 		elseif machine.kind == "placer" then
-			local work = dt * speed * rate * Skills.factor(data, "fastPlacers")
+			local work = dt * speed * rate * Economy.buildFactor(data)
 			local timer = math.min((self.machineTimers[machine.id] or 0) + work, 2)
 			if timer >= 1 and data.blocks >= 1 then
 				local tile = SimCore.nearestFrontier(self, SimCore.tileCenter(self, machine.tile))
@@ -289,12 +310,15 @@ local function stepMachines(self: Sim, dt: number)
 	end
 
 	if data.hopper > 0 and compostRate > 0 then
-		self.compostWork += dt * speed * compostRate * Skills.factor(data, "fastComposters")
+		self.compostWork += dt * speed * compostRate * Economy.recycleFactor(data)
 		local units = math.min(math.floor(self.compostWork), data.hopper)
 		self.compostWork -= units
 		data.hopper -= units
 		data.compost += units
-		SimCore.makeBlocks(self)
+		-- En jeu seulement : une relique peut tomber à chaque bloc recyclé.
+		for _, gift in Relics.roll(data, SimCore.makeBlocks(self), self.random) do
+			announce(self, gift)
+		end
 	else
 		self.compostWork = math.min(self.compostWork, 1)
 	end
@@ -317,6 +341,7 @@ function PlanetSim.step(self: Sim, dt: number, playerUp: Vector3?)
 	end
 	AnimalRules.step(self, dt)
 	stepMachines(self, dt)
+	rewardPlanets(self)
 end
 
 -- Gains d'une absence de `seconds` secondes.
@@ -447,6 +472,29 @@ function PlanetSim.buyUpgrade(self: Sim, key: string): boolean
 	return true
 end
 
+-- Reliques (voir Relics) : le serveur vérifie avant que le joueur est sur sa plateforme.
+
+function PlanetSim.placeRelic(self: Sim, planet: number, key: string): boolean
+	if not Relics.place(self.data, planet, key) then
+		return false
+	end
+	SimCore.emit(self, { type = "inventory" })
+	return true
+end
+
+function PlanetSim.removeRelic(self: Sim, planet: number): boolean
+	if not Relics.remove(self.data, planet) then
+		return false
+	end
+	SimCore.emit(self, { type = "inventory" })
+	return true
+end
+
+-- Une relique donnée d'un coup (aide de test).
+function PlanetSim.giveRelic(self: Sim)
+	announce(self, Relics.give(self.data, self.random))
+end
+
 -- Arbres et graines (voir TreeRules)
 
 function PlanetSim.buySeed(self: Sim, seed: string): boolean
@@ -499,6 +547,7 @@ function PlanetSim.rebirth(self: Sim): boolean
 		notice(self, "notice.comingSoon")
 		return false
 	end
+	rewardPlanets(self) -- avant de la quitter, si elle vient tout juste d'être finie
 	local data = self.data
 	local trees = {}
 	for _, tree in data.trees do

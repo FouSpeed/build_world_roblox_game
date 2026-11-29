@@ -8,7 +8,7 @@ local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local Resize = require(script.Parent.Resize)
 
-local VERSION = 3
+local VERSION = 4
 -- Taille des planètes des parties de la version 1, qui ne l'enregistraient pas.
 local V1_TILES_PER_EDGE = { 12, 14 }
 
@@ -67,6 +67,9 @@ export type Data = {
 	lastSeen: number, -- date (os.time) de la dernière présence ; 0 : jamais
 	history: { PastPlanet }, -- planètes terminées et leurs arbres
 	resources: { [string]: number }, -- ressources de planète ramassées
+	relics: { [string]: number }, -- relique → niveau
+	pedestals: { [string]: string }, -- planète (en texte) → relique posée sur son socle
+	relicGifts: { [string]: boolean }, -- planète (en texte) → relique garantie déjà donnée
 	tutorial: number,
 	playTime: number,
 }
@@ -106,6 +109,9 @@ function PlayerData.template(): Data
 		lastSeen = 0,
 		history = {},
 		resources = {},
+		relics = {},
+		pedestals = {},
+		relicGifts = {},
 		tutorial = 1,
 		playTime = 0,
 	}
@@ -189,6 +195,11 @@ function PlayerData.migrate(data: Data)
 	for _, past in data.history do
 		past.waiting = past.waiting or 0
 	end
+	-- Version 3 → 4 : les reliques. Les planètes déjà terminées donneront la leur à
+	-- l'ouverture de la partie (voir PlanetSim).
+	data.relics = data.relics or {}
+	data.pedestals = data.pedestals or {}
+	data.relicGifts = data.relicGifts or {}
 	if data.planet == 0 then
 		PlayerData.startPlanet(data, 1)
 	end

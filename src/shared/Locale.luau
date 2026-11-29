@@ -109,6 +109,34 @@ local fr: { [string]: string } = {
 	["observatory.rate"] = "Production : {n} par heure",
 	["observatory.waiting"] = "À ramasser sur place : {n}",
 	["button.go"] = "Y aller",
+	["observatory.hint.relics"] = "Touche une planète pour la voir, un socle pour ses reliques",
+	["observatory.relic"] = "Relique : {relic}",
+	["observatory.noRelic"] = "Relique : aucune",
+	["relic.coins"] = "Grande pièce",
+	["relic.leaves"] = "Feuille de cristal",
+	["relic.recycle"] = "Engrenage doré",
+	["relic.build"] = "Truelle étoilée",
+	["relic.xp"] = "Livre magique",
+	["relic.resource"] = "Goutte de planète",
+	["relic.coins.desc"] = "+{n} % de pièces des arbres.",
+	["relic.leaves.desc"] = "+{n} % de feuilles des arbres.",
+	["relic.recycle.desc"] = "+{n} % de vitesse de recyclage.",
+	["relic.build.desc"] = "+{n} % de vitesse de pose.",
+	["relic.xp.desc"] = "+{n} % d'XP.",
+	["relic.resource.desc"] = "+{n} % de ressource de planète.",
+	["relic.new"] = "Relique trouvée !",
+	["relic.stronger"] = "Ta relique monte !",
+	["relic.reward"] = "{planet} : une relique !",
+	["relic.level"] = "Niveau {level} / {max}",
+	["relic.hint.place"] = "Pose-la sur un socle, à l'observatoire.",
+	["relic.hint.later"] = "Son socle viendra après la renaissance.",
+	["relic.hint.active"] = "Elle agit déjà.",
+	["pedestal.title"] = "Socle : {planet}",
+	["pedestal.empty"] = "Tu n'as pas encore de relique.",
+	["pedestal.how"] = "Les reliques tombent rarement du recyclage, et chaque planète terminée en donne une.",
+	["pedestal.here"] = "Posée sur ce socle.",
+	["pedestal.elsewhere"] = "Sur le socle : {planet}.",
+	["button.move"] = "Déplacer",
 	["sign.myPlanet"] = "Ma planète",
 	["sign.playerPlanet"] = "Planète de {name}",
 	["sign.free"] = "Libre",
@@ -370,6 +398,34 @@ local en: { [string]: string } = {
 	["observatory.rate"] = "Production: {n} per hour",
 	["observatory.waiting"] = "Waiting to be collected: {n}",
 	["button.go"] = "Go there",
+	["observatory.hint.relics"] = "Tap a planet to look at it, a pedestal for your relics",
+	["observatory.relic"] = "Relic: {relic}",
+	["observatory.noRelic"] = "Relic: none",
+	["relic.coins"] = "Giant coin",
+	["relic.leaves"] = "Crystal leaf",
+	["relic.recycle"] = "Golden gear",
+	["relic.build"] = "Star trowel",
+	["relic.xp"] = "Magic book",
+	["relic.resource"] = "Planet drop",
+	["relic.coins.desc"] = "+{n}% coins from trees.",
+	["relic.leaves.desc"] = "+{n}% leaves from trees.",
+	["relic.recycle.desc"] = "+{n}% recycling speed.",
+	["relic.build.desc"] = "+{n}% building speed.",
+	["relic.xp.desc"] = "+{n}% XP.",
+	["relic.resource.desc"] = "+{n}% planet resource.",
+	["relic.new"] = "You found a relic!",
+	["relic.stronger"] = "Your relic grows!",
+	["relic.reward"] = "{planet}: a relic!",
+	["relic.level"] = "Level {level} / {max}",
+	["relic.hint.place"] = "Put it on a pedestal, at the observatory.",
+	["relic.hint.later"] = "Its pedestal comes after your rebirth.",
+	["relic.hint.active"] = "It is already working.",
+	["pedestal.title"] = "Pedestal: {planet}",
+	["pedestal.empty"] = "You have no relic yet.",
+	["pedestal.how"] = "Relics rarely drop from recycling, and every finished planet gives one.",
+	["pedestal.here"] = "On this pedestal.",
+	["pedestal.elsewhere"] = "On the {planet} pedestal.",
+	["button.move"] = "Move",
 	["sign.myPlanet"] = "My planet",
 	["sign.playerPlanet"] = "{name}'s planet",
 	["sign.free"] = "Free",
@@ -605,6 +661,16 @@ function Locale.animalName(key: string): string
 	local name = Locale.text(`animal.{species or key}`)
 	local count = tonumber(stars) or 0
 	return if count > 0 then `{name} {string.rep("★", count)}` else name
+end
+
+-- Nom d'une relique, avec une étoile par niveau.
+function Locale.relicName(key: string, level: number): string
+	return `{Locale.text(`relic.{key}`)} {string.rep("★", level)}`
+end
+
+-- Ce qu'apporte une relique ; `bonus` : 0,15 pour 15 %.
+function Locale.relicBonus(key: string, bonus: number): string
+	return Locale.text(`relic.{key}.desc`, { n = math.floor(bonus * 100 + 0.5) })
 end
 
 return Locale
