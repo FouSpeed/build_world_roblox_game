@@ -10,15 +10,17 @@ Dernière mise à jour : 29 novembre 2026
 - Phase **4** (branche `phase-4`), une fonctionnalité à la fois :
   1. Retour sur une planète terminée et sa ressource : **validé** (29/11).
   2. Marchand des planètes : **validé** (29/11).
-  3. Observatoire. 4. Reliques. 5. Planètes 3 à 5 et générateur : pas commencés.
+  3. Observatoire : codé et vérifié par Claude, **à tester** avant de le valider.
+  4. Reliques. 5. Planètes 3 à 5 et générateur : pas commencés.
 - Phases 5 et 6 : pas commencées (`PROMPT.md`, section 10).
-- Derniers tests : 89 réussis (29/11). Dans Studio : stand, menu, achat, refus d'un achat à distance.
+- Derniers tests : 95 réussis (29/11). Dans Studio : portails, planètes, fiche (au clic), « Y aller »,
+  retours et refus d'un voyage non permis.
 - `phase-4` n'est ni fusionnée dans `main` ni envoyée sur GitHub : attendre la fin de la phase.
 
 ## Prochaine étape
 
-Étape 3 de la phase 4, sur la branche `phase-4` : coder l’observatoire (`PROMPT.md`, section 7 ;
-questions de jeu et de style répondues le 29/11).
+Faire tester l'observatoire (portail anneau sur l'île, après avoir terminé la Terre avec les aides de
+test du `README.md`), corriger les retours, puis étape 4 de la phase 4 : les reliques.
 
 ## Problèmes ouverts
 
@@ -26,8 +28,10 @@ questions de jeu et de style répondues le 29/11).
   parties simulées : la durée de « 3 à 4 jours » reste à confirmer en jouant.
 - Quartz impossible à obtenir (et sans amélioration) tant que la planète 3 n'existe pas.
 - Studio n'affiche plus le bouton Rojo (module pourtant installé) : reconstruire le lieu avec
-  `rojo build`, le rouvrir, et vérifier avant de tester que Studio a le nouveau code.
-- Tant que l'observatoire n'existe pas, on ne retourne sur une planète qu'avec l'aide de test.
+  `rojo build` et le rouvrir, ou recopier les scripts par le serveur MCP (fait le 29/11) ; vérifier
+  avant de tester que Studio a le nouveau code.
+- Observatoire pas essayé au doigt ni sur un écran de téléphone en largeur. Ses planètes sont prévues
+  jusqu'à 15 sans se toucher : à revoir avec le générateur (étape 5).
 - Cinq questions à poser avant la phase 6 : graine du vide, arbre unique, pass hors ligne (section 12).
 - Jamais vérifié : vrai téléphone, vraie sauvegarde, plusieurs joueurs, manette, texte anglais à l'écran.
 - À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité).
@@ -51,4 +55,4 @@ questions de jeu et de style répondues le 29/11).
 - 28/11 : cadrage et rédaction de `PROMPT.md`.
 - 28/11 : phases 0, 1 et 2 livrées dans `main`.
 - 28/11 : économie de contexte puis carnet de bord installés ; phase 3 livrée dans `main`.
-- 29/11 : phase 4 lancée, étapes 1 et 2 validées (sauvegarde en version 3).
+- 29/11 : phase 4 lancée, étapes 1 et 2 validées (sauvegarde en version 3) ; observatoire codé.

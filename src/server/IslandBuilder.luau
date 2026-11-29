@@ -1,12 +1,14 @@
 --!strict
 -- L'île commune, construite avec des pièces Roblox simples : sol, barrière invisible,
--- étals des deux marchands, un portail par planète et un peu de décor. Les panneaux écrits sont
--- ajoutés par chaque client, dans sa langue.
+-- étals des deux marchands, un portail par planète, celui de l'observatoire et un peu de
+-- décor. Les panneaux écrits sont ajoutés par chaque client, dans sa langue.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local WorldConfig = require(Shared.Config.WorldConfig)
+
+local Build = require(script.Parent.Build)
 
 local island = WorldConfig.Island
 
@@ -16,38 +18,7 @@ local STONE = Color3.fromRGB(128, 120, 128)
 local PATH = Color3.fromRGB(232, 206, 150)
 local WOOD = Color3.fromRGB(150, 98, 55)
 
-local function part(parent: Instance, size: Vector3, cframe: CFrame, color: Color3, shape: Enum.PartType?): Part
-	local created = Instance.new("Part")
-	created.Anchored = true
-	created.Size = size
-	if shape then
-		created.Shape = shape
-	end
-	created.CFrame = cframe
-	created.Color = color
-	created.Material = Enum.Material.SmoothPlastic
-	created.TopSurface = Enum.SurfaceType.Smooth
-	created.BottomSurface = Enum.SurfaceType.Smooth
-	created.Parent = parent
-	return created
-end
-
--- Disque horizontal dont le dessus est à la hauteur `top`.
-local function disc(parent: Instance, center: Vector3, radius: number, thickness: number, top: number, color: Color3)
-	return part(
-		parent,
-		Vector3.new(thickness, radius * 2, radius * 2),
-		CFrame.new(center.X, top - thickness / 2, center.Z) * CFrame.Angles(0, 0, math.pi / 2),
-		color,
-		Enum.PartType.Cylinder
-	)
-end
-
-local function decoration(created: Part)
-	created.CanCollide = false
-	created.CanTouch = false
-	created.CastShadow = false
-end
+local part, disc, decoration = Build.part, Build.disc, Build.decoration
 
 local function buildGround(parent: Instance)
 	local radius, thickness = island.Radius, island.Thickness
@@ -58,24 +29,9 @@ local function buildGround(parent: Instance)
 	decoration(disc(parent, island.MerchantPosition, 13, 0.2, 0.1, PATH))
 	decoration(disc(parent, island.PlanetMerchantPosition, 10, 0.2, 0.09, PATH))
 	decoration(disc(parent, island.SpawnPosition, 7, 0.2, 0.08, PATH))
+	decoration(disc(parent, island.ObservatoryPortal, 7, 0.2, 0.07, PATH))
 
-	-- Barrière invisible pour ne pas tomber dans le vide.
-	local segments = 40
-	local width = 2 * math.pi * radius / segments + 1
-	for index = 1, segments do
-		local angle = index / segments * math.pi * 2
-		local direction = Vector3.new(math.sin(angle), 0, math.cos(angle))
-		local position = direction * (radius - 1) + Vector3.yAxis * island.WallHeight / 2
-		local wall = part(
-			parent,
-			Vector3.new(width, island.WallHeight, 1),
-			CFrame.lookAt(position, position + direction),
-			GRASS
-		)
-		wall.Name = "Barrier"
-		wall.Transparency = 1
-		wall.CanQuery = false
-	end
+	Build.barrier(parent, Vector3.zero, radius, island.WallHeight)
 end
 
 local function buildMerchant(parent: Instance)
@@ -257,6 +213,7 @@ function IslandBuilder.build()
 	for slot = 1, WorldConfig.SlotCount do
 		buildPortal(model, slot)
 	end
+	Build.ringPortal(model, "ObservatoryPortal", WorldConfig.observatoryPortalCFrame())
 	buildDecor(model)
 
 	-- Les personnages apparaissent ici, puis le client les emmène sur leur planète.

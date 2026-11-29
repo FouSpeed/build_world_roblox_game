@@ -16,6 +16,8 @@ local Shapes = require(script.Parent.Shapes)
 export type DistantPlanets = {
 	-- Cache la planète dessinée en détail par ailleurs (nil : tout montrer).
 	hide: (self: DistantPlanets, slot: number?) -> (),
+	-- Les cache toutes (observatoire) jusqu'au prochain appel de `hide`.
+	hideAll: (self: DistantPlanets) -> (),
 }
 
 local DistantPlanets = {}
@@ -24,6 +26,7 @@ function DistantPlanets.new(): DistantPlanets
 	local board = ReplicatedStorage:WaitForChild("PlanetBoard")
 	local models: { [number]: Model } = {}
 	local hidden: number? = nil
+	local all = false
 
 	local function draw(slot: number, entry: Instance)
 		local old = models[slot]
@@ -60,7 +63,7 @@ function DistantPlanets.new(): DistantPlanets
 		Shapes.sign(anchor, Locale.text("sign.playerPlanet", { name = owner }), 44, 900)
 
 		models[slot] = model
-		model.Parent = if hidden == slot then nil else workspace
+		model.Parent = if all or hidden == slot then nil else workspace
 	end
 
 	for slot = 1, WorldConfig.SlotCount do
@@ -81,9 +84,15 @@ function DistantPlanets.new(): DistantPlanets
 
 	return {
 		hide = function(_, slot: number?)
-			hidden = slot
+			hidden, all = slot, false
 			for index, model in models do
 				model.Parent = if index == slot then nil else workspace
+			end
+		end,
+		hideAll = function(_)
+			all = true
+			for _, model in models do
+				model.Parent = nil
 			end
 		end,
 	}

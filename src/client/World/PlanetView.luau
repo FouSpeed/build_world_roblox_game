@@ -84,7 +84,8 @@ function PlanetView.new(
 	tiles: { number },
 	trees: { PlayerData.Tree },
 	machines: { PlayerData.Machine },
-	treeInfo: (tree: PlayerData.Tree) -> (number, string) -- niveau et texte du panneau
+	treeInfo: (tree: PlayerData.Tree) -> (number, string), -- niveau et texte du panneau
+	portalKey: string -- texte du panneau du portail : où il mène
 ): PlanetView
 	local kind = PlanetCatalog.Planets[index]
 	local n = kind.TilesPerEdge
@@ -459,7 +460,7 @@ function PlanetView.new(
 		GHOST_COLOR
 	)
 	portalAnchor.Transparency = 1
-	Shapes.sign(portalAnchor, Locale.text("sign.toIsland"), 7, 70)
+	Shapes.sign(portalAnchor, Locale.text(portalKey), 7, 70)
 	updateGhosts()
 	model.Parent = workspace
 

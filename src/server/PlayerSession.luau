@@ -96,8 +96,9 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		return relative.Unit
 	end
 
-	local function nearIslandPoint(point: Vector3, reach: number): boolean
-		if session.zone ~= "island" then
+	-- Vrai si le joueur est dans cette zone, à portée d'un point au sol.
+	local function nearPoint(zone: string, point: Vector3, reach: number): boolean
+		if session.zone ~= zone then
 			return false
 		end
 		local position = rootPosition()
@@ -107,6 +108,10 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		local offset = position - point
 		return Vector3.new(offset.X, 0, offset.Z).Magnitude <= reach + GameConfig.Reach.Tolerance
 			and math.abs(offset.Y) < 30
+	end
+
+	local function nearIslandPoint(point: Vector3, reach: number): boolean
+		return nearPoint("island", point, reach)
 	end
 
 	local function nearMerchant(): boolean
@@ -159,6 +164,15 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		return { planet = visit.past.planet, trees = visit.past.trees, piles = piles }
 	end
 
+	-- Les planètes terminées telles que l'observatoire les montre : arbres et ressource au sol.
+	local function observatoryState()
+		local planets = {}
+		for _, past in sim.data.history do
+			table.insert(planets, { planet = past.planet, trees = past.trees, waiting = past.waiting })
+		end
+		return planets
+	end
+
 	local function inventory()
 		local data = sim.data
 		-- Du passé, le client n'a besoin que des planètes terminées.
@@ -202,6 +216,7 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 			zone = session.zone,
 			offline = offline,
 			visit = visitState(),
+			observatory = if session.zone == "observatory" then observatoryState() else nil,
 		}
 	end
 
@@ -290,26 +305,54 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		session.zone = zone
 		player:SetAttribute("Zone", zone)
 		if ready then
-			update:FireClient(player, { zone = zone })
+			local observatory = if zone == "observatory" then observatoryState() else nil
+			update:FireClient(player, { zone = zone, observatory = observatory })
 		end
 	end
 
+	local function nearPlanetPortal(): boolean
+		local up = planetUp()
+		if not up then
+			return false
+		end
+		local planet, surface = sim:shownPlanet()
+		local kind = PlanetCatalog.Planets[planet]
+		local portal = CubeSphere.center(CubeSphere.refId(kind.Portal, kind.TilesPerEdge), kind.TilesPerEdge)
+		return surface:distance(up, portal) <= GameConfig.Reach.Portal + GameConfig.Reach.Tolerance
+	end
+
 	local function travel(target: any)
-		if target == "island" and session.zone == "planet" then
-			local up = planetUp()
-			local planet, surface = sim:shownPlanet()
-			local kind = PlanetCatalog.Planets[planet]
-			local portal = CubeSphere.center(CubeSphere.refId(kind.Portal, kind.TilesPerEdge), kind.TilesPerEdge)
-			if up and surface:distance(up, portal) <= GameConfig.Reach.Portal + GameConfig.Reach.Tolerance then
-				-- Quitter une planète terminée : le portail de l'île ramène sur celle en cours.
-				session.zone = "island"
-				sim:leaveVisit()
-				setZone("island")
+		local reach = GameConfig.Reach.Portal + 3
+		if session.zone == "planet" then
+			-- La planète en cours mène à l'île ; une planète terminée ramène à l'observatoire.
+			local destination = if sim.visit then "observatory" else "island"
+			if target == destination and nearPlanetPortal() then
+				session.zone = destination
+				sim:leaveVisit() -- le joueur retrouve les règles de la planète en cours
+				setZone(destination)
 			end
-		elseif target == "planet" and session.zone == "island" then
-			if nearIslandPoint(WorldConfig.portalCFrame(slot).Position, GameConfig.Reach.Portal + 3) then
+		elseif target == "planet" then
+			if nearIslandPoint(WorldConfig.portalCFrame(slot).Position, reach) then
 				setZone("planet")
 			end
+		elseif target == "observatory" then
+			if nearIslandPoint(WorldConfig.observatoryPortalCFrame().Position, reach) then
+				setZone("observatory")
+			end
+		elseif target == "island" then
+			if nearPoint("observatory", WorldConfig.returnPortalCFrame(slot).Position, reach) then
+				setZone("island")
+			end
+		end
+	end
+
+	-- « Y aller » : depuis sa plateforme, vers une planète terminée.
+	local function goTo(planet: number)
+		local onPlatform = nearPoint("observatory", WorldConfig.observatoryCenter(slot), WorldConfig.Observatory.Radius)
+		if onPlatform and sim:enterVisit(planet) then
+			-- Le client change de zone avec l'image complète de la planète, envoyée ensuite.
+			session.zone = "planet"
+			player:SetAttribute("Zone", session.zone)
 		end
 	end
 
@@ -320,6 +363,11 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 	local actions: { [string]: (any, any) -> () } = {
 		travel = function(target)
 			travel(target)
+		end,
+		visit = function(planet)
+			if isInteger(planet) then
+				goTo(planet)
+			end
 		end,
 		-- Achats : chez le marchand de l'île seulement.
 		buy = function(kind)
@@ -457,7 +505,7 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 			setZone("planet")
 		end,
 
-		-- Retour sur une planète terminée (aide de test, puis observatoire).
+		-- Retour sur une planète terminée sans passer par l'observatoire (aide de test).
 		visit = function(_, planet: number)
 			if ready and sim:enterVisit(planet) then
 				setZone("planet")

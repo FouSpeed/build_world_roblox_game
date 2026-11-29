@@ -16,10 +16,15 @@ export type Content = {
 	color: Color3?,
 	body: string,
 	seconds: number?, -- fermeture automatique
+	-- Un second bouton, à côté de celui qui ferme la carte.
+	action: { text: string, run: () -> () }?,
+	tag: string?, -- pour refermer cette sorte de carte quand elle n'a plus lieu d'être
 }
 
 export type Card = {
 	show: (self: Card, content: Content) -> (),
+	-- Ferme la carte affichée si elle porte cette étiquette.
+	close: (self: Card, tag: string) -> (),
 }
 
 local Card = {}
@@ -43,17 +48,37 @@ function Card.new(): Card
 	local body = Kit.label(panel, UDim2.new(1, -32, 0, 116), UDim2.fromOffset(16, 104), 21)
 
 	local token = 0
+	local current: Content? = nil
 	local function hide()
 		token += 1
+		current = nil
 		panel.Visible = false
 	end
 	local button = Kit.button(panel, UDim2.fromOffset(180, 60), UDim2.new(0.5, -90, 1, -72), Kit.Colors.Green, hide)
-	button.Text = Locale.text("button.ok")
+	local action = Kit.button(panel, UDim2.fromOffset(180, 60), UDim2.new(0.5, 10, 1, -72), Kit.Colors.Green, function()
+		local run = current and current.action and current.action.run
+		hide()
+		if run then
+			run()
+		end
+	end)
 
 	return {
+		close = function(_, tag: string)
+			if current and current.tag == tag then
+				hide()
+			end
+		end,
 		show = function(_, content: Content)
 			token += 1
 			local mine = token
+			current = content
+			local second = content.action
+			action.Visible = second ~= nil
+			action.Text = if second then second.text else ""
+			button.Text = Locale.text(if second then "button.close" else "button.ok")
+			button.Position = UDim2.new(0.5, if second then -190 else -90, 1, -72)
+			button.BackgroundColor3 = if second then Kit.Colors.Grey else Kit.Colors.Green
 			title.Text = content.title
 			name.Visible = content.name ~= nil
 			name.Text = content.name or ""

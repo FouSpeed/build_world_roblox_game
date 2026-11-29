@@ -34,6 +34,9 @@ local ClientState = {
 	restricted = true, -- tant que le serveur n'a rien dit, aucun tirage n'est proposé
 	-- La planète terminée où se trouve le joueur, nil sinon.
 	visit = nil :: { planet: number, trees: { PlayerData.Tree } }?,
+	-- Les planètes terminées vues de l'observatoire, et l'heure (os.clock) de leur réception.
+	observatory = {} :: { { planet: number, trees: { PlayerData.Tree }, waiting: number } },
+	observatoryAt = 0,
 }
 
 local clockReceived = os.clock()
@@ -70,6 +73,13 @@ local function applyEconomy(values: any)
 	end
 end
 
+local function applyObservatory(planets: any)
+	if planets then
+		ClientState.observatory = planets
+		ClientState.observatoryAt = os.clock()
+	end
+end
+
 local function applyInventory(inventory: any)
 	local data = ClientState.data :: any
 	for key, value in inventory do
@@ -91,6 +101,7 @@ function ClientState.connect(listeners: Listeners)
 			ClientState.slot = snapshot.slot
 			ClientState.zone = snapshot.zone
 			ClientState.ready = true
+			applyObservatory(snapshot.observatory)
 			listeners.snapshot(snapshot)
 		end
 		if not ClientState.ready then
@@ -126,6 +137,7 @@ function ClientState.connect(listeners: Listeners)
 			listeners.economy()
 		end
 		if message.zone then
+			applyObservatory(message.observatory)
 			ClientState.zone = message.zone
 			listeners.zone(message.zone)
 		end

@@ -16,6 +16,7 @@ local Locale = require(Shared.Locale)
 
 local DataService = require(script.DataService)
 local IslandBuilder = require(script.IslandBuilder)
+local ObservatoryBuilder = require(script.ObservatoryBuilder)
 local PlayerSession = require(script.PlayerSession)
 local Policy = require(script.Policy)
 local StudioTools = require(script.StudioTools)
@@ -57,6 +58,7 @@ for slot = 1, WorldConfig.SlotCount do
 end
 
 IslandBuilder.build()
+ObservatoryBuilder.build()
 board.Parent = ReplicatedStorage
 remotes.Parent = ReplicatedStorage
 

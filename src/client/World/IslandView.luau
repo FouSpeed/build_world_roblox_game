@@ -72,4 +72,11 @@ function IslandView.arrival(ownSlot: number): CFrame
 	return CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
 end
 
+-- Au retour de l'observatoire : devant son portail.
+function IslandView.observatoryArrival(): CFrame
+	local portal = WorldConfig.observatoryPortalCFrame()
+	local position = (portal * CFrame.new(0, 3.5, -18)).Position
+	return CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
+end
+
 return IslandView
