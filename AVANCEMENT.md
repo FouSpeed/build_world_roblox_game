@@ -7,20 +7,19 @@ Dernière mise à jour : 29 novembre 2026
 - Phases **0** (gravité et caméra), **1** (boucle de base, île, sauvegarde, renaissance), **2** (animaux,
   œufs, arbres à planter, gains hors ligne) et **3** (arbre de compétences) : validées, dans `main` et sur
   GitHub (fusion `9376c34`).
-- Phase **4** (branche `phase-4`) : **validée en entier** (29/11) : retour sur les planètes, marchand,
-  observatoire, reliques, planètes 3 à 5 et planètes générées sans fin.
+- Phase **4** (retour sur les planètes, marchand, observatoire, reliques, planètes 3 à 5 et planètes
+  générées sans fin) : validée et fusionnée dans `main` (29/11), **pas encore envoyée sur GitHub**.
 - Phases 5 et 6 : pas commencées (`PROMPT.md`, section 10).
 - Derniers tests : 125 réussis (29/11, sauvegarde toujours en version 4). Dans Studio : saut à la planète
   12, carte et rappel de l'atout, trois pages à l'observatoire, formes des planètes 1 à 40 dessinées sans
   erreur.
 - Rythme simulé : planètes 6 à 9 en 86, 99, 97 et 102 min (visé 85, 90, 95, 100), palier d'environ
   120 min mesuré sur une partie jusqu'à la planète 18.
-- `phase-4` n'est ni fusionnée dans `main` ni envoyée sur GitHub : accord à demander.
 
 ## Prochaine étape
 
-Fusionner `phase-4` dans `main` (avec accord), puis la phase **5** : visites entre joueurs et réglages
-d'accès (`PROMPT.md`, sections 8 et 10), sur une branche `phase-5`.
+Phase **5** : visites entre joueurs et réglages d'accès (`PROMPT.md`, sections 8 et 10), sur une branche
+`phase-5` créée avant d'écrire du code.
 
 ## Problèmes ouverts
 
