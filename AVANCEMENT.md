@@ -8,7 +8,7 @@ Dernière mise à jour : 29 novembre 2026
   œufs, arbres à planter, gains hors ligne) et **3** (arbre de compétences) : validées, dans `main` et sur
   GitHub (fusion `9376c34`).
 - Phase **4** (retour sur les planètes, marchand, observatoire, reliques, planètes 3 à 5 et planètes
-  générées sans fin) : validée et fusionnée dans `main` (29/11), **pas encore envoyée sur GitHub**.
+  générées sans fin) : validée, dans `main` et sur GitHub (29/11, fusion `b31907e`).
 - Phases 5 et 6 : pas commencées (`PROMPT.md`, section 10).
 - Derniers tests : 125 réussis (29/11, sauvegarde toujours en version 4). Dans Studio : saut à la planète
   12, carte et rappel de l'atout, trois pages à l'observatoire, formes des planètes 1 à 40 dessinées sans
