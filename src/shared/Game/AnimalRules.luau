@@ -1,10 +1,12 @@
 --!strict
 -- Les animaux : œufs, achat direct, animaux actifs, fusion, et leur travail sur la planète.
--- Ils choisissent seuls leur tâche et s'y rendent à pied.
+-- Ils choisissent seuls leur tâche et s'y rendent à pied. Quand le joueur visite une planète
+-- terminée, les ramasseurs l'accompagnent (voir Visit), les autres continuent leur travail.
 
 local AnimalConfig = require(script.Parent.Parent.Config.AnimalConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
+local PlanetSurface = require(script.Parent.Parent.Planet.PlanetSurface)
 local Economy = require(script.Parent.Economy)
 local Loot = require(script.Parent.Loot)
 local PlayerData = require(script.Parent.PlayerData)
@@ -12,6 +14,13 @@ local SimCore = require(script.Parent.SimCore)
 
 type Sim = SimCore.Sim
 type Worker = SimCore.Worker
+
+-- Ce que font les animaux d'une planète.
+export type Duties = {
+	find: (index: number, worker: Worker) -> boolean, -- choisit un travail et s'y rend
+	arrive: (worker: Worker) -> (), -- sur place
+	wander: (index: number, worker: Worker) -> (),
+}
 
 local MAX_CHARGE = 1.5 -- actions mises de côté pendant la marche
 
@@ -31,10 +40,11 @@ local function owned(data: PlayerData.Data, key: string): number
 	return data.animals[key] or 0
 end
 
--- Ce que le client doit savoir pour montrer les animaux.
+-- Ce que le client doit savoir pour montrer les animaux de la planète où est le joueur.
 function AnimalRules.state(sim: Sim): { { [string]: any } }
 	local list = {}
-	for _, worker in sim.workers do
+	local workers = if sim.visit then sim.visit.workers else sim.workers
+	for _, worker in workers do
 		table.insert(list, {
 			key = worker.key,
 			from = worker.up,
@@ -46,22 +56,28 @@ function AnimalRules.state(sim: Sim): { { [string]: any } }
 end
 
 -- Une place d'arrivée près du départ, différente pour chaque animal.
-local function home(sim: Sim, index: number): Vector3
-	local kind = PlanetCatalog.Planets[sim.data.planet]
+local function home(planet: number, radius: number, index: number): Vector3
+	local kind = PlanetCatalog.get(planet)
 	local up = CubeSphere.center(CubeSphere.refId(kind.Spawn, kind.TilesPerEdge), kind.TilesPerEdge)
 	local side = up:Cross(Vector3.xAxis).Unit
 	local turn = CFrame.fromAxisAngle(up, index * 2.1):VectorToWorldSpace(side)
-	return (up + turn * (4 / sim.surface.radius)).Unit
+	return (up + turn * (4 / radius)).Unit
 end
 
--- Aligne les animaux au travail sur la liste des animaux actifs, en gardant leurs positions.
-function AnimalRules.sync(sim: Sim)
-	local previous = table.clone(sim.workers)
+-- Les animaux actifs d'une planète, en gardant les positions de ceux qui y étaient déjà.
+local function crew(
+	sim: Sim,
+	current: { Worker },
+	planet: number,
+	radius: number,
+	comes: (role: string) -> boolean
+): { Worker }
+	local previous = table.clone(current)
 	local workers: { Worker } = {}
 	for index, key in sim.data.active do
 		local species = PlayerData.parseAnimal(key)
 		local role = Loot.parseSpecies(species)
-		if not role then
+		if not role or not comes(role) then
 			continue
 		end
 		local kept: Worker? = nil
@@ -72,7 +88,7 @@ function AnimalRules.sync(sim: Sim)
 			end
 		end
 		if not kept then
-			local up = home(sim, index)
+			local up = home(planet, radius, index)
 			kept = {
 				key = key,
 				role = role,
@@ -89,7 +105,20 @@ function AnimalRules.sync(sim: Sim)
 		end
 		table.insert(workers, kept :: Worker)
 	end
-	sim.workers = workers
+	return workers
+end
+
+-- Aligne les animaux au travail sur la liste des animaux actifs.
+function AnimalRules.sync(sim: Sim)
+	local visit = sim.visit
+	sim.workers = crew(sim, sim.workers, sim.data.planet, sim.surface.radius, function(role)
+		return not (visit and role == "collector")
+	end)
+	if visit then
+		visit.workers = crew(sim, visit.workers, visit.past.planet, visit.surface.radius, function(role)
+			return role == "collector"
+		end)
+	end
 	SimCore.emit(sim, { type = "animals" })
 end
 
@@ -200,21 +229,31 @@ function AnimalRules.fuse(sim: Sim, key: string): boolean
 	return true
 end
 
--- Envoie un animal vers `to` et prévient le client.
-local function walk(sim: Sim, index: number, worker: Worker, task: string, target: number?, to: Vector3)
+-- Envoie un animal vers `to` et prévient le client (`event` : "animal" sur la planète en
+-- cours, "visitAnimal" sur la planète visitée).
+function AnimalRules.walk(
+	sim: Sim,
+	surface: PlanetSurface.Surface,
+	event: string,
+	index: number,
+	worker: Worker,
+	task: string,
+	target: number?,
+	to: Vector3
+)
 	worker.task = task
 	worker.target = target
 	worker.from = worker.up
 	worker.to = to
 	worker.elapsed = 0
-	worker.duration = sim.surface:distance(worker.up, to) / AnimalConfig.WalkSpeed
-	SimCore.emit(sim, { type = "animal", index = index, from = worker.from, to = to, duration = worker.duration })
+	worker.duration = surface:distance(worker.up, to) / AnimalConfig.WalkSpeed
+	SimCore.emit(sim, { type = event, index = index, from = worker.from, to = to, duration = worker.duration })
 end
 
 -- Les cibles déjà choisies par les autres animaux.
-local function taken(sim: Sim, worker: Worker, task: string): { [number]: boolean }
+function AnimalRules.taken(workers: { Worker }, worker: Worker, task: string): { [number]: boolean }
 	local set: { [number]: boolean } = {}
-	for _, other in sim.workers do
+	for _, other in workers do
 		if other ~= worker and other.task == task and other.target then
 			set[other.target] = true
 		end
@@ -222,18 +261,22 @@ local function taken(sim: Sim, worker: Worker, task: string): { [number]: boolea
 	return set
 end
 
+local function walk(sim: Sim, index: number, worker: Worker, task: string, target: number?, to: Vector3)
+	AnimalRules.walk(sim, sim.surface, "animal", index, worker, task, target, to)
+end
+
 -- Choisit un travail ; renvoie faux s'il n'y en a pas.
 local function findWork(sim: Sim, index: number, worker: Worker): boolean
 	local data = sim.data
 	if worker.role == "collector" then
-		local leaf = SimCore.nearestLeaf(sim, worker.up, math.huge, taken(sim, worker, "leaf"))
+		local leaf = SimCore.nearestLeaf(sim, worker.up, math.huge, AnimalRules.taken(sim.workers, worker, "leaf"))
 		if leaf then
 			walk(sim, index, worker, "leaf", leaf.id, leaf.up)
 			return true
 		end
 	elseif worker.role == "placer" then
 		if data.blocks >= 1 then
-			local tile = SimCore.nearestFrontier(sim, worker.up, taken(sim, worker, "tile"))
+			local tile = SimCore.nearestFrontier(sim, worker.up, AnimalRules.taken(sim.workers, worker, "tile"))
 			if tile then
 				-- Il s'arrête au bord, juste avant l'emplacement vide.
 				local center = SimCore.tileCenter(sim, tile)
@@ -263,17 +306,29 @@ local function findWork(sim: Sim, index: number, worker: Worker): boolean
 	return false
 end
 
-local function wander(sim: Sim, index: number, worker: Worker)
+-- Une promenade jusqu'à une tuile libre voisine.
+function AnimalRules.wander(
+	sim: Sim,
+	surface: PlanetSurface.Surface,
+	tiles: { number },
+	occupied: { [number]: boolean },
+	event: string,
+	index: number,
+	worker: Worker
+)
 	local near = {}
-	local limit = math.cos(AnimalConfig.WanderRadius / sim.surface.radius)
-	local occupied = SimCore.occupied(sim)
-	for _, tile in sim.data.tiles do
-		if SimCore.tileCenter(sim, tile):Dot(worker.up) >= limit and not occupied[tile] then
-			table.insert(near, tile)
+	local limit = math.cos(AnimalConfig.WanderRadius / surface.radius)
+	for _, tile in tiles do
+		if not occupied[tile] then
+			local center = CubeSphere.center(tile, surface.tilesPerEdge)
+			if center:Dot(worker.up) >= limit then
+				table.insert(near, center)
+			end
 		end
 	end
 	if #near > 0 then
-		walk(sim, index, worker, "wander", nil, SimCore.tileCenter(sim, near[sim.random:NextInteger(1, #near)]))
+		local goal = near[sim.random:NextInteger(1, #near)]
+		AnimalRules.walk(sim, surface, event, index, worker, "wander", nil, goal)
 	end
 end
 
@@ -313,9 +368,11 @@ local function work(sim: Sim, worker: Worker)
 	end
 end
 
-function AnimalRules.step(sim: Sim, dt: number)
+-- Fait avancer des animaux : leurs actions se rechargent, ils marchent, travaillent ou se
+-- promènent. Les recycleurs ne se rechargent pas : leur puissance s'ajoute au composteur.
+function AnimalRules.advance(sim: Sim, workers: { Worker }, dt: number, duties: Duties)
 	local speed = Economy.speed(sim.data)
-	for index, worker in sim.workers do
+	for index, worker in workers do
 		if worker.role ~= "recycler" then
 			local power = Economy.animalPower(sim.data, worker.key)
 			worker.charge = math.min(MAX_CHARGE, worker.charge + dt * speed * power)
@@ -326,7 +383,7 @@ function AnimalRules.step(sim: Sim, dt: number)
 			worker.up = worker.from:Lerp(worker.to, alpha).Unit
 		end
 		if worker.task == "wander" or worker.task == "idle" then
-			if findWork(sim, index, worker) then
+			if duties.find(index, worker) then
 				continue
 			end
 			if worker.elapsed >= worker.duration then
@@ -334,13 +391,28 @@ function AnimalRules.step(sim: Sim, dt: number)
 				worker.pause += dt
 				if worker.pause >= AnimalConfig.WanderPause then
 					worker.pause = 0
-					wander(sim, index, worker)
+					duties.wander(index, worker)
 				end
 			end
 		elseif worker.elapsed >= worker.duration then
-			work(sim, worker)
+			duties.arrive(worker)
 		end
 	end
+end
+
+-- Les animaux de la planète en cours.
+function AnimalRules.step(sim: Sim, dt: number)
+	AnimalRules.advance(sim, sim.workers, dt, {
+		find = function(index, worker)
+			return findWork(sim, index, worker)
+		end,
+		arrive = function(worker)
+			work(sim, worker)
+		end,
+		wander = function(index, worker)
+			AnimalRules.wander(sim, sim.surface, sim.data.tiles, SimCore.occupied(sim), "animal", index, worker)
+		end,
+	})
 end
 
 -- Feuilles recyclées par seconde par les animaux arrivés à un composteur.

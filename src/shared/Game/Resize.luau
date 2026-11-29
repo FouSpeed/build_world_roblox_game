@@ -10,7 +10,7 @@ local Resize = {}
 
 -- Les tuiles posées au départ d'une planète.
 function Resize.startTiles(index: number): { number }
-	local kind = PlanetCatalog.Planets[index]
+	local kind = PlanetCatalog.get(index)
 	local n = kind.TilesPerEdge
 	local face = CubeSphere.faceIndex(kind.Start.Face)
 	local tiles = {}
@@ -25,7 +25,7 @@ end
 -- Les nouvelles tuiles posées : le même pourcentage, d'un seul tenant, en reprenant d'abord
 -- le départ puis les endroits qui étaient posés.
 local function remapTiles(index: number, tiles: { number }, oldN: number): { number }
-	local kind = PlanetCatalog.Planets[index]
+	local kind = PlanetCatalog.get(index)
 	local n = kind.TilesPerEdge
 	local total, oldTotal = CubeSphere.tileCount(n), CubeSphere.tileCount(oldN)
 	if #tiles >= oldTotal then
@@ -81,7 +81,7 @@ end
 
 -- Renvoie une fonction qui donne la tuile posée et libre la plus proche d'une ancienne tuile.
 local function relocator(index: number, tiles: { number }, oldN: number): (number) -> number?
-	local kind = PlanetCatalog.Planets[index]
+	local kind = PlanetCatalog.get(index)
 	local n = kind.TilesPerEdge
 	local used: { [number]: boolean } = {
 		[CubeSphere.refId(kind.Spawn, n)] = true,
@@ -106,7 +106,7 @@ local function relocator(index: number, tiles: { number }, oldN: number): (numbe
 end
 
 function Resize.apply(data: any)
-	local kind = PlanetCatalog.Planets[data.planet]
+	local kind = PlanetCatalog.get(data.planet)
 	if kind and data.tilesPerEdge ~= kind.TilesPerEdge then
 		local oldN = data.tilesPerEdge
 		data.tiles = remapTiles(data.planet, data.tiles, oldN)
@@ -138,7 +138,7 @@ function Resize.apply(data: any)
 
 	-- Les planètes terminées restent entières ; seuls leurs arbres changent de tuile.
 	for _, past in data.history do
-		local pastKind = PlanetCatalog.Planets[past.planet]
+		local pastKind = PlanetCatalog.get(past.planet)
 		if pastKind and past.tilesPerEdge ~= pastKind.TilesPerEdge then
 			local n = pastKind.TilesPerEdge
 			local all = table.create(CubeSphere.tileCount(n))

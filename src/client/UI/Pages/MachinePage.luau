@@ -14,7 +14,7 @@ local Window = require(script.Parent.Parent.Window)
 local MachinePage = {}
 
 function MachinePage.page(place: (id: number) -> ()): Window.Page
-	local planetKey = PlanetCatalog.Planets[ClientState.data.planet].Key
+	local planetKey = PlanetCatalog.get(ClientState.data.planet).Key
 	local rows: { Window.Row } = {}
 	local stored = 0
 	for _, machine in ClientState.data.machines do

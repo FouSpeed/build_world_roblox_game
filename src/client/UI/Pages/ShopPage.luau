@@ -38,7 +38,7 @@ local function priceButton(price: number?, action: () -> ()): Window.Button
 end
 
 local function planetKey(): string
-	return PlanetCatalog.Planets[ClientState.data.planet].Key
+	return PlanetCatalog.get(ClientState.data.planet).Key
 end
 
 local function rarityName(rarity: string): string
@@ -120,7 +120,7 @@ end
 
 local function seeds(showOdds: (Odds) -> ()): { Row }
 	local rows: { Row } = {
-		{ title = Locale.text("shop.seeds.note", { planet = Locale.text(`planet.{planetKey()}`) }) },
+		{ title = Locale.text("shop.seeds.note", { planet = Locale.planetName(ClientState.data.planet) }) },
 	}
 	local function owned(seed: string): string
 		return Locale.text("shop.seeds.owned", { n = seedCount(seed) })

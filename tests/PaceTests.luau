@@ -6,6 +6,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local PlanetCatalog = require(Shared.Config.PlanetCatalog)
+local PlanetUpgradeConfig = require(Shared.Config.PlanetUpgradeConfig)
+local PlanetGenerator = require(Shared.Planet.PlanetGenerator)
 local PlayerData = require(Shared.Game.PlayerData)
 
 local Bot = require(script.Parent.Bot)
@@ -82,6 +85,66 @@ suite:test("la Roche reste finissable (information)", function()
 	local result = Bot.play(data)
 	check(result.finished < 150, `Roche en {result.finished} min`)
 	return string.format("%.1f minutes", result.finished)
+end)
+
+suite:test("la Roche avec toutes les améliorations de l'Humus (information)", function()
+	local data = PlayerData.template()
+	data.rebirths = 1
+	data.crystals = 1
+	PlayerData.startPlanet(data, 2)
+	for _, upgrade in PlanetUpgradeConfig.Upgrades do
+		if upgrade.Resource == "humus" then
+			data.upgrades[upgrade.Key] = PlanetUpgradeConfig.MaxLevel
+		end
+	end
+	local result = Bot.play(data)
+	check(result.finished > 30, `Roche en {result.finished} min`)
+	return string.format("%.1f minutes", result.finished)
+end)
+
+-- Deux parties enchaînées depuis la Terre, avec cristaux, compétences, animaux et reliques
+-- gardés, sans les améliorations des planètes : minutes de chaque planète, en moyenne.
+local CHAINED = 9
+local chained: { number } = {}
+local function chainTimes(): { number }
+	if #chained == 0 then
+		local seeds = { 42, 2026 }
+		local totals = table.create(CHAINED, 0)
+		for _, seed in seeds do
+			for planet, result in Bot.chain(CHAINED, { seed = seed }) do
+				totals[planet] += result.finished / #seeds
+			end
+		end
+		chained = totals
+	end
+	return chained
+end
+
+suite:test("Désert, Océan et glace et Lave : environ 1 h, 1 h 10 et 1 h 20", function()
+	local totals = chainTimes()
+	local text = string.format(
+		"Terre %.1f, Roche %.1f, Désert %.1f, Océan %.1f, Lave %.1f minutes",
+		table.unpack(totals, 1, 5)
+	)
+	check(totals[3] >= 52 and totals[3] <= 68, text)
+	check(totals[4] >= 62 and totals[4] <= 78, text)
+	check(totals[5] >= 72 and totals[5] <= 90, text)
+	check(totals[3] < totals[4] and totals[4] < totals[5], text)
+	return text
+end)
+
+suite:test("planètes générées : proches de la durée visée, atout compris", function()
+	local totals = chainTimes()
+	local lines = {}
+	for planet = 6, CHAINED do
+		local wanted = PlanetGenerator.minutes(planet)
+		local perk = PlanetCatalog.get(planet).Perk
+		local text = string.format("planète %d (%s) %.1f min pour %d", planet, perk, totals[planet], wanted)
+		-- Un atout de recyclage accélère la construction d'un quart au plus.
+		check(totals[planet] >= wanted * 0.68 and totals[planet] <= wanted * 1.25, text)
+		table.insert(lines, text)
+	end
+	return table.concat(lines, ", ")
 end)
 
 return suite

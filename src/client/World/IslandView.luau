@@ -15,22 +15,28 @@ local OWN_VEIL = Color3.fromRGB(90, 255, 170)
 
 local IslandView = {}
 
-function IslandView.setup(ownSlot: number, openShop: () -> ())
-	local island = workspace:WaitForChild("Island")
-	local board = ReplicatedStorage:WaitForChild("PlanetBoard")
-
-	local merchant = island:WaitForChild("Merchant")
-	local merchantSign = merchant:WaitForChild("Sign") :: BasePart
-	Shapes.sign(merchantSign, Locale.text("sign.merchant"), 11, 250)
+-- Le panneau et le bouton d'action d'un marchand de l'île.
+local function merchant(island: Instance, name: string, textKey: string, open: () -> ())
+	local model = island:WaitForChild(name)
+	local sign = model:WaitForChild("Sign") :: BasePart
+	Shapes.sign(sign, Locale.text(textKey), 11, 250)
 
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = Locale.text("sign.merchant")
+	prompt.ObjectText = Locale.text(textKey)
 	prompt.ActionText = Locale.text("prompt.shop")
 	prompt.MaxActivationDistance = GameConfig.Reach.Merchant
 	prompt.RequiresLineOfSight = false
 	prompt.HoldDuration = 0
-	prompt.Parent = merchant:WaitForChild("Counter")
-	prompt.Triggered:Connect(openShop)
+	prompt.Parent = model:WaitForChild("Counter")
+	prompt.Triggered:Connect(open)
+end
+
+function IslandView.setup(ownSlot: number, openShop: () -> (), openPlanetShop: () -> ())
+	local island = workspace:WaitForChild("Island")
+	local board = ReplicatedStorage:WaitForChild("PlanetBoard")
+
+	merchant(island, "Merchant", "sign.merchant", openShop)
+	merchant(island, "PlanetMerchant", "sign.planetMerchant", openPlanetShop)
 
 	for slot = 1, WorldConfig.SlotCount do
 		local portal = island:WaitForChild(`Portal{slot}`)
@@ -63,6 +69,13 @@ function IslandView.arrival(ownSlot: number): CFrame
 	local portal = WorldConfig.portalCFrame(ownSlot)
 	-- Assez loin du portail pour que la caméra, derrière le joueur, ne soit pas dedans.
 	local position = (portal * CFrame.new(0, 3.5, -20)).Position
+	return CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
+end
+
+-- Au retour de l'observatoire : devant son portail.
+function IslandView.observatoryArrival(): CFrame
+	local portal = WorldConfig.observatoryPortalCFrame()
+	local position = (portal * CFrame.new(0, 3.5, -18)).Position
 	return CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
 end
 

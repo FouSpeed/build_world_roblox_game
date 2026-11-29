@@ -16,6 +16,7 @@ local Locale = require(Shared.Locale)
 
 local DataService = require(script.DataService)
 local IslandBuilder = require(script.IslandBuilder)
+local ObservatoryBuilder = require(script.ObservatoryBuilder)
 local PlayerSession = require(script.PlayerSession)
 local Policy = require(script.Policy)
 local StudioTools = require(script.StudioTools)
@@ -57,6 +58,7 @@ for slot = 1, WorldConfig.SlotCount do
 end
 
 IslandBuilder.build()
+ObservatoryBuilder.build()
 board.Parent = ReplicatedStorage
 remotes.Parent = ReplicatedStorage
 
@@ -66,12 +68,10 @@ local taken: { [number]: Player } = {}
 
 local function publish(session: PlayerSession.Session)
 	local entry = slots[session.slot]
-	local planet = session.sim.data.planet
+	-- La planète affichée est celle où se trouve le joueur : un autre le voit marcher dessus.
+	local planet, _, tiles = session.sim:shownPlanet()
 	entry:SetAttribute("Planet", planet)
-	entry:SetAttribute(
-		"Coarse",
-		CoarsePlanet.encode(session.sim.data.tiles, PlanetCatalog.Planets[planet].TilesPerEdge)
-	)
+	entry:SetAttribute("Coarse", CoarsePlanet.encode(tiles, PlanetCatalog.get(planet).TilesPerEdge))
 	session.tilesChanged = false
 end
 
@@ -177,6 +177,10 @@ StudioTools.watch(function(name: string, value: number)
 			session.sim.data.coins += value
 		elseif name == "TestXp" then
 			session.sim.data.xp += value
+		elseif name == "TestResource" then
+			StudioTools.giveResources(session.sim, value)
+		elseif name == "TestRelics" then
+			StudioTools.giveRelics(session.sim, value)
 		elseif name == "TestAbsence" then
 			session:absent(value)
 		elseif name == "TestTrees" then
@@ -185,6 +189,10 @@ StudioTools.watch(function(name: string, value: number)
 		elseif name == "TestFill" then
 			StudioTools.fill(session.sim, value)
 			session:resend()
+		elseif name == "TestVisit" then
+			session:visit(value)
+		elseif name == "TestPlanet" then
+			StudioTools.advance(session.sim, value)
 		end
 	end
 end)

@@ -19,8 +19,24 @@ local WorldConfig = {
 		Thickness = 14,
 		SpawnPosition = Vector3.new(0, 0, 8),
 		MerchantPosition = Vector3.new(0, 0, -24),
+		-- Entre deux arrivées de portail, à l'écart de l'autre marchand.
+		PlanetMerchantPosition = Vector3.new(26, 0, 0),
 		PortalRing = 62,
 		WallHeight = 30,
+		-- Portail de l'observatoire, près du marchand des planètes et à l'écart des arrivées.
+		ObservatoryPortal = Vector3.new(28, 0, -28),
+	},
+
+	-- Une plateforme par emplacement, haut dans le ciel et loin des autres. On y arrive tourné
+	-- vers -Z, où les planètes sont rangées en arc. Les positions partent de son centre.
+	Observatory = {
+		Height = 4000,
+		Spacing = 3000,
+		Radius = 32,
+		WallHeight = 30,
+		Arrival = Vector3.new(0, 3.5, 14),
+		ReturnPortal = Vector3.new(-21, 0, 4),
+		Telescope = Vector3.new(20, 0, -2),
 	},
 }
 
@@ -38,6 +54,23 @@ end
 function WorldConfig.portalCFrame(slot: number): CFrame
 	local position = slotDirection(slot) * WorldConfig.Island.PortalRing
 	return CFrame.lookAt(position, Vector3.zero)
+end
+
+-- Portail de l'observatoire sur l'île, tourné vers le centre.
+function WorldConfig.observatoryPortalCFrame(): CFrame
+	return CFrame.lookAt(WorldConfig.Island.ObservatoryPortal, Vector3.zero)
+end
+
+-- Centre du sol de la plateforme d'un emplacement.
+function WorldConfig.observatoryCenter(slot: number): Vector3
+	local across = (slot - (SLOT_COUNT + 1) / 2) * WorldConfig.Observatory.Spacing
+	return Vector3.new(across, WorldConfig.Observatory.Height, 0)
+end
+
+-- Portail qui ramène de la plateforme à l'île, tourné vers son centre.
+function WorldConfig.returnPortalCFrame(slot: number): CFrame
+	local center = WorldConfig.observatoryCenter(slot)
+	return CFrame.lookAt(center + WorldConfig.Observatory.ReturnPortal, center)
 end
 
 return WorldConfig

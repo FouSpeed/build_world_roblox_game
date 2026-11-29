@@ -39,9 +39,10 @@ end
 
 function TreePage.page(actions: Actions): Window.Page
 	local data = ClientState.data
-	local planet = data.planet
+	-- La planète où l'on plante : celle visitée, sinon celle en cours.
+	local planet, trees = ClientState.plot()
 	local limit = Economy.treeLimit(data)
-	local room = #data.trees < limit
+	local room = #trees < limit
 
 	local function plantButton(run: () -> ()): Window.Button
 		return {
@@ -51,8 +52,8 @@ function TreePage.page(actions: Actions): Window.Page
 		}
 	end
 
-	local rows: { Row } = { { title = Locale.text("trees.planted", { n = #data.trees, max = limit }) } }
-	if #data.trees > 0 then
+	local rows: { Row } = { { title = Locale.text("trees.planted", { n = #trees, max = limit }) } }
+	if #trees > 0 then
 		table.insert(rows, {
 			title = Locale.text("trees.remove"),
 			detail = Locale.text("trees.remove.desc"),
@@ -62,7 +63,7 @@ function TreePage.page(actions: Actions): Window.Page
 
 	table.insert(rows, {
 		title = Locale.text("trees.seeds", {
-			planet = Locale.text(`planet.{PlanetCatalog.Planets[planet].Key}`),
+			planet = Locale.planetName(planet),
 		}),
 	})
 	local seeds = 0
@@ -87,7 +88,8 @@ function TreePage.page(actions: Actions): Window.Page
 		end
 	end
 	if seeds == 0 then
-		table.insert(rows, { title = "", detail = Locale.text("trees.noSeeds") })
+		local key = if ClientState.visit then "trees.noSeeds.visit" else "trees.noSeeds"
+		table.insert(rows, { title = "", detail = Locale.text(key) })
 	end
 
 	local stored, elsewhere = {}, 0
@@ -112,14 +114,26 @@ function TreePage.page(actions: Actions): Window.Page
 		end)
 		for _, tree in stored do
 			local level = Economy.treeLevel(tree.growth)
+			local detail
+			if ClientState.visit then
+				-- Sur une planète terminée, un arbre apporte sa ressource et pas de pièces.
+				local planted = { id = tree.id, tile = 0, kind = tree.kind, birth = -tree.growth }
+				detail = Locale.text("trees.stored.desc.resource", {
+					level = level,
+					n = Locale.decimal(Economy.resourceRate(data, planet, { planted }, 0) * 60),
+					resource = Locale.text(`resource.{PlanetCatalog.get(planet).Resource}`),
+				})
+			else
+				detail = Locale.text("trees.stored.desc", {
+					level = level,
+					n = Locale.decimal(Economy.treeIncome(data, tree.kind, level)),
+				})
+			end
 			table.insert(rows, {
 				key = tostring(tree.id),
 				title = Locale.text(`tree.{tree.kind}`),
 				accent = LootConfig.RarityColors[tree.kind],
-				detail = Locale.text("trees.stored.desc", {
-					level = level,
-					n = Locale.decimal(Economy.treeIncome(data, tree.kind, level)),
-				}),
+				detail = detail,
 				buttons = {
 					plantButton(function()
 						actions.plantTree(tree.id, tree.kind)

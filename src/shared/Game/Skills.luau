@@ -4,7 +4,9 @@
 
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local SkillConfig = require(script.Parent.Parent.Config.SkillConfig)
+local PlanetUpgrades = require(script.Parent.PlanetUpgrades)
 local PlayerData = require(script.Parent.PlayerData)
+local Relics = require(script.Parent.Relics)
 
 local Skills = {}
 
@@ -68,14 +70,19 @@ function Skills.factor(data: PlayerData.Data, key: string): number
 	return 1 + Skills.bonus(data, key)
 end
 
+-- Toute l'XP gagnée passe par ici : compétence « Savoir », relique et amélioration.
 function Skills.addXp(data: PlayerData.Data, amount: number)
-	data.xp += amount * Skills.factor(data, "knowledge")
+	data.xp += amount
+		* Skills.factor(data, "knowledge")
+		* Relics.factor(data, "xp")
+		* PlanetUpgrades.factor(data, "xp")
 end
 
 -- Blocs offerts pour `blocks` blocs recyclés : chacun a la chance d'en donner un de plus
 -- (au-delà de 100 %, un de plus à coup sûr et une chance d'un autre).
 function Skills.bonusBlocks(data: PlayerData.Data, blocks: number, random: Random): number
-	local expected = blocks * Skills.bonus(data, "bonusBlocks")
+	local chance = Skills.bonus(data, "bonusBlocks") + PlanetUpgrades.bonus(data, "bonusBlocks")
+	local expected = blocks * chance
 	if expected <= 0 then
 		return 0
 	end

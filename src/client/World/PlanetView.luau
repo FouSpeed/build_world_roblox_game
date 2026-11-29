@@ -19,6 +19,7 @@ local Locale = require(Shared.Locale)
 local AnimalView = require(script.Parent.AnimalView)
 local Models = require(script.Parent.Models)
 local PlanetRenderer = require(script.Parent.PlanetRenderer)
+local PlanetStyle = require(script.Parent.PlanetStyle)
 local Shapes = require(script.Parent.Shapes)
 
 local GHOST_COLOR = Color3.fromRGB(205, 235, 255)
@@ -68,7 +69,12 @@ export type PlanetView = {
 	setQueue: (self: PlanetView, leaves: number) -> (),
 	addLeaf: (self: PlanetView, id: number, up: Vector3) -> (),
 	removeLeaf: (self: PlanetView, id: number) -> (),
+	-- Un sac de ressource (planète terminée) : nouveau, ou dont le contenu a changé.
+	setPile: (self: PlanetView, id: number, up: Vector3, amount: number) -> (),
+	removePile: (self: PlanetView, id: number) -> (),
 	setPreview: (self: PlanetView, tile: number?, valid: boolean?) -> (),
+	-- Garde les particules de la planète autour du joueur.
+	follow: (self: PlanetView, up: Vector3) -> (),
 	setVisible: (self: PlanetView, visible: boolean) -> (),
 	destroy: (self: PlanetView) -> (),
 }
@@ -81,15 +87,20 @@ function PlanetView.new(
 	tiles: { number },
 	trees: { PlayerData.Tree },
 	machines: { PlayerData.Machine },
-	treeInfo: (tree: PlayerData.Tree) -> (number, number) -- niveau et pièces par seconde
+	treeInfo: (tree: PlayerData.Tree) -> (number, string), -- niveau et texte du panneau
+	portalKey: string -- texte du panneau du portail : où il mène
 ): PlanetView
-	local kind = PlanetCatalog.Planets[index]
+	local kind = PlanetCatalog.get(index)
 	local n = kind.TilesPerEdge
 	local surface = PlanetSurface.new(kind.Radius, n, tiles)
 
 	local model = Instance.new("Model")
 	model.Name = "MyPlanet"
-	local renderer = PlanetRenderer.new(surface, kind, center, model)
+	local renderer = PlanetRenderer.new(surface, kind, center, model, true)
+	local ambiance = PlanetStyle.ambiance(model, kind, center)
+	if ambiance then
+		ambiance(CubeSphere.center(CubeSphere.refId(kind.Spawn, n), n))
+	end
 
 	local function folder(name: string): Folder
 		local created = Instance.new("Folder")
@@ -102,6 +113,8 @@ function PlanetView.new(
 	local treeFolder = folder("Trees")
 	local leafFolder = folder("Leaves")
 	local animalFolder = folder("Animals")
+	local pileFolder = folder("Piles")
+	local piles: { [number]: { model: Model, up: Vector3, size: number } } = {}
 
 	local ghosts: { [number]: Part } = {}
 	local leafParts: { [number]: Part } = {}
@@ -177,7 +190,8 @@ function PlanetView.new(
 		queueLabel = nil
 		for _, machine in view.machines do
 			if machine.tile ~= 0 then
-				local object = Models.machine(machine.kind, frame(CubeSphere.center(machine.tile, n)), kind.Colors, kind.Key)
+				local base = frame(CubeSphere.center(machine.tile, n))
+				local object = Models.machine(machine.kind, base, kind.Colors, kind.Look.Machine)
 				local first = object:FindFirstChildWhichIsA("BasePart")
 				if first then
 					local anchor = Shapes.block(
@@ -206,7 +220,7 @@ function PlanetView.new(
 		local present: { [number]: boolean } = {}
 		for _, tree in view.trees do
 			present[tree.id] = true
-			local level, income = treeInfo(tree)
+			local level, text = treeInfo(tree)
 			local scale = Economy.treeScale(level)
 			local signature = `{tree.tile}/{tree.kind}/{math.floor(scale * 50 + 0.5)}`
 			local object = treeObjects[tree.id]
@@ -216,7 +230,7 @@ function PlanetView.new(
 				end
 				local up = CubeSphere.center(tree.tile, n)
 				local base = frame(up)
-				local built = Models.tree(base, kind.Colors, tree.kind, scale)
+				local built = Models.tree(base, kind, tree.kind, scale)
 				local parts = {}
 				for _, child in built:GetChildren() do
 					if child:IsA("BasePart") then
@@ -243,7 +257,6 @@ function PlanetView.new(
 				}
 				treeObjects[tree.id] = object :: TreeObject
 			end
-			local text = Locale.text("tree.sign", { level = level, n = Locale.decimal(income) })
 			local current = object :: TreeObject
 			if current.label.Text ~= text then
 				current.label.Text = text
@@ -382,6 +395,42 @@ function PlanetView.new(
 			end
 		end,
 
+		setPile = function(_, id: number, up: Vector3, amount: number)
+			-- Le sac grossit avec son contenu, par crans pour ne pas le refaire sans cesse.
+			local size = math.min(1.8, 0.8 + 0.25 * math.floor(math.log10(math.max(1, amount)) * 2))
+			local old = piles[id]
+			if old and old.size == size then
+				return
+			end
+			if old then
+				old.model:Destroy()
+			end
+			local base = frame(up) * CFrame.Angles(0, (id * 2.4) % 6.28, 0)
+			local sack = Models.sack(base, kind.Colors.Resource, size)
+			sack.Parent = pileFolder
+			piles[id] = { model = sack, up = up, size = size }
+		end,
+
+		removePile = function(_, id: number)
+			local pile = piles[id]
+			if not pile then
+				return
+			end
+			piles[id] = nil
+			for _, part in pile.model:GetChildren() do
+				if part:IsA("BasePart") then
+					local info = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+					TweenService:Create(part, info, {
+						CFrame = part.CFrame + pile.up * 3,
+						Size = Vector3.one * 0.1,
+					}):Play()
+				end
+			end
+			task.delay(0.3, function()
+				pile.model:Destroy()
+			end)
+		end,
+
 		setPreview = function(_, tile: number?, valid: boolean?)
 			if not tile then
 				preview.Transparency = 1
@@ -392,6 +441,12 @@ function PlanetView.new(
 			preview.CFrame = base * CFrame.new(0, 0.2, 0)
 			preview.Color = if valid then Color3.fromRGB(80, 255, 120) else Color3.fromRGB(255, 80, 80)
 			preview.Transparency = 0.35
+		end,
+
+		follow = function(_, up: Vector3)
+			if ambiance then
+				ambiance(up)
+			end
 		end,
 
 		setVisible = function(_, visible: boolean)
@@ -419,7 +474,7 @@ function PlanetView.new(
 		GHOST_COLOR
 	)
 	portalAnchor.Transparency = 1
-	Shapes.sign(portalAnchor, Locale.text("sign.toIsland"), 7, 70)
+	Shapes.sign(portalAnchor, Locale.text(portalKey), 7, 70)
 	updateGhosts()
 	model.Parent = workspace
 

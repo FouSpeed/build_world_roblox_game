@@ -80,13 +80,13 @@ local GameConfig = {
 		-- Les arbres sont la seule source de pièces : un arbre plus rare en rapporte
 		-- davantage chaque seconde et fait tomber plus de feuilles.
 		Kinds = {
-			basic = { DropInterval = 1.5, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1 },
-			common = { DropInterval = 1.4, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1.2 },
-			rare = { DropInterval = 1.15, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1.8 },
-			epic = { DropInterval = 0.95, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 3 },
-			legendary = { DropInterval = 0.75, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 5.5 },
-			mythic = { DropInterval = 0.6, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 10 },
-			celestial = { DropInterval = 0.45, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 20 },
+			basic = { DropInterval = 1.5, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1, ResourcePerSecond = 0.01 },
+			common = { DropInterval = 1.4, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1.2, ResourcePerSecond = 0.012 },
+			rare = { DropInterval = 1.15, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1.8, ResourcePerSecond = 0.018 },
+			epic = { DropInterval = 0.95, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 3, ResourcePerSecond = 0.03 },
+			legendary = { DropInterval = 0.75, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 5.5, ResourcePerSecond = 0.055 },
+			mythic = { DropInterval = 0.6, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 10, ResourcePerSecond = 0.1 },
+			celestial = { DropInterval = 0.45, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 20, ResourcePerSecond = 0.2 },
 		},
 
 		Limit = 15, -- arbres par planète au départ, arbre basique compris
@@ -114,6 +114,12 @@ local GameConfig = {
 		GroundLeavesLimit = 150,
 	},
 
+	-- Planètes terminées : leurs arbres produisent la ressource de la planète
+	-- (`ResourcePerSecond`), qui attend au sol, en sacs, que le joueur vienne la ramasser.
+	Resource = {
+		MaxPiles = 60, -- sacs affichés au plus ; au-delà, ils grossissent (rien n'est perdu)
+	},
+
 	Offline = {
 		Efficiency = 0.5, -- part de la production normale quand le joueur est déconnecté
 		MaxSeconds = 4 * 3600, -- durée comptée au plus (production et niveaux des arbres)
@@ -130,8 +136,6 @@ local GameConfig = {
 		PriceGrowth = 1.55,
 		RebirthBonus = 0.25, -- +25 % de capacité par renaissance, additionnés
 	},
-
-	LeavesPerBlock = 3,
 
 	Rewards = {
 		XpPerTile = 2,

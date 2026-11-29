@@ -1,34 +1,57 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 28 novembre 2026
+Dernière mise à jour : 29 novembre 2026
 
 ## Où on en est
 
 - Phases **0** (gravité et caméra), **1** (boucle de base, île, sauvegarde, renaissance), **2** (animaux,
   œufs, arbres à planter, gains hors ligne) et **3** (arbre de compétences) : validées, dans `main` et sur
-  GitHub.
-- Phases 4 à 6 : pas commencées (liste dans `PROMPT.md`, section 10).
+  GitHub (fusion `9376c34`).
+- Phase **4** (retour sur les planètes, marchand, observatoire, reliques, planètes 3 à 5 et planètes
+  générées sans fin) : validée et fusionnée dans `main` (29/11), **pas encore envoyée sur GitHub**.
+- Phases 5 et 6 : pas commencées (`PROMPT.md`, section 10).
+- Derniers tests : 125 réussis (29/11, sauvegarde toujours en version 4). Dans Studio : saut à la planète
+  12, carte et rappel de l'atout, trois pages à l'observatoire, formes des planètes 1 à 40 dessinées sans
+  erreur.
+- Rythme simulé : planètes 6 à 9 en 86, 99, 97 et 102 min (visé 85, 90, 95, 100), palier d'environ
+  120 min mesuré sur une partie jusqu'à la planète 18.
 
 ## Prochaine étape
 
-Phase 4, sur demande : créer la branche `phase-4` depuis `main` et poser les questions avant de coder.
+Phase **5** : visites entre joueurs et réglages d'accès (`PROMPT.md`, sections 8 et 10), sur une branche
+`phase-5` créée avant d'écrire du code.
 
 ## Problèmes ouverts
 
-- Questions à poser avant la phase 4 : production hors ligne des planètes terminées ; place des animaux
-  quand le joueur est sur une planète terminée (`PROMPT.md`, section 12).
+- Durées, prix du marchand et production des ressources calculés sur des parties simulées : à confirmer
+  en jouant. Sur les suites de planètes, le joueur automatique ne va chez le marchand que toutes les
+  3 minutes au plus, et n'achète aucune amélioration de planète (elles accélèrent le jeu).
+- Jusqu'à la planète 7 environ, le recyclage freine la construction (feuilles en attente) ; à partir de
+  la 9, ce sont les feuilles : l'atout « recyclage » y sert sans doute peu, et un atout « feuilles »
+  (écarté sur la foi des premières planètes) n'a pas été mesuré.
+- Changer les listes de `GeneratedPlanetConfig` change le nom, l'apparence ou l'atout de planètes que des
+  joueurs ont déjà : à figer avant publication.
+- Studio n'affiche plus le bouton Rojo (module pourtant installé) : reconstruire le lieu avec
+  `rojo build` et le rouvrir, ou recopier les scripts par le serveur MCP (fait le 29/11) ; vérifier
+  avant de tester que Studio a le nouveau code.
+- Observatoire et flèches pas essayés au doigt ni sur un écran de téléphone ; une page de cinq planètes
+  fait jusqu'à 10 000 éléments à afficher.
 - Cinq questions à poser avant la phase 6 : graine du vide, arbre unique, pass hors ligne (section 12).
+- Jamais vérifié : vrai téléphone, vraie sauvegarde, plusieurs joueurs, manette, texte anglais à l'écran.
+- À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité).
+- Ne pas republier une phase antérieure sur le même lieu : les sauvegardes converties s'abîmeraient.
 
 ## Décisions récentes
 
 - Une branche par phase ; fusion dans `main` seulement après test et accord.
 - Aucun animal ni machine planteur ; aucune donnée de joueur ne doit être perdue.
-- Règles d'économie de contexte ajoutées à `CLAUDE.md` (`08f48ff`).
-- Phase 3 : neuf compétences, un niveau d'XP à 300 XP au plus, composteurs un peu ralentis pour garder la
-  Terre à 48-52 min.
+- Détails de la phase 4 dans `PROMPT.md`, section 7 : planète terminée, marchand, observatoire, reliques.
+- 29/11, 5a : planètes 3 à 5 à la taille de la Roche, montée douce (1 h, 1 h 10, 1 h 20), bloc plus cher
+  en feuilles, un thème d'améliorations par ressource.
+- 29/11, 5b : planètes générées identiques pour tous, un atout de +25 %, durée jusqu'à 2 h, Poussière
+  d'étoile sans niveau maximal, pages de 5 et six socles fixes ; style féérique et cosmique.
 
 ## Historique
 
-- 28/11 : cadrage et rédaction de `PROMPT.md`.
-- 28/11 : phases 0, 1 et 2 livrées dans `main`.
-- 28/11 : économie de contexte puis carnet de bord installés ; phase 3 livrée dans `main`.
+- 28/11 : cadrage (`PROMPT.md`), carnet de bord, phases 0 à 3 livrées dans `main`.
+- 29/11 : phase 4 lancée et validée en cinq étapes (sauvegarde en version 4).

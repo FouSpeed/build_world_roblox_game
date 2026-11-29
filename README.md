@@ -2,7 +2,7 @@
 
 Jeu Roblox : on construit sa planète tuile par tuile. Le cahier des charges est dans `PROMPT.md`.
 
-**Phase en cours : 3** — arbre de compétences.
+**Dernière phase validée : 4** — retour sur les planètes, marchand, observatoire, reliques, planètes 3 à 5 et planètes générées sans fin. Prochaine : phase 5, les visites entre joueurs.
 
 ## Ce qu'il faut installer (une seule fois)
 
@@ -49,15 +49,15 @@ Le code vit dans ce dépôt : ne jamais créer ou modifier un script directement
 
 ## Tester
 
-Tests automatiques (planète, règles, œufs, arbres, sauvegardes, compétences, rythme), dans la barre de
-commandes de Studio, côté serveur pendant une partie :
+Tests automatiques (planète, règles, œufs, arbres, sauvegardes, compétences, planètes, rythme), dans la
+barre de commandes de Studio, côté serveur pendant une partie :
 
 ```lua
 print(require(game.ServerStorage.Tests.RunAll).run())
 ```
 
-Le test de rythme simule des parties entières avec un joueur automatique : il dure environ une
-minute.
+Le test de rythme simule des parties entières avec un joueur automatique, dont deux de la Terre à la
+Lave : il dure quelques minutes.
 
 ### Aides de test (Studio seulement)
 
@@ -74,7 +74,11 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `TestRestricted` | `true` / `false` | Joueur concerné ou non par les règles sur l'aléatoire (à poser avant Play) |
 | `TestAbsence` | secondes | Simule une absence et affiche le bilan (pendant la partie) |
 | `TestTrees` | nombre | Plante des arbres au hasard, au-delà de la limite (fluidité : 40) |
-| `TestFill` | de 0 à 1 | Remplit la planète (`1` : terminée) |
+| `TestFill` | de 0 à 1 | Remplit la planète (`1` : terminée) ; pour le refaire sur la suivante, retirer d'abord l'attribut |
+| `TestResource` | nombre | Donne des ressources de planète (toutes) |
+| `TestVisit` | numéro | Retour direct sur une planète terminée (`1` : la Terre), sans passer par l'observatoire ; son portail y ramène |
+| `TestRelics` | nombre | Donne des reliques au hasard (un doublon fait monter la relique) |
+| `TestPlanet` | numéro | Termine les planètes et renaît jusqu'à celle-ci (`12` : trois pages à l'observatoire) |
 
 Pour retirer un attribut : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
 
@@ -99,7 +103,7 @@ dans l'application Roblox du téléphone avec le même compte.
 | `src/shared/Movement` | `ReplicatedStorage.Shared.Movement` | Simulation du déplacement |
 | `src/shared/Locale.luau` | `ReplicatedStorage.Shared.Locale` | Tous les textes (français et anglais) |
 | `src/client` | `StarterPlayerScripts.Client` | Personnage, caméra, planète, île, interface |
-| `src/server` | `ServerScriptService.Server` | Joueurs, sauvegarde, vérifications, île |
+| `src/server` | `ServerScriptService.Server` | Joueurs, sauvegarde, vérifications, île, observatoire |
 | `tests` | `ServerStorage.Tests` | Tests automatiques |
 
 **Le serveur décide.** Le client affiche et envoie des demandes (acheter, poser, voyager,
@@ -113,9 +117,14 @@ personnage reste pilotée par le client, comme dans tout jeu Roblox.
   Les chances affichées au joueur viennent de ce fichier.
 - `AnimalConfig` : les 18 espèces, leur puissance et leur apparence.
 - `SkillConfig` : les neuf compétences, leur effet par niveau et leurs limites.
-- `PlanetCatalog` : les planètes, leur taille, leurs couleurs et leur zone de départ. Changer
-  une taille adapte les parties déjà commencées (même pourcentage construit, arbres et machines
-  sur la tuile la plus proche).
+- `PlanetUpgradeConfig` : les améliorations du marchand des planètes, leurs effets et leurs prix.
+- `PlanetCatalog` : les cinq planètes faites à la main, leur taille, le nombre de feuilles par bloc,
+  leurs couleurs et leur zone de départ. Changer une taille adapte les parties déjà commencées (même
+  pourcentage construit, arbres et machines sur la tuile la plus proche). La forme des arbres et des
+  machines est dans `src/client/World/Models`, les motifs du sol et les particules dans `PlanetStyle`.
+- `GeneratedPlanetConfig` : les planètes 6 et suivantes (durée visée, feuilles par bloc, atouts,
+  teintes, noms). `src/shared/Planet/PlanetGenerator` les invente à partir de leur numéro : changer
+  une liste change l'apparence, le nom ou l'atout de planètes que des joueurs ont déjà.
 
 Après un changement, relancer les tests : le rythme visé (première machine en moins de 10 minutes,
 Terre en 45 à 60 minutes, arbres, animaux et compétences compris) est vérifié.

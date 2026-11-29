@@ -11,10 +11,13 @@ local PlanetSurface = require(script.Parent.Parent.Planet.PlanetSurface)
 local AnimalRules = require(script.Parent.AnimalRules)
 local Economy = require(script.Parent.Economy)
 local Offline = require(script.Parent.Offline)
+local PlanetUpgrades = require(script.Parent.PlanetUpgrades)
 local PlayerData = require(script.Parent.PlayerData)
+local Relics = require(script.Parent.Relics)
 local SimCore = require(script.Parent.SimCore)
 local Skills = require(script.Parent.Skills)
 local TreeRules = require(script.Parent.TreeRules)
+local Visit = require(script.Parent.Visit)
 
 export type Leaf = SimCore.Leaf
 export type Event = SimCore.Event
@@ -30,7 +33,7 @@ function PlanetSim.obstacles(
 	trees: { PlayerData.Tree },
 	machines: { PlayerData.Machine }
 ): { PlanetSurface.Obstacle }
-	local n = PlanetCatalog.Planets[planet].TilesPerEdge
+	local n = PlanetCatalog.get(planet).TilesPerEdge
 	local list = {}
 	for _, tree in trees do
 		table.insert(list, { up = CubeSphere.center(tree.tile, n), radius = GameConfig.Tree.Kinds[tree.kind].Obstacle })
@@ -53,7 +56,7 @@ function PlanetSim.isOccupied(
 	machines: { PlayerData.Machine },
 	tile: number
 ): boolean
-	local kind = PlanetCatalog.Planets[planet]
+	local kind = PlanetCatalog.get(planet)
 	local n = kind.TilesPerEdge
 	if tile == CubeSphere.refId(kind.Spawn, n) or tile == CubeSphere.refId(kind.Portal, n) then
 		return true
@@ -74,7 +77,7 @@ end
 -- Prépare la planète en cours : surface, feuilles au sol et animaux.
 local function load(self: Sim)
 	local data = self.data
-	local kind = PlanetCatalog.Planets[data.planet]
+	local kind = PlanetCatalog.get(data.planet)
 	self.surface = PlanetSurface.new(kind.Radius, kind.TilesPerEdge, data.tiles)
 	self.leaves = {}
 	self.leafCount = 0
@@ -87,6 +90,7 @@ local function load(self: Sim)
 	self.occupied = nil
 	self.centers = {}
 	self.workers = {}
+	self.visit = nil
 	AnimalRules.sync(self)
 	TreeRules.ensureTree(self)
 end
@@ -106,19 +110,34 @@ function PlanetSim.new(data: PlayerData.Data, seed: number?): Sim
 end
 
 function PlanetSim.kind(self: Sim): PlanetCatalog.PlanetKind
-	return PlanetCatalog.Planets[self.data.planet]
+	return PlanetCatalog.get(self.data.planet)
 end
 
 function PlanetSim.isComplete(self: Sim): boolean
 	return SimCore.isComplete(self)
 end
 
-function PlanetSim.hasNextPlanet(self: Sim): boolean
-	return PlanetCatalog.Planets[self.data.planet + 1] ~= nil
-end
-
 function PlanetSim.tileCenter(self: Sim, tile: number): Vector3
 	return SimCore.tileCenter(self, tile)
+end
+
+-- La planète où se trouve le joueur (numéro, surface et tuiles posées) : la planète terminée
+-- qu'il visite, sinon celle en cours.
+function PlanetSim.shownPlanet(self: Sim): (number, PlanetSurface.Surface, { number })
+	local visit = self.visit
+	if visit then
+		return visit.past.planet, visit.surface, visit.tiles
+	end
+	return self.data.planet, self.surface, self.data.tiles
+end
+
+-- Retour sur une planète terminée (voir Visit).
+function PlanetSim.enterVisit(self: Sim, planet: number): boolean
+	return Visit.enter(self, planet)
+end
+
+function PlanetSim.leaveVisit(self: Sim): boolean
+	return Visit.leave(self)
 end
 
 function PlanetSim.machine(self: Sim, id: number): PlayerData.Machine?
@@ -221,6 +240,26 @@ local function stepPlayer(self: Sim, dt: number, up: Vector3)
 	end
 end
 
+-- Prévient le joueur de la relique qu'il vient de recevoir (rien si `gift` est nil).
+local function announce(self: Sim, gift: Relics.Gift?)
+	if gift then
+		SimCore.emit(self, { type = "relic", key = gift.key, level = gift.level, planet = gift.planet })
+		SimCore.emit(self, { type = "inventory" })
+	end
+end
+
+-- La relique garantie de chaque planète à 100 % qui ne l'a pas encore donnée : celle en
+-- cours et, pour les anciennes parties, celles déjà terminées.
+local function rewardPlanets(self: Sim)
+	local data = self.data
+	for _, past in data.history do
+		announce(self, Relics.reward(data, past.planet, self.random))
+	end
+	if SimCore.isComplete(self) then
+		announce(self, Relics.reward(data, data.planet, self.random))
+	end
+end
+
 local function stepMachines(self: Sim, dt: number)
 	local data = self.data
 	local speed = Economy.speed(data)
@@ -234,7 +273,8 @@ local function stepMachines(self: Sim, dt: number)
 		if SimCore.isComposter(machine.kind) then
 			compostRate += rate
 		elseif machine.kind == "collector" then
-			local timer = (self.machineTimers[machine.id] or 0) + dt * speed * rate
+			local work = dt * speed * rate * Economy.pickupFactor(data)
+			local timer = (self.machineTimers[machine.id] or 0) + work
 			local center = SimCore.tileCenter(self, machine.tile)
 			while timer >= 1 do
 				local leaf = SimCore.nearestLeaf(self, center, GameConfig.Machines.collector.Radius)
@@ -248,7 +288,7 @@ local function stepMachines(self: Sim, dt: number)
 			end
 			self.machineTimers[machine.id] = timer
 		elseif machine.kind == "placer" then
-			local work = dt * speed * rate * Skills.factor(data, "fastPlacers")
+			local work = dt * speed * rate * Economy.buildFactor(data)
 			local timer = math.min((self.machineTimers[machine.id] or 0) + work, 2)
 			if timer >= 1 and data.blocks >= 1 then
 				local tile = SimCore.nearestFrontier(self, SimCore.tileCenter(self, machine.tile))
@@ -267,12 +307,15 @@ local function stepMachines(self: Sim, dt: number)
 	end
 
 	if data.hopper > 0 and compostRate > 0 then
-		self.compostWork += dt * speed * compostRate * Skills.factor(data, "fastComposters")
+		self.compostWork += dt * speed * compostRate * Economy.recycleFactor(data)
 		local units = math.min(math.floor(self.compostWork), data.hopper)
 		self.compostWork -= units
 		data.hopper -= units
 		data.compost += units
-		SimCore.makeBlocks(self)
+		-- En jeu seulement : une relique peut tomber à chaque bloc recyclé.
+		for _, gift in Relics.roll(data, SimCore.makeBlocks(self), self.random) do
+			announce(self, gift)
+		end
 	else
 		self.compostWork = math.min(self.compostWork, 1)
 	end
@@ -284,13 +327,18 @@ function PlanetSim.step(self: Sim, dt: number, playerUp: Vector3?)
 	-- Les arbres rapportent des pièces tant que le joueur est en jeu, où qu'il soit, et ceux
 	-- de toutes ses planètes grandissent.
 	data.coins += Economy.income(data) * dt
-	data.clock += dt
+	data.clock += dt * Economy.growthSpeed(data)
+	Visit.produce(data, dt)
 	TreeRules.step(self, dt)
-	if playerUp then
+	-- `playerUp` est sa place sur la planète où il est : visitée ou en cours.
+	if self.visit then
+		Visit.step(self, dt, playerUp)
+	elseif playerUp then
 		stepPlayer(self, dt, playerUp)
 	end
 	AnimalRules.step(self, dt)
 	stepMachines(self, dt)
+	rewardPlanets(self)
 end
 
 -- Gains d'une absence de `seconds` secondes.
@@ -360,7 +408,7 @@ end
 
 function PlanetSim.placeMachine(self: Sim, id: number, tile: number, playerUp: Vector3?): boolean
 	local machine = PlanetSim.machine(self, id)
-	if not machine or machine.tile ~= 0 then
+	if self.visit or not machine or machine.tile ~= 0 then
 		return false
 	end
 	if not SimCore.canPlaceAt(self, tile, GameConfig.Machines[machine.kind].Obstacle, playerUp) then
@@ -377,7 +425,7 @@ end
 -- Reprendre une machine pour la déplacer : possible depuis n'importe où sur sa planète.
 function PlanetSim.pickUpMachine(self: Sim, id: number): boolean
 	local machine = PlanetSim.machine(self, id)
-	if not machine or machine.tile == 0 then
+	if self.visit or not machine or machine.tile == 0 then
 		return false
 	end
 	machine.tile = 0
@@ -395,6 +443,53 @@ function PlanetSim.learn(self: Sim, key: string): boolean
 	data.skills[key] = Skills.level(data, key) + 1
 	SimCore.emit(self, { type = "inventory" })
 	return true
+end
+
+-- Amélioration de planète, payée avec la ressource d'une planète terminée. Le serveur vérifie
+-- avant que le joueur est chez le marchand des planètes.
+function PlanetSim.buyUpgrade(self: Sim, key: string): boolean
+	local data = self.data
+	local upgrade = PlanetUpgrades.get(key)
+	if not upgrade or not PlanetUpgrades.unlocked(data, upgrade.Resource) then
+		return false
+	end
+	local price = PlanetUpgrades.price(data, key)
+	if not price then
+		return false
+	end
+	local balance = data.resources[upgrade.Resource] or 0
+	if balance < price then
+		notice(self, "notice.resource", { resource = upgrade.Resource })
+		return false
+	end
+	data.resources[upgrade.Resource] = balance - price
+	data.upgrades[key] = PlanetUpgrades.level(data, key) + 1
+	SimCore.emit(self, { type = "inventory" })
+	notice(self, "notice.upgraded")
+	return true
+end
+
+-- Reliques (voir Relics) : le serveur vérifie avant que le joueur est sur sa plateforme.
+
+function PlanetSim.placeRelic(self: Sim, planet: number, key: string): boolean
+	if not Relics.place(self.data, planet, key) then
+		return false
+	end
+	SimCore.emit(self, { type = "inventory" })
+	return true
+end
+
+function PlanetSim.removeRelic(self: Sim, planet: number): boolean
+	if not Relics.remove(self.data, planet) then
+		return false
+	end
+	SimCore.emit(self, { type = "inventory" })
+	return true
+end
+
+-- Une relique donnée d'un coup (aide de test).
+function PlanetSim.giveRelic(self: Sim)
+	announce(self, Relics.give(self.data, self.random))
 end
 
 -- Arbres et graines (voir TreeRules)
@@ -442,24 +537,29 @@ function PlanetSim.animalsState(self: Sim): { { [string]: any } }
 end
 
 function PlanetSim.rebirth(self: Sim): boolean
-	if not PlanetSim.isComplete(self) then
+	if self.visit or not PlanetSim.isComplete(self) then
 		return false
 	end
-	if not PlanetSim.hasNextPlanet(self) then
-		notice(self, "notice.comingSoon")
-		return false
-	end
+	rewardPlanets(self) -- avant de la quitter, si elle vient tout juste d'être finie
 	local data = self.data
 	local trees = {}
 	for _, tree in data.trees do
 		table.insert(trees, table.clone(tree))
 	end
-	table.insert(data.history, { planet = data.planet, tilesPerEdge = data.tilesPerEdge, trees = trees })
+	table.insert(data.history, {
+		planet = data.planet,
+		tilesPerEdge = data.tilesPerEdge,
+		trees = trees,
+		waiting = 0,
+	})
 	data.rebirths += 1
 	data.crystals += GameConfig.Rebirth.Crystals
 	PlayerData.startPlanet(data, data.planet + 1)
 	load(self)
 	SimCore.emit(self, { type = "rebirth" })
+	if PlanetSim.kind(self).Perk then
+		SimCore.emit(self, { type = "arrival", planet = data.planet }) -- annonce son atout
+	end
 	notice(self, "notice.rebirth")
 	return true
 end

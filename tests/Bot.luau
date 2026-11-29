@@ -16,6 +16,7 @@ local Economy = require(Shared.Game.Economy)
 local Loot = require(Shared.Game.Loot)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
+local Relics = require(Shared.Game.Relics)
 local Skills = require(Shared.Game.Skills)
 
 local Harness = require(script.Parent.Harness)
@@ -25,6 +26,9 @@ local DT = 0.1
 local EFFICIENCY = 0.65 -- part de la vitesse maximale réellement utile
 local SHOP_TRIP = 14 -- secondes pour aller du portail au marchand, choisir et revenir
 local LIMIT = 4 * 3600
+-- Sur une suite de planètes, les pièces rentrent si vite que le joueur automatique passerait la
+-- moitié de son temps chez le marchand : il n'y retourne qu'après ce délai.
+local CHAIN_SHOP_PAUSE = 180
 -- Secondes de revenu que le joueur accepte de mettre dans une graine ou un œuf.
 local SEED_BUDGET = 60
 local EGG_BUDGET = 90
@@ -48,6 +52,7 @@ export type Options = {
 	seed: number?,
 	machinesOnly: boolean?, -- sans graines ni œufs
 	noSkills: boolean?, -- sans dépenser de points de compétence
+	shopPause: number?, -- secondes au moins entre deux visites au marchand
 }
 
 export type Result = {
@@ -59,6 +64,7 @@ export type Result = {
 	eggs: number,
 	income: number,
 	skills: number, -- points dépensés
+	shopping: number, -- minutes passées à aller chez le marchand
 }
 
 -- La meilleure graine ou le meilleur œuf que le joueur juge raisonnable à ce moment.
@@ -245,6 +251,22 @@ local function train(sim: PlanetSim.Sim)
 	end
 end
 
+-- Les reliques que le joueur pose sur ses socles, les plus utiles pour construire d'abord.
+local RELICS = { "build", "recycle", "leaves", "coins", "xp", "resource" }
+
+local function decorate(sim: PlanetSim.Sim)
+	for _, past in sim.data.history do
+		if not Relics.on(sim.data, past.planet) then
+			for _, key in RELICS do
+				if Relics.level(sim.data, key) > 0 and not Relics.placedOn(sim.data, key) then
+					sim:placeRelic(past.planet, key)
+					break
+				end
+			end
+		end
+	end
+end
+
 function Bot.play(data: PlayerData.Data, options: Options?): Result
 	local chosen: Options = options or {}
 	local sim = PlanetSim.new(data, chosen.seed or 42)
@@ -255,6 +277,8 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 
 	local time, away, steps = 0, 0, 0
 	local firstMachine, purchases = math.huge, 0
+	local shopping = 0
+	local back = -math.huge -- heure du dernier retour du marchand
 	local mode = "collect"
 	local sinceArrange = 0
 
@@ -275,8 +299,10 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 
 		if away > 0 then
 			away -= DT
+			shopping += DT
 			sim:step(DT, nil)
 			if away <= 0 then
+				back = time
 				local price, buy = wish(sim.data, chosen)
 				local bought = 0
 				while price and buy and sim.data.coins >= price and bought < 25 do
@@ -296,7 +322,7 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 		end
 
 		local price = wish(sim.data, chosen)
-		local goShopping = price ~= nil and sim.data.coins >= price
+		local goShopping = price ~= nil and sim.data.coins >= price and time - back >= (chosen.shopPause or 0)
 		local capacity = Economy.bagCapacity(sim.data)
 
 		if sim.data.leaves >= capacity then
@@ -312,6 +338,7 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 
 		local target: Vector3? = nil
 		if goShopping then
+			shopping += DT
 			target = portal
 			if sim.surface:distance(up, portal) < 3 then
 				away = SHOP_TRIP
@@ -350,7 +377,7 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 
 		if target then
 			local angle = math.acos(math.clamp(up:Dot(target), -1, 1))
-			local stride = walk * Skills.factor(sim.data, "boots") * DT / sim.surface.radius
+			local stride = walk * Economy.walkFactor(sim.data) * DT / sim.surface.radius
 			if angle > stride then
 				local axis = up:Cross(target).Unit
 				up = CFrame.fromAxisAngle(axis, stride):VectorToWorldSpace(up).Unit
@@ -371,6 +398,7 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 		trees = #sim.data.trees,
 		eggs = eggs,
 		income = Economy.income(sim.data),
+		shopping = shopping / 60,
 		skills = (function()
 			local spent = 0
 			for _, level in sim.data.skills do
@@ -379,6 +407,24 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 			return spent
 		end)(),
 	}
+end
+
+-- Une partie qui enchaîne les planètes depuis la Terre, en gardant tout ce que garde la
+-- renaissance et en posant ses reliques ; renvoie le résultat de chaque planète.
+function Bot.chain(count: number, options: Options?): { Result }
+	local chosen: Options = if options then table.clone(options) else {}
+	chosen.shopPause = chosen.shopPause or CHAIN_SHOP_PAUSE
+	local data = PlayerData.template()
+	local results = {}
+	for planet = 1, count do
+		table.insert(results, Bot.play(data, chosen))
+		if planet < count then
+			local sim = PlanetSim.new(data, (chosen.seed or 42) + planet)
+			check(sim:rebirth(), `renaissance après la planète {planet}`)
+			decorate(sim)
+		end
+	end
+	return results
 end
 
 return Bot

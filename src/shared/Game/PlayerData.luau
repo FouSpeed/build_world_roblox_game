@@ -8,7 +8,7 @@ local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local Resize = require(script.Parent.Resize)
 
-local VERSION = 2
+local VERSION = 4
 -- Taille des planètes des parties de la version 1, qui ne l'enregistraient pas.
 local V1_TILES_PER_EDGE = { 12, 14 }
 
@@ -30,7 +30,12 @@ export type StoredTree = {
 	growth: number, -- secondes de pousse
 }
 
-export type PastPlanet = { planet: number, tilesPerEdge: number, trees: { Tree } }
+export type PastPlanet = {
+	planet: number,
+	tilesPerEdge: number,
+	trees: { Tree },
+	waiting: number, -- ressource au sol, pas encore ramassée (sans plafond)
+}
 
 export type Data = {
 	version: number,
@@ -57,9 +62,14 @@ export type Data = {
 	eggs: { [string]: number }, -- type d'œuf → œufs ouverts, pour la garantie
 	eggsTotal: number,
 	skills: { [string]: number }, -- compétence → niveau
+	upgrades: { [string]: number }, -- amélioration de planète → niveau
 	clock: number, -- secondes comptées pour la pousse des arbres
 	lastSeen: number, -- date (os.time) de la dernière présence ; 0 : jamais
 	history: { PastPlanet }, -- planètes terminées et leurs arbres
+	resources: { [string]: number }, -- ressources de planète ramassées
+	relics: { [string]: number }, -- relique → niveau
+	pedestals: { [string]: string }, -- planète (en texte) → relique posée sur son socle
+	relicGifts: { [string]: boolean }, -- planète (en texte) → relique garantie déjà donnée
 	tutorial: number,
 	playTime: number,
 }
@@ -94,9 +104,14 @@ function PlayerData.template(): Data
 		eggs = {},
 		eggsTotal = 0,
 		skills = {},
+		upgrades = {},
 		clock = 0,
 		lastSeen = 0,
 		history = {},
+		resources = {},
+		relics = {},
+		pedestals = {},
+		relicGifts = {},
 		tutorial = 1,
 		playTime = 0,
 	}
@@ -118,7 +133,7 @@ end
 -- Installe le joueur au début de la planète `index` : ce qui repart à zéro à la
 -- renaissance est remis ici, le reste n'est pas touché.
 function PlayerData.startPlanet(data: Data, index: number)
-	local kind = PlanetCatalog.Planets[index]
+	local kind = PlanetCatalog.get(index)
 	assert(kind, `Planète inconnue : {index}`)
 	local n = kind.TilesPerEdge
 
@@ -157,11 +172,11 @@ local function fromVersion1(data: Data)
 		end
 	end
 	if data.planet > 0 then
-		data.tilesPerEdge = V1_TILES_PER_EDGE[data.planet] or PlanetCatalog.Planets[data.planet].TilesPerEdge
+		data.tilesPerEdge = V1_TILES_PER_EDGE[data.planet] or PlanetCatalog.get(data.planet).TilesPerEdge
 	end
 	upgrade(data.trees)
 	for _, past in data.history do
-		past.tilesPerEdge = V1_TILES_PER_EDGE[past.planet] or PlanetCatalog.Planets[past.planet].TilesPerEdge
+		past.tilesPerEdge = V1_TILES_PER_EDGE[past.planet] or PlanetCatalog.get(past.planet).TilesPerEdge
 		upgrade(past.trees)
 	end
 end
@@ -174,6 +189,17 @@ function PlayerData.migrate(data: Data)
 	end
 	data.version = math.max(data.version, VERSION)
 	data.skills = data.skills or {}
+	data.upgrades = data.upgrades or {}
+	-- Version 2 → 3 : les planètes terminées produisent une ressource.
+	data.resources = data.resources or {}
+	for _, past in data.history do
+		past.waiting = past.waiting or 0
+	end
+	-- Version 3 → 4 : les reliques. Les planètes déjà terminées donneront la leur à
+	-- l'ouverture de la partie (voir PlanetSim).
+	data.relics = data.relics or {}
+	data.pedestals = data.pedestals or {}
+	data.relicGifts = data.relicGifts or {}
 	if data.planet == 0 then
 		PlayerData.startPlanet(data, 1)
 	end

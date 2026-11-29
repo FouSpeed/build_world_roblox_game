@@ -5,8 +5,11 @@
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local AnimalConfig = require(script.Parent.Parent.Config.AnimalConfig)
 local LootConfig = require(script.Parent.Parent.Config.LootConfig)
+local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local Loot = require(script.Parent.Loot)
+local PlanetUpgrades = require(script.Parent.PlanetUpgrades)
 local PlayerData = require(script.Parent.PlayerData)
+local Relics = require(script.Parent.Relics)
 local Skills = require(script.Parent.Skills)
 
 local Economy = {}
@@ -17,6 +20,21 @@ end
 
 function Economy.coinMultiplier(data: PlayerData.Data): number
 	return 1 + data.crystals * GameConfig.Rebirth.CoinBonusPerCrystal
+end
+
+-- Vitesse de marche du joueur : compétence « Bottes » et amélioration.
+function Economy.walkFactor(data: PlayerData.Data): number
+	return Skills.factor(data, "boots") * PlanetUpgrades.factor(data, "walk")
+end
+
+-- Secondes de pousse que gagnent les arbres en une seconde.
+function Economy.growthSpeed(data: PlayerData.Data): number
+	return PlanetUpgrades.factor(data, "growth")
+end
+
+-- Part de la production normale gardée pendant une absence.
+function Economy.offlineEfficiency(data: PlayerData.Data): number
+	return GameConfig.Offline.Efficiency + PlanetUpgrades.bonus(data, "offline")
 end
 
 -- Arbres
@@ -64,6 +82,9 @@ function Economy.treeIncome(data: PlayerData.Data, kind: string, level: number):
 		* Economy.treeBonus(level)
 		* Economy.coinMultiplier(data)
 		* Skills.factor(data, "greenHands")
+		* PlanetUpgrades.factor(data, "coins")
+		* Relics.factor(data, "coins")
+		* PlanetCatalog.boost(data.planet, "coins")
 end
 
 -- Pièces rapportées chaque seconde par tous les arbres de la planète en cours.
@@ -78,6 +99,32 @@ end
 -- Feuilles par seconde d'un arbre, avant le bonus de vitesse.
 function Economy.leafRate(kind: string, level: number): number
 	return Economy.treeBonus(level) / GameConfig.Tree.Kinds[kind].DropInterval
+end
+
+-- Par quoi multiplier les feuilles par seconde d'un arbre : renaissances, améliorations et
+-- relique.
+function Economy.leafSpeed(data: PlayerData.Data): number
+	return Economy.speed(data) * PlanetUpgrades.factor(data, "leaves") * Relics.factor(data, "leaves")
+end
+
+-- Ressource produite chaque seconde par les arbres de la planète terminée `planet`.
+function Economy.resourceRate(
+	data: PlayerData.Data,
+	planet: number,
+	trees: { PlayerData.Tree },
+	clock: number?
+): number
+	local total = 0
+	for _, tree in trees do
+		local level = Economy.levelOf(data, tree, clock)
+		total += GameConfig.Tree.Kinds[tree.kind].ResourcePerSecond * Economy.treeBonus(level)
+	end
+	local resource = PlanetCatalog.get(planet).Resource
+	return total
+		* Economy.speed(data)
+		* PlanetUpgrades.factor(data, "resource", resource)
+		* Relics.factor(data, "resource")
+		* PlanetCatalog.boost(planet, "resource")
 end
 
 -- Arbres plantés au plus sur une planète : les compétences ajoutent des places.
@@ -102,16 +149,40 @@ function Economy.animalRate(key: string): number
 	return AnimalConfig.Rates[rarity] * (1 + AnimalConfig.StarBonus * stars)
 end
 
--- Actions par seconde d'un animal avec les compétences de son rôle. Les recycleurs profitent
--- des composteurs rapides : leur puissance s'ajoute à celle du composteur.
+-- Par quoi multiplier la vitesse des composteurs et des animaux recycleurs : compétence,
+-- relique, améliorations et atout de la planète en cours.
+function Economy.recycleFactor(data: PlayerData.Data): number
+	return Skills.factor(data, "fastComposters")
+		* Relics.factor(data, "recycle")
+		* PlanetUpgrades.factor(data, "recycle")
+		* PlanetCatalog.boost(data.planet, "recycle")
+end
+
+-- La même chose pour les poseurs, machines et animaux.
+function Economy.buildFactor(data: PlayerData.Data): number
+	return Skills.factor(data, "fastPlacers")
+		* Relics.factor(data, "build")
+		* PlanetUpgrades.factor(data, "build")
+		* PlanetCatalog.boost(data.planet, "build")
+end
+
+-- Et pour les ramasseurs, machines et animaux.
+function Economy.pickupFactor(data: PlayerData.Data): number
+	return PlanetUpgrades.factor(data, "pickup")
+end
+
+-- Actions par seconde d'un animal avec les bonus de son rôle. Les recycleurs profitent des
+-- bonus des composteurs : leur puissance s'ajoute à celle du composteur.
 function Economy.animalPower(data: PlayerData.Data, key: string): number
 	local species = PlayerData.parseAnimal(key)
 	local role = Loot.parseSpecies(species)
 	local factor = 1
 	if role == "placer" then
-		factor = Skills.factor(data, "fastPlacers")
+		factor = Economy.buildFactor(data)
 	elseif role == "recycler" then
-		factor = Skills.factor(data, "fastComposters")
+		factor = Economy.recycleFactor(data)
+	elseif role == "collector" then
+		factor = Economy.pickupFactor(data)
 	end
 	return Economy.animalRate(key) * factor
 end
@@ -156,7 +227,8 @@ end
 function Economy.bagCapacityAt(data: PlayerData.Data, level: number): number
 	local bag = GameConfig.Bag
 	local base = bag.BaseCapacity + bag.CapacityPerLevel * level
-	return math.floor(base * (1 + bag.RebirthBonus * data.rebirths) * Skills.factor(data, "bigBag") + 0.5)
+	local rebirths = 1 + bag.RebirthBonus * data.rebirths
+	return math.floor(base * rebirths * Skills.factor(data, "bigBag") * PlanetUpgrades.factor(data, "bag") + 0.5)
 end
 
 function Economy.bagCapacity(data: PlayerData.Data): number

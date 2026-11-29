@@ -7,6 +7,10 @@
 --   game.ServerStorage:SetAttribute("TestAbsence", 3600)     absence simulée, en secondes
 --   game.ServerStorage:SetAttribute("TestTrees", 40)         arbres plantés d'un coup
 --   game.ServerStorage:SetAttribute("TestFill", 1)           planète remplie (0,5 : à moitié)
+--   game.ServerStorage:SetAttribute("TestVisit", 1)          retour sur la planète terminée 1
+--   game.ServerStorage:SetAttribute("TestResource", 50000)   ressources de planète données
+--   game.ServerStorage:SetAttribute("TestRelics", 3)         reliques données au hasard
+--   game.ServerStorage:SetAttribute("TestPlanet", 12)        renaissances jusqu'à la planète 12
 
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -14,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LootConfig = require(Shared.Config.LootConfig)
+local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local SimCore = require(Shared.Game.SimCore)
 
@@ -73,10 +78,57 @@ function StudioTools.plantTrees(sim: PlanetSim.Sim, count: number)
 	SimCore.emit(sim, { type = "trees" })
 end
 
+-- Donne `amount` de chaque ressource de planète.
+function StudioTools.giveResources(sim: PlanetSim.Sim, amount: number)
+	if amount <= 0 then
+		return
+	end
+	for _, resource in PlanetCatalog.Resources do
+		sim.data.resources[resource] = (sim.data.resources[resource] or 0) + amount
+	end
+end
+
+-- Termine les planètes et renaît jusqu'à la planète `target`.
+function StudioTools.advance(sim: PlanetSim.Sim, target: number)
+	if sim.visit or sim.data.planet >= target then
+		return
+	end
+	local arrival = nil
+	while sim.data.planet < target do
+		StudioTools.fill(sim, 1)
+		if not sim:rebirth() then
+			break
+		end
+		-- Sans les annonces de chaque étape : seule la dernière arrivée est montrée.
+		arrival = nil
+		for _, event in sim:drain() do
+			if event.type == "arrival" then
+				arrival = event
+			end
+		end
+	end
+	SimCore.emit(sim, { type = "rebirth" })
+	if arrival then
+		SimCore.emit(sim, arrival)
+	end
+end
+
+function StudioTools.giveRelics(sim: PlanetSim.Sim, count: number)
+	for _ = 1, count do
+		sim:giveRelic()
+	end
+end
+
 -- À l'arrivée d'un joueur.
 function StudioTools.prepare(sim: PlanetSim.Sim)
 	sim.data.coins += number("TestCoins")
 	sim.data.xp += number("TestXp")
+	StudioTools.giveResources(sim, number("TestResource"))
+	StudioTools.giveRelics(sim, number("TestRelics"))
+	local planet = number("TestPlanet")
+	if planet > 0 then
+		StudioTools.advance(sim, planet)
+	end
 	local share = number("TestFill")
 	if share > 0 then
 		StudioTools.fill(sim, share)
@@ -92,11 +144,27 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 	if not RunService:IsStudio() then
 		return
 	end
-	for _, name in { "TestCoins", "TestXp", "TestAbsence", "TestTrees", "TestFill" } do
+	local names = {
+		"TestCoins",
+		"TestXp",
+		"TestAbsence",
+		"TestTrees",
+		"TestFill",
+		"TestVisit",
+		"TestResource",
+		"TestRelics",
+		"TestPlanet",
+	}
+	for _, name in names do
 		ServerStorage:GetAttributeChangedSignal(name):Connect(function()
 			local value = number(name)
 			if value > 0 then
 				apply(name, value)
+				-- Un voyage ou un cadeau est un geste : l'attribut est retiré pour pouvoir le
+				-- redemander.
+				if name == "TestVisit" or name == "TestRelics" or name == "TestPlanet" then
+					ServerStorage:SetAttribute(name, nil)
+				end
 			end
 		end)
 	end

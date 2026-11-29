@@ -1,17 +1,19 @@
 --!strict
--- Les menus ouverts par le joueur : boutique du marchand, machines, arbres, animaux et
--- renaissance. Ils affichent les prix et les chances ; le serveur vérifie et décide.
+-- Les menus ouverts par le joueur : boutique du marchand, machines, arbres, animaux,
+-- socles des reliques et renaissance. Ils affichent les prix et les chances ; le serveur
+-- vérifie et décide.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
 local Window = require(script.Parent.Window)
 local AnimalPage = require(script.Parent.Pages.AnimalPage)
 local MachinePage = require(script.Parent.Pages.MachinePage)
+local PedestalPage = require(script.Parent.Pages.PedestalPage)
+local PlanetShopPage = require(script.Parent.Pages.PlanetShopPage)
 local ShopPage = require(script.Parent.Pages.ShopPage)
 local SkillPage = require(script.Parent.Pages.SkillPage)
 local TreePage = require(script.Parent.Pages.TreePage)
@@ -25,11 +27,13 @@ export type Actions = {
 
 export type Panels = {
 	openShop: (self: Panels) -> (),
+	openPlanetShop: (self: Panels) -> (),
 	openMachines: (self: Panels) -> (),
 	openTrees: (self: Panels) -> (),
 	openAnimals: (self: Panels) -> (),
 	openSkills: (self: Panels) -> (),
 	openRebirth: (self: Panels) -> (),
+	openPedestal: (self: Panels, planet: number) -> (),
 	refresh: (self: Panels) -> (),
 	close: (self: Panels) -> (),
 	current: (self: Panels) -> string?,
@@ -43,6 +47,7 @@ function Panels.new(actions: Actions): Panels
 	local odds: ShopPage.Odds? = nil
 	local branch = "harvest"
 	local armed: string? = nil -- compétence en attente de confirmation
+	local pedestal = 1 -- planète du socle ouvert
 	local window: Window.Window
 	local show: (top: boolean?) -> ()
 
@@ -92,6 +97,8 @@ function Panels.new(actions: Actions): Panels
 					show(true)
 				end)
 			end
+		elseif opened == "planetShop" then
+			page = PlanetShopPage.page()
 		elseif opened == "machines" then
 			page = MachinePage.page(placeMachine)
 		elseif opened == "trees" then
@@ -103,6 +110,8 @@ function Panels.new(actions: Actions): Panels
 				armed = key
 				show(false)
 			end)
+		elseif opened == "pedestal" then
+			page = PedestalPage.page(pedestal, close)
 		else
 			return
 		end
@@ -120,6 +129,9 @@ function Panels.new(actions: Actions): Panels
 		openShop = function(_)
 			open("shop")
 		end,
+		openPlanetShop = function(_)
+			open("planetShop")
+		end,
 		openMachines = function(_)
 			open("machines")
 		end,
@@ -132,15 +144,16 @@ function Panels.new(actions: Actions): Panels
 		openSkills = function(_)
 			open("skills")
 		end,
+		openPedestal = function(_, planet: number)
+			pedestal = planet
+			open("pedestal")
+		end,
 		openRebirth = function(_)
-			local next = PlanetCatalog.Planets[ClientState.data.planet + 1]
-			if not next then
-				return
-			end
+			local next = ClientState.data.planet + 1
 			opened = "rebirth"
 			window:confirm(
 				Locale.text("rebirth.title"),
-				Locale.text("rebirth.body", { planet = Locale.text(`planet.{next.Key}`) }),
+				Locale.text("rebirth.body", { planet = Locale.planetName(next) }),
 				Locale.text("button.confirm"),
 				Locale.text("button.later"),
 				function()

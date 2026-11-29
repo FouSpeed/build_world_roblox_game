@@ -181,8 +181,35 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 
 - Chaque nouvelle planète apporte de nouveaux matériaux, chacun avec sa **propre machine de recyclage**.
 - La planète **Roche** se construit uniquement avec des blocs de roche ; la machine offerte au départ y transforme les feuilles de ses arbres en blocs de roche.
-- Tant que la planète suivante n'est pas réalisée, le joueur qui termine la sienne voit un message « bientôt disponible » et y reste.
+- Les planètes s'enchaînent sans fin : à partir de la 6, elles sont **générées** (voir « Planètes générées »).
 - La taille augmente jusqu'à **2 000 tuiles au maximum** (environ 160 studs de diamètre). Au-delà, la difficulté vient du coût des matériaux.
+
+### Planètes 3 à 5
+- **Taille** : celle de la Roche (1 944 tuiles, même rayon). Le cran au-dessus dépasserait 2 000 tuiles.
+- **Durée visée**, en jouant activement : Désert environ **1 h**, Océan et glace **1 h 10**, Lave **1 h 20**.
+- **Difficulté** : un bloc demande **plus de feuilles** à chaque nouvelle planète (valeur par planète dans `PlanetCatalog`). Les prix des machines, œufs et graines ne changent pas ; la Terre et la Roche non plus.
+- **Style** : en pièces Roblox simples, sans nouveau son ni téléchargement. La rareté d'un arbre reste montrée par sa couleur, ses fruits et son panneau.
+
+| | Désert | Océan et glace | Lave |
+|---|---|---|---|
+| Matériau | grès | glace | basalte |
+| Arbres | cactus à deux bras, fleuris | sapins enneigés | arbres noirs calcinés à boules de braise |
+| Sol (damier de deux teintes) | sable doré et orangé, falaises ocre | tuiles d'eau turquoise et de glace blanche mêlées | roche noire et gris sombre, falaises rouge foncé |
+| Motifs plats | cailloux, rides de sable | écume, flocons | fissures orange qui brillent |
+| Noyau | rouge orangé | bleu profond | jaune vif |
+| Machine offerte | four en dôme de terre cuite | cuve givrée surmontée d'un cube de glace | forge : enclume et cheminée rougeoyante |
+| Particules autour du joueur | grains de sable | flocons | braises |
+
+### Planètes générées
+- Planètes **6 et suivantes**, à la taille de la Roche ; toutes donnent de la **Poussière d'étoile**.
+- **Le numéro décide de tout** (nom, apparence, atout) : la planète 8 est la même pour tous les joueurs.
+- **Durée visée** : environ 1 h 25 pour la 6, puis 5 min de plus à chaque planète jusqu'à **2 h** (planète 13), ensuite stable. La difficulté vient du nombre de feuilles par bloc.
+- **Atout** : un par planète, **+25 %**, parmi : pièces des arbres, recyclage, pose, graines tombées, Poussière d'étoile produite. Il vaut seulement sur elle (construction, puis graines en visite et Poussière).
+- **Nom** : inventé, suivi du numéro (« Zorvia 6 »), le même en français et en anglais.
+- **Couleurs** : féériques et vives (violet, rose, turquoise, vert menthe, or).
+- **Formes** : chaque planète pioche à part ses arbres, ses motifs au sol, sa machine offerte et ses particules parmi les styles existants et un style **cosmique** (cristaux sur un tronc, petites étoiles plates, réacteur à anneau lumineux, poussière d'étoiles). La Terre et la Roche n'ayant ni motifs ni particules, ceux-ci se piochent parmi les autres.
+- **Noms de la machine offerte** : « Recycleur cosmique », quelle que soit sa forme.
+- **Atout affiché** : une carte au centre à l'arrivée, puis un rappel sous la barre de progression et sur la fiche de la planète à l'observatoire.
 
 ### Taille des planètes
 - La taille d'une planète peut être modifiée pour tenir le rythme visé, y compris pour les parties déjà commencées.
@@ -193,17 +220,69 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 - Une plateforme personnelle dans l'espace, accessible par un portail.
 - On y voit **au loin dans le ciel** toutes ses planètes terminées et celle en cours, avec leur véritable apparence. Ce ne sont **pas des miniatures** : le joueur doit avoir l'impression d'observer de très grands astres de très loin.
 - En sélectionnant une planète, on voit son nom et son bonus, avec un bouton **« Y aller »** pour les planètes terminées.
-- Un **socle par planète terminée** accueille une **relique** à bonus permanent.
+- **Six socles** au plus, un par relique, accueillent les **reliques** à bonus permanent.
 - Les reliques tombent rarement du recyclage, et chaque planète terminée en garantit une. Elles ne s'achètent **jamais** avec des Robux.
+- **Entrée** : un portail unique sur l'île commune, près du marchand des planètes : un grand anneau rond bleu nuit, voile étoilé, petite planète qui tourne au-dessus. Chacun arrive sur sa propre plateforme.
+- **Plateforme** : un disque flottant bleu nuit et violet, bords lumineux, grand télescope cartoon, portail de retour vers l'île, et les socles des reliques (voir « Reliques »).
+- **Ciel** : le ciel de nuit, quelques étoiles filantes et une poussière scintillante près de la plateforme. Ni nouveau son ni téléchargement.
+- **Planètes** : en arc et dans l'ordre, avec leurs vraies tuiles et leurs arbres (rendu allégé). On touche une planète pour ouvrir sa fiche.
+- **Pages de 5** : au-delà de cinq planètes, deux grosses flèches à l'écran changent de groupe, avec un repère (« Planètes 3 à 7 »). Les groupes se comptent depuis la plus récente ; on arrive sur les 5 dernières.
+- **Fiche** : planète terminée : nom, ressource, production par heure, quantité en attente, « Y aller ». Planète en cours : nom et pourcentage construit, sans bouton.
+- Le portail d'une planète visitée **ramène à l'observatoire**.
+
+### Reliques
+- **Six reliques**, un bonus chacune, valable partout. Elles sont gardées à la renaissance.
+
+| Relique | Bonus |
+|---|---|
+| Grande pièce | pièces des arbres |
+| Feuille de cristal | feuilles des arbres |
+| Engrenage doré | vitesse de recyclage (composteurs et animaux) |
+| Truelle étoilée | vitesse de pose (poseurs et animaux) |
+| Livre magique | XP |
+| Goutte de planète | ressource de planète |
+
+- **Une seule de chaque** : +10 % au niveau 1, puis +5 % par doublon, jusqu'au **niveau 5** (+30 %). Une relique au niveau 5 ne tombe plus ; quand les six y sont, plus rien ne tombe.
+- **Chute** : 1 chance sur 1 000 par bloc recyclé (composteurs et animaux), **en jeu seulement** (rien hors ligne). Les blocs offerts par « Blocs en bonus » ne comptent pas.
+- **Garantie** : une relique quand une planète atteint **100 %**, tirée parmi celles que le joueur n'a pas encore ; s'il les a toutes, un doublon.
+- **Anciennes parties** : à la connexion, une relique par planète déjà terminée, planète en cours à 100 % comprise.
+- **Socles** : six au plus, à des places fixes qui ne changent pas avec les pages. Le socle 1 à 6 s'ouvre quand la planète du même numéro est terminée et quittée par renaissance. **Seules les reliques posées agissent.** On touche un socle sur sa plateforme et on change librement et gratuitement. Poser une relique déjà posée ailleurs la déplace. Un nouveau socle est vide.
+- La fiche d'une planète terminée indique sa relique.
+- **Style** : trésors cartoon en pièces Roblox simples, dont la forme dit le bonus. Socles : colonne bleu nuit, dessus violet, anneau lumineux ; vide, un halo pâle avec « ? ». En arc au bord de la plateforme, côté ciel. La relique flotte, tourne lentement et scintille ; **1 à 5 étoiles dorées** disent son niveau. À l'arrivée, une **carte au centre** avec la relique, son nom, son bonus et son niveau. Aucun nouveau son.
 
 ### Retour sur une planète terminée
 - Elle garde son apparence et ses arbres. Pas de machines ni de construction, mais le joueur peut toujours y enlever des arbres et en planter.
-- Sa ressource **dépend de ses arbres** : plus il y a de bons arbres, plus elle en produit.
-- Elle **continue de produire quand le joueur n'y est pas**.
+- Sa ressource **dépend de ses arbres** : plus il y a d'arbres, et plus ils sont **rares et de haut niveau**, plus elle en produit.
+- Elle **continue de produire quand le joueur n'y est pas**. Quand il est déconnecté, comme le reste : à **50 %** pendant **4 heures** au maximum.
 - Sa ressource **apparaît peu à peu à la surface** et se ramasse en marchant, avec l'aide des animaux.
+- Les animaux **ramasseurs** actifs **suivent le joueur** sur la planète terminée ; les poseurs et les recycleurs continuent sur la planète en cours.
 - Elle s'accumule **sans plafond** tant qu'elle n'est pas ramassée.
+- Quand le joueur est sur place, les arbres peuvent **faire tomber des graines** de cette planète (mêmes chances qu'ailleurs). Ces graines **ne s'achètent pas**.
 - La planète en cours **continue de produire** pendant ce temps.
 - Chaque ressource achète des améliorations permanentes liées à sa planète, chez un **marchand des planètes** sur l'île commune.
+
+### Marchand des planètes
+- Sur l'île commune, à l'écart du marchand habituel : un stand violet et bleu nuit tenu par un petit astronaute, avec des planètes miniatures.
+- Chaque amélioration a **10 niveaux** de **+5 %** (+50 % au maximum) ; chaque niveau coûte **1,5 fois** le précédent, à partir de **90** (environ 41 000 pour les quatre de l'Humus, soit 3 à 4 jours).
+- Rien n'est vendu avant d'avoir terminé la planète de la ressource.
+
+| Amélioration (Humus) | Effet par niveau | Portée |
+|---|---|---|
+| Terreau doré | +5 % de pièces des arbres | partout |
+| Feuillage touffu | +5 % de feuilles des arbres | partout |
+| Pluie de graines | +5 % de chances qu'une graine tombe (raretés inchangées) | partout |
+| Terre fertile | +5 % d'Humus produit | la Terre |
+
+Chaque ressource suivante vend aussi **quatre améliorations**, aux mêmes niveaux et aux mêmes prix, dont une pour sa propre production. Elles s'additionnent avec les compétences et entre elles.
+
+| Ressource | Améliorations (effet par niveau) |
+|---|---|
+| Quartz (l'atelier) | recyclage +5 %, pose +5 %, capacité du sac +5 %, Quartz produit +5 % |
+| Ambre (l'aventure) | XP +5 %, ramassage des ramasseurs et animaux +5 %, blocs en bonus +1 %, Ambre produit +5 % |
+| Perle (le repos) | production hors ligne +2 % (de 50 à 70 %), pousse des arbres +5 %, vitesse de marche +1 %, Perle produite +5 % |
+| Obsidienne (la puissance) | pièces des arbres +5 %, recyclage +5 %, pose +5 %, Obsidienne produite +5 % |
+
+La **Poussière d'étoile** vend quatre améliorations **sans niveau maximal**, à +2 % par niveau : pièces des arbres, feuilles des arbres, recyclage et Poussière d'étoile produite. Le premier niveau coûte 90, chaque suivant **20 % de plus**.
 
 ## 8. Multijoueur
 
@@ -264,10 +343,8 @@ C'est le **plus gros risque** du projet.
 
 Ces points sont des propositions que je n'ai pas encore validées :
 
-1. **Avant la phase 4** : une planète terminée produit-elle aussi quand le joueur est déconnecté, sans limite de durée ? La section 6 limite à 4 heures les gains hors ligne des machines et des animaux.
-2. **Avant la phase 6** : quelles sont les chances de la graine du vide, et que fait l'arbre unique de plus que les autres ?
-3. **Avant la phase 6** : pour les joueurs concernés par les règles sur l'aléatoire, la graine du vide est-elle retirée de la boutique ou remplacée par l'achat direct d'un arbre choisi, arbre unique compris ?
-4. **Avant la phase 6** : replanté sur une autre planète, l'arbre unique donne-t-il les feuilles de cette planète ?
-5. **Avant la phase 6** : la graine du vide est-elle liée à une planète comme les autres graines, ou peut-on la planter sur n'importe laquelle ?
-6. **Avant la phase 6** : le pass « gains hors ligne pendant 12 heures » allonge-t-il aussi la montée de niveau des arbres hors connexion (4 heures sans le pass) ?
-7. **Avant la phase 4** : quand le joueur est sur une planète terminée, ses animaux l'accompagnent-ils pour ramasser la ressource, ou continuent-ils à travailler sur la planète en cours ?
+1. **Avant la phase 6** : quelles sont les chances de la graine du vide, et que fait l'arbre unique de plus que les autres ?
+2. **Avant la phase 6** : pour les joueurs concernés par les règles sur l'aléatoire, la graine du vide est-elle retirée de la boutique ou remplacée par l'achat direct d'un arbre choisi, arbre unique compris ?
+3. **Avant la phase 6** : replanté sur une autre planète, l'arbre unique donne-t-il les feuilles de cette planète ?
+4. **Avant la phase 6** : la graine du vide est-elle liée à une planète comme les autres graines, ou peut-on la planter sur n'importe laquelle ?
+5. **Avant la phase 6** : le pass « gains hors ligne pendant 12 heures » allonge-t-il aussi la montée de niveau des arbres hors connexion (4 heures sans le pass) ?
