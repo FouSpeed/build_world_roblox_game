@@ -2,8 +2,8 @@
 
 Jeu Roblox : on construit sa planète tuile par tuile. Le cahier des charges est dans `PROMPT.md`.
 
-**Dernière phase validée : 5** — visites entre joueurs et réglages d'accès. En cours de test : phase 6, la
-boutique Robux.
+**Dernière phase validée : 6** — la boutique Robux, dernière phase prévue. Il reste à créer les pass et les
+produits sur Roblox (voir « Boutique Robux »).
 
 ## Ce qu'il faut installer (une seule fois)
 
