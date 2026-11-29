@@ -8,8 +8,8 @@ Dernière mise à jour : 29 novembre 2026
   œufs, arbres à planter, gains hors ligne) et **3** (arbre de compétences) : validées, dans `main` et sur
   GitHub (fusion `9376c34`).
 - Phase **4** (branche `phase-4`) : retour sur les planètes, marchand, observatoire et reliques
-  **validés** (29/11). Étape 5 coupée en deux : **5a** (planètes 3 à 5, 12 améliorations) **codée, à
-  tester** ; **5b** (planètes générées) pas commencée.
+  **validés** (29/11). Étape 5 coupée en deux : **5a** (planètes 3 à 5, 12 améliorations) **validée**
+  (29/11) ; **5b** (planètes générées) en cours de cadrage.
 - Phases 5 et 6 : pas commencées (`PROMPT.md`, section 10).
 - Derniers tests : 115 réussis (29/11, sauvegarde toujours en version 4). Dans Studio : renaissances de
   la Terre à la Lave, visite du Désert, observatoire à cinq planètes, achats au marchand, bilan d'absence.
@@ -19,7 +19,7 @@ Dernière mise à jour : 29 novembre 2026
 
 ## Prochaine étape
 
-Faire tester la 5a (Désert, Océan et glace, Lave). Après validation, **5b** : planètes générées sans fin,
+**5b** : planètes générées sans fin,
 Poussière d'étoile, ciel et socles de l'observatoire. Avant de coder, poser les questions de jeu (ce qui
 change d'une planète à l'autre, coût, améliorations, affichage d'un nombre sans fin) et de direction
 artistique. C'est la dernière étape avant de proposer la fusion de la phase.
