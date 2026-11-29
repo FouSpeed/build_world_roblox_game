@@ -2,6 +2,7 @@
 -- La boutique Robux : pass, boost, graine du vide, arbre unique, achats traités une seule fois
 -- (même après une déconnexion), droits des joueurs et anciennes sauvegardes. Aucun achat réel.
 
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -491,6 +492,38 @@ suite:test("achat : survit à une déconnexion", function()
 	check(Receipts.process(1, "b", "boost", fourth), "confirmé au retour")
 	check(back.Data.boost == 1800, "pas redonné")
 	return nil
+end)
+
+suite:test("achat : confirmé et gardé avec le vrai module de sauvegarde (en mémoire)", function()
+	local ProfileStore = require(Server.Vendor.ProfileStore) :: any
+	local store = ProfileStore.New("StoreTests", PlayerData.template()).Mock
+	local key = `essai_{HttpService:GenerateGUID(false)}`
+	local function open(): any
+		local profile = store:StartSessionAsync(key)
+		check(profile, "partie ouverte")
+		return profile
+	end
+	local function buy(profile: any): boolean
+		return Receipts.process(1, "vrai", "boost", {
+			profile = function(_: number)
+				return profile
+			end,
+			present = function(_: number)
+				return true
+			end,
+			granted = function(_: number, _: string) end,
+		})
+	end
+	local profile = open()
+	local start = os.clock()
+	check(buy(profile), "confirmé")
+	local took = os.clock() - start
+	check(profile.LastSavedData.boost == 1800, "enregistré")
+	profile:EndSession()
+	local again = open()
+	check(buy(again) and again.Data.boost == 1800, "rouvert : confirmé sans redonner")
+	again:EndSession()
+	return string.format("confirmation en %.1f s", took)
 end)
 
 suite:test("achat : partie pas prête, fermée ou produit inconnu", function()
