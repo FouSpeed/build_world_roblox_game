@@ -9,7 +9,7 @@ Dernière mise à jour : 29 novembre 2026
   GitHub (fusion `9376c34`).
 - Phase **4** (branche `phase-4`), une fonctionnalité à la fois :
   1. Retour sur une planète terminée et sa ressource : **validé** (29/11).
-  2. Marchand des planètes : **codé et testé, à valider par l'utilisateur**.
+  2. Marchand des planètes : **validé** (29/11).
   3. Observatoire. 4. Reliques. 5. Planètes 3 à 5 et générateur : pas commencés.
 - Phases 5 et 6 : pas commencées (`PROMPT.md`, section 10).
 - Derniers tests : 89 réussis (29/11). Dans Studio : stand, menu, achat, refus d'un achat à distance.
@@ -17,8 +17,8 @@ Dernière mise à jour : 29 novembre 2026
 
 ## Prochaine étape
 
-Faire tester l'étape 2 : dans Studio, `TestFill` 1, renaître, `TestResource` 5000, puis acheter chez le
-marchand des planètes sur l'île. Après validation : étape 3, l'observatoire.
+Étape 3 de la phase 4, sur la branche `phase-4` : l’observatoire (`PROMPT.md`, section 7). Avant de coder,
+poser les questions de jeu qui manquent et de direction artistique (plateforme, ciel, portail).
 
 ## Problèmes ouverts
 
@@ -49,4 +49,4 @@ marchand des planètes sur l'île. Après validation : étape 3, l'observatoire.
 - 28/11 : cadrage et rédaction de `PROMPT.md`.
 - 28/11 : phases 0, 1 et 2 livrées dans `main`.
 - 28/11 : économie de contexte puis carnet de bord installés ; phase 3 livrée dans `main`.
-- 29/11 : phase 4 lancée, étape 1 validée (sauvegarde en version 3) ; étape 2 codée.
+- 29/11 : phase 4 lancée, étapes 1 et 2 validées (sauvegarde en version 3).
