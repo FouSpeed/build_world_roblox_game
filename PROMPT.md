@@ -196,11 +196,31 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 - Un **socle par planète terminée** accueille une **relique** à bonus permanent.
 - Les reliques tombent rarement du recyclage, et chaque planète terminée en garantit une. Elles ne s'achètent **jamais** avec des Robux.
 - **Entrée** : un portail unique sur l'île commune, près du marchand des planètes : un grand anneau rond bleu nuit, voile étoilé, petite planète qui tourne au-dessus. Chacun arrive sur sa propre plateforme.
-- **Plateforme** : un disque flottant bleu nuit et violet, bords lumineux, grand télescope cartoon, portail de retour vers l'île. Les socles des reliques arrivent avec les reliques ; la place est gardée.
+- **Plateforme** : un disque flottant bleu nuit et violet, bords lumineux, grand télescope cartoon, portail de retour vers l'île, et les socles des reliques (voir « Reliques »).
 - **Ciel** : le ciel de nuit, quelques étoiles filantes et une poussière scintillante près de la plateforme. Ni nouveau son ni téléchargement.
 - **Planètes** : en arc et dans l'ordre, avec leurs vraies tuiles et leurs arbres (rendu allégé). On touche une planète pour ouvrir sa fiche.
 - **Fiche** : planète terminée : nom, ressource, production par heure, quantité en attente, « Y aller ». Planète en cours : nom et pourcentage construit, sans bouton.
 - Le portail d'une planète visitée **ramène à l'observatoire**.
+
+### Reliques
+- **Six reliques**, un bonus chacune, valable partout. Elles sont gardées à la renaissance.
+
+| Relique | Bonus |
+|---|---|
+| Grande pièce | pièces des arbres |
+| Feuille de cristal | feuilles des arbres |
+| Engrenage doré | vitesse de recyclage (composteurs et animaux) |
+| Truelle étoilée | vitesse de pose (poseurs et animaux) |
+| Livre magique | XP |
+| Goutte de planète | ressource de planète |
+
+- **Une seule de chaque** : +10 % au niveau 1, puis +5 % par doublon, jusqu'au **niveau 5** (+30 %). Une relique au niveau 5 ne tombe plus ; quand les six y sont, plus rien ne tombe.
+- **Chute** : 1 chance sur 1 000 par bloc recyclé (composteurs et animaux), **en jeu seulement** (rien hors ligne). Les blocs offerts par « Blocs en bonus » ne comptent pas.
+- **Garantie** : une relique quand une planète atteint **100 %**, tirée parmi celles que le joueur n'a pas encore ; s'il les a toutes, un doublon.
+- **Anciennes parties** : à la connexion, une relique par planète déjà terminée, planète en cours à 100 % comprise.
+- **Socles** : un par planète terminée et quittée par renaissance. **Seules les reliques posées agissent.** On touche un socle sur sa plateforme et on change librement et gratuitement. Poser une relique déjà posée ailleurs la déplace. Un nouveau socle est vide.
+- La fiche d'une planète terminée indique sa relique.
+- **Style** : trésors cartoon en pièces Roblox simples, dont la forme dit le bonus. Socles : colonne bleu nuit, dessus violet, anneau lumineux ; vide, un halo pâle avec « ? ». En arc au bord de la plateforme, côté ciel, chacun sous sa planète. La relique flotte, tourne lentement et scintille ; **1 à 5 étoiles dorées** disent son niveau. À l'arrivée, une **carte au centre** avec la relique, son nom, son bonus et son niveau. Aucun nouveau son.
 
 ### Retour sur une planète terminée
 - Elle garde son apparence et ses arbres. Pas de machines ni de construction, mais le joueur peut toujours y enlever des arbres et en planter.
