@@ -195,6 +195,12 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 - En sélectionnant une planète, on voit son nom et son bonus, avec un bouton **« Y aller »** pour les planètes terminées.
 - Un **socle par planète terminée** accueille une **relique** à bonus permanent.
 - Les reliques tombent rarement du recyclage, et chaque planète terminée en garantit une. Elles ne s'achètent **jamais** avec des Robux.
+- **Entrée** : un portail unique sur l'île commune, près du marchand des planètes : un grand anneau rond bleu nuit, voile étoilé, petite planète qui tourne au-dessus. Chacun arrive sur sa propre plateforme.
+- **Plateforme** : un disque flottant bleu nuit et violet, bords lumineux, grand télescope cartoon, portail de retour vers l'île. Les socles des reliques arrivent avec les reliques ; la place est gardée.
+- **Ciel** : le ciel de nuit, quelques étoiles filantes et une poussière scintillante près de la plateforme. Ni nouveau son ni téléchargement.
+- **Planètes** : en arc et dans l'ordre, avec leurs vraies tuiles et leurs arbres (rendu allégé). On touche une planète pour ouvrir sa fiche.
+- **Fiche** : planète terminée : nom, ressource, production par heure, quantité en attente, « Y aller ». Planète en cours : nom et pourcentage construit, sans bouton.
+- Le portail d'une planète visitée **ramène à l'observatoire**.
 
 ### Retour sur une planète terminée
 - Elle garde son apparence et ses arbres. Pas de machines ni de construction, mais le joueur peut toujours y enlever des arbres et en planter.

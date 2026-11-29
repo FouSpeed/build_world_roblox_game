@@ -17,8 +17,8 @@ Dernière mise à jour : 29 novembre 2026
 
 ## Prochaine étape
 
-Étape 3 de la phase 4, sur la branche `phase-4` : l’observatoire (`PROMPT.md`, section 7). Avant de coder,
-poser les questions de jeu qui manquent et de direction artistique (plateforme, ciel, portail).
+Étape 3 de la phase 4, sur la branche `phase-4` : coder l’observatoire (`PROMPT.md`, section 7 ;
+questions de jeu et de style répondues le 29/11).
 
 ## Problèmes ouverts
 
@@ -41,6 +41,8 @@ poser les questions de jeu qui manquent et de direction artistique (plateforme, 
   font tomber des graines sur place seulement (aucun achat) ; rareté et niveau comptent ; sacs noués.
 - Marchand (29/11) : quatre améliorations de l'Humus, 10 niveaux de +5 %, 90 puis ×1,5 ; astronaute
   derrière un stand violet et bleu nuit (détail dans `PROMPT.md`, section 7).
+- Observatoire (29/11) : un portail anneau sur l'île, disque violet nuit, planètes en arc à toucher,
+  retour à l'observatoire après une visite, socles avec les reliques (détail dans `PROMPT.md`, section 7).
 - Phase 3 : neuf compétences, un niveau d'XP à 300 XP au plus, composteurs un peu ralentis pour garder la
   Terre à 48-52 min.
 
