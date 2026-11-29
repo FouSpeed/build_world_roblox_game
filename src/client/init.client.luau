@@ -19,6 +19,7 @@ local WorldConfig = require(Shared.Config.WorldConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local SphereMath = require(Shared.Planet.SphereMath)
 local Economy = require(Shared.Game.Economy)
+local Guests = require(Shared.Game.Guests)
 local Loot = require(Shared.Game.Loot)
 local Observatory = require(Shared.Game.Observatory)
 local PlanetSim = require(Shared.Game.PlanetSim)
@@ -76,7 +77,13 @@ local confirmRemove: number? = nil -- arbre basique dont la destruction attend u
 -- Par destination : vrai une fois que le joueur s'est éloigné du portail qui y mène.
 local portalArmed: { [string]: boolean } = {}
 local shownZone: string? = nil -- zone affichée en dernier
+local shownScene: string? = nil -- et, en visite, laquelle des images reçues
 local generation = 0
+-- En visite chez un autre : sa planète, dessinée à la place de la sienne.
+local guestView: PlanetView.PlanetView? = nil
+local guestSerial = 0
+local guestSlot = 0 -- le portail devant lequel on revient sur l'île
+local controlled: PlanetView.PlanetView? = nil -- planète sous les pieds du personnage
 
 local moveInput = MoveInput.new()
 local camera = PlanetCamera.new(CameraInput.new())
@@ -140,6 +147,10 @@ local hud = Hud.new({
 		stopActions()
 		panels:openRebirth()
 	end,
+	guests = function()
+		stopActions()
+		panels:openGuests()
+	end,
 })
 
 -- La compétence Bottes et son amélioration accélèrent la marche, sur la planète comme sur l'île.
@@ -154,16 +165,31 @@ local function stopController()
 	end
 end
 
+-- La planète où marche le joueur : la sienne, celle qu'il visite chez un autre, ou aucune.
+local function ground(): PlanetView.PlanetView?
+	local guest = ClientState.guest
+	if ClientState.zone == "planet" then
+		return view
+	elseif ClientState.zone == "guest" and guest and guest.place == "planet" then
+		return guestView
+	end
+	return nil
+end
+
 -- Prend le personnage en main sur la planète, quand tout est prêt.
 local function startController()
 	local character = characterReady
-	local current = view
-	if controller or not (character and current) or ClientState.zone ~= "planet" then
+	local current = ground()
+	if controller and controlled ~= current then
+		stopController()
+	end
+	if controller or not (character and current) then
 		return
 	end
 	local created = PlanetCharacter.new(character, current, walkFactor)
 	if created then
 		controller = created
+		controlled = current
 		table.clear(portalArmed)
 		camera:reset(created.state, current.surface.radius, current.center)
 	end
@@ -189,9 +215,54 @@ local function teleport(arrival: CFrame, height: number, aim: number)
 	table.clear(portalArmed)
 end
 
+-- L'observatoire regardé : le sien, ou celui d'un joueur qu'on visite.
+type Sky = {
+	own: boolean,
+	slot: number,
+	data: PlayerData.Data,
+	planets: { { planet: number, trees: { PlayerData.Tree }, waiting: number } },
+	receivedAt: number,
+	clock: () -> number,
+	current: PlanetView.PlanetView, -- sa planète en cours, pour ses tuiles et ses arbres
+}
+
+local function sky(): Sky?
+	local guest = ClientState.guest
+	local current = view
+	local visited = guestView
+	if ClientState.zone == "observatory" and current then
+		return {
+			own = true,
+			slot = ClientState.slot,
+			data = ClientState.data,
+			planets = ClientState.observatory,
+			receivedAt = ClientState.observatoryAt,
+			clock = ClientState.clock,
+			current = current,
+		}
+	elseif ClientState.zone == "guest" and guest and guest.place == "observatory" and visited then
+		return {
+			own = false,
+			slot = guest.slot,
+			data = guest.data,
+			planets = guest.observatory,
+			receivedAt = guest.observatoryAt,
+			clock = function()
+				return ClientState.guestClock(guest)
+			end,
+			current = visited,
+		}
+	end
+	return nil
+end
+
 -- Les socles de l'observatoire et les reliques qu'ils portent.
 local function showPedestals()
-	local data = ClientState.data
+	local shown = sky()
+	if not shown then
+		return
+	end
+	local data = shown.data
 	local open: { number } = {}
 	local placed: { [number]: ObservatoryView.Placed } = {}
 	for _, past in data.history do
@@ -211,16 +282,18 @@ local skyPage = 1 -- 1 : les planètes les plus récentes
 
 -- Les planètes du ciel de l'observatoire : les terminées telles que le serveur les envoie,
 -- celle en cours telle qu'elle est dessinée ici.
-local function showSky(current: PlanetView.PlanetView)
-	if ClientState.visit then
+local function showSky()
+	local shown = sky()
+	if not shown or (shown.own and ClientState.visit) then
 		return -- on quitte une planète terminée : l'image de celle en cours arrive juste après
 	end
+	local current = shown.current
 	local finished: { [number]: { PlayerData.Tree } } = {}
-	for _, past in ClientState.observatory do
+	for _, past in shown.planets do
 		finished[past.planet] = past.trees
 	end
 	local planets: { ObservatoryView.Planet } = {}
-	local entries = Observatory.entries(ClientState.data.planet, ClientState.observatory)
+	local entries = Observatory.entries(shown.data.planet, shown.planets)
 	local pages = Observatory.pageCount(#entries)
 	skyPage = math.clamp(skyPage, 1, pages)
 	local onPage = Observatory.page(entries, skyPage)
@@ -243,7 +316,7 @@ local function showSky(current: PlanetView.PlanetView)
 			label = name,
 		})
 	end
-	observatory:show(ClientState.slot, planets, ClientState.clock())
+	observatory:show(shown.slot, planets, shown.clock())
 	showPedestals()
 
 	if pages == 1 then
@@ -254,7 +327,7 @@ local function showSky(current: PlanetView.PlanetView)
 		return function()
 			skyPage += step
 			card:close("observatory")
-			showSky(current)
+			showSky()
 		end
 	end
 	local first, last = onPage[1].planet, onPage[#onPage].planet
@@ -273,42 +346,64 @@ local function applyZone()
 		return
 	end
 	local zone = ClientState.zone
-	local arrived = zone ~= shownZone
+	local guest = ClientState.guest
+	if zone == "guest" and not guest then
+		return -- l'image de celui qu'on visite n'est pas encore là
+	end
+	local scene = if zone == "guest" then `guest{guestSerial}` else zone
+	local arrived = scene ~= shownScene
 	local from = shownZone
-	shownZone = zone
+	shownZone, shownScene = zone, scene
 	stopActions()
 	panels:close()
-	if zone ~= "observatory" then
+	if zone ~= "guest" and guestView then
+		stopController()
+		guestView:destroy()
+		guestView = nil
+	end
+	if arrived then
+		hud:refresh() -- la barre dit chez qui l'on est
+	end
+	local shown = sky()
+	if not shown or arrived then
 		card:close("observatory")
 		observatory:hide()
 		hud:pages(nil)
 	end
-	if zone == "planet" then
-		current:setVisible(true)
-		distant:hide(ClientState.slot)
+	local floor = ground()
+	current:setVisible(zone == "planet")
+	if guestView then
+		guestView:setVisible(floor == guestView)
+	end
+	if floor then
+		distant:hide(if guest then guest.slot else ClientState.slot)
 		startController()
 		return
 	end
 	stopController()
-	current:setVisible(false)
-	if zone == "observatory" then
+	if shown then
 		distant:hideAll()
 		if arrived then
 			skyPage = 1
 		end
-		showSky(current)
+		showSky()
 		if arrived then
 			-- Le regard passe presque à l'horizontale, vers les planètes.
-			teleport(ObservatoryView.arrival(ClientState.slot), 5, 3)
+			teleport(ObservatoryView.arrival(shown.slot), 5, 3)
 			-- Dès la première planète terminée, il y a des socles à toucher.
-			local pedestals = #ClientState.data.history > 0
-			hud:notice(Locale.text(if pedestals then "observatory.hint.relics" else "observatory.hint"))
+			local pedestals = shown.own and #shown.data.history > 0
+			hud:notice(
+				if guest
+					then Locale.text("observatory.hint.guest", { name = guest.owner })
+					else Locale.text(if pedestals then "observatory.hint.relics" else "observatory.hint")
+			)
 		end
-	else
+	elseif zone == "island" then
 		distant:hide(nil)
 		if arrived then
-			local arrival = if from == "observatory"
-				then IslandView.observatoryArrival()
+			local arrival = if from == "guest"
+				then IslandView.arrival(guestSlot)
+				elseif from == "observatory" then IslandView.observatoryArrival()
 				else IslandView.arrival(ClientState.slot)
 			teleport(arrival, 8, 0)
 		end
@@ -317,26 +412,31 @@ end
 
 -- La fiche d'une planète touchée dans le ciel.
 local function showPlanetCard(planet: number)
+	local shown = sky()
+	if not shown then
+		return
+	end
+	local data = shown.data
 	local kind = PlanetCatalog.get(planet)
 	local name = Locale.planetName(planet)
 	local perk = Locale.perkLine(planet)
-	for _, past in ClientState.observatory do
+	for _, past in shown.planets do
 		if past.planet == planet then
-			local perHour = Observatory.perHour(ClientState.data, planet, past.trees, ClientState.clock())
-			local waiting = past.waiting + perHour / 3600 * (os.clock() - ClientState.observatoryAt)
+			local perHour = Observatory.perHour(data, planet, past.trees, shown.clock())
+			local waiting = past.waiting + perHour / 3600 * (os.clock() - shown.receivedAt)
 			local lines = {
 				Locale.text("observatory.resource", { resource = Locale.text(`resource.{kind.Resource}`) }),
 				Locale.text("observatory.rate", { n = Locale.number(math.floor(perHour + 0.5)) }),
 				Locale.text("observatory.waiting", { n = Locale.number(math.floor(waiting)) }),
 			}
 			-- Seules les premières planètes ont un socle.
-			if Relics.hasPedestal(ClientState.data, planet) then
-				local relic = Relics.on(ClientState.data, planet)
+			if Relics.hasPedestal(data, planet) then
+				local relic = Relics.on(data, planet)
 				table.insert(
 					lines,
 					if relic
 						then Locale.text("observatory.relic", {
-							relic = Locale.relicName(relic, Relics.level(ClientState.data, relic)),
+							relic = Locale.relicName(relic, Relics.level(data, relic)),
 						})
 						else Locale.text("observatory.noRelic")
 				)
@@ -349,20 +449,25 @@ local function showPlanetCard(planet: number)
 				name = Locale.text("observatory.finished"),
 				color = kind.Colors.TileLight,
 				body = table.concat(lines, "\n"),
-				action = {
-					text = Locale.text("button.go"),
-					run = function()
-						ClientState.send("visit", planet)
-					end,
-				},
+				-- Seul le propriétaire peut y aller.
+				action = if shown.own
+					then {
+						text = Locale.text("button.go"),
+						run = function()
+							ClientState.send("visit", planet)
+						end,
+					}
+					else nil,
 				tag = "observatory",
 			})
 			return
 		end
 	end
-	local current = view
-	if current and planet == ClientState.data.planet then
-		local percent = math.floor(ClientState.placed / current.surface.totalCount * 100)
+	local current = shown.current
+	local guest = ClientState.guest
+	if planet == data.planet then
+		local placed = if guest then guest.placed else ClientState.placed
+		local percent = math.floor(placed / current.surface.totalCount * 100)
 		card:show({
 			title = name,
 			color = kind.Colors.TileLight,
@@ -374,12 +479,14 @@ end
 
 local function touchSky(position: Vector2)
 	local viewer = workspace.CurrentCamera
-	if ClientState.zone ~= "observatory" or not viewer then
+	local shown = sky()
+	if not shown or not viewer then
 		return
 	end
 	local ray = viewer:ScreenPointToRay(position.X, position.Y)
-	-- Les socles passent devant : ils cachent le bas des planètes.
-	local pedestal = observatory:pickPedestal(ray.Origin, ray.Direction)
+	-- Les socles passent devant : ils cachent le bas des planètes. Chez un autre, ils ne
+	-- s'ouvrent pas.
+	local pedestal = if shown.own then observatory:pickPedestal(ray.Origin, ray.Direction) else nil
 	if pedestal then
 		card:close("observatory")
 		panels:openPedestal(pedestal)
@@ -407,6 +514,7 @@ local function addCharacter(model: Model)
 	end
 	characterReady = model
 	ClientState.zone = "planet" -- on apparaît toujours chez soi
+	ClientState.guest = nil
 	if view then
 		applyZone()
 	end
@@ -416,11 +524,13 @@ local islandReady = false
 
 -- Niveau d'un arbre et texte de son panneau : ses pièces, ou, sur une planète terminée, la
 -- ressource qu'il apporte.
-local function treeInfo(tree: PlayerData.Tree): (number, string)
-	local data = ClientState.data
-	local clock = ClientState.clock()
+local function describeTree(
+	data: PlayerData.Data,
+	visit: { planet: number }?,
+	clock: number,
+	tree: PlayerData.Tree
+): (number, string)
 	local level = Economy.levelOf(data, tree, clock)
-	local visit = ClientState.visit
 	if visit then
 		return level,
 			Locale.text("tree.sign.resource", {
@@ -431,6 +541,10 @@ local function treeInfo(tree: PlayerData.Tree): (number, string)
 	end
 	return level,
 		Locale.text("tree.sign", { level = level, n = Locale.decimal(Economy.treeIncome(data, tree.kind, level)) })
+end
+
+local function treeInfo(tree: PlayerData.Tree): (number, string)
+	return describeTree(ClientState.data, ClientState.visit, ClientState.clock(), tree)
 end
 
 local function showOffline(offline: any)
@@ -512,15 +626,17 @@ local function showArrival(planet: number)
 	})
 end
 
-local function buildPlanet(snapshot: any)
-	stopController()
-	stopActions()
-	if view then
-		view:destroy()
-	end
-	local visit = snapshot.visit
-	local planet = if visit then visit.planet else snapshot.planet
-	local tiles = snapshot.tiles
+-- Dessine en détail la planète montrée par une image du serveur : la sienne ou celle d'un
+-- autre.
+local function drawPlanet(
+	shown: any,
+	hopper: number,
+	info: (tree: PlayerData.Tree) -> (number, string),
+	portalKey: string
+): PlanetView.PlanetView
+	local visit = shown.visit
+	local planet = if visit then visit.planet else shown.planet
+	local tiles = shown.tiles
 	if visit then
 		-- Une planète terminée est entière.
 		tiles = {}
@@ -530,25 +646,39 @@ local function buildPlanet(snapshot: any)
 	end
 	local created = PlanetView.new(
 		planet,
-		WorldConfig.planetCenter(snapshot.slot),
+		WorldConfig.planetCenter(shown.slot),
 		tiles,
-		if visit then visit.trees else snapshot.trees,
-		if visit then {} else snapshot.machines,
-		treeInfo,
-		if visit then "sign.toObservatory" else "sign.toIsland"
+		if visit then visit.trees else shown.trees,
+		if visit then {} else shown.machines,
+		info,
+		portalKey
 	)
 	if visit then
 		for _, pile in visit.piles do
 			created:setPile(pile.id, pile.up, pile.amount)
 		end
 	else
-		for _, leaf in snapshot.leaves do
+		for _, leaf in shown.leaves do
 			created:addLeaf(leaf.id, leaf.up)
 		end
 	end
-	created.animals:set(snapshot.animals)
-	view = created
-	created:setQueue(snapshot.economy.hopper)
+	created.animals:set(shown.animals)
+	created:setQueue(hopper)
+	return created
+end
+
+local function buildPlanet(snapshot: any)
+	stopController()
+	stopActions()
+	if view then
+		view:destroy()
+	end
+	view = drawPlanet(
+		snapshot,
+		snapshot.economy.hopper,
+		treeInfo,
+		if snapshot.visit then "sign.toObservatory" else "sign.toIsland"
+	)
 
 	if not islandReady then
 		islandReady = true
@@ -585,8 +715,75 @@ local function noticeText(event: any, current: PlanetView.PlanetView?): string
 	return Locale.text(event.key, values)
 end
 
+-- Ce qui bouge sur une planète affichée.
+local function planetEvent(current: PlanetView.PlanetView, event: any)
+	if event.type == "tile" then
+		current:addTile(event.tile)
+		-- Le ciel de l'observatoire montre aussi la planète en cours de celui qu'on regarde.
+		local shown = sky()
+		if shown and shown.current == current then
+			observatory:addTile(current.index, event.tile)
+		end
+	elseif event.type == "leaf" then
+		current:addLeaf(event.id, event.up)
+	elseif event.type == "leafGone" then
+		current:removeLeaf(event.id)
+	elseif event.type == "animal" then
+		current.animals:move(event.index, event.from, event.to, event.duration)
+	elseif event.type == "pile" then
+		current:setPile(event.id, event.up, event.amount)
+	elseif event.type == "pileGone" then
+		current:removePile(event.id)
+	end
+end
+
 ClientState.connect({
 	snapshot = buildPlanet,
+	-- Une image complète de celui qu'on visite : à l'arrivée, puis quand il change de lieu.
+	guestImage = function(image)
+		local guest = ClientState.guest :: ClientState.Guest
+		stopController()
+		if guestView then
+			guestView:destroy()
+		end
+		guestSerial += 1
+		guestSlot = guest.slot
+		guestView = drawPlanet(image, image.hopper, function(tree)
+			return describeTree(guest.data, guest.visit, ClientState.guestClock(guest), tree)
+		end, "sign.toIsland")
+		observatory:decorateExit(guest.slot)
+		hud:refresh()
+		applyZone()
+	end,
+	guestNews = function(news)
+		local current = guestView
+		if not (current and ClientState.guest) then
+			return
+		end
+		if news.machines and not ClientState.guest.visit then
+			current:setMachines(news.machines)
+		end
+		if news.trees then
+			current:setTrees(news.trees)
+		end
+		if news.animals then
+			current.animals:set(news.animals)
+		end
+		for _, event in news.events or {} do
+			if event.type == "seed" then
+				current:seedFall(event.tile)
+			else
+				planetEvent(current, event)
+			end
+		end
+		if news.hopper then
+			current:setQueue(news.hopper)
+		end
+		if news.data then
+			showPedestals()
+		end
+		hud:refresh()
+	end,
 	economy = function()
 		if view then
 			view:setQueue(ClientState.data.hopper)
@@ -641,22 +838,7 @@ ClientState.connect({
 		elseif event.type == "planted" then
 			hud:notice(Locale.text("notice.planted", { rarity = Locale.text(`rarity.{event.kind}`) }))
 		elseif current then
-			if event.type == "tile" then
-				current:addTile(event.tile)
-				if ClientState.zone == "observatory" then
-					observatory:addTile(current.index, event.tile)
-				end
-			elseif event.type == "leaf" then
-				current:addLeaf(event.id, event.up)
-			elseif event.type == "leafGone" then
-				current:removeLeaf(event.id)
-			elseif event.type == "animal" then
-				current.animals:move(event.index, event.from, event.to, event.duration)
-			elseif event.type == "pile" then
-				current:setPile(event.id, event.up, event.amount)
-			elseif event.type == "pileGone" then
-				current:removePile(event.id)
-			end
+			planetEvent(current, event)
 		end
 	end,
 })
@@ -687,14 +869,18 @@ end
 -- reste dedans : le serveur voit le personnage avec un léger retard et peut refuser la
 -- première. Après un voyage, il faut ressortir du portail avant de pouvoir recommencer.
 local lastTravelRequest = 0
-local function checkPortal(distance: number, destination: string)
+local function checkPortal(distance: number, destination: string, request: (() -> ())?)
 	if distance > GameConfig.Reach.Portal + PORTAL_REARM then
 		portalArmed[destination] = true
 	elseif portalArmed[destination] and distance <= GameConfig.Reach.Portal then
 		local now = os.clock()
 		if now - lastTravelRequest >= TRAVEL_RETRY then
 			lastTravelRequest = now
-			ClientState.send("travel", destination)
+			if request then
+				request()
+			else
+				ClientState.send("travel", destination)
+			end
 		end
 	end
 end
@@ -706,6 +892,22 @@ end
 
 local function horizontalDistance(a: Vector3, b: Vector3): number
 	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+
+-- Sur l'île, le portail d'un autre joueur emmène chez lui, s'il est ouvert.
+local board = ReplicatedStorage:WaitForChild("PlanetBoard")
+local function checkNeighbours(position: Vector3)
+	for slot = 1, WorldConfig.SlotCount do
+		local entry = board:FindFirstChild(`Slot{slot}`)
+		if slot ~= ClientState.slot and entry and entry:GetAttribute("Owner") ~= 0 then
+			local distance = horizontalDistance(position, WorldConfig.portalCFrame(slot).Position)
+			checkPortal(distance, `join{slot}`, function()
+				if Guests.isOpen(localPlayer:GetAttribute("Doors"), slot) then
+					ClientState.send("join", slot)
+				end
+			end)
+		end
+	end
 end
 
 local function updatePlacement(current: PlanetView.PlanetView, character: PlanetCharacter.PlanetCharacter)
@@ -856,7 +1058,8 @@ local function updateInterface()
 	local visiting = ClientState.visit ~= nil
 	local complete = not visiting and ClientState.placed >= current.surface.totalCount
 	advice = Tutorial.advice()
-	if ClientState.zone == "observatory" then
+	local guest = ClientState.zone == "guest"
+	if guest or ClientState.zone == "observatory" then
 		advice = { text = nil, target = nil, highlight = nil } -- ne rien mettre devant les planètes
 	elseif visiting or (complete and advice.highlight ~= "trees") then
 		advice = { text = nil, target = nil, highlight = nil }
@@ -869,7 +1072,8 @@ local function updateInterface()
 		planet = ClientState.zone == "planet" and not busy,
 		machines = not visiting,
 		animals = not busy,
-		rebirth = canRebirth and not busy,
+		rebirth = canRebirth and not busy and not guest,
+		guests = ClientState.zone == "island" and not busy,
 		highlight = advice.highlight,
 	})
 	hud:context(contextButtons())
@@ -905,7 +1109,9 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 	local dt = math.min(frameTime, MAX_FRAME_TIME)
 	observatory:update(dt)
 
-	if ClientState.zone == "planet" and controller then
+	local floor = ground()
+	local guest = ClientState.guest
+	if floor and controller then
 		local move, jumpHeld, jumpPressed = moveInput:read(controller.humanoid)
 		controller:step({
 			move = camera:toWorld(move),
@@ -913,15 +1119,18 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 			jumpPressed = jumpPressed,
 		}, dt)
 		camera:update(controller.state, dt)
-		current:follow(controller.state.up)
-		local destination = if ClientState.visit then "observatory" else "island"
-		checkPortal(current.surface:distance(controller.state.up, current:portalUp()), destination)
-		updatePlacement(current, controller)
-		updateRemoval(current, controller)
-		current.animals:update(frameTime)
+		floor:follow(controller.state.up)
+		local destination = if ClientState.visit and not guest then "observatory" else "island"
+		checkPortal(floor.surface:distance(controller.state.up, floor:portalUp()), destination)
+		-- On ne pose et n'enlève que chez soi.
+		if not guest then
+			updatePlacement(floor, controller)
+			updateRemoval(floor, controller)
+		end
+		floor.animals:update(frameTime)
 		local viewer = workspace.CurrentCamera
 		if viewer then
-			current:focusTrees(controller.state.up, viewer.CFrame.Position)
+			floor:focusTrees(controller.state.up, viewer.CFrame.Position)
 		end
 	else
 		current:setPreview(nil)
@@ -930,8 +1139,11 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 		if ClientState.zone == "island" and position then
 			checkPortal(horizontalDistance(position, WorldConfig.portalCFrame(ClientState.slot).Position), "planet")
 			checkPortal(horizontalDistance(position, WorldConfig.observatoryPortalCFrame().Position), "observatory")
+			checkNeighbours(position)
 		elseif ClientState.zone == "observatory" and position then
 			checkPortal(horizontalDistance(position, WorldConfig.returnPortalCFrame(ClientState.slot).Position), "island")
+		elseif guest and guest.place == "observatory" and position then
+			checkPortal(horizontalDistance(position, WorldConfig.returnPortalCFrame(guest.slot).Position), "island")
 		end
 	end
 
@@ -939,6 +1151,9 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 	if sinceTrees >= TREE_INTERVAL then
 		sinceTrees = 0
 		current:refreshTrees()
+		if guestView then
+			guestView:refreshTrees()
+		end
 	end
 	sinceInterface += dt
 	if sinceInterface >= INTERFACE_INTERVAL then

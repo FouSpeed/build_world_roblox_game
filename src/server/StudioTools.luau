@@ -11,6 +11,7 @@
 --   game.ServerStorage:SetAttribute("TestResource", 50000)   ressources de planète données
 --   game.ServerStorage:SetAttribute("TestRelics", 3)         reliques données au hasard
 --   game.ServerStorage:SetAttribute("TestPlanet", 12)        renaissances jusqu'à la planète 12
+--   game.ServerStorage:SetAttribute("TestFriends", true)     tous les joueurs sont amis
 
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -32,6 +33,16 @@ end
 -- Vrai ou faux quand l'attribut impose la réponse, nil sinon.
 function StudioTools.restricted(): boolean?
 	local value = ServerStorage:GetAttribute("TestRestricted")
+	if RunService:IsStudio() and type(value) == "boolean" then
+		return value
+	end
+	return nil
+end
+
+-- Vrai ou faux quand l'attribut décide si les joueurs sont amis (les joueurs simulés de
+-- Studio ne le sont jamais), nil sinon.
+function StudioTools.friends(): boolean?
+	local value = ServerStorage:GetAttribute("TestFriends")
 	if RunService:IsStudio() and type(value) == "boolean" then
 		return value
 	end

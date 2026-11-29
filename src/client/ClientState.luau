@@ -14,7 +14,24 @@ local updateRemote = remotes:WaitForChild("Update") :: RemoteEvent
 
 local READY_RETRY = 1.5
 
+-- Chez un autre joueur, en visite : ce que le serveur montre de sa partie. `data` ne
+-- contient que ce qui sert à afficher les mêmes textes que chez lui.
+export type Guest = {
+	slot: number,
+	owner: string,
+	place: string, -- "planet" ou "observatory"
+	data: PlayerData.Data,
+	visit: { planet: number, trees: { PlayerData.Tree } }?,
+	placed: number,
+	observatory: { { planet: number, trees: { PlayerData.Tree }, waiting: number } },
+	observatoryAt: number,
+	clockAt: number, -- heure (os.clock) de la dernière horloge reçue
+}
+
 export type Listeners = {
+	-- Visite : tout redessiner, ou seulement ce qui a changé.
+	guestImage: (image: any) -> (),
+	guestNews: (news: any) -> (),
 	snapshot: (snapshot: any) -> (),
 	economy: () -> (),
 	machines: () -> (),
@@ -38,6 +55,7 @@ local ClientState = {
 	-- Les planètes terminées vues de l'observatoire, et l'heure (os.clock) de leur réception.
 	observatory = {} :: { { planet: number, trees: { PlayerData.Tree }, waiting: number } },
 	observatoryAt = 0,
+	guest = nil :: Guest?, -- nil quand le joueur n'est en visite chez personne
 }
 
 local clockReceived = os.clock()
@@ -89,6 +107,63 @@ local function applyInventory(inventory: any)
 	end
 end
 
+-- L'horloge des arbres de celui qu'on visite.
+function ClientState.guestClock(guest: Guest): number
+	return guest.data.clock + (os.clock() - guest.clockAt) * Economy.growthSpeed(guest.data)
+end
+
+local function applyGuest(news: any, listeners: Listeners)
+	local image = news.image
+	if image then
+		local data = PlayerData.template()
+		for key, value in image.data do
+			(data :: any)[key] = value
+		end
+		data.trees = image.trees
+		data.machines = image.machines
+		local visit = image.visit
+		ClientState.guest = {
+			slot = image.slot,
+			owner = image.owner,
+			place = image.place,
+			data = data,
+			visit = if visit then { planet = visit.planet, trees = visit.trees } else nil,
+			placed = image.placed,
+			observatory = image.observatory or {},
+			observatoryAt = os.clock(),
+			clockAt = os.clock(),
+		}
+		listeners.guestImage(image)
+		return
+	end
+	local guest = ClientState.guest
+	if not guest then
+		return
+	end
+	for key, value in news.data or {} do
+		(guest.data :: any)[key] = value
+	end
+	if news.clock then
+		guest.data.clock = news.clock
+		guest.clockAt = os.clock()
+	end
+	if news.placed then
+		guest.placed = news.placed
+	end
+	if news.machines then
+		guest.data.machines = news.machines
+	end
+	if news.trees then
+		local visit = guest.visit
+		if visit then
+			visit.trees = news.trees
+		else
+			guest.data.trees = news.trees
+		end
+	end
+	listeners.guestNews(news)
+end
+
 function ClientState.connect(listeners: Listeners)
 	updateRemote.OnClientEvent:Connect(function(message: any)
 		if message.snapshot then
@@ -102,6 +177,9 @@ function ClientState.connect(listeners: Listeners)
 			ClientState.restricted = snapshot.restricted
 			ClientState.slot = snapshot.slot
 			ClientState.zone = snapshot.zone
+			if snapshot.zone ~= "guest" then
+				ClientState.guest = nil -- une renaissance ramène chez soi
+			end
 			ClientState.ready = true
 			applyObservatory(snapshot.observatory)
 			listeners.snapshot(snapshot)
@@ -141,6 +219,15 @@ function ClientState.connect(listeners: Listeners)
 		if message.zone then
 			applyObservatory(message.observatory)
 			ClientState.zone = message.zone
+			if message.zone ~= "guest" then
+				ClientState.guest = nil
+			end
+		end
+		-- Une nouvelle partie trop tard, la visite finie, est ignorée.
+		if message.guest and ClientState.zone == "guest" then
+			applyGuest(message.guest, listeners)
+		end
+		if message.zone then
 			listeners.zone(message.zone)
 		end
 	end)

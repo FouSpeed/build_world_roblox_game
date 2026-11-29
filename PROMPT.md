@@ -295,6 +295,16 @@ La **Poussière d'étoile** vend quatre améliorations **sans niveau maximal**, 
 - Le propriétaire choisit : **tout le monde** (par défaut), **amis** ou **personne**.
 - **Aucun échange** d'animaux ou d'objets entre joueurs.
 
+### Visites
+- **Entrée** : par le portail du joueur sur l'île. Le portail de la planète ou de l'observatoire visité ramène sur l'île, devant lui.
+- **Le visiteur suit le propriétaire** : à l'observatoire s'il s'y trouve, sinon sur la planète qu'il montre (la planète en cours quand il est sur l'île). Un observatoire ne se visite donc que lorsque son propriétaire y est.
+- Le visiteur marche et saute. Ses menus personnels (animaux, compétences) restent utilisables et sa propre partie continue de produire.
+- Dans un observatoire visité, il regarde les planètes et les reliques, sans « Y aller » ni changement de socle.
+- **Réglage** : un bouton « Visites » à droite de l'écran, sur l'île seulement. Il est sauvegardé.
+- **Accès retiré** pendant une visite : le visiteur est renvoyé tout de suite sur l'île, avec un message. Il l'est aussi quand le propriétaire quitte le jeu.
+- **Portail interdit** : fermé et grisé.
+- **Arrivée** : le propriétaire est prévenu par un message court (« Léa vient te voir »).
+
 ## 9. Boutique Robux
 
 - **Une seule fenêtre**, ouverte par un bouton de l'interface.

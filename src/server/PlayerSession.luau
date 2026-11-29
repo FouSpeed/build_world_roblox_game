@@ -1,6 +1,7 @@
 --!strict
 -- Un joueur connecté : exécute ses règles du jeu, vérifie chacune de ses demandes
--- (lieu, distance, fréquence, solde) et lui envoie ce qui a changé.
+-- (lieu, distance, fréquence, solde) et lui envoie ce qui a changé. En visite chez un autre
+-- (zone "guest"), il ne peut que regarder : ses demandes liées à un lieu sont refusées.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,8 +10,11 @@ local GameConfig = require(Shared.Config.GameConfig)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
+local Guests = require(Shared.Game.Guests)
 local Offline = require(Shared.Game.Offline)
 local PlanetSim = require(Shared.Game.PlanetSim)
+
+local GuestHub = require(script.Parent.GuestHub)
 
 local ACTIONS_PER_SECOND = 8
 local ACTION_BURST = 16
@@ -19,6 +23,12 @@ local MAX_TEXT = 40 -- longueur maximale d'un nom envoyé par le client
 
 -- Ces événements ne font que signaler un changement : le client reçoit la nouvelle liste.
 local CHANGES = { machines = true, trees = true, inventory = true, animals = true }
+-- Les seuls événements qu'un visiteur reçoit, sur la planète en cours ou sur une planète
+-- terminée. Tout le reste (messages, œufs, reliques) ne regarde que le propriétaire.
+local GUEST_EVENTS = {
+	current = { tile = true, leaf = true, leafGone = true, animal = true },
+	visit = { visitAnimal = true, pile = true, pileGone = true },
+}
 
 export type Session = {
 	player: Player,
@@ -32,6 +42,17 @@ export type Session = {
 	absent: (self: Session, seconds: number) -> (),
 	resend: (self: Session) -> (),
 	visit: (self: Session, planet: number) -> (),
+	-- Visites entre joueurs (voir GuestHub.Member).
+	setting: (self: Session) -> string,
+	flush: (self: Session) -> (),
+	scene: (self: Session) -> string,
+	image: (self: Session) -> { [string]: any },
+	changes: (self: Session, events: { any }) -> { [string]: any }?,
+	arrive: (self: Session, image: { [string]: any }) -> (),
+	receive: (self: Session, news: { [string]: any }) -> (),
+	depart: (self: Session, notice: { [string]: any }?) -> (),
+	notify: (self: Session, key: string, values: { [string]: any }) -> (),
+	doors: (self: Session, open: string) -> (),
 }
 
 local PlayerSession = {}
@@ -44,7 +65,18 @@ local function isName(value: any): boolean
 	return type(value) == "string" and #value <= MAX_TEXT
 end
 
-function PlayerSession.new(player: Player, slot: number, profile: any, restricted: boolean, update: RemoteEvent): Session
+-- `guestHub` : les visites du serveur ; sans lui, personne ne peut venir ni partir.
+function PlayerSession.new(
+	player: Player,
+	slot: number,
+	profile: any,
+	restricted: boolean,
+	update: RemoteEvent,
+	guestHub: GuestHub.Hub?
+): Session
+	local hub: GuestHub.Hub = guestHub or GuestHub.new(function()
+		return false
+	end)
 	local sim = PlanetSim.new(profile.Data)
 	sim.restricted = restricted
 	local ready = false
@@ -94,22 +126,28 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		return nil
 	end
 
-	-- Direction du joueur sur sa planète, s'il y est vraiment.
-	local function planetUp(): Vector3?
-		if session.zone ~= "planet" then
-			return nil
-		end
+	-- Direction du personnage sur la planète montrée par la partie `world`, à l'emplacement
+	-- `worldSlot`, s'il s'y trouve vraiment.
+	local function upOn(world: PlanetSim.Sim, worldSlot: number): Vector3?
 		local position = rootPosition()
 		if not position then
 			return nil
 		end
-		local relative = position - WorldConfig.planetCenter(slot)
-		local _, surface = sim:shownPlanet()
+		local relative = position - WorldConfig.planetCenter(worldSlot)
+		local _, surface = world:shownPlanet()
 		local radius = surface.radius
 		if relative.Magnitude < radius - 4 or relative.Magnitude > radius + 25 then
 			return nil
 		end
 		return relative.Unit
+	end
+
+	-- Direction du joueur sur sa propre planète, s'il y est vraiment.
+	local function planetUp(): Vector3?
+		if session.zone ~= "planet" then
+			return nil
+		end
+		return upOn(sim, slot)
 	end
 
 	-- Vrai si le joueur est dans cette zone, à portée d'un point au sol.
@@ -208,6 +246,7 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 			eggs = data.eggs,
 			eggsTotal = data.eggsTotal,
 			skills = data.skills,
+			guests = data.guests,
 		}
 	end
 
@@ -238,8 +277,122 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		}
 	end
 
+	-- Ce qu'un visiteur doit savoir de la partie pour afficher les mêmes textes qu'ici.
+	local function publicData()
+		local data = sim.data
+		local finished = {}
+		for _, past in data.history do
+			table.insert(finished, { planet = past.planet })
+		end
+		return {
+			planet = data.planet,
+			rebirths = data.rebirths,
+			crystals = data.crystals,
+			skills = data.skills,
+			upgrades = data.upgrades,
+			relics = data.relics,
+			pedestals = data.pedestals,
+			history = finished,
+			clock = data.clock,
+		}
+	end
+
+	local lastShared = "" -- dépôt et tuiles posées, tels que les visiteurs les connaissent
+
+	-- Tout ce qu'un visiteur voit : le lieu où se trouve le joueur et la planète montrée.
+	local function image()
+		local data = sim.data
+		local place = Guests.place(session.zone)
+		local leaves = {}
+		for _, leaf in sim.leaves do
+			table.insert(leaves, { id = leaf.id, up = leaf.up })
+		end
+		return {
+			slot = slot,
+			owner = player.DisplayName,
+			place = place,
+			planet = data.planet,
+			tiles = data.tiles,
+			placed = sim.surface.placedCount,
+			trees = data.trees,
+			machines = data.machines,
+			visit = visitState(),
+			leaves = leaves,
+			animals = sim:animalsState(),
+			hopper = data.hopper,
+			data = publicData(),
+			observatory = if place == "observatory" then observatoryState() else nil,
+		}
+	end
+
+	-- Ce qui a changé pour les visiteurs, nil si rien. Ne modifie pas les événements.
+	local function changes(events: { any }): { [string]: any }?
+		local visit = sim.visit
+		local allowed: { [string]: boolean } = if visit then GUEST_EVENTS.visit else GUEST_EVENTS.current
+		local changed: { [string]: boolean } = {}
+		for _, event in events do
+			if CHANGES[event.type] then
+				changed[event.type] = true
+			end
+		end
+		local sent = {}
+		for _, event in events do
+			local kind = event.type
+			-- Une graine ne se voit que si elle tombe sur la planète montrée.
+			local seen = allowed[kind] or (kind == "seed" and event.visit == (visit ~= nil))
+			if not seen then
+				continue
+			end
+			local copy = table.clone(event)
+			if kind == "visitAnimal" then
+				copy.type = "animal"
+			end
+			if not (changed.animals and copy.type == "animal") then
+				table.insert(sent, copy)
+			end
+		end
+
+		local data = sim.data
+		local news: { [string]: any } = {}
+		if #sent > 0 then
+			news.events = sent
+		end
+		if changed.machines and not visit then
+			news.machines = data.machines
+		end
+		if changed.trees then
+			news.trees = if visit then visit.past.trees else data.trees
+		end
+		if changed.animals then
+			news.animals = sim:animalsState()
+		end
+		if changed.inventory then
+			news.data = publicData()
+		end
+		local signature = `{data.hopper}/{sim.surface.placedCount}`
+		if signature ~= lastShared or changed.trees then
+			lastShared = signature
+			news.hopper = data.hopper
+			news.placed = sim.surface.placedCount
+		end
+		if not next(news) then
+			return nil
+		end
+		news.clock = data.clock
+		return news
+	end
+
 	local function flush()
 		local events = sim:drain()
+		-- Une renaissance ramène chez soi, même en visite chez un autre.
+		for _, event in events do
+			if event.type == "rebirth" then
+				hub:forget(session)
+				session.zone = "planet"
+				player:SetAttribute("Zone", session.zone)
+			end
+		end
+		hub:share(session, events)
 		local changed: { [string]: boolean } = {}
 		local rebirth, moved = false, false
 		for _, event in events do
@@ -262,10 +415,6 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		local message: { [string]: any } = {}
 		if rebirth or moved then
 			-- Autre planète : le client repart d'une image complète.
-			if rebirth then
-				session.zone = "planet"
-				player:SetAttribute("Zone", session.zone)
-			end
 			message.snapshot = snapshot()
 			local announced = {}
 			for _, event in events do
@@ -320,32 +469,48 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		end
 	end
 
-	local function setZone(zone: string)
+	local function setZone(zone: string, events: { any }?)
 		session.zone = zone
 		player:SetAttribute("Zone", zone)
 		if ready then
 			local observatory = if zone == "observatory" then observatoryState() else nil
-			update:FireClient(player, { zone = zone, observatory = observatory })
+			update:FireClient(player, { zone = zone, observatory = observatory, events = events })
 		end
 	end
 
-	local function nearPlanetPortal(): boolean
-		local up = planetUp()
+	-- Vrai si le personnage, à la direction `up`, touche le portail de la planète montrée.
+	local function atPortal(world: PlanetSim.Sim, up: Vector3?): boolean
 		if not up then
 			return false
 		end
-		local planet, surface = sim:shownPlanet()
+		local planet, surface = world:shownPlanet()
 		local kind = PlanetCatalog.get(planet)
 		local portal = CubeSphere.center(CubeSphere.refId(kind.Portal, kind.TilesPerEdge), kind.TilesPerEdge)
 		return surface:distance(up, portal) <= GameConfig.Reach.Portal + GameConfig.Reach.Tolerance
 	end
 
+	-- En visite, le portail (de la planète ou de l'observatoire) ramène sur l'île.
+	local function leaveHost(target: any, reach: number)
+		local owner = hub:ownerOf(session) :: Session?
+		if not owner or target ~= "island" then
+			return
+		end
+		local atExit = if Guests.place(owner.zone) == "observatory"
+			then nearPoint("guest", WorldConfig.returnPortalCFrame(owner.slot).Position, reach)
+			else atPortal(owner.sim, upOn(owner.sim, owner.slot))
+		if atExit then
+			hub:leave(session)
+		end
+	end
+
 	local function travel(target: any)
 		local reach = GameConfig.Reach.Portal + 3
-		if session.zone == "planet" then
+		if session.zone == "guest" then
+			leaveHost(target, reach)
+		elseif session.zone == "planet" then
 			-- La planète en cours mène à l'île ; une planète terminée ramène à l'observatoire.
 			local destination = if sim.visit then "observatory" else "island"
-			if target == destination and nearPlanetPortal() then
+			if target == destination and atPortal(sim, planetUp()) then
 				session.zone = destination
 				sim:leaveVisit() -- le joueur retrouve les règles de la planète en cours
 				setZone(destination)
@@ -390,6 +555,23 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		visit = function(planet)
 			if isInteger(planet) then
 				goTo(planet)
+			end
+		end,
+		-- Visite chez un autre : par son portail de l'île, s'il le permet.
+		join = function(target)
+			if
+				isInteger(target)
+				and target >= 1
+				and target <= WorldConfig.SlotCount
+				and nearIslandPoint(WorldConfig.portalCFrame(target).Position, GameConfig.Reach.Portal + 3)
+			then
+				hub:enter(session, target)
+			end
+		end,
+		-- Qui peut venir chez soi : appliqué tout de suite, visiteurs présents compris.
+		setGuests = function(setting)
+			if isName(setting) and sim:setGuests(setting) then
+				hub:review()
 			end
 		end,
 		-- Reliques : sur sa plateforme de l'observatoire seulement.
@@ -488,13 +670,23 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 			end
 		end,
 		rebirth = function()
-			sim:rebirth()
+			if session.zone ~= "guest" then
+				sim:rebirth()
+			end
 		end,
 	}
 
+	-- Vide les événements avant une image complète, qui contient déjà ces changements ; les
+	-- visiteurs, eux, les reçoivent.
+	local function drainForSnapshot()
+		local events = sim:drain()
+		hub:share(session, events)
+		keepNews(events)
+	end
+
 	local function resend()
 		if ready then
-			keepNews(sim:drain()) -- l'image complète contient déjà les autres changements
+			drainForSnapshot()
 			session.tilesChanged = true
 			update:FireClient(player, { snapshot = snapshot(), events = takeNews() })
 		end
@@ -518,7 +710,7 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 			if action == "ready" then
 				if os.clock() - lastSnapshot >= SNAPSHOT_INTERVAL then
 					lastSnapshot = os.clock()
-					keepNews(sim:drain()) -- l'image complète contient déjà les autres changements
+					drainForSnapshot()
 					ready = true
 					update:FireClient(player, { snapshot = snapshot(), events = takeNews() })
 				end
@@ -535,6 +727,7 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 
 		-- Un personnage qui apparaît commence toujours sur sa planète.
 		spawned = function(_)
+			hub:forget(session)
 			sim:leaveVisit()
 			setZone("planet")
 		end,
@@ -542,9 +735,56 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		-- Retour sur une planète terminée sans passer par l'observatoire (aide de test).
 		visit = function(_, planet: number)
 			if ready and sim:enterVisit(planet) then
+				hub:forget(session)
 				setZone("planet")
 				flush()
 			end
+		end,
+
+		setting = function(_)
+			return sim.data.guests
+		end,
+
+		flush = function(_)
+			flush()
+		end,
+
+		scene = function(_)
+			local planet = sim:shownPlanet()
+			return `{Guests.place(session.zone)}/{planet}`
+		end,
+
+		image = function(_)
+			return image()
+		end,
+
+		changes = function(_, events: { any })
+			return changes(events)
+		end,
+
+		arrive = function(_, shown: { [string]: any })
+			session.zone = "guest"
+			player:SetAttribute("Zone", session.zone)
+			update:FireClient(player, { zone = session.zone, guest = { image = shown } })
+		end,
+
+		receive = function(_, news: { [string]: any })
+			update:FireClient(player, { guest = news })
+		end,
+
+		depart = function(_, notice: { [string]: any }?)
+			setZone("island", if notice then { notice } else nil)
+		end,
+
+		notify = function(_, key: string, values: { [string]: any })
+			if ready then
+				update:FireClient(player, { events = { { type = "notice", key = key, values = values } } })
+			end
+		end,
+
+		-- Les portes ouvertes à ce joueur, que son client lit pour griser les autres.
+		doors = function(_, open: string)
+			player:SetAttribute("Doors", open)
 		end,
 
 		-- Absence simulée (outil de test).
@@ -558,6 +798,7 @@ function PlayerSession.new(player: Player, slot: number, profile: any, restricte
 		end,
 	}
 	player:SetAttribute("Zone", session.zone)
+	hub:add(session)
 	return session
 end
 

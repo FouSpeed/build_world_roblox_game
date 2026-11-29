@@ -6,6 +6,7 @@
 
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
+local Guests = require(script.Parent.Guests)
 local Resize = require(script.Parent.Resize)
 
 local VERSION = 4
@@ -72,6 +73,7 @@ export type Data = {
 	relicGifts: { [string]: boolean }, -- planète (en texte) → relique garantie déjà donnée
 	tutorial: number,
 	playTime: number,
+	guests: string, -- qui peut venir en visite (voir Guests)
 }
 
 local PlayerData = {
@@ -114,6 +116,7 @@ function PlayerData.template(): Data
 		relicGifts = {},
 		tutorial = 1,
 		playTime = 0,
+		guests = Guests.Default,
 	}
 end
 
@@ -200,6 +203,7 @@ function PlayerData.migrate(data: Data)
 	data.relics = data.relics or {}
 	data.pedestals = data.pedestals or {}
 	data.relicGifts = data.relicGifts or {}
+	data.guests = data.guests or Guests.Default -- visites entre joueurs (phase 5)
 	if data.planet == 0 then
 		PlayerData.startPlanet(data, 1)
 	end
