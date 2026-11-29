@@ -10,7 +10,7 @@ Dernière mise à jour : 29 novembre 2026
 - Phase **4** (branche `phase-4`), une fonctionnalité à la fois :
   1. Retour sur une planète terminée et sa ressource : **validé** (29/11).
   2. Marchand des planètes : **validé** (29/11).
-  3. Observatoire : codé et vérifié par Claude, **à tester** avant de le valider.
+  3. Observatoire : **validé** (29/11).
   4. Reliques. 5. Planètes 3 à 5 et générateur : pas commencés.
 - Phases 5 et 6 : pas commencées (`PROMPT.md`, section 10).
 - Derniers tests : 95 réussis (29/11). Dans Studio : portails, planètes, fiche (au clic), « Y aller »,
@@ -19,8 +19,9 @@ Dernière mise à jour : 29 novembre 2026
 
 ## Prochaine étape
 
-Faire tester l'observatoire (portail anneau sur l'île, après avoir terminé la Terre avec les aides de
-test du `README.md`), corriger les retours, puis étape 4 de la phase 4 : les reliques.
+Étape 4 de la phase 4, sur la branche `phase-4` : les reliques (`PROMPT.md`, section 7). Avant de
+coder, poser les questions de jeu qui manquent (bonus, chances, nombre) et de direction artistique
+(reliques, socles sur la plateforme de l'observatoire).
 
 ## Problèmes ouverts
 
@@ -55,4 +56,4 @@ test du `README.md`), corriger les retours, puis étape 4 de la phase 4 : les re
 - 28/11 : cadrage et rédaction de `PROMPT.md`.
 - 28/11 : phases 0, 1 et 2 livrées dans `main`.
 - 28/11 : économie de contexte puis carnet de bord installés ; phase 3 livrée dans `main`.
-- 29/11 : phase 4 lancée, étapes 1 et 2 validées (sauvegarde en version 3) ; observatoire codé.
+- 29/11 : phase 4 lancée, étapes 1 à 3 validées (sauvegarde en version 3).
