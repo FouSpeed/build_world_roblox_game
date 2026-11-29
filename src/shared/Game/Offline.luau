@@ -1,13 +1,15 @@
 --!strict
--- Gains hors ligne : pendant l'absence (4 h au plus), arbres, machines et animaux produisent à
--- 50 % (davantage avec l'amélioration de la Perle), planètes terminées comprises. La
--- construction s'arrête à 99 %, aucune graine ne tombe, et les arbres de toutes les planètes
--- montent de niveau. Calculé d'un coup au retour, sans rejouer chaque instant.
+-- Gains hors ligne : pendant l'absence (4 h au plus, 12 h avec le pass), arbres, machines et
+-- animaux produisent à 50 % (davantage avec l'amélioration de la Perle), planètes terminées
+-- comprises. La construction s'arrête à 99 %, aucune graine ne tombe, et les arbres de toutes
+-- les planètes montent de niveau. Le boost n'agit pas et son temps ne s'écoule pas. Calculé
+-- d'un coup au retour, sans rejouer chaque instant.
 
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local AnimalRules = require(script.Parent.AnimalRules)
 local Economy = require(script.Parent.Economy)
 local SimCore = require(script.Parent.SimCore)
+local Store = require(script.Parent.Store)
 local TreeRules = require(script.Parent.TreeRules)
 local Visit = require(script.Parent.Visit)
 
@@ -15,6 +17,7 @@ type Sim = SimCore.Sim
 
 export type Summary = {
 	seconds: number,
+	maxSeconds: number, -- durée comptée au plus pour ce joueur
 	efficiency: number, -- part de la production normale gardée
 	coins: number,
 	leaves: number,
@@ -63,7 +66,11 @@ end
 function Offline.apply(sim: Sim, seconds: number): Summary
 	local rules = GameConfig.Offline
 	local data = sim.data
-	local duration = math.clamp(seconds, 0, rules.MaxSeconds)
+	local maxSeconds = Store.offlineSeconds(data)
+	local duration = math.clamp(seconds, 0, maxSeconds)
+	-- Le boost est mis de côté le temps du calcul (rien ici ne rend la main).
+	local boost = data.boost
+	data.boost = 0
 	local speed = Economy.speed(data)
 	local leafSpeed = Economy.leafSpeed(data)
 	local efficiency = Economy.offlineEfficiency(data)
@@ -126,8 +133,10 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 	for key, amount in resources do
 		resources[key] = math.floor(amount)
 	end
+	data.boost = boost
 	return {
 		seconds = duration,
+		maxSeconds = maxSeconds,
 		efficiency = efficiency,
 		coins = math.floor(coins),
 		leaves = collected,

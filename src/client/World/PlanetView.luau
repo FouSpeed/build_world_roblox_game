@@ -28,6 +28,8 @@ local SEED_COLOR = Color3.fromRGB(255, 230, 90)
 
 local SIGN_DISTANCE = 16 -- seuls les arbres proches affichent leur niveau
 local FADE = 0.75 -- transparence d'un arbre qui cache le personnage
+local SPIN_DISTANCE = 60 -- seuls les arbres uniques proches tournent
+local GLIDE = 0.35 -- durée d'une feuille attirée jusqu'au joueur
 
 type TreeObject = {
 	model: Model,
@@ -39,6 +41,7 @@ type TreeObject = {
 	radius: number,
 	faded: boolean,
 	signature: string,
+	spin: ((time: number) -> ())?, -- anime un arbre unique
 }
 
 export type PlanetView = {
@@ -68,12 +71,13 @@ export type PlanetView = {
 	-- Feuilles déposées qui attendent d'être transformées.
 	setQueue: (self: PlanetView, leaves: number) -> (),
 	addLeaf: (self: PlanetView, id: number, up: Vector3) -> (),
-	removeLeaf: (self: PlanetView, id: number) -> (),
+	-- `toward` : la feuille ou le sac glisse jusqu'à ce point (ramassage automatique).
+	removeLeaf: (self: PlanetView, id: number, toward: Vector3?) -> (),
 	-- Un sac de ressource (planète terminée) : nouveau, ou dont le contenu a changé.
 	setPile: (self: PlanetView, id: number, up: Vector3, amount: number) -> (),
-	removePile: (self: PlanetView, id: number) -> (),
+	removePile: (self: PlanetView, id: number, toward: Vector3?) -> (),
 	setPreview: (self: PlanetView, tile: number?, valid: boolean?) -> (),
-	-- Garde les particules de la planète autour du joueur.
+	-- Garde les particules de la planète autour du joueur et anime les arbres uniques proches.
 	follow: (self: PlanetView, up: Vector3) -> (),
 	setVisible: (self: PlanetView, visible: boolean) -> (),
 	destroy: (self: PlanetView) -> (),
@@ -232,7 +236,7 @@ function PlanetView.new(
 				local base = frame(up)
 				local built = Models.tree(base, kind, tree.kind, scale)
 				local parts = {}
-				for _, child in built:GetChildren() do
+				for _, child in built:GetDescendants() do
 					if child:IsA("BasePart") then
 						table.insert(parts, child)
 					end
@@ -254,6 +258,7 @@ function PlanetView.new(
 					radius = 3.8 * scale,
 					faded = false,
 					signature = signature,
+					spin = if tree.kind == "unique" then Models.spinner(built) else nil,
 				}
 				treeObjects[tree.id] = object :: TreeObject
 			end
@@ -377,16 +382,18 @@ function PlanetView.new(
 			leafParts[id] = leaf
 		end,
 
-		removeLeaf = function(_, id: number)
+		removeLeaf = function(_, id: number, toward: Vector3?)
 			local leaf = leafParts[id]
 			local up = view.leaves[id]
 			leafParts[id] = nil
 			view.leaves[id] = nil
 			if leaf and up then
-				local info = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+				local info = if toward
+					then TweenInfo.new(GLIDE, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+					else TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 				local tween = TweenService:Create(leaf, info, {
-					CFrame = leaf.CFrame + up * 3,
-					Size = Vector3.one * 0.1,
+					CFrame = if toward then leaf.CFrame.Rotation + toward else leaf.CFrame + up * 3,
+					Size = Vector3.one * (if toward then 0.4 else 0.1),
 				})
 				tween.Completed:Once(function()
 					leaf:Destroy()
@@ -411,7 +418,7 @@ function PlanetView.new(
 			piles[id] = { model = sack, up = up, size = size }
 		end,
 
-		removePile = function(_, id: number)
+		removePile = function(_, id: number, toward: Vector3?)
 			local pile = piles[id]
 			if not pile then
 				return
@@ -419,14 +426,16 @@ function PlanetView.new(
 			piles[id] = nil
 			for _, part in pile.model:GetChildren() do
 				if part:IsA("BasePart") then
-					local info = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+					local info = if toward
+						then TweenInfo.new(GLIDE, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+						else TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 					TweenService:Create(part, info, {
-						CFrame = part.CFrame + pile.up * 3,
-						Size = Vector3.one * 0.1,
+						CFrame = if toward then part.CFrame.Rotation + toward else part.CFrame + pile.up * 3,
+						Size = Vector3.one * (if toward then 0.3 else 0.1),
 					}):Play()
 				end
 			end
-			task.delay(0.3, function()
+			task.delay(GLIDE + 0.05, function()
 				pile.model:Destroy()
 			end)
 		end,
@@ -446,6 +455,13 @@ function PlanetView.new(
 		follow = function(_, up: Vector3)
 			if ambiance then
 				ambiance(up)
+			end
+			local time = os.clock()
+			for _, object in treeObjects do
+				local spin = object.spin
+				if spin and surface:distance(object.up, up) <= SPIN_DISTANCE then
+					spin(time)
+				end
 			end
 		end,
 

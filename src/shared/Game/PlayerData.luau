@@ -9,7 +9,7 @@ local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local Guests = require(script.Parent.Guests)
 local Resize = require(script.Parent.Resize)
 
-local VERSION = 4
+local VERSION = 5
 -- Taille des planètes des parties de la version 1, qui ne l'enregistraient pas.
 local V1_TILES_PER_EDGE = { 12, 14 }
 
@@ -27,7 +27,7 @@ export type Tree = { id: number, tile: number, kind: string, birth: number }
 export type StoredTree = {
 	id: number,
 	kind: string,
-	planet: number, -- planète d'origine, la seule où le replanter
+	planet: number, -- planète d'origine, la seule où le replanter (sauf l'arbre unique)
 	growth: number, -- secondes de pousse
 }
 
@@ -74,6 +74,11 @@ export type Data = {
 	tutorial: number,
 	playTime: number,
 	guests: string, -- qui peut venir en visite (voir Guests)
+	-- Boutique Robux (voir Store)
+	passes: { [string]: boolean }, -- pass possédés, redemandés à Roblox à chaque connexion
+	boost: number, -- secondes de boost restantes, en jeu
+	voidSeeds: number, -- graines du vide, plantables sur toutes les planètes
+	receipts: { string }, -- numéros des achats déjà donnés, pour ne jamais les donner deux fois
 }
 
 local PlayerData = {
@@ -117,6 +122,10 @@ function PlayerData.template(): Data
 		tutorial = 1,
 		playTime = 0,
 		guests = Guests.Default,
+		passes = {},
+		boost = 0,
+		voidSeeds = 0,
+		receipts = {},
 	}
 end
 
@@ -204,6 +213,11 @@ function PlayerData.migrate(data: Data)
 	data.pedestals = data.pedestals or {}
 	data.relicGifts = data.relicGifts or {}
 	data.guests = data.guests or Guests.Default -- visites entre joueurs (phase 5)
+	-- Version 4 → 5 : boutique Robux et arbre unique.
+	data.passes = data.passes or {}
+	data.boost = data.boost or 0
+	data.voidSeeds = data.voidSeeds or 0
+	data.receipts = data.receipts or {}
 	if data.planet == 0 then
 		PlayerData.startPlanet(data, 1)
 	end

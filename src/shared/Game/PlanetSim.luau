@@ -17,6 +17,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Relics = require(script.Parent.Relics)
 local SimCore = require(script.Parent.SimCore)
 local Skills = require(script.Parent.Skills)
+local Store = require(script.Parent.Store)
 local TreeRules = require(script.Parent.TreeRules)
 local Visit = require(script.Parent.Visit)
 
@@ -195,8 +196,9 @@ local function stepPlayer(self: Sim, dt: number, up: Vector3)
 	-- Ramassage des feuilles
 	local capacity = Economy.bagCapacity(data)
 	self.bagNoticeCooldown = math.max(0, self.bagNoticeCooldown - dt)
+	local reach = Store.pickupReach(data) -- plus grand avec le ramassage automatique
 	while true do
-		local leaf = SimCore.nearestLeaf(self, up, GameConfig.Reach.Pickup)
+		local leaf = SimCore.nearestLeaf(self, up, reach)
 		if not leaf then
 			break
 		end
@@ -207,7 +209,7 @@ local function stepPlayer(self: Sim, dt: number, up: Vector3)
 			end
 			break
 		end
-		SimCore.removeLeaf(self, leaf)
+		SimCore.removeLeaf(self, leaf, "player")
 		data.leaves += 1
 	end
 	if data.leaves >= 3 then
@@ -340,6 +342,40 @@ function PlanetSim.step(self: Sim, dt: number, playerUp: Vector3?)
 	AnimalRules.step(self, dt)
 	stepMachines(self, dt)
 	rewardPlanets(self)
+	-- Le temps du boost ne s'écoule qu'en jeu.
+	if data.boost > 0 then
+		data.boost = math.max(0, data.boost - dt)
+		if data.boost == 0 then
+			SimCore.emit(self, { type = "inventory" })
+		end
+	end
+end
+
+-- Boutique Robux (voir Store)
+
+-- Joueur concerné ou non par les règles Roblox sur l'aléatoire.
+function PlanetSim.setRestricted(self: Sim, restricted: boolean)
+	self.restricted = restricted
+	TreeRules.ensureTree(self) -- ses graines du vide ne comptent plus s'il l'est
+end
+
+-- Prévient le joueur de ce qu'un produit, déjà ajouté à la partie, vient d'apporter.
+function PlanetSim.announcePurchase(self: Sim, key: string)
+	SimCore.emit(self, { type = "inventory" })
+	notice(self, `store.notice.{key}`)
+end
+
+-- Un pass vient d'être acheté.
+function PlanetSim.addPass(self: Sim, key: string): boolean
+	local item = Store.item(key)
+	if not item or not item.Pass or Store.owns(self.data, key) then
+		return false
+	end
+	self.data.passes[key] = true
+	AnimalRules.sync(self) -- le pass des animaux change le nombre de places
+	SimCore.emit(self, { type = "inventory" })
+	notice(self, "store.notice.pass", { pass = key })
+	return true
 end
 
 -- Gains d'une absence de `seconds` secondes.

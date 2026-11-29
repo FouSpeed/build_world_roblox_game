@@ -6,9 +6,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
+local StoreConfig = require(Shared.Config.StoreConfig)
 local Economy = require(Shared.Game.Economy)
 local Loot = require(Shared.Game.Loot)
 local PlayerData = require(Shared.Game.PlayerData)
+local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.Parent.ClientState)
@@ -67,6 +69,29 @@ function TreePage.page(actions: Actions): Window.Page
 		}),
 	})
 	local seeds = 0
+	-- La graine du vide se plante sur toutes les planètes.
+	if data.voidSeeds > 0 then
+		seeds += 1
+		local blocked = ClientState.restricted
+		local odds = {}
+		for _, outcome in Store.voidOutcomes() do
+			table.insert(odds, `{Locale.text(`rarity.{outcome.rarity}`)} {Locale.percent(outcome.chance)}`)
+		end
+		table.insert(rows, {
+			key = StoreConfig.VoidSeed.Key,
+			title = `{Locale.text("seed.void")} × {data.voidSeeds}`,
+			accent = LootConfig.RarityColors.unique,
+			detail = if blocked then Locale.text("trees.void.blocked") else table.concat(odds, " · "),
+			tall = true,
+			buttons = {
+				if blocked
+					then { text = Locale.text("button.plant"), color = Kit.Colors.Grey, run = function() end }
+					else plantButton(function()
+						actions.plantSeed(StoreConfig.VoidSeed.Key)
+					end),
+			},
+		})
+	end
 	for _, seed in seedKinds() do
 		local count = data.seeds[PlayerData.seedKey(planet, seed)] or 0
 		if count > 0 then
@@ -94,7 +119,8 @@ function TreePage.page(actions: Actions): Window.Page
 
 	local stored, elsewhere = {}, 0
 	for _, tree in data.storedTrees do
-		if tree.planet == planet then
+		-- L'arbre unique se replante sur toutes les planètes.
+		if tree.planet == planet or tree.kind == "unique" then
 			table.insert(stored, tree)
 		else
 			elsewhere += 1
@@ -102,8 +128,12 @@ function TreePage.page(actions: Actions): Window.Page
 	end
 	if #stored > 0 then
 		table.insert(rows, { title = Locale.text("trees.stored") })
+		-- Les plus rares d'abord : l'arbre unique, puis du céleste au basique.
+		local function order(kind: string): number
+			return if kind == "unique" then #LootConfig.Rarities + 1 else Loot.rank(kind)
+		end
 		table.sort(stored, function(a, b)
-			local first, second = Loot.rank(a.kind), Loot.rank(b.kind)
+			local first, second = order(a.kind), order(b.kind)
 			if first ~= second then
 				return first > second
 			end

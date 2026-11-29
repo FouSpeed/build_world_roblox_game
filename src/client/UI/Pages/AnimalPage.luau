@@ -9,6 +9,7 @@ local LootConfig = require(Shared.Config.LootConfig)
 local Economy = require(Shared.Game.Economy)
 local Loot = require(Shared.Game.Loot)
 local PlayerData = require(Shared.Game.PlayerData)
+local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.Parent.ClientState)
@@ -33,13 +34,17 @@ end
 
 function AnimalPage.page(): Window.Page
 	local data = ClientState.data
+	local places = Store.maxActive(data)
 	local rows: { Row } = {
-		{ title = Locale.text("animals.active", { n = #data.active, max = AnimalConfig.MaxActive }) },
+		{ title = Locale.text("animals.active", { n = math.min(#data.active, places), max = places }) },
 	}
 	local working: { [string]: number } = {}
 	for index, key in data.active do
 		working[key] = (working[key] or 0) + 1
 		local name, color, detail = describe(key)
+		if index > places then
+			detail = Locale.text("animals.paused")
+		end
 		table.insert(rows, {
 			key = `actif{index}`,
 			title = name,
@@ -94,7 +99,7 @@ function AnimalPage.page(): Window.Page
 		local name, color, detail = describe(key)
 		local buttons: { Window.Button } = {}
 		if (working[key] or 0) < count then
-			local free = #data.active < AnimalConfig.MaxActive
+			local free = #data.active < places
 			table.insert(buttons, {
 				text = Locale.text("button.equip"),
 				color = if free then Kit.Colors.Green else Kit.Colors.Grey,

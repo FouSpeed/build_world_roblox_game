@@ -11,6 +11,8 @@ local Loot = require(script.Parent.Loot)
 local PlanetUpgrades = require(script.Parent.PlanetUpgrades)
 local PlayerData = require(script.Parent.PlayerData)
 local SimCore = require(script.Parent.SimCore)
+local Store = require(script.Parent.Store)
+local StoreConfig = require(script.Parent.Parent.Config.StoreConfig)
 
 type Sim = SimCore.Sim
 
@@ -123,9 +125,13 @@ function TreeRules.ensureTree(sim: Sim)
 		return
 	end
 	for _, stored in data.storedTrees do
-		if stored.planet == data.planet then
+		-- L'arbre unique se replante partout.
+		if stored.planet == data.planet or stored.kind == "unique" then
 			return
 		end
+	end
+	if data.voidSeeds > 0 and not sim.restricted then
+		return
 	end
 	local prefix = `{data.planet}:`
 	for key, count in data.seeds do
@@ -182,23 +188,37 @@ local function plant(sim: Sim, id: number, tile: number, kind: string, growth: n
 	changed(sim)
 end
 
--- Plante une graine de la planète où est le joueur : c'est ici que se décide la rareté de
--- l'arbre.
+-- Plante une graine de la planète où est le joueur, ou une graine du vide : c'est ici que se
+-- décide la rareté de l'arbre.
 function TreeRules.plantSeed(sim: Sim, seed: string, tile: number, playerUp: Vector3?): boolean
 	local data = sim.data
 	local planet = plot(sim)
-	if TreeRules.seedCount(data, planet, seed) < 1 or limitReached(sim) then
+	local void = seed == StoreConfig.VoidSeed.Key
+	if void and sim.restricted then
+		SimCore.notice(sim, "notice.voidBlocked") -- gardée, mais pas plantable
+		return false
+	end
+	local count = if void then data.voidSeeds else TreeRules.seedCount(data, planet, seed)
+	if count < 1 or limitReached(sim) then
 		return false
 	end
 	local fixed = Loot.rank(seed) > 0
-	if not fixed and not Loot.tier(seed) then
+	if not void and not fixed and not Loot.tier(seed) then
 		return false
 	end
 	if not SimCore.canPlaceAt(sim, tile, GameConfig.Tree.Kinds.basic.Obstacle, playerUp) then
 		return false
 	end
-	local kind = if fixed then seed else Loot.pick(Loot.rarityOutcomes(seed), sim.random).key
-	TreeRules.addSeeds(data, planet, seed, -1)
+	local kind = seed
+	if void then
+		kind = Loot.pick(Store.voidOutcomes(), sim.random).key
+		data.voidSeeds -= 1
+	else
+		if not fixed then
+			kind = Loot.pick(Loot.rarityOutcomes(seed), sim.random).key
+		end
+		TreeRules.addSeeds(data, planet, seed, -1)
+	end
 	local id = data.nextTreeId
 	data.nextTreeId += 1
 	plant(sim, id, tile, kind, 0)
@@ -212,7 +232,7 @@ function TreeRules.plantStored(sim: Sim, id: number, tile: number, playerUp: Vec
 	local planet = plot(sim)
 	for index, stored in data.storedTrees do
 		if stored.id == id then
-			if stored.planet ~= planet or limitReached(sim) then
+			if (stored.planet ~= planet and stored.kind ~= "unique") or limitReached(sim) then
 				return false
 			end
 			if not SimCore.canPlaceAt(sim, tile, GameConfig.Tree.Kinds[stored.kind].Obstacle, playerUp) then

@@ -12,6 +12,7 @@ local AnimalRules = require(script.Parent.AnimalRules)
 local Economy = require(script.Parent.Economy)
 local PlayerData = require(script.Parent.PlayerData)
 local SimCore = require(script.Parent.SimCore)
+local Store = require(script.Parent.Store)
 local TreeRules = require(script.Parent.TreeRules)
 
 type Sim = SimCore.Sim
@@ -84,8 +85,8 @@ function Visit.sync(sim: Sim)
 	end
 end
 
--- Ramasse `amount` unités d'un sac.
-local function take(sim: Sim, visit: SimCore.Visit, pile: Pile, amount: number)
+-- Ramasse `amount` unités d'un sac. `by` : "player" quand c'est le joueur.
+local function take(sim: Sim, visit: SimCore.Visit, pile: Pile, amount: number, by: string?)
 	local data = sim.data
 	local key = PlanetCatalog.get(visit.past.planet).Resource
 	pile.amount -= amount
@@ -95,7 +96,7 @@ local function take(sim: Sim, visit: SimCore.Visit, pile: Pile, amount: number)
 	if pile.amount <= 0 then
 		visit.piles[pile.id] = nil
 		visit.pileCount -= 1
-		SimCore.emit(sim, { type = "pileGone", id = pile.id })
+		SimCore.emit(sim, { type = "pileGone", id = pile.id, by = by })
 	else
 		emitPile(sim, pile)
 	end
@@ -163,13 +164,14 @@ function Visit.step(sim: Sim, dt: number, playerUp: Vector3?)
 
 	if playerUp then
 		local near = {}
+		local reach = Store.pickupReach(data)
 		for _, pile in visit.piles do
-			if visit.surface:distance(pile.up, playerUp) <= GameConfig.Reach.Pickup then
+			if visit.surface:distance(pile.up, playerUp) <= reach then
 				table.insert(near, pile)
 			end
 		end
 		for _, pile in near do
-			take(sim, visit, pile, pile.amount)
+			take(sim, visit, pile, pile.amount, "player")
 		end
 	end
 

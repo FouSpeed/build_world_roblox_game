@@ -130,10 +130,82 @@ local treeShapes: { [string]: Shape } = {
 	cosmic = crystal,
 }
 
+-- L'arbre unique, le même sur toutes les planètes : un « arbre du vide ».
+local VOID_TRUNK = Color3.fromRGB(58, 34, 98)
+local VOID_NIGHT = Color3.fromRGB(32, 22, 66)
+local VOID_DEEP = Color3.fromRGB(58, 38, 112)
+local VOID_STAR = Color3.fromRGB(255, 244, 190)
+local VOID_RING = Color3.fromRGB(205, 125, 255)
+local VOID_PLANETS = { Color3.fromRGB(255, 160, 80), Color3.fromRGB(90, 230, 235) }
+local RING_PIECES = 14
+
+-- Tronc violet nuit, feuillage sombre semé d'étoiles, anneau lumineux autour de la cime et
+-- deux petites planètes en orbite. L'anneau et l'orbite tournent (voir `Models.spinner`).
+local function voidTree(model: Model, base: CFrame, s: number)
+	Shapes.pillar(model, 1.4 * s, 5 * s, base, VOID_TRUNK)
+	local function ball(diameter: number, x: number, y: number, z: number, color: Color3): Part
+		return Shapes.ball(model, diameter * s, base:PointToWorldSpace(Vector3.new(x, y, z) * s), color)
+	end
+	ball(5, 0, 6.2, 0, VOID_NIGHT)
+	ball(3.4, 1.7, 5.2, 0.6, VOID_DEEP)
+	ball(3, -1.6, 5.6, -0.8, VOID_DEEP)
+	for _, spot in {
+		Vector3.new(1.1, 8.3, 1.1),
+		Vector3.new(-2.1, 6.8, 0.8),
+		Vector3.new(0.3, 6.4, -2.55),
+		Vector3.new(2.7, 6.1, 1.4),
+		Vector3.new(-0.4, 5.8, 2.5),
+		Vector3.new(-0.9, 8.4, -0.9),
+	} do
+		ball(0.55, spot.X, spot.Y, spot.Z, VOID_STAR).Material = Enum.Material.Neon
+	end
+
+	-- Un anneau penché, en petits segments.
+	local ring = newModel("Ring")
+	local tilt = base * CFrame.new(0, 6.2 * s, 0) * CFrame.Angles(0.3, 0, 0.18)
+	local radius = 3.9 * s
+	local length = 2 * math.pi * radius / RING_PIECES * 1.05
+	for index = 1, RING_PIECES do
+		local spot = tilt * CFrame.Angles(0, index / RING_PIECES * 2 * math.pi, 0) * CFrame.new(0, 0, -radius)
+		local piece = Shapes.block(ring, Vector3.new(length, 0.18 * s, 0.32 * s), spot, VOID_RING)
+		piece.Material = Enum.Material.Neon
+	end
+	ring.WorldPivot = tilt
+	ring.Parent = model
+
+	local orbit = newModel("Orbit")
+	local axis = base * CFrame.new(0, 7.6 * s, 0) * CFrame.Angles(-0.2, 0, -0.35)
+	for index, color in VOID_PLANETS do
+		local side = if index == 1 then 1 else -1
+		Shapes.ball(orbit, (1.15 - 0.3 * (index - 1)) * s, (axis * CFrame.new(side * 3.7 * s, 0, 0)).Position, color)
+	end
+	orbit.WorldPivot = axis
+	orbit.Parent = model
+end
+
+-- Anime l'anneau et les planètes d'un arbre unique construit par `Models.tree`.
+function Models.spinner(tree: Model): ((time: number) -> ())?
+	local ring = tree:FindFirstChild("Ring")
+	local orbit = tree:FindFirstChild("Orbit")
+	if not (ring and ring:IsA("Model") and orbit and orbit:IsA("Model")) then
+		return nil
+	end
+	local ringStart, orbitStart = ring.WorldPivot, orbit.WorldPivot
+	return function(time: number)
+		ring:PivotTo(ringStart * CFrame.Angles(0, (time * 0.7) % (2 * math.pi), 0))
+		orbit:PivotTo(orbitStart * CFrame.Angles(0, (-time * 1.1) % (2 * math.pi), 0))
+	end
+end
+
 -- Un arbre de la planète, à la forme de celle-ci. Les arbres issus de graines ont le feuillage
--- teinté et des fruits à la couleur de leur rareté ; `scale` grandit avec le niveau.
+-- teinté et des fruits à la couleur de leur rareté ; `scale` grandit avec le niveau. L'arbre
+-- unique a sa propre forme.
 function Models.tree(base: CFrame, planet: PlanetCatalog.PlanetKind, kind: string, scale: number): Model
 	local model = newModel("Tree")
+	if kind == "unique" then
+		voidTree(model, base, scale)
+		return model
+	end
 	local colors = planet.Colors
 	local fruit = if kind == "basic" then colors.Leaf else LootConfig.RarityColors[kind]
 	local shape = treeShapes[planet.Look.Tree] or leafy
@@ -157,6 +229,14 @@ function Models.distantTree(parent: Instance, base: CFrame, planet: PlanetCatalo
 	end
 	local function ball(x: number, y: number, diameter: number, paint: Color3): Part
 		return Shapes.ball(parent, diameter * s, at(base, x * s, y * s, 0).Position, paint)
+	end
+	if kind == "unique" then
+		pillar(0, 0, 1.6, 5, VOID_TRUNK)
+		ball(0, 6.2, 5.5, VOID_NIGHT)
+		local ring = Shapes.pillar(parent, 9 * s, 0.3 * s, at(base, 0, 6 * s, 0), VOID_RING)
+		ring.Material = Enum.Material.Neon
+		ring.Transparency = 0.45
+		return
 	end
 	local shape = planet.Look.Tree
 	if shape == "desert" then

@@ -1,7 +1,9 @@
 --!strict
 -- Point d'entrée du serveur : monde commun, arrivée et départ des joueurs, boucle du jeu.
 
+local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
+local MarketplaceService = game:GetService("MarketplaceService")
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +14,8 @@ local GameConfig = require(Shared.Config.GameConfig)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CoarsePlanet = require(Shared.Planet.CoarsePlanet)
+local StoreConfig = require(Shared.Config.StoreConfig)
+local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
 
 local DataService = require(script.DataService)
@@ -19,8 +23,10 @@ local Friends = require(script.Friends)
 local GuestHub = require(script.GuestHub)
 local IslandBuilder = require(script.IslandBuilder)
 local ObservatoryBuilder = require(script.ObservatoryBuilder)
+local Passes = require(script.Passes)
 local PlayerSession = require(script.PlayerSession)
 local Policy = require(script.Policy)
+local Receipts = require(script.Receipts)
 local StudioTools = require(script.StudioTools)
 
 local CHARACTER_GROUP = "Characters"
@@ -84,6 +90,101 @@ local function reviewVisits()
 	end)
 	if not ok then
 		warn(`Visites : {problem}`)
+	end
+end
+
+-- Boutique Robux
+
+local function sessionOf(userId: number): PlayerSession.Session?
+	local player = Players:GetPlayerByUserId(userId)
+	return if player then sessions[player] else nil
+end
+
+local receiptHooks: Receipts.Hooks = {
+	profile = function(userId: number)
+		local player = Players:GetPlayerByUserId(userId)
+		return if player then profiles[player] else nil
+	end,
+	present = function(userId: number)
+		return Players:GetPlayerByUserId(userId) ~= nil
+	end,
+	granted = function(userId: number, key: string)
+		local session = sessionOf(userId)
+		if session then
+			session:purchased(key)
+		end
+	end,
+}
+
+-- Roblox appelle ceci pour chaque achat de produit, et recommence tant que la réponse n'est
+-- pas « donné ». Il ne peut y avoir qu'un traitement, posé avant l'arrivée des joueurs.
+MarketplaceService.ProcessReceipt = function(receipt)
+	local item = Store.itemById(receipt.ProductId, false)
+	if not item then
+		warn(`Produit inconnu : {receipt.ProductId} (voir StoreConfig)`)
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local ok, confirmed =
+		pcall(Receipts.process, receipt.PlayerId, tostring(receipt.PurchaseId), item.Key, receiptHooks)
+	if not ok then
+		warn(`Achat non traité : {confirmed}`)
+	end
+	return if ok and confirmed
+		then Enum.ProductPurchaseDecision.PurchaseGranted
+		else Enum.ProductPurchaseDecision.NotProcessedYet
+end
+
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, bought: boolean)
+	local item = Store.itemById(passId, true)
+	if not bought or not item then
+		return
+	end
+	local function present()
+		return sessions[player] ~= nil
+	end
+	local owns = StudioTools.trustsPurchases() or Passes.confirm(player.UserId, passId, Passes.ask, present)
+	local session = sessions[player]
+	if not session then
+		return
+	end
+	if owns then
+		session:addPass(item.Key)
+	else
+		session:notify("store.notice.passLater", {})
+	end
+end)
+
+-- Achat simulé de la boutique d'essai (Studio seulement) : un produit passe par le même
+-- traitement que les vrais achats.
+local function simulate(player: Player, item: StoreConfig.Item)
+	local session = sessions[player]
+	if not session then
+		return
+	end
+	if item.Pass then
+		session:addPass(item.Key)
+	else
+		task.spawn(Receipts.process, player.UserId, `studio-{HttpService:GenerateGUID(false)}`, item.Key, receiptHooks)
+	end
+end
+
+local function prompt(player: Player, item: StoreConfig.Item)
+	if StudioTools.testStore() then
+		simulate(player, item)
+		return
+	end
+	if item.Id <= 0 then
+		return -- pas encore créé sur Roblox : la boutique affiche « bientôt »
+	end
+	local ok, problem = pcall(function()
+		if item.Pass then
+			MarketplaceService:PromptGamePassPurchase(player, item.Id)
+		else
+			MarketplaceService:PromptProductPurchase(player, item.Id)
+		end
+	end)
+	if not ok then
+		warn(`Fenêtre d'achat impossible : {problem}`)
 	end
 end
 
@@ -177,8 +278,15 @@ local function onPlayerAdded(player: Player)
 	if profiles[player] ~= profile then
 		return -- parti pendant l'attente
 	end
+	-- Les pass comptent dès les gains de l'absence : à vérifier avant d'ouvrir la partie.
+	local passes = StudioTools.passes() or Passes.check(player.UserId, profile.Data.passes, Passes.ask)
+	if profiles[player] ~= profile then
+		return
+	end
+	profile.Data.passes = passes
 
-	local session = PlayerSession.new(player, slot, profile, restricted :: boolean, updateRemote, hub)
+	local session =
+		PlayerSession.new(player, slot, profile, restricted :: boolean, updateRemote, hub, prompt)
 	StudioTools.prepare(session.sim)
 	sessions[player] = session
 	slots[slot]:SetAttribute("Owner", player.UserId)
@@ -219,8 +327,27 @@ StudioTools.watch(function(name: string, value: number)
 			session:visit(value)
 		elseif name == "TestPlanet" then
 			StudioTools.advance(session.sim, value)
+		elseif name == "TestUnique" then
+			StudioTools.giveUniqueTrees(session.sim, value)
 		end
 	end
+end)
+
+StudioTools.watchStore(function(key: string)
+	local item = Store.item(key)
+	if not item then
+		warn(`Article inconnu : {key}`)
+		return
+	end
+	for player in sessions do
+		simulate(player, item)
+	end
+end, function(passes)
+	for _, session in sessions do
+		StudioTools.setPasses(session.sim, passes)
+	end
+end, function(on: boolean)
+	ReplicatedStorage:SetAttribute("StoreTest", on)
 end)
 
 actionRemote.OnServerEvent:Connect(function(player: Player, action: any, first: any, second: any)

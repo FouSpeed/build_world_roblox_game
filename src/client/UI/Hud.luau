@@ -1,6 +1,6 @@
 --!strict
 -- Affichage permanent : ressources, progression de la planète, niveau, boutons d'action,
--- consigne du tutoriel et messages courts.
+-- bouton de la boutique Robux et temps du boost, consigne du tutoriel et messages courts.
 
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +14,7 @@ local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
 local Kit = require(script.Parent.Kit)
+local StorePage = require(script.Parent.Pages.StorePage)
 
 local NOTICE_SECONDS = 2.6
 
@@ -26,6 +27,7 @@ export type Menus = {
 	skills: () -> (),
 	rebirth: () -> (),
 	guests: () -> (),
+	store: () -> (),
 }
 
 -- Quels boutons de menu montrer, et lequel faire clignoter ("machines", "trees" ou "skills").
@@ -80,6 +82,15 @@ function Hud.new(menus: Menus): Hud
 	local coins = resourceRow(1, Kit.Colors.Coins, "hud.coins")
 	local leaves = resourceRow(2, Kit.Colors.Leaves, "hud.leaves")
 	local blocks = resourceRow(3, Kit.Colors.Blocks, "hud.blocks")
+
+	-- La boutique Robux, sous les ressources, et le temps de boost qui reste.
+	local store = Kit.button(root, UDim2.fromOffset(190, 46), UDim2.fromOffset(10, 172), Color3.fromRGB(225, 160, 30), menus.store)
+	store.Text = Locale.text("store.button")
+	store.TextSize = 22
+	local boostPanel = Kit.frame(root, UDim2.fromOffset(190, 36), UDim2.fromOffset(10, 224))
+	boostPanel.Visible = false
+	local boostText = Kit.label(boostPanel, UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), 22)
+	boostText.TextColor3 = Kit.Colors.Coins
 
 	-- Progression de la planète et niveau, en haut au centre
 	local progressPanel = Kit.frame(root, UDim2.fromOffset(330, 88), UDim2.new(0.5, 0, 0, 8), Vector2.new(0.5, 0))
@@ -209,6 +220,10 @@ function Hud.new(menus: Menus): Hud
 			local kind = PlanetCatalog.get(data.planet)
 			if not kind then
 				return
+			end
+			boostPanel.Visible = data.boost > 0
+			if data.boost > 0 then
+				boostText.Text = Locale.text("store.boost.hud", { time = StorePage.boostTime(data.boost) })
 			end
 			coins.Text = Locale.number(data.coins)
 			leaves.Text = `{data.leaves} / {Economy.bagCapacity(data)}`

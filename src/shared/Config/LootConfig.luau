@@ -53,6 +53,8 @@ local LootConfig = {
 		legendary = Color3.fromRGB(255, 190, 40),
 		mythic = Color3.fromRGB(255, 80, 110),
 		celestial = Color3.fromRGB(110, 245, 235),
+		-- L'arbre unique est à part : il ne sort ni d'un œuf ni d'une graine en pièces.
+		unique = Color3.fromRGB(225, 185, 255),
 	} :: { [string]: Color3 },
 
 	Tiers = tiers,
@@ -71,6 +73,7 @@ local LootConfig = {
 			legendary = 1,
 			mythic = 1.5,
 			celestial = 2.2,
+			unique = 2.2, -- les mêmes graines qu'un céleste, deux fois plus souvent
 		} :: { [string]: number },
 		LevelsPerBonus = 50, -- niveaux qui ajoutent 1 au bonus
 	},

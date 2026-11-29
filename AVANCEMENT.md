@@ -21,8 +21,13 @@ Dernière mise à jour : 29 novembre 2026
 
 ## Prochaine étape
 
-Phase **6** (boutique Robux, `PROMPT.md` sections 9 et 10), après les cinq questions de la section 12,
-sur une branche `phase-6` créée avant d'écrire du code.
+Phase **6** (boutique Robux) : code écrit sur la branche `phase-6`, **jamais lancé ni testé**. Reste :
+construire (`rojo build`), recopier le code dans Studio, lancer les tests (dont `StoreTests`, neuf),
+vérifier la boutique d’essai (`TestStore`, `TestPasses`, `TestBuy`, `TestUnique`), liste de tests PC et
+téléphone, étapes create.roblox.com, identifiants à remplir dans `StoreConfig.luau`, `README.md`.
+Choix validés le 29/11 : graines toujours directement en inventaire ; arbre unique ×2 aussi en ressource,
+graines d’un céleste ; joueur concerné : graines du vide gardées mais non plantables ; arbre du vide à
+anneau ; bouton « Boutique » en haut à gauche.
 
 ## Problèmes ouverts
 
