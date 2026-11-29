@@ -15,6 +15,8 @@ local CoarsePlanet = require(Shared.Planet.CoarsePlanet)
 local Locale = require(Shared.Locale)
 
 local DataService = require(script.DataService)
+local Friends = require(script.Friends)
+local GuestHub = require(script.GuestHub)
 local IslandBuilder = require(script.IslandBuilder)
 local ObservatoryBuilder = require(script.ObservatoryBuilder)
 local PlayerSession = require(script.PlayerSession)
@@ -66,6 +68,25 @@ local sessions: { [Player]: PlayerSession.Session } = {}
 local profiles: { [Player]: any } = {}
 local taken: { [number]: Player } = {}
 
+local friends = Friends.cache(Friends.ask, os.clock)
+local hub = GuestHub.new(function(owner: Player, visitor: Player): boolean
+	local forced = StudioTools.friends()
+	if forced ~= nil then
+		return forced
+	end
+	return friends(owner, visitor)
+end)
+
+-- Portes ouvertes et visites encore permises, à revoir quand quelque chose change.
+local function reviewVisits()
+	local ok, problem = pcall(function()
+		hub:review()
+	end)
+	if not ok then
+		warn(`Visites : {problem}`)
+	end
+end
+
 local function publish(session: PlayerSession.Session)
 	local entry = slots[session.slot]
 	-- La planète affichée est celle où se trouve le joueur : un autre le voit marcher dessus.
@@ -76,7 +97,11 @@ local function publish(session: PlayerSession.Session)
 end
 
 local function release(player: Player)
+	local session = sessions[player]
 	sessions[player] = nil
+	if session then
+		hub:remove(session) -- ses visiteurs rentrent sur l'île
+	end
 	for slot, owner in taken do
 		if owner == player then
 			taken[slot] = nil
@@ -153,13 +178,14 @@ local function onPlayerAdded(player: Player)
 		return -- parti pendant l'attente
 	end
 
-	local session = PlayerSession.new(player, slot, profile, restricted :: boolean, updateRemote)
+	local session = PlayerSession.new(player, slot, profile, restricted :: boolean, updateRemote, hub)
 	StudioTools.prepare(session.sim)
 	sessions[player] = session
 	slots[slot]:SetAttribute("Owner", player.UserId)
 	slots[slot]:SetAttribute("OwnerName", player.DisplayName)
 	publish(session)
 	player:SetAttribute("Slot", slot)
+	reviewVisits()
 end
 
 local function onPlayerRemoving(player: Player)
@@ -234,5 +260,8 @@ RunService.Heartbeat:Connect(function(frameTime)
 		if not ok then
 			warn(`Erreur pour {session.player.Name} : {problem}`)
 		end
+	end
+	if refreshBoard then
+		reviewVisits() -- une amitié peut changer, ou sa réponse arriver
 	end
 end)

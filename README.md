@@ -2,7 +2,7 @@
 
 Jeu Roblox : on construit sa planète tuile par tuile. Le cahier des charges est dans `PROMPT.md`.
 
-**Dernière phase validée : 4** — retour sur les planètes, marchand, observatoire, reliques, planètes 3 à 5 et planètes générées sans fin. Prochaine : phase 5, les visites entre joueurs.
+**Dernière phase validée : 5** — visites entre joueurs et réglages d'accès. Prochaine : phase 6, la boutique Robux.
 
 ## Ce qu'il faut installer (une seule fois)
 
@@ -49,8 +49,8 @@ Le code vit dans ce dépôt : ne jamais créer ou modifier un script directement
 
 ## Tester
 
-Tests automatiques (planète, règles, œufs, arbres, sauvegardes, compétences, planètes, rythme), dans la
-barre de commandes de Studio, côté serveur pendant une partie :
+Tests automatiques (planète, règles, œufs, arbres, sauvegardes, compétences, planètes, visites entre
+joueurs, rythme), dans la barre de commandes de Studio, côté serveur pendant une partie :
 
 ```lua
 print(require(game.ServerStorage.Tests.RunAll).run())
@@ -79,11 +79,16 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `TestVisit` | numéro | Retour direct sur une planète terminée (`1` : la Terre), sans passer par l'observatoire ; son portail y ramène |
 | `TestRelics` | nombre | Donne des reliques au hasard (un doublon fait monter la relique) |
 | `TestPlanet` | numéro | Termine les planètes et renaît jusqu'à celle-ci (`12` : trois pages à l'observatoire) |
+| `TestFriends` | `true` / `false` | Tous les joueurs sont amis ou non (les joueurs simulés de Studio ne le sont jamais) |
 
 Pour retirer un attribut : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
 
 Tester sur téléphone : dans Studio, *Fichier* → *Publier sur Roblox*, puis ouvrir l'expérience
 dans l'application Roblox du téléphone avec le même compte.
+
+Tester les visites à plusieurs : dans Studio, onglet *Test*, choisir 2 joueurs (ou plus) en
+« serveur et clients », puis démarrer. Chaque fenêtre est un joueur : aller sur l'île, puis
+marcher dans le portail de l'autre.
 
 ## Commandes
 
@@ -103,7 +108,7 @@ dans l'application Roblox du téléphone avec le même compte.
 | `src/shared/Movement` | `ReplicatedStorage.Shared.Movement` | Simulation du déplacement |
 | `src/shared/Locale.luau` | `ReplicatedStorage.Shared.Locale` | Tous les textes (français et anglais) |
 | `src/client` | `StarterPlayerScripts.Client` | Personnage, caméra, planète, île, interface |
-| `src/server` | `ServerScriptService.Server` | Joueurs, sauvegarde, vérifications, île, observatoire |
+| `src/server` | `ServerScriptService.Server` | Joueurs, sauvegarde, vérifications, visites, île, observatoire |
 | `tests` | `ServerStorage.Tests` | Tests automatiques |
 
 **Le serveur décide.** Le client affiche et envoie des demandes (acheter, poser, voyager,

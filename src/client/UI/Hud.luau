@@ -25,6 +25,7 @@ export type Menus = {
 	animals: () -> (),
 	skills: () -> (),
 	rebirth: () -> (),
+	guests: () -> (),
 }
 
 -- Quels boutons de menu montrer, et lequel faire clignoter ("machines", "trees" ou "skills").
@@ -33,6 +34,7 @@ export type SideButtons = {
 	machines: boolean, -- faux sur une planète terminée
 	animals: boolean, -- animaux et compétences, accessibles de partout
 	rebirth: boolean,
+	guests: boolean, -- le réglage des visites, sur l'île
 	highlight: string?,
 }
 
@@ -149,6 +151,7 @@ function Hud.new(menus: Menus): Hud
 	sideButton(3, "animals", Color3.fromRGB(170, 100, 220), menus.animals)
 	sideButton(4, "skills", Color3.fromRGB(35, 170, 175), menus.skills)
 	sideButton(5, "rebirth", Kit.Colors.Orange, menus.rebirth)
+	sideButton(6, "guests", Color3.fromRGB(225, 95, 155), menus.guests)
 
 	-- Boutons contextuels, en bas au centre, entre le joystick et le saut
 	local actions: { () -> () } = {}
@@ -213,7 +216,21 @@ function Hud.new(menus: Menus): Hud
 			blocks.Text = tostring(data.blocks)
 
 			local visit = ClientState.visit
-			if visit then
+			local guest = ClientState.guest
+			if guest then
+				-- En visite : chez qui l'on est et, pour sa planète en cours, son avancement.
+				local theirs = guest.visit
+				local planet = if theirs then theirs.planet else guest.data.planet
+				local ratio = if theirs
+					then 1
+					else guest.placed / CubeSphere.tileCount(PlanetCatalog.get(planet).TilesPerEdge)
+				progressText.Text = Locale.text(if theirs then "hud.guestVisit" else "hud.guest", {
+					name = guest.owner,
+					planet = Locale.planetName(planet),
+					percent = math.floor(ratio * 100),
+				})
+				setProgress(ratio)
+			elseif visit then
 				-- Sur une planète terminée : sa ressource ramassée à la place de la progression.
 				local visited = PlanetCatalog.get(visit.planet)
 				progressText.Text = Locale.text("hud.visit", {
@@ -232,7 +249,8 @@ function Hud.new(menus: Menus): Hud
 				})
 				setProgress(ratio)
 			end
-			local perk = Locale.perkLine(if visit then visit.planet else data.planet)
+			-- L'atout ne concerne que le propriétaire de la planète.
+			local perk = if guest then nil else Locale.perkLine(if visit then visit.planet else data.planet)
 			perkText.Text = perk or ""
 			progressPanel.Size = UDim2.fromOffset(330, if perk then 114 else 88)
 			hintPanel.Position = UDim2.new(0.5, 0, 0, if perk then 130 else 104)
@@ -286,6 +304,7 @@ function Hud.new(menus: Menus): Hud
 			sideButtonList.animals.Visible = shown.animals
 			sideButtonList.skills.Visible = shown.animals
 			sideButtonList.rebirth.Visible = shown.rebirth
+			sideButtonList.guests.Visible = shown.guests
 			for name, pulse in pulses do
 				if shown.highlight == name and sideButtonList[name].Visible then
 					if pulse.tween.PlaybackState ~= Enum.PlaybackState.Playing then

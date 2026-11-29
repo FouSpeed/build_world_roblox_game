@@ -11,6 +11,7 @@ local Locale = require(Shared.Locale)
 local ClientState = require(script.Parent.Parent.ClientState)
 local Window = require(script.Parent.Window)
 local AnimalPage = require(script.Parent.Pages.AnimalPage)
+local GuestPage = require(script.Parent.Pages.GuestPage)
 local MachinePage = require(script.Parent.Pages.MachinePage)
 local PedestalPage = require(script.Parent.Pages.PedestalPage)
 local PlanetShopPage = require(script.Parent.Pages.PlanetShopPage)
@@ -32,6 +33,7 @@ export type Panels = {
 	openTrees: (self: Panels) -> (),
 	openAnimals: (self: Panels) -> (),
 	openSkills: (self: Panels) -> (),
+	openGuests: (self: Panels) -> (),
 	openRebirth: (self: Panels) -> (),
 	openPedestal: (self: Panels, planet: number) -> (),
 	refresh: (self: Panels) -> (),
@@ -110,6 +112,8 @@ function Panels.new(actions: Actions): Panels
 				armed = key
 				show(false)
 			end)
+		elseif opened == "guests" then
+			page = GuestPage.page()
 		elseif opened == "pedestal" then
 			page = PedestalPage.page(pedestal, close)
 		else
@@ -143,6 +147,9 @@ function Panels.new(actions: Actions): Panels
 		end,
 		openSkills = function(_)
 			open("skills")
+		end,
+		openGuests = function(_)
+			open("guests")
 		end,
 		openPedestal = function(_, planet: number)
 			pedestal = planet

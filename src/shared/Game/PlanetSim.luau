@@ -10,6 +10,7 @@ local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local PlanetSurface = require(script.Parent.Parent.Planet.PlanetSurface)
 local AnimalRules = require(script.Parent.AnimalRules)
 local Economy = require(script.Parent.Economy)
+local Guests = require(script.Parent.Guests)
 local Offline = require(script.Parent.Offline)
 local PlanetUpgrades = require(script.Parent.PlanetUpgrades)
 local PlayerData = require(script.Parent.PlayerData)
@@ -488,6 +489,16 @@ function PlanetSim.removeRelic(self: Sim, planet: number): boolean
 end
 
 -- Une relique donnée d'un coup (aide de test).
+-- Choisit qui peut venir en visite (voir Guests). Faux si rien n'a changé.
+function PlanetSim.setGuests(self: Sim, setting: string): boolean
+	if not Guests.isSetting(setting) or self.data.guests == setting then
+		return false
+	end
+	self.data.guests = setting
+	SimCore.emit(self, { type = "inventory" })
+	return true
+end
+
 function PlanetSim.giveRelic(self: Sim)
 	announce(self, Relics.give(self.data, self.random))
 end

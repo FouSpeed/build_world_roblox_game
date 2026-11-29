@@ -68,6 +68,8 @@ export type ObservatoryView = {
 	update: (self: ObservatoryView, dt: number) -> (),
 	-- Panneaux et petite planète tournante des deux portails ronds du joueur.
 	decorate: (self: ObservatoryView, slot: number) -> (),
+	-- La même chose pour le portail de retour d'une plateforme visitée (une fois suffit).
+	decorateExit: (self: ObservatoryView, slot: number) -> (),
 }
 
 local ObservatoryView = {}
@@ -267,6 +269,20 @@ function ObservatoryView.new(): ObservatoryView
 		Shapes.sign(anchor, Locale.text(key), 11, 250)
 	end
 
+	local exits: { [number]: boolean } = {}
+	local function decorateExit(slot: number)
+		if exits[slot] then
+			return
+		end
+		exits[slot] = true
+		task.spawn(function()
+			local platforms = workspace:WaitForChild("Observatories")
+			local exit = platforms:WaitForChild(`Observatory{slot}`):WaitForChild("ReturnPortal")
+			sign(exit, "sign.toIsland")
+			orbiter(exit)
+		end)
+	end
+
 	view = {
 		show = function(_, slot: number, planets: { Planet }, clock: number)
 			view:hide()
@@ -386,12 +402,11 @@ function ObservatoryView.new(): ObservatoryView
 				sign(entrance, "sign.observatory")
 				orbiter(entrance)
 			end)
-			task.spawn(function()
-				local platforms = workspace:WaitForChild("Observatories")
-				local exit = platforms:WaitForChild(`Observatory{slot}`):WaitForChild("ReturnPortal")
-				sign(exit, "sign.toIsland")
-				orbiter(exit)
-			end)
+			decorateExit(slot)
+		end,
+
+		decorateExit = function(_, slot: number)
+			decorateExit(slot)
 		end,
 	}
 	return view

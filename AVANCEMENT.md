@@ -9,17 +9,20 @@ Dernière mise à jour : 29 novembre 2026
   GitHub (fusion `9376c34`).
 - Phase **4** (retour sur les planètes, marchand, observatoire, reliques, planètes 3 à 5 et planètes
   générées sans fin) : validée, dans `main` et sur GitHub (29/11, fusion `b31907e`).
-- Phases 5 et 6 : pas commencées (`PROMPT.md`, section 10).
-- Derniers tests : 125 réussis (29/11, sauvegarde toujours en version 4). Dans Studio : saut à la planète
-  12, carte et rappel de l'atout, trois pages à l'observatoire, formes des planètes 1 à 40 dessinées sans
-  erreur.
+- Phase **5** (visites entre joueurs et réglages d'accès) : validée et fusionnée dans `main` (29/11),
+  pas encore envoyée sur GitHub.
+- Phase 6 : pas commencée (`PROMPT.md`, section 10).
+- Derniers tests : 136 réussis (29/11, sauvegarde toujours en version 4, un champ ajouté : `guests`).
+  Test Studio à 2 joueurs simulés : entrée par le portail, suivi à l'observatoire et sur une planète
+  terminée, demandes interdites sans effet, trois réglages (menu au clic), renvoi immédiat, départ du
+  propriétaire ; aucune erreur de script.
 - Rythme simulé : planètes 6 à 9 en 86, 99, 97 et 102 min (visé 85, 90, 95, 100), palier d'environ
   120 min mesuré sur une partie jusqu'à la planète 18.
 
 ## Prochaine étape
 
-Phase **5** : visites entre joueurs et réglages d'accès (`PROMPT.md`, sections 8 et 10), sur une branche
-`phase-5` créée avant d'écrire du code.
+Phase **6** (boutique Robux, `PROMPT.md` sections 9 et 10), après les cinq questions de la section 12,
+sur une branche `phase-6` créée avant d'écrire du code.
 
 ## Problèmes ouverts
 
@@ -36,22 +39,21 @@ Phase **5** : visites entre joueurs et réglages d'accès (`PROMPT.md`, sections
   avant de tester que Studio a le nouveau code.
 - Observatoire et flèches pas essayés au doigt ni sur un écran de téléphone ; une page de cinq planètes
   fait jusqu'à 10 000 éléments à afficher.
+- Visites : réglage « amis » jamais essayé avec de vrais amis Roblox (en Studio : `TestFriends`) ; jamais
+  plus de 2 joueurs en jeu. Un client trafiqué pourrait déplacer son personnage près d'une planète
+  fermée, sans rien en recevoir ni rien modifier.
 - Cinq questions à poser avant la phase 6 : graine du vide, arbre unique, pass hors ligne (section 12).
-- Jamais vérifié : vrai téléphone, vraie sauvegarde, plusieurs joueurs, manette, texte anglais à l'écran.
+- Jamais vérifié : vrai téléphone, vraie sauvegarde, manette, texte anglais à l'écran.
 - À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité).
 - Ne pas republier une phase antérieure sur le même lieu : les sauvegardes converties s'abîmeraient.
 
 ## Décisions récentes
 
 - Une branche par phase ; fusion dans `main` seulement après test et accord.
-- Aucun animal ni machine planteur ; aucune donnée de joueur ne doit être perdue.
-- Détails de la phase 4 dans `PROMPT.md`, section 7 : planète terminée, marchand, observatoire, reliques.
-- 29/11, 5a : planètes 3 à 5 à la taille de la Roche, montée douce (1 h, 1 h 10, 1 h 20), bloc plus cher
-  en feuilles, un thème d'améliorations par ressource.
-- 29/11, 5b : planètes générées identiques pour tous, un atout de +25 %, durée jusqu'à 2 h, Poussière
-  d'étoile sans niveau maximal, pages de 5 et six socles fixes ; style féérique et cosmique.
+- Aucun animal ni machine planteur ; aucune donnée perdue. Détails des phases 4 et 5 : `PROMPT.md` 7 et 8.
+- 29/11, visites : le visiteur suit le propriétaire (observatoire seulement s'il y est), renvoi immédiat
+  si l'accès est retiré, bouton « Visites » sur l'île, propriétaire prévenu à chaque arrivée.
 
 ## Historique
 
-- 28/11 : cadrage (`PROMPT.md`), carnet de bord, phases 0 à 3 livrées dans `main`.
-- 29/11 : phase 4 lancée et validée en cinq étapes (sauvegarde en version 4).
+- 28/11 : phases 0 à 3 dans `main`. 29/11 : phases 4 (sauvegarde v4) et 5 validées.
