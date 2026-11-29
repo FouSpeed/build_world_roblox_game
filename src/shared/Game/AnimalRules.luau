@@ -11,6 +11,7 @@ local Economy = require(script.Parent.Economy)
 local Loot = require(script.Parent.Loot)
 local PlayerData = require(script.Parent.PlayerData)
 local SimCore = require(script.Parent.SimCore)
+local Store = require(script.Parent.Store)
 
 type Sim = SimCore.Sim
 type Worker = SimCore.Worker
@@ -74,7 +75,12 @@ local function crew(
 ): { Worker }
 	local previous = table.clone(current)
 	local workers: { Worker } = {}
+	local places = Store.maxActive(sim.data)
 	for index, key in sim.data.active do
+		-- Sans le pass des animaux, les places en plus sont gardées mais ne travaillent pas.
+		if index > places then
+			break
+		end
 		local species = PlayerData.parseAnimal(key)
 		local role = Loot.parseSpecies(species)
 		if not role or not comes(role) then
@@ -132,7 +138,7 @@ local function add(sim: Sim, species: string)
 	local key = PlayerData.animalKey(species, 0)
 	data.animals[key] = owned(data, key) + 1
 	-- Un nouvel animal se met au travail tout seul s'il reste une place.
-	if #data.active < AnimalConfig.MaxActive then
+	if #data.active < Store.maxActive(data) then
 		table.insert(data.active, key)
 	end
 	changed(sim)
@@ -184,8 +190,9 @@ function AnimalRules.equip(sim: Sim, key: string): boolean
 	if activeCount(data, key) >= owned(data, key) then
 		return false
 	end
-	if #data.active >= AnimalConfig.MaxActive then
-		SimCore.notice(sim, "notice.activeFull", { max = AnimalConfig.MaxActive })
+	local places = Store.maxActive(data)
+	if #data.active >= places then
+		SimCore.notice(sim, "notice.activeFull", { max = places })
 		return false
 	end
 	table.insert(data.active, key)
@@ -246,7 +253,8 @@ function AnimalRules.walk(
 	worker.from = worker.up
 	worker.to = to
 	worker.elapsed = 0
-	worker.duration = surface:distance(worker.up, to) / AnimalConfig.WalkSpeed
+	-- Le boost les fait aussi marcher plus vite, sinon le trajet annulerait son effet.
+	worker.duration = surface:distance(worker.up, to) / (AnimalConfig.WalkSpeed * Store.boostFactor(sim.data))
 	SimCore.emit(sim, { type = event, index = index, from = worker.from, to = to, duration = worker.duration })
 end
 
@@ -429,7 +437,11 @@ end
 -- Puissance totale des animaux actifs d'un rôle.
 function AnimalRules.roleRate(data: PlayerData.Data, role: string): number
 	local total = 0
-	for _, key in data.active do
+	local places = Store.maxActive(data)
+	for index, key in data.active do
+		if index > places then
+			break
+		end
 		local species = PlayerData.parseAnimal(key)
 		if Loot.parseSpecies(species) == role then
 			total += Economy.animalRate(key)

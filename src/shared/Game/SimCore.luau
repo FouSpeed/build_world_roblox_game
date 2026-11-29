@@ -192,10 +192,11 @@ function SimCore.nearestLeaf(sim: Sim, up: Vector3, radius: number, skip: { [num
 	return best
 end
 
-function SimCore.removeLeaf(sim: Sim, leaf: Leaf)
+-- `by` : "player" quand c'est le joueur qui la ramasse.
+function SimCore.removeLeaf(sim: Sim, leaf: Leaf, by: string?)
 	sim.leaves[leaf.id] = nil
 	sim.leafCount -= 1
-	SimCore.emit(sim, { type = "leafGone", id = leaf.id })
+	SimCore.emit(sim, { type = "leafGone", id = leaf.id, by = by })
 end
 
 -- Une machine qui transforme les feuilles.

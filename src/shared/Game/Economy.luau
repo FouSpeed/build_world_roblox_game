@@ -11,11 +11,14 @@ local PlanetUpgrades = require(script.Parent.PlanetUpgrades)
 local PlayerData = require(script.Parent.PlayerData)
 local Relics = require(script.Parent.Relics)
 local Skills = require(script.Parent.Skills)
+local Store = require(script.Parent.Store)
 
 local Economy = {}
 
+-- Vitesse de production : machines, animaux, feuilles et ressources de planète. Le boost la
+-- double.
 function Economy.speed(data: PlayerData.Data): number
-	return 1 + data.crystals * GameConfig.Rebirth.SpeedBonusPerCrystal
+	return (1 + data.crystals * GameConfig.Rebirth.SpeedBonusPerCrystal) * Store.boostFactor(data)
 end
 
 function Economy.coinMultiplier(data: PlayerData.Data): number
@@ -85,6 +88,8 @@ function Economy.treeIncome(data: PlayerData.Data, kind: string, level: number):
 		* PlanetUpgrades.factor(data, "coins")
 		* Relics.factor(data, "coins")
 		* PlanetCatalog.boost(data.planet, "coins")
+		* Store.coinFactor(data) -- pass et boost se multiplient
+		* Store.boostFactor(data)
 end
 
 -- Pièces rapportées chaque seconde par tous les arbres de la planète en cours.

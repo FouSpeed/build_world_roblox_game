@@ -87,6 +87,8 @@ local GameConfig = {
 			legendary = { DropInterval = 0.75, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 5.5, ResourcePerSecond = 0.055 },
 			mythic = { DropInterval = 0.6, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 10, ResourcePerSecond = 0.1 },
 			celestial = { DropInterval = 0.45, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 20, ResourcePerSecond = 0.2 },
+			-- L'arbre unique (graine du vide seulement) : deux fois un arbre céleste.
+			unique = { DropInterval = 0.225, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 40, ResourcePerSecond = 0.4 },
 		},
 
 		Limit = 15, -- arbres par planète au départ, arbre basique compris

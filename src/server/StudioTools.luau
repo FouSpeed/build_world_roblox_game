@@ -12,6 +12,10 @@
 --   game.ServerStorage:SetAttribute("TestRelics", 3)         reliques données au hasard
 --   game.ServerStorage:SetAttribute("TestPlanet", 12)        renaissances jusqu'à la planète 12
 --   game.ServerStorage:SetAttribute("TestFriends", true)     tous les joueurs sont amis
+--   game.ServerStorage:SetAttribute("TestStore", true)       boutique d'essai, sans Robux
+--   game.ServerStorage:SetAttribute("TestPasses", "all")     pass possédés ("coins,offline")
+--   game.ServerStorage:SetAttribute("TestBuy", "voidSeed")   achat simulé (nom de l'article)
+--   game.ServerStorage:SetAttribute("TestUnique", 1)         arbres uniques dans le sac
 
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -20,6 +24,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
+local StoreConfig = require(Shared.Config.StoreConfig)
+local AnimalRules = require(Shared.Game.AnimalRules)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local SimCore = require(Shared.Game.SimCore)
 
@@ -47,6 +53,49 @@ function StudioTools.friends(): boolean?
 		return value
 	end
 	return nil
+end
+
+-- Vrai quand la boutique doit simuler les achats au lieu d'ouvrir ceux de Roblox.
+function StudioTools.testStore(): boolean
+	return RunService:IsStudio() and ServerStorage:GetAttribute("TestStore") == true
+end
+
+-- Dans Studio, Roblox n'enregistre pas les pass achetés en essai : l'achat annoncé suffit.
+function StudioTools.trustsPurchases(): boolean
+	return RunService:IsStudio()
+end
+
+-- Les pass imposés par l'attribut ("all", ou des noms séparés par des virgules), nil sinon.
+function StudioTools.passes(): { [string]: boolean }?
+	local value = ServerStorage:GetAttribute("TestPasses")
+	if not RunService:IsStudio() or type(value) ~= "string" then
+		return nil
+	end
+	local passes: { [string]: boolean } = {}
+	for _, item in StoreConfig.Items do
+		if item.Pass and (value == "all" or table.find(string.split(value, ","), item.Key)) then
+			passes[item.Key] = true
+		end
+	end
+	return passes
+end
+
+-- Remplace les pass d'un joueur en pleine partie.
+function StudioTools.setPasses(sim: PlanetSim.Sim, passes: { [string]: boolean })
+	sim.data.passes = table.clone(passes)
+	AnimalRules.sync(sim)
+	SimCore.emit(sim, { type = "inventory" })
+end
+
+function StudioTools.giveUniqueTrees(sim: PlanetSim.Sim, count: number)
+	local data = sim.data
+	for _ = 1, count do
+		table.insert(data.storedTrees, { id = data.nextTreeId, kind = "unique", planet = data.planet, growth = 0 })
+		data.nextTreeId += 1
+	end
+	if count > 0 then
+		SimCore.emit(sim, { type = "inventory" })
+	end
 end
 
 -- Pose des tuiles jusqu'à la part voulue de la planète (1 : terminée).
@@ -148,6 +197,37 @@ function StudioTools.prepare(sim: PlanetSim.Sim)
 	if trees > 0 then
 		StudioTools.plantTrees(sim, trees)
 	end
+	StudioTools.giveUniqueTrees(sim, number("TestUnique"))
+end
+
+-- Réagit aux attributs de la boutique d'essai, changés pendant la partie. `buy` reçoit le nom
+-- de l'article à acheter, `passes` les pass imposés ; `store` annonce l'état de la boutique
+-- d'essai, dès maintenant puis à chaque changement.
+function StudioTools.watchStore(
+	buy: (key: string) -> (),
+	passes: (owned: { [string]: boolean }) -> (),
+	store: (on: boolean) -> ()
+)
+	if not RunService:IsStudio() then
+		return
+	end
+	ServerStorage:GetAttributeChangedSignal("TestStore"):Connect(function()
+		store(StudioTools.testStore())
+	end)
+	store(StudioTools.testStore())
+	ServerStorage:GetAttributeChangedSignal("TestPasses"):Connect(function()
+		local owned = StudioTools.passes()
+		if owned then
+			passes(owned)
+		end
+	end)
+	ServerStorage:GetAttributeChangedSignal("TestBuy"):Connect(function()
+		local value = ServerStorage:GetAttribute("TestBuy")
+		if type(value) == "string" then
+			buy(value)
+			ServerStorage:SetAttribute("TestBuy", nil) -- pour pouvoir racheter
+		end
+	end)
 end
 
 -- Réagit aux attributs changés pendant la partie. `apply` reçoit chaque joueur connecté.
@@ -165,6 +245,7 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 		"TestResource",
 		"TestRelics",
 		"TestPlanet",
+		"TestUnique",
 	}
 	for _, name in names do
 		ServerStorage:GetAttributeChangedSignal(name):Connect(function()
@@ -173,7 +254,7 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 				apply(name, value)
 				-- Un voyage ou un cadeau est un geste : l'attribut est retiré pour pouvoir le
 				-- redemander.
-				if name == "TestVisit" or name == "TestRelics" or name == "TestPlanet" then
+				if name == "TestVisit" or name == "TestRelics" or name == "TestPlanet" or name == "TestUnique" then
 					ServerStorage:SetAttribute(name, nil)
 				end
 			end

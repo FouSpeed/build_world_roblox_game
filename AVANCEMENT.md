@@ -4,45 +4,41 @@ Dernière mise à jour : 29 novembre 2026
 
 ## Où on en est
 
-- Phases **0** (gravité et caméra), **1** (boucle de base, île, sauvegarde, renaissance), **2** (animaux,
-  œufs, arbres à planter, gains hors ligne) et **3** (arbre de compétences) : validées, dans `main` et sur
+- Phases **0 à 3** (gravité, boucle de base, animaux et arbres, compétences) : validées, dans `main` et sur
   GitHub (fusion `9376c34`).
-- Phase **4** (retour sur les planètes, marchand, observatoire, reliques, planètes 3 à 5 et planètes
-  générées sans fin) : validée, dans `main` et sur GitHub (29/11, fusion `b31907e`).
-- Phase **5** (visites entre joueurs et réglages d'accès) : validée, dans `main` et sur GitHub (29/11,
-  fusion `e558754`).
-- Phase 6 : pas commencée (`PROMPT.md`, section 10).
-- Derniers tests : 136 réussis (29/11, sauvegarde toujours en version 4, un champ ajouté : `guests`).
-  Test Studio à 2 joueurs simulés : entrée par le portail, suivi à l'observatoire et sur une planète
-  terminée, demandes interdites sans effet, trois réglages (menu au clic), renvoi immédiat, départ du
-  propriétaire ; aucune erreur de script.
-- Rythme simulé : planètes 6 à 9 en 86, 99, 97 et 102 min (visé 85, 90, 95, 100), palier d'environ
-  120 min mesuré sur une partie jusqu'à la planète 18.
+- Phase **4** (planètes terminées, marchand, observatoire, reliques, planètes sans fin) : validée, dans
+  `main` et sur GitHub (29/11, fusion `b31907e`).
+- Phase **5** (visites entre joueurs) : validée, dans `main` et sur GitHub (29/11, fusion `e558754`).
+- Phase **6** (boutique Robux) : validée et dans `main` (29/11), **pas encore sur GitHub**.
+  Identifiants des pass et produits pas encore remplis.
+- Derniers tests : 158 réussis (29/11, sauvegarde en version 5 : `passes`, `boost`, `voidSeeds`,
+  `receipts`). Boutique d'essai en jeu (Studio, 1 joueur, français) : pass pièces, boost, achat et
+  plantation d'une graine du vide, arbre unique, joueur concerné, hors ligne 12 h ; aucune erreur.
 
 ## Prochaine étape
 
-Phase **6** (boutique Robux, `PROMPT.md` sections 9 et 10), après les cinq questions de la section 12,
-sur une branche `phase-6` créée avant d'écrire du code.
+1. Envoi de `main` sur GitHub seulement s'il le demande.
+2. L'utilisateur crée les 4 pass et 2 produits (`README.md`, « Boutique Robux ») ; mettre les 6
+   identifiants dans `src/shared/Config/StoreConfig.luau`, puis essayer la vraie fenêtre d'achat de test
+   dans Studio (`TestStore` retiré). C'était la dernière phase prévue.
 
 ## Problèmes ouverts
 
-- Durées, prix du marchand et production des ressources calculés sur des parties simulées : à confirmer
-  en jouant. Sur les suites de planètes, le joueur automatique ne va chez le marchand que toutes les
-  3 minutes au plus, et n'achète aucune amélioration de planète (elles accélèrent le jeu).
-- Jusqu'à la planète 7 environ, le recyclage freine la construction (feuilles en attente) ; à partir de
-  la 9, ce sont les feuilles : l'atout « recyclage » y sert sans doute peu, et un atout « feuilles »
-  (écarté sur la foi des premières planètes) n'a pas été mesuré.
-- Changer les listes de `GeneratedPlanetConfig` change le nom, l'apparence ou l'atout de planètes que des
-  joueurs ont déjà : à figer avant publication.
-- Studio n'affiche plus le bouton Rojo (module pourtant installé) : reconstruire le lieu avec
-  `rojo build` et le rouvrir, ou recopier les scripts par le serveur MCP (fait le 29/11) ; vérifier
-  avant de tester que Studio a le nouveau code.
-- Observatoire et flèches pas essayés au doigt ni sur un écran de téléphone ; une page de cinq planètes
-  fait jusqu'à 10 000 éléments à afficher.
-- Visites : réglage « amis » jamais essayé avec de vrais amis Roblox (en Studio : `TestFriends`) ; jamais
-  plus de 2 joueurs en jeu. Un client trafiqué pourrait déplacer son personnage près d'une planète
-  fermée, sans rien en recevoir ni rien modifier.
-- Cinq questions à poser avant la phase 6 : graine du vide, arbre unique, pass hors ligne (section 12).
+- Boutique : vraie fenêtre d'achat, vrais reçus Roblox, prix affichés par Roblox et vrai contrôle de pays
+  jamais essayés (identifiants à 0 : « Bientôt »). La glisse des feuilles du ramassage automatique n'a pas
+  été jugée à l'œil. Un pass acheté sur le site pendant une partie ne s'active qu'à la connexion suivante.
+- Avec `TestStore` et l'accès de Studio aux API activé, les achats d'essai vont dans la vraie sauvegarde.
+- Le boost fait tomber plus de graines par minute (voulu, `PROMPT.md` 9) sans changer les chances.
+- Durées, prix du marchand et production des ressources calculés sur des parties simulées : à confirmer en
+  jouant (le joueur automatique n'achète aucune amélioration de planète).
+- À partir de la planète 9, les feuilles freinent la construction : un atout « feuilles » n'a pas été
+  mesuré. Changer les listes de `GeneratedPlanetConfig` change des planètes existantes : à figer avant
+  publication.
+- Studio n'affiche plus le bouton Rojo : reconstruire avec `rojo build` et rouvrir, ou recopier les scripts
+  par le serveur MCP ; vérifier avant de tester que Studio a le nouveau code.
+- Observatoire et flèches pas essayés au doigt ; une page de cinq planètes fait jusqu'à 10 000 éléments.
+- Visites : « amis » jamais essayé avec de vrais amis ; jamais plus de 2 joueurs. Un client trafiqué
+  pourrait approcher une planète fermée, sans rien recevoir ni modifier.
 - Jamais vérifié : vrai téléphone, vraie sauvegarde, manette, texte anglais à l'écran.
 - À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité).
 - Ne pas republier une phase antérieure sur le même lieu : les sauvegardes converties s'abîmeraient.
@@ -50,10 +46,14 @@ sur une branche `phase-6` créée avant d'écrire du code.
 ## Décisions récentes
 
 - Une branche par phase ; fusion dans `main` seulement après test et accord.
-- Aucun animal ni machine planteur ; aucune donnée perdue. Détails des phases 4 et 5 : `PROMPT.md` 7 et 8.
-- 29/11, visites : le visiteur suit le propriétaire (observatoire seulement s'il y est), renvoi immédiat
-  si l'accès est retiré, bouton « Visites » sur l'île, propriétaire prévenu à chaque arrivée.
+- Aucun animal ni machine planteur ; aucune donnée perdue. Détails : `PROMPT.md` 6 à 9.
+- 29/11, boutique : graines toujours directement en inventaire (le ramassage automatique n'agit que sur
+  les feuilles et ressources) ; arbre unique = 2 × céleste, ressource comprise, mêmes graines qu'un
+  céleste ; joueur concerné : graines du vide gardées mais non plantables ; « arbre du vide » violet à
+  anneau tournant ; bouton « Boutique » en haut à gauche, temps du boost dessous ; le boost accélère aussi
+  la marche des animaux ; sans le pass, les animaux 4 et 5 restent enregistrés mais au repos.
 
 ## Historique
 
-- 28/11 : phases 0 à 3 dans `main`. 29/11 : phases 4 (sauvegarde v4) et 5 validées.
+- 28/11 : phases 0 à 3 dans `main`. 29/11 : phases 4 (sauvegarde v4), 5 et 6 (sauvegarde v5)
+  validées.

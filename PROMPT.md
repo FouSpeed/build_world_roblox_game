@@ -89,6 +89,10 @@ Le joueur se trouve sur une petite planète presque vide : quelques tuiles de te
 - **Chaque planète a ses propres graines**, achetées ou tombées d'un arbre : elles ne se plantent **que sur elle**. Les graines non plantées restent dans l'inventaire.
 - La **graine du vide** est une graine spéciale, achetable avec des **Robux**, **uniquement dans la boutique**. Elle donne de plus grandes chances d'obtenir les arbres rares et peut donner un **arbre unique**, impossible à obtenir avec une autre graine.
 - **Aucune amélioration** ne modifie les chances de la graine du vide.
+- Chances de la graine du vide : **légendaire 55 %, mythique 33 %, céleste 10 %, arbre unique 2 %**.
+- La graine du vide se plante sur **n'importe quelle planète**. L'arbre obtenu, hors arbre unique, reste ensuite lié à celle-ci.
+- L'**arbre unique** produit **deux fois plus qu'un arbre céleste** (feuilles, pièces, graines) et a une apparence à part. Un joueur **peut en posséder plusieurs** : ses chances ne changent jamais. Replanté ailleurs, il donne les **feuilles de la planète** où il se trouve.
+- Pour les joueurs concernés par les règles sur l'aléatoire, la graine du vide est **retirée de la boutique**.
 - Quand une planète est terminée, **ses arbres restent sur elle**, y compris ceux issus d'une graine du vide et l'arbre unique.
 - Le joueur peut **toujours enlever un arbre** pour en planter un nouveau, sur la planète en cours comme sur une planète terminée.
 - Un **arbre basique** supprimé est détruit, sans autre effet.
@@ -312,6 +316,11 @@ La **Poussière d'étoile** vend quatre améliorations **sans niveau maximal**, 
 - Pass permanents (Game Passes) : pièces ×2, ramassage automatique, 2 animaux actifs de plus, gains hors ligne pendant 12 heures.
 - Boosts temporaires (produits développeur) : production ×2 pendant 30 minutes.
 - **Graine du vide** (produit développeur) : graine spéciale vendue uniquement dans la boutique (section 6, « Arbres »).
+- **Hors ligne 12 heures** : la durée vaut pour toute la production hors ligne **et la montée de niveau des arbres** hors connexion (4 heures sans le pass).
+- **Ramassage automatique** : le joueur attire les feuilles, les graines et les ressources de planète dans un rayon environ **trois fois plus grand** ; le sac garde sa limite.
+- **Boost ×2** : double les feuilles, les pièces, la vitesse des machines et des animaux et les ressources de planète. Il **ne change ni les niveaux ni les chances** (plus de feuilles fait tout de même tomber plus de graines). Son temps ne s'écoule qu'en jeu, et chaque achat l'ajoute au temps restant.
+- Le pass « pièces ×2 » et le boost **se multiplient** (pièces ×4).
+- Prix prévus en Robux : pièces ×2 **199**, 2 animaux de plus **149**, ramassage automatique **99**, hors ligne 12 heures **99**, boost **49**, graine du vide **79**. La boutique affiche les prix réglés sur Roblox.
 - Le jeu doit être **entièrement finissable sans payer**.
 - Je crée les pass et les produits sur le tableau de bord Roblox ; mets leurs identifiants dans un fichier de configuration.
 - Chaque achat doit être traité une seule fois et survivre à une déconnexion.
@@ -351,10 +360,4 @@ C'est le **plus gros risque** du projet.
 
 ## 12. À confirmer avec moi avant la phase concernée
 
-Ces points sont des propositions que je n'ai pas encore validées :
-
-1. **Avant la phase 6** : quelles sont les chances de la graine du vide, et que fait l'arbre unique de plus que les autres ?
-2. **Avant la phase 6** : pour les joueurs concernés par les règles sur l'aléatoire, la graine du vide est-elle retirée de la boutique ou remplacée par l'achat direct d'un arbre choisi, arbre unique compris ?
-3. **Avant la phase 6** : replanté sur une autre planète, l'arbre unique donne-t-il les feuilles de cette planète ?
-4. **Avant la phase 6** : la graine du vide est-elle liée à une planète comme les autres graines, ou peut-on la planter sur n'importe laquelle ?
-5. **Avant la phase 6** : le pass « gains hors ligne pendant 12 heures » allonge-t-il aussi la montée de niveau des arbres hors connexion (4 heures sans le pass) ?
+Aucun point en attente. Les questions sur la phase 6 sont tranchées dans les sections 6 et 9.

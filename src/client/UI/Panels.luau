@@ -1,7 +1,7 @@
 --!strict
 -- Les menus ouverts par le joueur : boutique du marchand, machines, arbres, animaux,
--- socles des reliques et renaissance. Ils affichent les prix et les chances ; le serveur
--- vérifie et décide.
+-- socles des reliques, renaissance et boutique Robux. Ils affichent les prix et les chances ;
+-- le serveur vérifie et décide.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
+local StorePrices = require(script.Parent.Parent.StorePrices)
 local Window = require(script.Parent.Window)
 local AnimalPage = require(script.Parent.Pages.AnimalPage)
 local GuestPage = require(script.Parent.Pages.GuestPage)
@@ -17,6 +18,7 @@ local PedestalPage = require(script.Parent.Pages.PedestalPage)
 local PlanetShopPage = require(script.Parent.Pages.PlanetShopPage)
 local ShopPage = require(script.Parent.Pages.ShopPage)
 local SkillPage = require(script.Parent.Pages.SkillPage)
+local StorePage = require(script.Parent.Pages.StorePage)
 local TreePage = require(script.Parent.Pages.TreePage)
 
 export type Actions = {
@@ -35,6 +37,7 @@ export type Panels = {
 	openSkills: (self: Panels) -> (),
 	openGuests: (self: Panels) -> (),
 	openRebirth: (self: Panels) -> (),
+	openStore: (self: Panels) -> (),
 	openPedestal: (self: Panels, planet: number) -> (),
 	refresh: (self: Panels) -> (),
 	close: (self: Panels) -> (),
@@ -50,6 +53,7 @@ function Panels.new(actions: Actions): Panels
 	local branch = "harvest"
 	local armed: string? = nil -- compétence en attente de confirmation
 	local pedestal = 1 -- planète du socle ouvert
+	local storeTab = "passes"
 	local window: Window.Window
 	local show: (top: boolean?) -> ()
 
@@ -63,6 +67,8 @@ function Panels.new(actions: Actions): Panels
 		if opened == "skills" then
 			branch = tab
 			armed = nil
+		elseif opened == "store" then
+			storeTab = tab
 		else
 			shopTab = tab
 		end
@@ -116,6 +122,8 @@ function Panels.new(actions: Actions): Panels
 			page = GuestPage.page()
 		elseif opened == "pedestal" then
 			page = PedestalPage.page(pedestal, close)
+		elseif opened == "store" then
+			page = StorePage.page(storeTab)
 		else
 			return
 		end
@@ -150,6 +158,12 @@ function Panels.new(actions: Actions): Panels
 		end,
 		openGuests = function(_)
 			open("guests")
+		end,
+		openStore = function(_)
+			open("store")
+			StorePrices.fetch(function()
+				show(false)
+			end)
 		end,
 		openPedestal = function(_, planet: number)
 			pedestal = planet

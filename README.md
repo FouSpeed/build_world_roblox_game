@@ -2,7 +2,8 @@
 
 Jeu Roblox : on construit sa planète tuile par tuile. Le cahier des charges est dans `PROMPT.md`.
 
-**Dernière phase validée : 5** — visites entre joueurs et réglages d'accès. Prochaine : phase 6, la boutique Robux.
+**Dernière phase validée : 6** — la boutique Robux, dernière phase prévue. Il reste à créer les pass et les
+produits sur Roblox (voir « Boutique Robux »).
 
 ## Ce qu'il faut installer (une seule fois)
 
@@ -41,16 +42,47 @@ Le code vit dans ce dépôt : ne jamais créer ou modifier un script directement
 - **8 joueurs par serveur** : sur [create.roblox.com](https://create.roblox.com), réglages de
   l'expérience, taille de serveur = 8.
 - **Questionnaire de maturité du contenu** : sur [create.roblox.com](https://create.roblox.com),
-  déclarer que le jeu contient des **objets aléatoires payants** (œufs et graines achetés avec
-  des pièces, que des pass et boosts payants feront gagner plus vite en phase 6).
+  ouvrir le jeu, *Publish settings* → *Content ratings*, et déclarer dans les achats numériques que le
+  jeu contient des **objets aléatoires payants** (la graine du vide, ainsi que les œufs et graines
+  achetés avec des pièces, que des pass et boosts payants font gagner plus vite).
 - **Sauvegarde dans Studio** (facultatif) : *Fichier* → *Réglages de l'expérience* → *Sécurité* →
   activer l'accès de Studio aux services d'API. Sans cela, la partie n'est pas conservée dans
   Studio. Dans le jeu publié, la sauvegarde fonctionne sans ce réglage.
 
+## Boutique Robux (une seule fois)
+
+Le jeu doit d'abord être publié. Sur [create.roblox.com](https://create.roblox.com) : *Creations* → le
+jeu → *Monetization*. Les noms de menus viennent de la documentation Roblox (novembre 2026) et peuvent
+changer.
+
+1. **Passes** → *Create pass*, quatre fois (le formulaire demande un nom et une image). Ouvrir ensuite
+   chaque pass, page *Sales* : le mettre en vente et fixer son prix.
+2. **Developer Products** → *Create developer product*, deux fois.
+3. Pour chaque article : menu « ⋯ » → *Copy Asset ID*, puis coller le numéro à la place du `0` dans
+   `src/shared/Config/StoreConfig.luau`.
+
+| Article | Sorte | Ligne de `StoreConfig` | Prix prévu (Robux) |
+|---|---|---|---|
+| Pièces ×2 | Pass | `coins` | 199 |
+| 2 animaux de plus | Pass | `animals` | 149 |
+| Ramassage automatique | Pass | `pickup` | 99 |
+| Hors ligne 12 heures | Pass | `offline` | 99 |
+| Production ×2, 30 minutes | Produit développeur | `boost` | 49 |
+| Graine du vide | Produit développeur | `voidSeed` | 79 |
+
+À **ne pas** activer :
+
+- la vente hors du jeu de la **graine du vide** (*Monetization* → *Shop* → *Listed*) : le site
+  n'afficherait pas ses chances ;
+- les **essais gratuits** des pass (désactivés par défaut).
+
+La tarification gérée par Roblox (*Managed Pricing*, activée par défaut pour les pass) peut faire varier
+le prix selon le pays ; la boutique du jeu affiche toujours le prix que Roblox demande.
+
 ## Tester
 
 Tests automatiques (planète, règles, œufs, arbres, sauvegardes, compétences, planètes, visites entre
-joueurs, rythme), dans la barre de commandes de Studio, côté serveur pendant une partie :
+joueurs, boutique, rythme), dans la barre de commandes de Studio, côté serveur pendant une partie :
 
 ```lua
 print(require(game.ServerStorage.Tests.RunAll).run())
@@ -80,8 +112,15 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `TestRelics` | nombre | Donne des reliques au hasard (un doublon fait monter la relique) |
 | `TestPlanet` | numéro | Termine les planètes et renaît jusqu'à celle-ci (`12` : trois pages à l'observatoire) |
 | `TestFriends` | `true` / `false` | Tous les joueurs sont amis ou non (les joueurs simulés de Studio ne le sont jamais) |
+| `TestStore` | `true` / `false` | Boutique d'essai : les boutons donnent l'article sans ouvrir Roblox, sans Robux |
+| `TestPasses` | `"all"`, `"coins,offline"`, `""` | Pass possédés (noms de `StoreConfig`) ; `""` : aucun |
+| `TestBuy` | `"boost"`, `"voidSeed"`, nom d'un pass | Simule un achat (pendant la partie) |
+| `TestUnique` | nombre | Met des arbres uniques dans le sac |
 
 Pour retirer un attribut : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
+
+Si l'accès de Studio aux services d'API est activé, les articles obtenus en essai sont enregistrés dans
+la vraie sauvegarde du compte.
 
 Tester sur téléphone : dans Studio, *Fichier* → *Publier sur Roblox*, puis ouvrir l'expérience
 dans l'application Roblox du téléphone avec le même compte.
@@ -108,7 +147,7 @@ marcher dans le portail de l'autre.
 | `src/shared/Movement` | `ReplicatedStorage.Shared.Movement` | Simulation du déplacement |
 | `src/shared/Locale.luau` | `ReplicatedStorage.Shared.Locale` | Tous les textes (français et anglais) |
 | `src/client` | `StarterPlayerScripts.Client` | Personnage, caméra, planète, île, interface |
-| `src/server` | `ServerScriptService.Server` | Joueurs, sauvegarde, vérifications, visites, île, observatoire |
+| `src/server` | `ServerScriptService.Server` | Joueurs, sauvegarde, vérifications, achats, visites, île, observatoire |
 | `tests` | `ServerStorage.Tests` | Tests automatiques |
 
 **Le serveur décide.** Le client affiche et envoie des demandes (acheter, poser, voyager,
@@ -122,6 +161,9 @@ personnage reste pilotée par le client, comme dans tout jeu Roblox.
   Les chances affichées au joueur viennent de ce fichier.
 - `AnimalConfig` : les 18 espèces, leur puissance et leur apparence.
 - `SkillConfig` : les neuf compétences, leur effet par niveau et leurs limites.
+- `StoreConfig` : les six articles de la boutique Robux (identifiants à remplir, prix prévus), les effets
+  des pass et du boost, les chances de la graine du vide (affichées au joueur). L'arbre unique est réglé
+  avec les autres arbres dans `GameConfig`.
 - `PlanetUpgradeConfig` : les améliorations du marchand des planètes, leurs effets et leurs prix.
 - `PlanetCatalog` : les cinq planètes faites à la main, leur taille, le nombre de feuilles par bloc,
   leurs couleurs et leur zone de départ. Changer une taille adapte les parties déjà commencées (même

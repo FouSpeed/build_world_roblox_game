@@ -13,6 +13,8 @@ local CubeSphere = require(Shared.Planet.CubeSphere)
 local Guests = require(Shared.Game.Guests)
 local Offline = require(Shared.Game.Offline)
 local PlanetSim = require(Shared.Game.PlanetSim)
+local Store = require(Shared.Game.Store)
+local StoreConfig = require(Shared.Config.StoreConfig)
 
 local GuestHub = require(script.Parent.GuestHub)
 
@@ -53,7 +55,13 @@ export type Session = {
 	depart: (self: Session, notice: { [string]: any }?) -> (),
 	notify: (self: Session, key: string, values: { [string]: any }) -> (),
 	doors: (self: Session, open: string) -> (),
+	-- Boutique Robux
+	purchased: (self: Session, product: string) -> (),
+	addPass: (self: Session, pass: string) -> boolean,
 }
+
+-- Ouvre la fenêtre d'achat de Roblox pour cet article.
+export type Prompt = (player: Player, item: StoreConfig.Item) -> ()
 
 local PlayerSession = {}
 
@@ -66,19 +74,21 @@ local function isName(value: any): boolean
 end
 
 -- `guestHub` : les visites du serveur ; sans lui, personne ne peut venir ni partir.
+-- `prompt` : les achats Robux ; sans lui, rien ne peut être acheté.
 function PlayerSession.new(
 	player: Player,
 	slot: number,
 	profile: any,
 	restricted: boolean,
 	update: RemoteEvent,
-	guestHub: GuestHub.Hub?
+	guestHub: GuestHub.Hub?,
+	prompt: Prompt?
 ): Session
 	local hub: GuestHub.Hub = guestHub or GuestHub.new(function()
 		return false
 	end)
 	local sim = PlanetSim.new(profile.Data)
-	sim.restricted = restricted
+	sim:setRestricted(restricted)
 	local ready = false
 	local lastSnapshot = -math.huge
 	local tokens = ACTION_BURST
@@ -192,6 +202,7 @@ function PlayerSession.new(
 			placed = sim.surface.placedCount,
 			clock = data.clock,
 			resources = data.resources,
+			boost = math.ceil(data.boost),
 		}
 	end
 
@@ -202,7 +213,7 @@ function PlayerSession.new(
 			resources ..= `/{values.resources[resource] or 0}`
 		end
 		return `{values.coins}/{values.blocks}/{values.leaves}/{values.hopper}/{values.xp}/{values.bagLevel}/`
-			.. `{values.crystals}/{values.tutorial}/{values.planet}/{values.placed}{resources}`
+			.. `{values.crystals}/{values.tutorial}/{values.planet}/{values.placed}/{values.boost}{resources}`
 	end
 
 	-- La planète terminée visitée, telle que le client doit la dessiner.
@@ -247,6 +258,8 @@ function PlayerSession.new(
 			eggsTotal = data.eggsTotal,
 			skills = data.skills,
 			guests = data.guests,
+			passes = data.passes,
+			voidSeeds = data.voidSeeds,
 		}
 	end
 
@@ -294,6 +307,9 @@ function PlayerSession.new(
 			pedestals = data.pedestals,
 			history = finished,
 			clock = data.clock,
+			-- Ils changent les pièces affichées sous les arbres.
+			passes = data.passes,
+			boost = math.ceil(data.boost),
 		}
 	end
 
@@ -674,6 +690,13 @@ function PlayerSession.new(
 				sim:rebirth()
 			end
 		end,
+		-- Boutique Robux : de partout. Roblox ouvre sa propre fenêtre d'achat ; rien n'est donné
+		-- ici.
+		buyRobux = function(key)
+			if prompt and isName(key) and Store.canBuy(sim.data, sim.restricted, key) then
+				prompt(player, Store.item(key) :: StoreConfig.Item)
+			end
+		end,
 	}
 
 	-- Vide les événements avant une image complète, qui contient déjà ces changements ; les
@@ -795,6 +818,18 @@ function PlayerSession.new(
 
 		resend = function(_)
 			resend()
+		end,
+
+		-- Un produit vient d'être ajouté à la partie (voir Receipts).
+		purchased = function(_, product: string)
+			sim:announcePurchase(product)
+			flush()
+		end,
+
+		addPass = function(_, pass: string)
+			local added = sim:addPass(pass)
+			flush()
+			return added
 		end,
 	}
 	player:SetAttribute("Zone", session.zone)

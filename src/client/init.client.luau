@@ -26,6 +26,7 @@ local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
 local RelicConfig = require(Shared.Config.RelicConfig)
 local Relics = require(Shared.Game.Relics)
+local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
 
 Locale.setLanguage(LocalizationService.RobloxLocaleId)
@@ -150,6 +151,10 @@ local hud = Hud.new({
 	guests = function()
 		stopActions()
 		panels:openGuests()
+	end,
+	store = function()
+		stopActions()
+		panels:openStore()
 	end,
 })
 
@@ -552,6 +557,7 @@ local function showOffline(offline: any)
 		Locale.text("offline.time", {
 			time = Locale.duration(offline.seconds),
 			n = math.floor(offline.efficiency * 100 + 0.5),
+			h = offline.maxSeconds // 3600,
 		}),
 		Locale.text("offline.coins", { n = Locale.number(offline.coins) }),
 	}
@@ -711,8 +717,20 @@ local function noticeText(event: any, current: PlanetView.PlanetView?): string
 		values = { seed = Locale.text(`seed.{values.seed}`) }
 	elseif values and values.resource then
 		values = { resource = Locale.text(`resource.{values.resource}`) }
+	elseif values and values.pass then
+		values = { name = Locale.text(`store.{values.pass}.name`) }
 	end
 	return Locale.text(event.key, values)
+end
+
+-- Avec le ramassage automatique, ce que le joueur ramasse glisse vers lui : renvoie alors
+-- sa place.
+local function attracted(event: any): Vector3?
+	if event.by ~= "player" or ClientState.guest or not Store.owns(ClientState.data, "pickup") then
+		return nil
+	end
+	local root = characterReady and characterReady:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root.Position else nil
 end
 
 -- Ce qui bouge sur une planète affichée.
@@ -727,13 +745,13 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 	elseif event.type == "leaf" then
 		current:addLeaf(event.id, event.up)
 	elseif event.type == "leafGone" then
-		current:removeLeaf(event.id)
+		current:removeLeaf(event.id, attracted(event))
 	elseif event.type == "animal" then
 		current.animals:move(event.index, event.from, event.to, event.duration)
 	elseif event.type == "pile" then
 		current:setPile(event.id, event.up, event.amount)
 	elseif event.type == "pileGone" then
-		current:removePile(event.id)
+		current:removePile(event.id, attracted(event))
 	end
 end
 
