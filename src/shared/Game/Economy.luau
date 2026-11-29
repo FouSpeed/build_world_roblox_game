@@ -22,6 +22,21 @@ function Economy.coinMultiplier(data: PlayerData.Data): number
 	return 1 + data.crystals * GameConfig.Rebirth.CoinBonusPerCrystal
 end
 
+-- Vitesse de marche du joueur : compétence « Bottes » et amélioration.
+function Economy.walkFactor(data: PlayerData.Data): number
+	return Skills.factor(data, "boots") * PlanetUpgrades.factor(data, "walk")
+end
+
+-- Secondes de pousse que gagnent les arbres en une seconde.
+function Economy.growthSpeed(data: PlayerData.Data): number
+	return PlanetUpgrades.factor(data, "growth")
+end
+
+-- Part de la production normale gardée pendant une absence.
+function Economy.offlineEfficiency(data: PlayerData.Data): number
+	return GameConfig.Offline.Efficiency + PlanetUpgrades.bonus(data, "offline")
+end
+
 -- Arbres
 
 -- Niveau d'un arbre qui a poussé pendant `growth` secondes.
@@ -132,15 +147,22 @@ function Economy.animalRate(key: string): number
 	return AnimalConfig.Rates[rarity] * (1 + AnimalConfig.StarBonus * stars)
 end
 
--- Par quoi multiplier la vitesse des composteurs et des animaux recycleurs : compétence et
--- relique.
+-- Par quoi multiplier la vitesse des composteurs et des animaux recycleurs : compétence,
+-- relique et améliorations.
 function Economy.recycleFactor(data: PlayerData.Data): number
-	return Skills.factor(data, "fastComposters") * Relics.factor(data, "recycle")
+	return Skills.factor(data, "fastComposters")
+		* Relics.factor(data, "recycle")
+		* PlanetUpgrades.factor(data, "recycle")
 end
 
 -- La même chose pour les poseurs, machines et animaux.
 function Economy.buildFactor(data: PlayerData.Data): number
-	return Skills.factor(data, "fastPlacers") * Relics.factor(data, "build")
+	return Skills.factor(data, "fastPlacers") * Relics.factor(data, "build") * PlanetUpgrades.factor(data, "build")
+end
+
+-- Et pour les ramasseurs, machines et animaux.
+function Economy.pickupFactor(data: PlayerData.Data): number
+	return PlanetUpgrades.factor(data, "pickup")
 end
 
 -- Actions par seconde d'un animal avec les bonus de son rôle. Les recycleurs profitent des
@@ -153,6 +175,8 @@ function Economy.animalPower(data: PlayerData.Data, key: string): number
 		factor = Economy.buildFactor(data)
 	elseif role == "recycler" then
 		factor = Economy.recycleFactor(data)
+	elseif role == "collector" then
+		factor = Economy.pickupFactor(data)
 	end
 	return Economy.animalRate(key) * factor
 end
@@ -197,7 +221,8 @@ end
 function Economy.bagCapacityAt(data: PlayerData.Data, level: number): number
 	local bag = GameConfig.Bag
 	local base = bag.BaseCapacity + bag.CapacityPerLevel * level
-	return math.floor(base * (1 + bag.RebirthBonus * data.rebirths) * Skills.factor(data, "bigBag") + 0.5)
+	local rebirths = 1 + bag.RebirthBonus * data.rebirths
+	return math.floor(base * rebirths * Skills.factor(data, "bigBag") * PlanetUpgrades.factor(data, "bag") + 0.5)
 end
 
 function Economy.bagCapacity(data: PlayerData.Data): number

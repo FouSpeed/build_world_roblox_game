@@ -1,8 +1,8 @@
 --!strict
 -- Gains hors ligne : pendant l'absence (4 h au plus), arbres, machines et animaux produisent à
--- 50 %, planètes terminées comprises. La construction s'arrête à 99 %, aucune graine ne tombe,
--- et les arbres de toutes les planètes montent de niveau. Calculé d'un coup au retour, sans
--- rejouer chaque instant.
+-- 50 % (davantage avec l'amélioration de la Perle), planètes terminées comprises. La
+-- construction s'arrête à 99 %, aucune graine ne tombe, et les arbres de toutes les planètes
+-- montent de niveau. Calculé d'un coup au retour, sans rejouer chaque instant.
 
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local AnimalRules = require(script.Parent.AnimalRules)
@@ -15,6 +15,7 @@ type Sim = SimCore.Sim
 
 export type Summary = {
 	seconds: number,
+	efficiency: number, -- part de la production normale gardée
 	coins: number,
 	leaves: number,
 	blocks: number,
@@ -65,6 +66,8 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 	local duration = math.clamp(seconds, 0, rules.MaxSeconds)
 	local speed = Economy.speed(data)
 	local leafSpeed = Economy.leafSpeed(data)
+	local efficiency = Economy.offlineEfficiency(data)
+	local growth = Economy.growthSpeed(data)
 
 	-- Arbres : les niveaux montent pendant l'absence, donc on avance par tranches.
 	local coins, leaves = 0, 0
@@ -72,23 +75,24 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 	local chunks = math.max(1, math.ceil(duration / rules.ChunkSeconds))
 	local step = duration / chunks
 	for index = 1, chunks do
-		local clock = data.clock + (index - 0.5) * step
-		coins += Economy.income(data, clock) * step * rules.Efficiency
-		for key, amount in Visit.produce(data, step * rules.Efficiency, clock) do
+		local clock = data.clock + (index - 0.5) * step * growth
+		coins += Economy.income(data, clock) * step * efficiency
+		for key, amount in Visit.produce(data, step * efficiency, clock) do
 			resources[key] = (resources[key] or 0) + amount
 		end
 		for _, tree in data.trees do
 			local rate = Economy.leafRate(tree.kind, Economy.levelOf(data, tree, clock))
-			leaves += rate * leafSpeed * step * rules.Efficiency
+			leaves += rate * leafSpeed * step * efficiency
 		end
 	end
-	data.clock += duration
+	data.clock += duration * growth
 	data.coins += coins
 
 	-- Temps de travail utile des machines et des animaux.
-	local worked = duration * rules.Efficiency * speed
+	local worked = duration * efficiency * speed
 
-	local collectors = machineRate(sim, "collector") + AnimalRules.roleRate(data, "collector")
+	local collectors = (machineRate(sim, "collector") + AnimalRules.roleRate(data, "collector"))
+		* Economy.pickupFactor(data)
 	local collected = math.floor(math.min(leaves, collectors * worked))
 	data.hopper += collected
 
@@ -124,6 +128,7 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 	end
 	return {
 		seconds = duration,
+		efficiency = efficiency,
 		coins = math.floor(coins),
 		leaves = collected,
 		blocks = blocks,

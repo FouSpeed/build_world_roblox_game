@@ -98,4 +98,25 @@ suite:test("la Roche avec toutes les améliorations de l'Humus (information)", f
 	return string.format("%.1f minutes", result.finished)
 end)
 
+suite:test("Désert, Océan et glace et Lave : environ 1 h, 1 h 10 et 1 h 20", function()
+	-- Deux parties enchaînées depuis la Terre, avec cristaux, compétences, animaux et
+	-- reliques gardés, sans les améliorations des planètes.
+	local totals = { 0, 0, 0, 0, 0 }
+	local seeds = { 42, 2026 }
+	for _, seed in seeds do
+		for planet, result in Bot.chain(#totals, { seed = seed }) do
+			totals[planet] += result.finished / #seeds
+		end
+	end
+	local text = string.format(
+		"Terre %.1f, Roche %.1f, Désert %.1f, Océan %.1f, Lave %.1f minutes",
+		table.unpack(totals)
+	)
+	check(totals[3] >= 52 and totals[3] <= 68, text)
+	check(totals[4] >= 62 and totals[4] <= 78, text)
+	check(totals[5] >= 72 and totals[5] <= 90, text)
+	check(totals[3] < totals[4] and totals[4] < totals[5], text)
+	return text
+end)
+
 return suite

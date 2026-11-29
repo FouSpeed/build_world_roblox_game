@@ -65,9 +65,9 @@ suite:test("dix niveaux de plus en plus chers, payés seulement avec assez de re
 	check(PlanetUpgrades.price(data, "humusCoins") == nil, "prix au-delà du maximum")
 	check(sim:buyUpgrade("humusCoins") == false, "niveau en trop")
 	check(data.resources.humus == 1e6 - spent, "solde")
-	local total = spent * #PlanetUpgradeConfig.Upgrades
+	local total = spent * 4 -- les quatre améliorations d'une ressource
 	check(total > 35000 and total < 47000, `total : {total}`)
-	return `{spent} par amélioration, {total} en tout, premier niveau {PlanetUpgradeConfig.Price}`
+	return `{spent} par amélioration, {total} par ressource, premier niveau {PlanetUpgradeConfig.Price}`
 end)
 
 suite:test("pièces et feuilles augmentent de 50 % au niveau maximal, partout", function()

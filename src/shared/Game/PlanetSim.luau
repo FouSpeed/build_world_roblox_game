@@ -277,7 +277,8 @@ local function stepMachines(self: Sim, dt: number)
 		if SimCore.isComposter(machine.kind) then
 			compostRate += rate
 		elseif machine.kind == "collector" then
-			local timer = (self.machineTimers[machine.id] or 0) + dt * speed * rate
+			local work = dt * speed * rate * Economy.pickupFactor(data)
+			local timer = (self.machineTimers[machine.id] or 0) + work
 			local center = SimCore.tileCenter(self, machine.tile)
 			while timer >= 1 do
 				local leaf = SimCore.nearestLeaf(self, center, GameConfig.Machines.collector.Radius)
@@ -330,7 +331,7 @@ function PlanetSim.step(self: Sim, dt: number, playerUp: Vector3?)
 	-- Les arbres rapportent des pièces tant que le joueur est en jeu, où qu'il soit, et ceux
 	-- de toutes ses planètes grandissent.
 	data.coins += Economy.income(data) * dt
-	data.clock += dt
+	data.clock += dt * Economy.growthSpeed(data)
 	Visit.produce(data, dt)
 	TreeRules.step(self, dt)
 	-- `playerUp` est sa place sur la planète où il est : visitée ou en cours.

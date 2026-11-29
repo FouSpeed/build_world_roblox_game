@@ -15,11 +15,14 @@ export type Colors = {
 	Foliage: Color3,
 	Leaf: Color3,
 	Resource: Color3, -- sacs de la ressource, sur la planète terminée
+	Detail: Color3?, -- petits motifs plats posés sur certaines tuiles
+	DetailAlt: Color3?,
 }
 
 export type PlanetKind = {
 	Key: string, -- sert aux traductions
 	Resource: string, -- ressource produite une fois la planète terminée
+	LeavesPerBlock: number, -- feuilles que coûte un bloc de ce matériau
 	Radius: number, -- rayon du sol
 	TilesPerEdge: number, -- 6 faces × TilesPerEdge² tuiles
 	CoreRadius: number,
@@ -33,10 +36,31 @@ export type PlanetKind = {
 	Colors: Colors,
 }
 
+-- À partir de la planète 3, la taille ne change plus : celle de la Roche (1 944 tuiles, le cran
+-- au-dessus dépasserait 2 000). La difficulté vient du coût d'un bloc.
+local function large(key: string, resource: string, leavesPerBlock: number, colors: Colors): PlanetKind
+	return {
+		Key = key,
+		Resource = resource,
+		LeavesPerBlock = leavesPerBlock,
+		Radius = 75,
+		TilesPerEdge = 18,
+		CoreRadius = 69,
+		Start = { Face = "Top", I = { 6, 11 }, J = { 6, 11 } },
+		Spawn = { Face = "Top", I = 8, J = 7 },
+		SpawnHeading = Vector3.new(0, 0, -1),
+		Tree = { Face = "Top", I = 7, J = 10 },
+		Composter = { Face = "Top", I = 11, J = 9 },
+		Portal = { Face = "Top", I = 6, J = 6 },
+		Colors = colors,
+	}
+end
+
 local planets: { PlanetKind } = {
 	{
 		Key = "earth",
 		Resource = "humus",
+		LeavesPerBlock = 3,
 		Radius = 67,
 		TilesPerEdge = 16,
 		CoreRadius = 61.5,
@@ -60,6 +84,7 @@ local planets: { PlanetKind } = {
 	{
 		Key = "rock",
 		Resource = "quartz",
+		LeavesPerBlock = 3,
 		Radius = 75,
 		TilesPerEdge = 18,
 		CoreRadius = 69,
@@ -80,6 +105,42 @@ local planets: { PlanetKind } = {
 			Resource = Color3.fromRGB(226, 214, 255),
 		},
 	},
+	large("desert", "amber", 6, {
+		TileLight = Color3.fromRGB(240, 200, 110),
+		TileDark = Color3.fromRGB(224, 160, 82),
+		Side = Color3.fromRGB(176, 120, 58),
+		Core = Color3.fromRGB(190, 54, 14),
+		Trunk = Color3.fromRGB(120, 88, 52),
+		Foliage = Color3.fromRGB(74, 150, 78),
+		Leaf = Color3.fromRGB(240, 86, 146),
+		Resource = Color3.fromRGB(255, 140, 10),
+		Detail = Color3.fromRGB(150, 108, 72),
+		DetailAlt = Color3.fromRGB(250, 222, 150),
+	}),
+	large("ocean", "pearl", 10, {
+		TileLight = Color3.fromRGB(232, 244, 255),
+		TileDark = Color3.fromRGB(58, 186, 196),
+		Side = Color3.fromRGB(108, 168, 206),
+		Core = Color3.fromRGB(8, 46, 134),
+		Trunk = Color3.fromRGB(112, 80, 60),
+		Foliage = Color3.fromRGB(42, 112, 98),
+		Leaf = Color3.fromRGB(255, 118, 92),
+		Resource = Color3.fromRGB(255, 214, 236),
+		Detail = Color3.fromRGB(214, 250, 255),
+		DetailAlt = Color3.fromRGB(132, 190, 244),
+	}),
+	large("lava", "obsidian", 15, {
+		TileLight = Color3.fromRGB(82, 76, 84),
+		TileDark = Color3.fromRGB(52, 46, 54),
+		Side = Color3.fromRGB(122, 28, 20),
+		Core = Color3.fromRGB(255, 196, 30),
+		Trunk = Color3.fromRGB(24, 14, 14),
+		Foliage = Color3.fromRGB(255, 108, 28),
+		Leaf = Color3.fromRGB(255, 184, 46),
+		Resource = Color3.fromRGB(146, 88, 214),
+		Detail = Color3.fromRGB(255, 112, 18),
+		DetailAlt = Color3.fromRGB(255, 190, 40),
+	}),
 }
 
 local PlanetCatalog = {

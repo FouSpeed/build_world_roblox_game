@@ -30,16 +30,21 @@ function PlanetUpgrades.price(data: PlayerData.Data, key: string): number?
 	return math.floor(PlanetUpgradeConfig.Price * PlanetUpgradeConfig.PriceGrowth ^ level + 0.5)
 end
 
--- 1 + les bonus achetés pour un effet. `resource` : pour l'effet "resource", la ressource
--- produite.
-function PlanetUpgrades.factor(data: PlayerData.Data, effect: string, resource: string?): number
-	local total = 1
+-- Les bonus achetés pour un effet, additionnés (0,15 = 15 %). `resource` : pour l'effet
+-- "resource", la ressource produite.
+function PlanetUpgrades.bonus(data: PlayerData.Data, effect: string, resource: string?): number
+	local total = 0
 	for _, upgrade in PlanetUpgradeConfig.Upgrades do
 		if upgrade.Effect == effect and (effect ~= "resource" or upgrade.Resource == resource) then
 			total += PlanetUpgrades.level(data, upgrade.Key) * upgrade.PerLevel
 		end
 	end
 	return total
+end
+
+-- 1 + ces bonus : ce par quoi multiplier ce qu'ils renforcent.
+function PlanetUpgrades.factor(data: PlayerData.Data, effect: string, resource: string?): number
+	return 1 + PlanetUpgrades.bonus(data, effect, resource)
 end
 
 -- Une ressource est connue du joueur dès qu'il a terminé une planète qui la produit.

@@ -168,7 +168,7 @@ suite:test("le composteur transforme les feuilles déposées en blocs", function
 	check(sim.data.leaves <= 1, "feuilles non déposées")
 	local xp = sim.data.xp
 	run(sim, 100)
-	local made = 20 // GameConfig.LeavesPerBlock
+	local made = 20 // PlanetCatalog.Planets[1].LeavesPerBlock
 	check(sim.data.blocks >= made, `{sim.data.blocks} blocs`)
 	check(sim.data.xp >= xp + made * GameConfig.Rewards.XpPerBlockRecycled - 1, "XP de recyclage")
 	return nil

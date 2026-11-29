@@ -209,9 +209,10 @@ end
 -- Transforme les feuilles déjà dans le bloc en cours ; renvoie les blocs obtenus.
 function SimCore.makeBlocks(sim: Sim): number
 	local data = sim.data
-	local blocks = data.compost // GameConfig.LeavesPerBlock
+	local cost = PlanetCatalog.Planets[data.planet].LeavesPerBlock
+	local blocks = data.compost // cost
 	if blocks > 0 then
-		data.compost -= blocks * GameConfig.LeavesPerBlock
+		data.compost -= blocks * cost
 		Skills.addXp(data, blocks * GameConfig.Rewards.XpPerBlockRecycled)
 		data.blocks += blocks + Skills.bonusBlocks(data, blocks, sim.random)
 	end

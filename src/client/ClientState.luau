@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Economy = require(Shared.Game.Economy)
 local PlayerData = require(Shared.Game.PlayerData)
 
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -47,7 +48,8 @@ end
 
 -- L'horloge des arbres, qui avance entre deux nouvelles du serveur.
 function ClientState.clock(): number
-	return ClientState.data.clock + (os.clock() - clockReceived)
+	local elapsed = os.clock() - clockReceived
+	return ClientState.data.clock + elapsed * Economy.growthSpeed(ClientState.data)
 end
 
 -- La planète où le joueur plante et ses arbres : celle qu'il visite, sinon celle en cours.

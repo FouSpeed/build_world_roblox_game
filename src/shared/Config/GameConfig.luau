@@ -137,8 +137,6 @@ local GameConfig = {
 		RebirthBonus = 0.25, -- +25 % de capacité par renaissance, additionnés
 	},
 
-	LeavesPerBlock = 3,
-
 	Rewards = {
 		XpPerTile = 2,
 		XpPerBlockRecycled = 1,

@@ -10,6 +10,7 @@ local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local PlanetSurface = require(Shared.Planet.PlanetSurface)
 
+local PlanetStyle = require(script.Parent.PlanetStyle)
 local Shapes = require(script.Parent.Shapes)
 
 local POP_HEIGHT = 3
@@ -20,12 +21,14 @@ export type PlanetRenderer = {
 
 local PlanetRenderer = {}
 
--- `surface` est modifiée par `addTile` ; `highlight` colore la tuile de départ.
+-- `surface` est modifiée par `addTile`. `detailed` : avec les petits motifs de la planète, pour
+-- celle que l'on voit de près.
 function PlanetRenderer.new(
 	surface: PlanetSurface.Surface,
 	kind: PlanetCatalog.PlanetKind,
 	center: Vector3,
-	parent: Instance
+	parent: Instance,
+	detailed: boolean?
 ): PlanetRenderer
 	local colors = kind.Colors
 	local cliffs: { [string]: Part } = {}
@@ -44,13 +47,15 @@ function PlanetRenderer.new(
 	local function drawTile(tile: number): Model
 		local corners = surface:tileCorners(tile)
 		local a, b, c, d = corners[1], corners[2], corners[3], corners[4]
-		local _, i, j = CubeSphere.fromId(tile, surface.tilesPerEdge)
-		local color = if (i + j) % 2 == 0 then colors.TileLight else colors.TileDark
+		local color = PlanetStyle.tileColor(kind, tile, surface.tilesPerEdge)
 		local model = Instance.new("Model")
 		model.Name = `Tile{tile}`
 		-- Même diagonale (a-c) que PlanetSurface.groundRadius.
 		Shapes.triangle(model, center, a, b, c, PlanetCatalog.TileThickness, color)
 		Shapes.triangle(model, center, a, c, d, PlanetCatalog.TileThickness, color)
+		if detailed then
+			PlanetStyle.decorate(model, kind, surface, center, tile)
+		end
 		model.Parent = tiles
 		return model
 	end

@@ -25,7 +25,6 @@ local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
 local RelicConfig = require(Shared.Config.RelicConfig)
 local Relics = require(Shared.Game.Relics)
-local Skills = require(Shared.Game.Skills)
 local Locale = require(Shared.Locale)
 
 Locale.setLanguage(LocalizationService.RobloxLocaleId)
@@ -143,9 +142,9 @@ local hud = Hud.new({
 	end,
 })
 
--- La compétence Bottes accélère la marche, sur la planète comme sur l'île.
+-- La compétence Bottes et son amélioration accélèrent la marche, sur la planète comme sur l'île.
 local function walkFactor(): number
-	return Skills.factor(ClientState.data, "boots")
+	return Economy.walkFactor(ClientState.data)
 end
 
 local function stopController()
@@ -390,7 +389,10 @@ end
 
 local function showOffline(offline: any)
 	local lines = {
-		Locale.text("offline.time", { time = Locale.duration(offline.seconds) }),
+		Locale.text("offline.time", {
+			time = Locale.duration(offline.seconds),
+			n = math.floor(offline.efficiency * 100 + 0.5),
+		}),
 		Locale.text("offline.coins", { n = Locale.number(offline.coins) }),
 	}
 	for _, key in { "leaves", "blocks", "tiles" } do
@@ -849,6 +851,7 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 			jumpPressed = jumpPressed,
 		}, dt)
 		camera:update(controller.state, dt)
+		current:follow(controller.state.up)
 		local destination = if ClientState.visit then "observatory" else "island"
 		checkPortal(current.surface:distance(controller.state.up, current:portalUp()), destination)
 		updatePlacement(current, controller)

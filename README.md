@@ -2,7 +2,7 @@
 
 Jeu Roblox : on construit sa planète tuile par tuile. Le cahier des charges est dans `PROMPT.md`.
 
-**Phase en cours : 4** — retour sur les planètes, marchand, observatoire et reliques (puis planètes 3 à 5 et générateur).
+**Phase en cours : 4** — retour sur les planètes, marchand, observatoire, reliques et planètes 3 à 5 (puis le générateur de planètes).
 
 ## Ce qu'il faut installer (une seule fois)
 
@@ -49,15 +49,15 @@ Le code vit dans ce dépôt : ne jamais créer ou modifier un script directement
 
 ## Tester
 
-Tests automatiques (planète, règles, œufs, arbres, sauvegardes, compétences, rythme), dans la barre de
-commandes de Studio, côté serveur pendant une partie :
+Tests automatiques (planète, règles, œufs, arbres, sauvegardes, compétences, planètes, rythme), dans la
+barre de commandes de Studio, côté serveur pendant une partie :
 
 ```lua
 print(require(game.ServerStorage.Tests.RunAll).run())
 ```
 
-Le test de rythme simule des parties entières avec un joueur automatique : il dure environ une
-minute.
+Le test de rythme simule des parties entières avec un joueur automatique, dont deux de la Terre à la
+Lave : il dure quelques minutes.
 
 ### Aides de test (Studio seulement)
 
@@ -74,8 +74,8 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `TestRestricted` | `true` / `false` | Joueur concerné ou non par les règles sur l'aléatoire (à poser avant Play) |
 | `TestAbsence` | secondes | Simule une absence et affiche le bilan (pendant la partie) |
 | `TestTrees` | nombre | Plante des arbres au hasard, au-delà de la limite (fluidité : 40) |
-| `TestFill` | de 0 à 1 | Remplit la planète (`1` : terminée) |
-| `TestResource` | nombre | Donne des ressources de planète (Humus, Quartz) |
+| `TestFill` | de 0 à 1 | Remplit la planète (`1` : terminée) ; pour le refaire sur la suivante, retirer d'abord l'attribut |
+| `TestResource` | nombre | Donne des ressources de planète (toutes) |
 | `TestVisit` | numéro | Retour direct sur une planète terminée (`1` : la Terre), sans passer par l'observatoire ; son portail y ramène |
 | `TestRelics` | nombre | Donne des reliques au hasard (un doublon fait monter la relique) |
 
@@ -117,9 +117,10 @@ personnage reste pilotée par le client, comme dans tout jeu Roblox.
 - `AnimalConfig` : les 18 espèces, leur puissance et leur apparence.
 - `SkillConfig` : les neuf compétences, leur effet par niveau et leurs limites.
 - `PlanetUpgradeConfig` : les améliorations du marchand des planètes, leurs effets et leurs prix.
-- `PlanetCatalog` : les planètes, leur taille, leurs couleurs et leur zone de départ. Changer
-  une taille adapte les parties déjà commencées (même pourcentage construit, arbres et machines
-  sur la tuile la plus proche).
+- `PlanetCatalog` : les planètes, leur taille, le nombre de feuilles par bloc, leurs couleurs et leur
+  zone de départ. Changer une taille adapte les parties déjà commencées (même pourcentage construit,
+  arbres et machines sur la tuile la plus proche). La forme des arbres et des machines est dans
+  `src/client/World/Models`, les motifs du sol et les particules dans `PlanetStyle`.
 
 Après un changement, relancer les tests : le rythme visé (première machine en moins de 10 minutes,
 Terre en 45 à 60 minutes, arbres, animaux et compétences compris) est vérifié.

@@ -8,28 +8,35 @@ Dernière mise à jour : 29 novembre 2026
   œufs, arbres à planter, gains hors ligne) et **3** (arbre de compétences) : validées, dans `main` et sur
   GitHub (fusion `9376c34`).
 - Phase **4** (branche `phase-4`) : retour sur les planètes, marchand, observatoire et reliques
-  **validés** (29/11) ; étape 5 (planètes 3 à 5 et générateur) pas commencée.
+  **validés** (29/11). Étape 5 coupée en deux : **5a** (planètes 3 à 5, 12 améliorations) **codée, à
+  tester** ; **5b** (planètes générées) pas commencée.
 - Phases 5 et 6 : pas commencées (`PROMPT.md`, section 10).
-- Derniers tests : 105 réussis (29/11, sauvegarde en version 4). Dans Studio : carte d'une relique,
-  renaissance, socle, pose, changement, retrait, fiche de la planète.
+- Derniers tests : 115 réussis (29/11, sauvegarde toujours en version 4). Dans Studio : renaissances de
+  la Terre à la Lave, visite du Désert, observatoire à cinq planètes, achats au marchand, bilan d'absence.
+- Rythme simulé d'une partie enchaînée : Désert 59 min, Océan 68, Lave 80 (3, 3, 6, 10 et 15 feuilles par
+  bloc de la Terre à la Lave).
 - `phase-4` n'est ni fusionnée dans `main` ni envoyée sur GitHub : attendre la fin de la phase.
 
 ## Prochaine étape
 
-Étape 5 de la phase 4, sur la branche `phase-4` : planètes 3 à 5 et générateur (`PROMPT.md`, section 7).
-Avant de coder, poser les questions de jeu qui manquent (améliorations du Quartz, planètes générées) et
-de direction artistique. C'est la dernière étape avant de proposer la fusion de la phase.
+Faire tester la 5a (Désert, Océan et glace, Lave). Après validation, **5b** : planètes générées sans fin,
+Poussière d'étoile, ciel et socles de l'observatoire. Avant de coder, poser les questions de jeu (ce qui
+change d'une planète à l'autre, coût, améliorations, affichage d'un nombre sans fin) et de direction
+artistique. C'est la dernière étape avant de proposer la fusion de la phase.
 
 ## Problèmes ouverts
 
-- Prix du marchand et production d'Humus (`PlanetUpgradeConfig`, `ResourcePerSecond`) calculés sur des
-  parties simulées : la durée de « 3 à 4 jours » reste à confirmer en jouant.
-- Quartz impossible à obtenir (et sans amélioration) tant que la planète 3 n'existe pas.
+- Durées, prix du marchand et production des ressources calculés sur des parties simulées : à confirmer
+  en jouant. Sur les suites de planètes, le joueur automatique ne va chez le marchand que toutes les
+  3 minutes au plus, et n'achète aucune amélioration de planète (elles accélèrent le jeu).
+- Le recyclage freine la construction : les feuilles s'accumulent en attente (plus de 10 000 en fin de
+  planète, dès la Terre). Un bloc plus cher allonge donc surtout l'attente aux machines.
+- Obsidienne impossible à obtenir tant que la planète 6 n'existe pas (5b).
 - Studio n'affiche plus le bouton Rojo (module pourtant installé) : reconstruire le lieu avec
   `rojo build` et le rouvrir, ou recopier les scripts par le serveur MCP (fait le 29/11) ; vérifier
   avant de tester que Studio a le nouveau code.
-- Observatoire et socles pas essayés au doigt ni sur un écran de téléphone en largeur. Planètes et
-  socles sont prévus jusqu'à 15 sans se toucher : à revoir avec le générateur (étape 5).
+- Observatoire pas essayé au doigt ni sur un écran de téléphone ; à cinq planètes, environ 7 600 pièces.
+  Planètes et socles sont prévus jusqu'à 15 sans se toucher : à revoir en 5b.
 - Cinq questions à poser avant la phase 6 : graine du vide, arbre unique, pass hors ligne (section 12).
 - Jamais vérifié : vrai téléphone, vraie sauvegarde, plusieurs joueurs, manette, texte anglais à l'écran.
 - À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité).
@@ -39,9 +46,10 @@ de direction artistique. C'est la dernière étape avant de proposer la fusion d
 
 - Une branche par phase ; fusion dans `main` seulement après test et accord.
 - Aucun animal ni machine planteur ; aucune donnée de joueur ne doit être perdue.
-- Détails de la phase 4 dans `PROMPT.md`, section 7 : planète terminée, marchand (4 améliorations de
-  l'Humus), observatoire (portail anneau, planètes en arc), reliques (six, socles à toucher, 1 chance sur
-  1 000 blocs, une offerte à 100 %).
+- Détails de la phase 4 dans `PROMPT.md`, section 7 : planète terminée, marchand, observatoire, reliques.
+- 29/11, 5a (section 7) : planètes 3 à 5 à la taille de la Roche, montée douce (1 h, 1 h 10, 1 h 20),
+  bloc plus cher en feuilles, un thème d'améliorations par ressource ; style : un arbre et une machine par
+  planète, damier à motifs plats, particules.
 
 ## Historique
 

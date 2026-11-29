@@ -9,7 +9,6 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
@@ -20,6 +19,8 @@ local PlayerData = require(Shared.Game.PlayerData)
 local Relics = require(Shared.Game.Relics)
 local Locale = require(Shared.Locale)
 
+local Models = require(script.Parent.Models)
+local PlanetStyle = require(script.Parent.PlanetStyle)
 local RelicModels = require(script.Parent.RelicModels)
 local Shapes = require(script.Parent.Shapes)
 
@@ -92,7 +93,7 @@ local function drawTile(parent: Instance, kind: PlanetCatalog.PlanetKind, center
 	local depth = math.max((d - a).Magnitude, (c - b).Magnitude) * TILE_OVERLAP
 	local thickness = PlanetCatalog.CliffDepth
 	local position = center + middle - up * (thickness / 2)
-	local color = if (i + j) % 2 == 0 then kind.Colors.TileLight else kind.Colors.TileDark
+	local color = PlanetStyle.tileColor(kind, tile, n)
 	Shapes.block(parent, Vector3.new(width, thickness, depth), CFrame.fromMatrix(position, right, up), color)
 end
 
@@ -109,12 +110,7 @@ local function drawTree(
 	local up = lean * CubeSphere.center(tree.tile, kind.TilesPerEdge)
 	local right = SphereMath.tangentUnit(up:Cross(Vector3.new(0.31, 0.57, 0.76)), up)
 	local base = CFrame.fromMatrix(center + up * kind.Radius, right, up)
-	local color = kind.Colors.Foliage
-	if tree.kind ~= "basic" then
-		color = color:Lerp(LootConfig.RarityColors[tree.kind], 0.55)
-	end
-	Shapes.pillar(parent, 1.6 * scale, 5 * scale, base, kind.Colors.Trunk)
-	Shapes.ball(parent, 6.5 * scale, (base * CFrame.new(0, 6.2 * scale, 0)).Position, color)
+	Models.distantTree(parent, base, kind, tree.kind, scale)
 end
 
 -- Un socle : colonne bleu nuit, dessus violet et anneau lumineux. Vide, il montre un halo

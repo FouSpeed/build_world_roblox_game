@@ -19,6 +19,7 @@ local Locale = require(Shared.Locale)
 local AnimalView = require(script.Parent.AnimalView)
 local Models = require(script.Parent.Models)
 local PlanetRenderer = require(script.Parent.PlanetRenderer)
+local PlanetStyle = require(script.Parent.PlanetStyle)
 local Shapes = require(script.Parent.Shapes)
 
 local GHOST_COLOR = Color3.fromRGB(205, 235, 255)
@@ -72,6 +73,8 @@ export type PlanetView = {
 	setPile: (self: PlanetView, id: number, up: Vector3, amount: number) -> (),
 	removePile: (self: PlanetView, id: number) -> (),
 	setPreview: (self: PlanetView, tile: number?, valid: boolean?) -> (),
+	-- Garde les particules de la planète autour du joueur.
+	follow: (self: PlanetView, up: Vector3) -> (),
 	setVisible: (self: PlanetView, visible: boolean) -> (),
 	destroy: (self: PlanetView) -> (),
 }
@@ -93,7 +96,11 @@ function PlanetView.new(
 
 	local model = Instance.new("Model")
 	model.Name = "MyPlanet"
-	local renderer = PlanetRenderer.new(surface, kind, center, model)
+	local renderer = PlanetRenderer.new(surface, kind, center, model, true)
+	local ambiance = PlanetStyle.ambiance(model, kind, center)
+	if ambiance then
+		ambiance(CubeSphere.center(CubeSphere.refId(kind.Spawn, n), n))
+	end
 
 	local function folder(name: string): Folder
 		local created = Instance.new("Folder")
@@ -222,7 +229,7 @@ function PlanetView.new(
 				end
 				local up = CubeSphere.center(tree.tile, n)
 				local base = frame(up)
-				local built = Models.tree(base, kind.Colors, tree.kind, scale)
+				local built = Models.tree(base, kind, tree.kind, scale)
 				local parts = {}
 				for _, child in built:GetChildren() do
 					if child:IsA("BasePart") then
@@ -433,6 +440,12 @@ function PlanetView.new(
 			preview.CFrame = base * CFrame.new(0, 0.2, 0)
 			preview.Color = if valid then Color3.fromRGB(80, 255, 120) else Color3.fromRGB(255, 80, 80)
 			preview.Transparency = 0.35
+		end,
+
+		follow = function(_, up: Vector3)
+			if ambiance then
+				ambiance(up)
+			end
 		end,
 
 		setVisible = function(_, visible: boolean)
