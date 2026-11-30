@@ -16,6 +16,8 @@ Dernière mise à jour : 30 novembre 2026
   - œufs et graines sur 9 structures de l'île ; plus de marchand : panneau des améliorations au sol près
     du portail de chaque planète (composteur, sac, créatures : nombre, apparition, rares) ; marchand des
     planètes et autel en grands panneaux du lobby.
+- 30/11, correction validée par l'utilisateur : le panneau du portail affiche enfin le bon niveau et le
+  bon prix des améliorations des créatures (le serveur n'envoyait pas `creatureUpgrades`).
 - Tests : 169 réussis (30/11). Joueur automatique : Terre 9-10 min, planètes 9 à 16 min (marges du test :
   8-15 et 8-22 min). L'utilisateur : Terre en 10-15 min (avant les créatures), panneaux jugés bien.
 
@@ -30,7 +32,7 @@ Dernière mise à jour : 30 novembre 2026
 - Avec `TestStore` et l'accès de Studio aux API activé, les achats d'essai vont dans la vraie sauvegarde.
 - Nexus à 2 904 tuiles : jamais mesuré sur téléphone. Rythme réel des planètes 2 à 11 et gain d'un
   rebirth à confirmer en jouant (le joueur automatique ne garde ni animaux ni compétences).
-- Créatures, structures de l'île et autel : achats sur place vérifiés par les tests seulement.
+- Structures de l'île et autel : achats sur place vérifiés par les tests seulement.
 - Studio n'affiche plus le bouton Rojo : `rojo build` puis rouvrir (ou recopie par le serveur MCP pour un
   petit changement) ; vérifier que Studio a le nouveau code avant de tester.
 - Visites : « amis » jamais essayé avec de vrais amis ; jamais plus de 2 joueurs.

@@ -277,6 +277,7 @@ function PlayerSession.new(
 			reborn = data.reborn,
 			rebirthPoints = data.rebirthPoints,
 			altar = data.altar,
+			creatureUpgrades = data.creatureUpgrades,
 		}
 	end
 
