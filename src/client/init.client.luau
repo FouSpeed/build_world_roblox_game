@@ -42,6 +42,7 @@ local CometBanner = require(script.UI.CometBanner)
 local Hud = require(script.UI.Hud)
 local Panels = require(script.UI.Panels)
 local SeedBar = require(script.UI.SeedBar)
+local TravelBar = require(script.UI.TravelBar)
 local Tutorial = require(script.UI.Tutorial)
 local CometView = require(script.World.CometView)
 local DistantPlanets = require(script.World.DistantPlanets)
@@ -111,6 +112,10 @@ local cometBanner = CometBanner.new(function()
 	ClientState.send("goIsland")
 end)
 local cometsAsked = false
+-- Voyage rapide entre l'île, l'observatoire et sa planète (le serveur vérifie et déplace).
+local travelBar = TravelBar.new(function(place: string)
+	ClientState.send("travelTo", place)
+end)
 
 local function stopActions()
 	placing = nil
@@ -1479,6 +1484,11 @@ local function updateInterface()
 		and not visiting
 		and coreLevel ~= nil
 		and coreLevel - 1 >= Altar.requirement(ClientState.data.reborn + 1)
+	local zone = ClientState.zone
+	local here = if zone == "island" or zone == "observatory" then zone
+		elseif zone == "planet" and not visiting then "planet"
+		else ""
+	travelBar:update(here, not busy)
 	hud:sideButtons({
 		planet = ClientState.zone == "planet" and not busy,
 		machines = not visiting,

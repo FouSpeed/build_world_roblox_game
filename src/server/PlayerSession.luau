@@ -599,9 +599,38 @@ function PlayerSession.new(
 		return session.zone == "planet"
 	end
 
+	-- Voyage rapide (bouton) : tout de suite sur l'île, à l'observatoire ou sur sa planète en
+	-- cours, d'où qu'il soit. Une visite chez un autre se termine d'abord par l'île.
+	local function jump(target: string)
+		if target ~= "island" and target ~= "observatory" and target ~= "planet" then
+			return
+		end
+		if session.zone == "guest" then
+			hub:leave(session) -- départ habituel : il est alors sur l'île
+			if target == "island" then
+				return
+			end
+		end
+		local visiting = sim.visit ~= nil
+		if session.zone == target and not (target == "planet" and visiting) then
+			return
+		end
+		if visiting then
+			-- Il quitte une planète terminée : il retrouve les règles de la planète en cours.
+			session.zone = target
+			sim:leaveVisit()
+		end
+		setZone(target)
+	end
+
 	local actions: { [string]: (any, any) -> () } = {
 		travel = function(target)
 			travel(target)
+		end,
+		travelTo = function(target)
+			if isName(target) then
+				jump(target)
+			end
 		end,
 		visit = function(planet)
 			if isInteger(planet) then
@@ -892,18 +921,10 @@ function PlayerSession.new(
 		end,
 
 		goIsland = function(_)
-			if not ready or session.zone == "island" then
-				return
+			if ready then
+				jump("island")
+				flush()
 			end
-			if session.zone == "guest" then
-				hub:leave(session) -- il rentre sur l'île par le départ habituel
-				return
-			end
-			-- Depuis une planète terminée, il retrouve les règles de la planète en cours.
-			session.zone = "island"
-			sim:leaveVisit()
-			setZone("island")
-			flush()
 		end,
 
 		position = function(_)
