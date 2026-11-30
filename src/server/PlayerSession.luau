@@ -10,6 +10,7 @@ local GameConfig = require(Shared.Config.GameConfig)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
+local Creatures = require(Shared.Game.Creatures)
 local Guests = require(Shared.Game.Guests)
 local Offline = require(Shared.Game.Offline)
 local PlanetSim = require(Shared.Game.PlanetSim)
@@ -43,6 +44,8 @@ export type Session = {
 	spawned: (self: Session) -> (),
 	absent: (self: Session, seconds: number) -> (),
 	resend: (self: Session) -> (),
+	-- Studio : une créature rare ("golden", "rainbow") près du joueur, sur sa planète.
+	spawnRare: (self: Session, variant: string) -> boolean,
 	visit: (self: Session, planet: number) -> (),
 	-- Visites entre joueurs (voir GuestHub.Member).
 	setting: (self: Session) -> string,
@@ -882,6 +885,14 @@ function PlayerSession.new(
 
 		resend = function(_)
 			resend()
+		end,
+
+		spawnRare = function(_, variant: string): boolean
+			local up = planetUp()
+			if not up or sim.visit then
+				return false
+			end
+			return Creatures.spawnNear(sim, up, variant)
 		end,
 
 		-- Un produit vient d'être ajouté à la partie (voir Receipts).

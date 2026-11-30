@@ -74,6 +74,7 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `"TestResource", 50000` | Donne des ressources de planète |
 | `"TestRelics", 3` | Donne 3 reliques au hasard |
 | `"TestUnique", 1` | Met un arbre unique dans le sac |
+| `"TestRare", 1` | Une dorée à quelques pas de toi (`2` : une arc-en-ciel) ; à refaire autant qu'on veut |
 | `"TestAbsence", 3600` | Simule 1 heure d'absence (gains hors ligne) |
 | `"TestFriends", true` | Tous les joueurs sont amis (à plusieurs) |
 | `"TestRestricted", true` | Joueur sans tirage au sort (à poser **avant** Play) |
@@ -89,7 +90,8 @@ Retirer une aide : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
 |---|---|
 | La dorée garantie | Play, puis attendre 20 s sur la Terre : flèche + message. Ne rien faire : elle tremble puis s'envole à 15 s, et revient 10 s plus tard |
 | Le premier œuf Rare | `TestCoins` 1000, aller sur l'île, ouvrir l'Œuf Simple |
-| Les rares qui s'enfuient | `TestCoins` 100000, acheter « créatures rares » au niveau 10 sur le panneau près du portail, puis guetter les dorées (8 s) et arc-en-ciel (12 s) |
+| Les rares qui s'enfuient | `TestRare` 1 (dorée, part à 8 s) ou 2 (arc-en-ciel, part à 12 s), puis ne pas la toucher |
+| Les insectes partout | `TestFill` 1 sur une grande planète (`TestPlanet` 8 d'abord), puis faire le tour : il y en a partout |
 | Une planète avancée | `TestPlanet` puis le numéro |
 | Le rebirth | `TestPlanet` 12 (niveau 1 du Nexus rempli), puis le panneau de l'autel dans le lobby |
 | À plusieurs | Onglet *Test* → 2 joueurs, « serveur et clients » → Démarrer |

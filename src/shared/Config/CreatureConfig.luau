@@ -7,11 +7,17 @@ local CreatureConfig = {
 	Kinds = { "butterfly", "firefly", "beetle", "fish", "salamander" },
 	Generated = "cosmic",
 
-	-- Nombre à la fois : une créature pour `TilesPerCreature` cases, entre Min et Max.
+	-- Nombre à la fois : une créature pour `TilesPerCreature` cases posées, entre Min et Max (Max
+	-- pour la fluidité). Plus la planète grandit, plus il y en a : on en trouve partout.
 	MinCount = 8,
-	MaxCount = 15,
-	TilesPerCreature = 130,
-	RespawnSeconds = 2.5, -- délai avant qu'une créature en remplace une attrapée
+	MaxCount = 60,
+	TilesPerCreature = 40,
+	-- Délai entre deux apparitions avec `MinCount` créatures ; il raccourcit en proportion quand
+	-- il y en a plus : le nombre d'apparitions par seconde suit le nombre de cases posées.
+	RespawnSeconds = 2.5,
+	-- Une nouvelle créature va sur la case la plus éloignée des autres parmi ce nombre de cases
+	-- tirées au hasard : elles se répartissent sur toute la planète.
+	SpawnCandidates = 8,
 
 	-- Promenade : de petits trajets entre deux pauses.
 	Speed = 3, -- studs par seconde

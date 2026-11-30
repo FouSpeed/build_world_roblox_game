@@ -16,6 +16,7 @@ local Creatures = require(Shared.Game.Creatures)
 local Economy = require(Shared.Game.Economy)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
+local SimCore = require(Shared.Game.SimCore)
 local Locale = require(Shared.Locale)
 
 local Harness = require(script.Parent.Harness)
@@ -179,6 +180,7 @@ end)
 
 suite:test("les créatures se promènent, réapparaissent et rapportent les pièces", function()
 	local sim = newSim()
+	sim.data.starterGolden = true -- la dorée garantie fausserait le compte (testée à part)
 	local target = Creatures.target(sim)
 	check(sim.creatureCount == target and target >= CreatureConfig.MinCount, `{sim.creatureCount} créatures`)
 	run(sim, 20) -- joueur absent : personne ne les attrape, les arbres ne rapportent rien
@@ -216,6 +218,38 @@ suite:test("les créatures se promènent, réapparaissent et rapportent les piè
 	sim.data.planet = 5
 	check(Economy.creatureValue(sim.data) > normal * 4, "pas plus sur la planète 5")
 	return `{target} créatures, {normal} pièces chacune sur la Terre`
+end)
+
+suite:test("les créatures suivent le nombre de cases posées et se répartissent", function()
+	local sim = newSim()
+	local small, delay = Creatures.target(sim), Creatures.spawnDelay(sim)
+	check(small == CreatureConfig.MinCount, `{small} créatures au départ`)
+	-- La Terre remplie : plus de créatures, qui reviennent d'autant plus vite.
+	local start = sim:tileCenter(sim.data.tiles[1])
+	while true do
+		local tile = SimCore.nearestFrontier(sim, start)
+		if not tile then
+			break
+		end
+		SimCore.placeTile(sim, tile, "test")
+	end
+	local placed = sim.surface.placedCount
+	local big = Creatures.target(sim)
+	local expected = math.clamp(math.round(placed / CreatureConfig.TilesPerCreature), CreatureConfig.MinCount, CreatureConfig.MaxCount)
+	check(big == expected and big > small, `{big} créatures pour {placed} cases`)
+	check(math.abs(Creatures.spawnDelay(sim) * big - delay * small) < 1e-6, "apparitions pas proportionnelles")
+	-- Réparties : des deux côtés de la planète, jamais toutes au même endroit.
+	local sides = { 0, 0 }
+	for _ = 1, 10 do
+		Creatures.reset(sim)
+		check(sim.creatureCount == big, "pas toutes là")
+		for _, creature in sim.creatures do
+			local side = if Creatures.position(creature):Dot(start) > 0 then 1 else 2
+			sides[side] += 1
+		end
+	end
+	check(math.min(sides[1], sides[2]) > big * 10 * 0.3, `{sides[1]} d'un côté, {sides[2]} de l'autre`)
+	return `{small} → {big} créatures ({placed} cases), délai {delay} → {math.floor(Creatures.spawnDelay(sim) * 100) / 100} s`
 end)
 
 suite:test("les variantes rares sortent à peu près aux chances prévues", function()

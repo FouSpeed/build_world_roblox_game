@@ -335,6 +335,9 @@ StudioTools.watch(function(name: string, value: number)
 			local key = `{data.planet}:simple`
 			data.seeds[key] = (data.seeds[key] or 0) + value
 			session:resend()
+		elseif name == "TestRare" then
+			-- 1 : une dorée, 2 : une arc-en-ciel, à quelques pas du joueur sur sa planète.
+			session:spawnRare(if value >= 2 then "rainbow" else "golden")
 		end
 	end
 end)
