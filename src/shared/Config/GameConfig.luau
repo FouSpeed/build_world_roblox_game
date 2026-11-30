@@ -140,6 +140,8 @@ local GameConfig = {
 	-- diagonale (1,41), en deçà de la case suivante (2). Une case libre les sépare.
 	Spacing = 1.7,
 
+	BoardObstacle = 2.2, -- rayon du panneau des améliorations, sur chaque planète
+
 	DepositPerSecond = 30,
 	BuildInterval = 0.18, -- délai minimal entre deux tuiles posées par le joueur
 }

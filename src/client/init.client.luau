@@ -58,9 +58,6 @@ local MAX_FRAME_TIME = 0.1 -- au-delà, le jeu ralentit au lieu de faire un gran
 local INTERFACE_INTERVAL = 0.2
 local TREE_INTERVAL = 1 -- les niveaux des arbres changent lentement
 local PLACE_AHEAD = 8.5 -- distance devant le joueur où l'on pose un objet
--- Le panneau des améliorations, dans le ciel : hauteur au-dessus du joueur et distance devant.
-local SKY_HEIGHT = 17
-local SKY_DISTANCE = 24
 local REMOVE_REACH = 9 -- distance à laquelle on désigne l'arbre à enlever
 local PORTAL_REARM = 1.5
 local TRAVEL_RETRY = 0.4
@@ -562,15 +559,9 @@ local shopAnchor: Vector3? = nil
 local upgradeBoard: BoardView.BoardView? = nil
 local altarBoard: BoardView.BoardView? = nil
 local planetShopTab: string? = nil
-local skyPart = Instance.new("Part")
-skyPart.Name = "SkyShop"
-skyPart.Size = Vector3.new(15, 9.5, 0.2)
-skyPart.Anchored = true
-skyPart.CanCollide = false
-skyPart.CanTouch = false
-skyPart.CastShadow = false
-skyPart.Transparency = 1
-local skyBoard: BoardView.BoardView? = nil
+-- Le panneau des améliorations de la planète, au sol près du portail.
+local planetBoardModel: Model? = nil
+local planetBoard: BoardView.BoardView? = nil
 
 local function refreshBoards()
 	if not ClientState.data or not ClientState.data.machines then
@@ -589,8 +580,9 @@ local function refreshBoards()
 			altarBoard:show(AltarPage.page())
 		end
 	end
-	if skyBoard and skyPart.Parent then
-		skyBoard:show(SkyShopPage.page())
+	if planetBoard then
+		planetBoard:setVisible(ClientState.zone == "planet")
+		planetBoard:show(SkyShopPage.page())
 	end
 end
 
@@ -746,6 +738,50 @@ local function drawPlanet(
 	return created
 end
 
+-- Le panneau des améliorations de la planète dessinée : au sol, près du portail, tourné vers le
+-- départ. On touche ses boutons directement.
+local function placePlanetBoard(current: PlanetView.PlanetView)
+	if planetBoardModel then
+		planetBoardModel:Destroy()
+		planetBoardModel = nil
+	end
+	if planetBoard then
+		planetBoard:destroy()
+		planetBoard = nil
+	end
+	local kind = PlanetCatalog.get(current.index)
+	local n = kind.TilesPerEdge
+	local up = CubeSphere.center(CubeSphere.refId(kind.Board, n), n)
+	local spawn = CubeSphere.center(CubeSphere.refId(kind.Spawn, n), n)
+	local base = current:frame(up, spawn - up)
+	local model = Instance.new("Model")
+	model.Name = "PlanetBoard"
+	local function block(size: Vector3, cframe: CFrame, color: Color3): Part
+		local part = Instance.new("Part")
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Size = size
+		part.CFrame = cframe
+		part.Color = color
+		part.Parent = model
+		return part
+	end
+	local night, gold = Color3.fromRGB(42, 46, 100), Color3.fromRGB(255, 205, 70)
+	for _, x in { -5.6, 5.6 } do
+		block(Vector3.new(0.7, 9.5, 0.7), base * CFrame.new(x, 4.75, 0.4), night)
+	end
+	block(Vector3.new(12, 8.2, 0.5), base * CFrame.new(0, 6, 0.4), night)
+	block(Vector3.new(12.4, 0.4, 0.8), base * CFrame.new(0, 10.2, 0.4), gold).Material = Enum.Material.Neon
+	local screen = block(Vector3.new(11.4, 7.6, 0.1), base * CFrame.new(0, 6, 0.1), Color3.fromRGB(30, 26, 56))
+	screen.Name = "Screen"
+	model.Parent = workspace
+	planetBoardModel = model
+	planetBoard = BoardView.new(screen, nil, 0.05, 75)
+	refreshBoards()
+end
+
 local function buildPlanet(snapshot: any)
 	stopController()
 	stopActions()
@@ -761,6 +797,7 @@ local function buildPlanet(snapshot: any)
 	if not snapshot.visit and ClientState.data then
 		view:setRate(Economy.compostRate(ClientState.data))
 	end
+	placePlanetBoard(view :: PlanetView.PlanetView)
 
 	if not islandReady then
 		islandReady = true
@@ -1457,29 +1494,7 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 		if viewer then
 			floor:focusTrees(controller.state.up, viewer.CFrame.Position)
 		end
-		-- Le panneau du ciel : au-dessus du joueur, devant la caméra, tourné vers elle.
-		local root = rootPosition()
-		if viewer and root and not guest and not placing and ClientState.zone == "planet" then
-			local up = controller.state.up
-			local forward = viewer.CFrame.LookVector
-			forward -= up * forward:Dot(up)
-			if forward.Magnitude < 1e-3 then
-				forward = controller.state.facing
-			end
-			local center = root + up * SKY_HEIGHT + forward.Unit * SKY_DISTANCE
-			skyPart.CFrame = CFrame.lookAt(center, viewer.CFrame.Position, up)
-			if not skyPart.Parent then
-				skyPart.Parent = workspace
-				if not skyBoard then
-					skyBoard = BoardView.new(skyPart, nil, 0.3)
-				end
-				refreshBoards()
-			end
-		elseif skyPart.Parent then
-			skyPart.Parent = nil
-		end
 	else
-		skyPart.Parent = nil
 		current:setPreview(nil)
 		current:markTree(nil)
 		local position = rootPosition()

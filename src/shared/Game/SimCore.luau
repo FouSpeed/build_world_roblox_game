@@ -102,8 +102,8 @@ function SimCore.tileCenter(sim: Sim, tile: number): Vector3
 	return center
 end
 
--- Tuiles d'une planète où rien d'autre ne peut être posé : arbres, machines, départ et
--- portail.
+-- Tuiles d'une planète où rien d'autre ne peut être posé : arbres, machines, départ, portail
+-- et panneau des améliorations.
 function SimCore.builtTiles(
 	planet: number,
 	trees: { PlayerData.Tree },
@@ -114,6 +114,7 @@ function SimCore.builtTiles(
 	local built: { [number]: boolean } = {
 		[CubeSphere.refId(kind.Spawn, n)] = true,
 		[CubeSphere.refId(kind.Portal, n)] = true,
+		[CubeSphere.refId(kind.Board, n)] = true,
 	}
 	for _, tree in trees do
 		built[tree.tile] = true

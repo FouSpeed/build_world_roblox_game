@@ -2,7 +2,7 @@
 -- Un grand panneau dans le jeu (phase 7) : il affiche une page (titre, onglets, lignes avec de
 -- gros boutons, comme la fenêtre des menus) directement sur la face d'une pièce. On touche ses
 -- boutons sans rien ouvrir : panneaux du lobby (marchand des planètes, autel du rebirth) et
--- panneau du ciel de la planète.
+-- panneau des améliorations posé près du portail de chaque planète.
 
 local Players = game:GetService("Players")
 
@@ -39,12 +39,18 @@ local function signature(page: Window.Page): string
 end
 
 -- `part` : la pièce dont la face avant porte le panneau ; `selectTab` : un onglet touché.
-function BoardView.new(part: BasePart, selectTab: ((key: string) -> ())?, transparency: number?): BoardView
+-- `pixelsPerStud` : finesse du texte (plus grand : plus de lignes sur un petit panneau).
+function BoardView.new(
+	part: BasePart,
+	selectTab: ((key: string) -> ())?,
+	transparency: number?,
+	pixelsPerStud: number?
+): BoardView
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = `Board{part.Name}`
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = PIXELS_PER_STUD
+	gui.PixelsPerStud = pixelsPerStud or PIXELS_PER_STUD
 	gui.LightInfluence = 0
 	gui.ResetOnSpawn = false
 	gui.Adornee = part

@@ -39,8 +39,10 @@ function PlanetSim.obstacles(
 	trees: { PlayerData.Tree },
 	machines: { PlayerData.Machine }
 ): { PlanetSurface.Obstacle }
-	local n = PlanetCatalog.get(planet).TilesPerEdge
-	local list = {}
+	local kind = PlanetCatalog.get(planet)
+	local n = kind.TilesPerEdge
+	-- Le panneau des améliorations, près du portail.
+	local list = { { up = CubeSphere.center(CubeSphere.refId(kind.Board, n), n), radius = GameConfig.BoardObstacle } }
 	for _, tree in trees do
 		table.insert(list, { up = CubeSphere.center(tree.tile, n), radius = GameConfig.Tree.Kinds[tree.kind].Obstacle })
 	end
@@ -64,7 +66,11 @@ function PlanetSim.isOccupied(
 ): boolean
 	local kind = PlanetCatalog.get(planet)
 	local n = kind.TilesPerEdge
-	if tile == CubeSphere.refId(kind.Spawn, n) or tile == CubeSphere.refId(kind.Portal, n) then
+	if
+		tile == CubeSphere.refId(kind.Spawn, n)
+		or tile == CubeSphere.refId(kind.Portal, n)
+		or tile == CubeSphere.refId(kind.Board, n)
+	then
 		return true
 	end
 	for _, tree in trees do
@@ -640,6 +646,7 @@ local function levelUp(self: Sim): boolean
 	local taken: { [number]: boolean } = {
 		[CubeSphere.refId(kind.Spawn, n)] = true,
 		[CubeSphere.refId(kind.Portal, n)] = true,
+		[CubeSphere.refId(kind.Board, n)] = true,
 	}
 	local neighbors = CubeSphere.neighbors(n)
 	-- La case libre la plus proche de l'ancienne place d'un objet.

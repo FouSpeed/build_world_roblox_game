@@ -62,7 +62,7 @@ suite:test("cinq planètes bien réglées, nommées en français et en anglais",
 			start[tile] = true
 		end
 		local used: { [number]: boolean } = {}
-		for _, ref in { kind.Spawn, kind.Tree, kind.Composter, kind.Portal } do
+		for _, ref in { kind.Spawn, kind.Tree, kind.Composter, kind.Portal, kind.Board } do
 			local tile = CubeSphere.refId(ref, kind.TilesPerEdge)
 			check(start[tile] and not used[tile], `{kind.Key} : départ mal rangé`)
 			used[tile] = true

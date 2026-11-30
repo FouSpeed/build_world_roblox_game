@@ -106,7 +106,7 @@ suite:test("chaque planète a un départ cohérent", function()
 		local sim = PlanetSim.new(data, 1)
 		local n = kind.TilesPerEdge
 		local used = {}
-		for _, ref in { kind.Spawn, kind.Tree, kind.Composter, kind.Portal } do
+		for _, ref in { kind.Spawn, kind.Tree, kind.Composter, kind.Portal, kind.Board } do
 			local tile = CubeSphere.refId(ref, n)
 			check(sim.surface.placed[tile], `{kind.Key} : objet hors des tuiles`)
 			check(not used[tile], `{kind.Key} : deux objets sur la même tuile`)

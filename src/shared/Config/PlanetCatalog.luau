@@ -47,6 +47,7 @@ export type PlanetKind = {
 	Tree: TileRef,
 	Composter: TileRef,
 	Portal: TileRef,
+	Board: TileRef, -- le panneau des améliorations, au sol près du portail
 	Colors: Colors,
 }
 
@@ -71,6 +72,7 @@ local function shaped(kind: PlanetKind, n: number): PlanetKind
 	kind.Tree = { Face = "Top", I = s + 1, J = s + 4 }
 	kind.Composter = { Face = "Top", I = s + 5, J = s + 3 }
 	kind.Portal = { Face = "Top", I = s, J = s }
+	kind.Board = { Face = "Top", I = s + 3, J = s }
 	return kind
 end
 

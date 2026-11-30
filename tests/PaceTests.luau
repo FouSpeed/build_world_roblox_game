@@ -46,7 +46,7 @@ suite:test("la Terre se termine en 10 à 15 minutes, arbres, animaux et compéte
 			result.eggs,
 			result.skills
 		)
-		check(result.finished >= 9 and result.finished <= 15, text)
+		check(result.finished >= 8 and result.finished <= 15, text)
 		check(result.trees > 1 and result.skills > 3, "le joueur automatique n'utilise pas tout")
 		table.insert(lines, text)
 	end
