@@ -19,12 +19,13 @@ Dernière mise à jour : 29 novembre 2026
   dix planètes de 486 à 1 944 tuiles, composteur seule machine (les autres remboursées, sauvegarde v6),
   décollage qui garde pièces, composteur et sac, feuilles ×2, aimant 7 studs, sac 50, cristal +60 % de
   vitesse, panneau « 🍂/s → 🧱/s ». 154 tests réussis ; joueur automatique : Terre en 11-12 min, puis
-  11 à 17 min par planète, de 38 à 117 tuiles/min. Pas encore essayée en jouant.
+  11 à 17 min par planète, de 38 à 117 tuiles/min. Essayée par l'utilisateur (30/11) : bien, Terre en
+  10-15 min (temps à revoir quand les créatures donneront les pièces, étape 3).
 
 ## Prochaine étape
 
-1. L'utilisateur essaie l'étape 1 dans Studio (Terre, décollage, composteur). Puis étape 2 : barre de
-   graines, « Planter tout », espacement, animaux automatiques.
+1. Étape 2 de la phase 7 : barre de graines, « Planter tout », espacement d'une case, animaux
+   automatiques (« Équiper les meilleurs », équipement automatique, « Tout fusionner », puissance).
 2. Après la phase 7 : identifiants de la boutique (`README.md`, « Boutique Robux ») dans
    `src/shared/Config/StoreConfig.luau`, puis vraie fenêtre d'achat de test (`TestStore` retiré).
 
