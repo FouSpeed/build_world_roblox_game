@@ -131,6 +131,7 @@ local GameConfig = {
 		Machine = 24, -- pose d'une machine ou d'un arbre (cases vertes autour du joueur)
 		Portal = 3.2,
 		Merchant = 16,
+		Board = 30, -- les panneaux du lobby (marchand des planètes, autel du rebirth)
 		-- Marge accordée par le serveur pour le décalage réseau.
 		Tolerance = 8,
 	},

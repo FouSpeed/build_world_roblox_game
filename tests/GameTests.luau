@@ -484,4 +484,32 @@ suite:test("les structures des œufs et des graines ont leur place sur l'île", 
 	return nil
 end)
 
+suite:test("les améliorations des créatures : plus nombreuses, plus rapides, plus rares", function()
+	local sim = newSim()
+	local data = sim.data
+	local target, delay, rare = Creatures.target(sim), Economy.spawnDelay(data), Economy.rareFactor(data)
+	check(not sim:upgradeCreature("creatureCount"), "achat sans argent")
+	data.coins = 1e9
+	local previous = 0
+	for level = 1, 10 do
+		local price = Economy.creatureUpgradePrice(data, "creatureCount") :: number
+		check(price > previous, `prix du niveau {level}`)
+		previous = price
+		check(sim:upgradeCreature("creatureCount"), `niveau {level}`)
+	end
+	check(not sim:upgradeCreature("creatureCount"), "au-delà du maximum")
+	check(Creatures.target(sim) == target + 10, `{Creatures.target(sim)} créatures`)
+	run(sim, 30) -- elles arrivent
+	check(sim.creatureCount == target + 10, "les créatures en plus n'apparaissent pas")
+	for _ = 1, 5 do
+		sim:upgradeCreature("creatureSpawn")
+		sim:upgradeCreature("creatureRare")
+	end
+	check(Economy.spawnDelay(data) < delay * 0.5, "apparition pas plus rapide")
+	check(math.abs(Economy.rareFactor(data) - rare * 2) < 1e-6, "rares pas plus fréquentes")
+	check(Economy.averageVariant(data) > Economy.averageVariant(), "revenu moyen inchangé")
+	check(not sim:upgradeCreature("inconnue"), "amélioration inconnue")
+	return `{target} → {Creatures.target(sim)} créatures, délai {delay} → {math.floor(Economy.spawnDelay(data) * 100) / 100} s`
+end)
+
 return suite

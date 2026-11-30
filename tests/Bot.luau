@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AnimalConfig = require(Shared.Config.AnimalConfig)
+local CreatureConfig = require(Shared.Config.CreatureConfig)
 local GameConfig = require(Shared.Config.GameConfig)
 local LootConfig = require(Shared.Config.LootConfig)
 local MovementConfig = require(Shared.Config.MovementConfig)
@@ -106,12 +107,19 @@ end
 
 -- Le prochain achat souhaité : la dépense la moins chère une fois pondérée, machines
 -- automatiques d'abord.
-local function wish(data: PlayerData.Data, options: Options): (number?, ((PlanetSim.Sim) -> boolean)?)
-	local bestPrice, bestWeighted, bestBuy = nil :: number?, math.huge, nil
-	local function consider(price: number?, weight: number, buy: (PlanetSim.Sim) -> boolean)
+-- Renvoie aussi vrai si l'achat se fait sur l'île (œufs et graines) ; les améliorations se
+-- prennent dans le ciel de la planète, sans quitter sa place.
+local function wish(data: PlayerData.Data, options: Options): (number?, ((PlanetSim.Sim) -> boolean)?, boolean)
+	local bestPrice, bestWeighted, bestBuy, bestIsland = nil :: number?, math.huge, nil, false
+	local function consider(price: number?, weight: number, buy: (PlanetSim.Sim) -> boolean, island: boolean?)
 		if price and price * weight < bestWeighted then
-			bestPrice, bestWeighted, bestBuy = price, price * weight, buy
+			bestPrice, bestWeighted, bestBuy, bestIsland = price, price * weight, buy, island == true
 		end
+	end
+	for _, upgrade in CreatureConfig.Upgrades do
+		consider(Economy.creatureUpgradePrice(data, upgrade.Key), 1, function(sim)
+			return sim:upgradeCreature(upgrade.Key)
+		end)
 	end
 	for _, kind in GameConfig.ShopOrder do
 		local weight = if Economy.owned(data, kind) == 0 then 0.35 else 1
@@ -138,16 +146,16 @@ local function wish(data: PlayerData.Data, options: Options): (number?, ((Planet
 		if not replacing or (seed ~= LootConfig.Tiers[1] and seedsInStock(data) == 0) then
 			consider(seed.SeedPrice, if replacing then 1.5 else 0.7, function(sim)
 				return sim:buySeed(seed.Key)
-			end)
+			end, true)
 		end
 		local egg = chooseTier(income, EGG_BUDGET, function(tier)
 			return tier.EggPrice
 		end)
 		consider(egg.EggPrice, if #data.active < AnimalConfig.MaxActive then 0.6 else 1.2, function(sim)
 			return sim:buyEgg(egg.Key)
-		end)
+		end, true)
 	end
-	return bestPrice, bestBuy
+	return bestPrice, bestBuy, bestIsland
 end
 
 -- Une tuile libre près d'un point, et l'endroit d'où y poser un objet.
@@ -326,8 +334,18 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 			continue
 		end
 
-		local price = wish(sim.data, chosen)
-		local goShopping = price ~= nil and sim.data.coins >= price and time - back >= (chosen.shopPause or SHOP_PAUSE)
+		local price, buy, island = wish(sim.data, chosen)
+		-- Les améliorations du ciel : achetées tout de suite.
+		while price and buy and not island and sim.data.coins >= price do
+			check(buy(sim), "achat refusé")
+			purchases += 1
+			firstPurchase = math.min(firstPurchase, time)
+			price, buy, island = wish(sim.data, chosen)
+		end
+		local goShopping = island
+			and price ~= nil
+			and sim.data.coins >= price
+			and time - back >= (chosen.shopPause or SHOP_PAUSE)
 		local capacity = Economy.bagCapacity(sim.data)
 
 		if sim.data.leaves >= capacity then

@@ -49,11 +49,18 @@ local ObservatoryView = require(script.World.ObservatoryView)
 local PlanetView = require(script.World.PlanetView)
 local RelicModels = require(script.World.RelicModels)
 local StandView = require(script.World.StandView)
+local BoardView = require(script.World.BoardView)
+local AltarPage = require(script.UI.Pages.AltarPage)
+local PlanetShopPage = require(script.UI.Pages.PlanetShopPage)
+local SkyShopPage = require(script.UI.Pages.SkyShopPage)
 
 local MAX_FRAME_TIME = 0.1 -- au-delà, le jeu ralentit au lieu de faire un grand saut
 local INTERFACE_INTERVAL = 0.2
 local TREE_INTERVAL = 1 -- les niveaux des arbres changent lentement
 local PLACE_AHEAD = 8.5 -- distance devant le joueur où l'on pose un objet
+-- Le panneau des améliorations, dans le ciel : hauteur au-dessus du joueur et distance devant.
+local SKY_HEIGHT = 17
+local SKY_DISTANCE = 24
 local REMOVE_REACH = 9 -- distance à laquelle on désigne l'arbre à enlever
 local PORTAL_REARM = 1.5
 local TRAVEL_RETRY = 0.4
@@ -551,6 +558,41 @@ local islandReady = false
 -- Les structures des œufs et des graines de l'île, et la place de celle dont un menu est ouvert.
 local standView: StandView.StandView? = nil
 local shopAnchor: Vector3? = nil
+-- Les panneaux : marchand des planètes et autel au lobby, améliorations dans le ciel.
+local upgradeBoard: BoardView.BoardView? = nil
+local altarBoard: BoardView.BoardView? = nil
+local planetShopTab: string? = nil
+local skyPart = Instance.new("Part")
+skyPart.Name = "SkyShop"
+skyPart.Size = Vector3.new(15, 9.5, 0.2)
+skyPart.Anchored = true
+skyPart.CanCollide = false
+skyPart.CanTouch = false
+skyPart.CastShadow = false
+skyPart.Transparency = 1
+local skyBoard: BoardView.BoardView? = nil
+
+local function refreshBoards()
+	if not ClientState.data or not ClientState.data.machines then
+		return
+	end
+	local island = ClientState.zone == "island"
+	if upgradeBoard then
+		upgradeBoard:setVisible(island)
+		if island then
+			upgradeBoard:show(PlanetShopPage.page(planetShopTab))
+		end
+	end
+	if altarBoard then
+		altarBoard:setVisible(island)
+		if island then
+			altarBoard:show(AltarPage.page())
+		end
+	end
+	if skyBoard and skyPart.Parent then
+		skyBoard:show(SkyShopPage.page())
+	end
+end
 
 -- Niveau d'un arbre et texte de son panneau : ses pièces, ou, sur une planète terminée, la
 -- ressource qu'il apporte.
@@ -754,22 +796,18 @@ local function buildPlanet(snapshot: any)
 			standView:refresh()
 		end)
 		observatory:decorate(snapshot.slot)
-		task.spawn(IslandView.setup, snapshot.slot, function()
-			if ClientState.zone == "island" then
-				stopActions()
-				shopAnchor = nil
-				panels:openShop()
-			end
-		end, function()
-			if ClientState.zone == "island" then
-				stopActions()
-				panels:openPlanetShop()
-			end
-		end, function()
-			if ClientState.zone == "island" then
-				stopActions()
-				panels:openAltar()
-			end
+		task.spawn(IslandView.setup, snapshot.slot)
+		-- Les deux panneaux du lobby : on touche leurs boutons directement.
+		task.spawn(function()
+			local island = workspace:WaitForChild("Island")
+			local upgrade = island:WaitForChild("UpgradeBoard"):WaitForChild("Screen") :: BasePart
+			local altar = island:WaitForChild("AltarBoard"):WaitForChild("Screen") :: BasePart
+			upgradeBoard = BoardView.new(upgrade, function(tab)
+				planetShopTab = tab
+				refreshBoards()
+			end)
+			altarBoard = BoardView.new(altar)
+			refreshBoards()
 		end)
 	end
 	hud:refresh()
@@ -1319,6 +1357,7 @@ local function updateInterface()
 	if not (current and ClientState.ready) then
 		return
 	end
+	refreshBoards() -- prix verts ou gris, niveaux : les panneaux suivent les pièces
 	-- Sur une planète terminée : ni tutoriel, ni machines, ni renaissance.
 	local visiting = ClientState.visit ~= nil
 	local complete = not visiting and ClientState.placed >= current.surface.totalCount
@@ -1418,7 +1457,29 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 		if viewer then
 			floor:focusTrees(controller.state.up, viewer.CFrame.Position)
 		end
+		-- Le panneau du ciel : au-dessus du joueur, devant la caméra, tourné vers elle.
+		local root = rootPosition()
+		if viewer and root and not guest and not placing and ClientState.zone == "planet" then
+			local up = controller.state.up
+			local forward = viewer.CFrame.LookVector
+			forward -= up * forward:Dot(up)
+			if forward.Magnitude < 1e-3 then
+				forward = controller.state.facing
+			end
+			local center = root + up * SKY_HEIGHT + forward.Unit * SKY_DISTANCE
+			skyPart.CFrame = CFrame.lookAt(center, viewer.CFrame.Position, up)
+			if not skyPart.Parent then
+				skyPart.Parent = workspace
+				if not skyBoard then
+					skyBoard = BoardView.new(skyPart, nil, 0.3)
+				end
+				refreshBoards()
+			end
+		elseif skyPart.Parent then
+			skyPart.Parent = nil
+		end
 	else
+		skyPart.Parent = nil
 		current:setPreview(nil)
 		current:markTree(nil)
 		local position = rootPosition()

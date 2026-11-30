@@ -90,6 +90,7 @@ export type Data = {
 	reborn: number,
 	rebirthPoints: number,
 	altar: { [string]: number },
+	creatureUpgrades: { [string]: number }, -- améliorations des créatures, en pièces
 }
 
 local PlayerData = {
@@ -141,6 +142,7 @@ function PlayerData.template(): Data
 		reborn = 0,
 		rebirthPoints = 0,
 		altar = {},
+		creatureUpgrades = {},
 	}
 end
 
@@ -267,6 +269,7 @@ function PlayerData.migrate(data: Data)
 	data.reborn = data.reborn or 0
 	data.rebirthPoints = data.rebirthPoints or 0
 	data.altar = data.altar or {}
+	data.creatureUpgrades = data.creatureUpgrades or {}
 	local history = {}
 	for _, past in data.history do
 		if past.planet <= PlanetCatalog.Count then

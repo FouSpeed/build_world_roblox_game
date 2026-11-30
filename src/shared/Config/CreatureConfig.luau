@@ -36,6 +36,18 @@ local CreatureConfig = {
 	-- ce rayon autour d'eux. Hors ligne, ce sont eux qui rapportent les pièces.
 	AnimalCatch = 0.12,
 	AnimalReach = 30,
+
+	-- Améliorations achetées en pièces, dans le ciel de la planète. Elles suivent le joueur au
+	-- décollage et repartent à zéro au rebirth, comme le composteur. Prix du niveau suivant :
+	-- Price × PriceGrowth^niveau.
+	Upgrades = {
+		-- +1 créature en même temps par niveau.
+		{ Key = "creatureCount", Effect = "count", PerLevel = 1, MaxLevel = 10, Price = 60, PriceGrowth = 1.7 },
+		-- Apparition plus rapide : le délai est multiplié par 0,85 à chaque niveau.
+		{ Key = "creatureSpawn", Effect = "spawn", PerLevel = 0.85, MaxLevel = 10, Price = 45, PriceGrowth = 1.65 },
+		-- Créatures rares (dorées, arc-en-ciel) plus fréquentes : +20 % de chances par niveau.
+		{ Key = "creatureRare", Effect = "rare", PerLevel = 0.2, MaxLevel = 10, Price = 120, PriceGrowth = 1.8 },
+	},
 }
 
 return CreatureConfig

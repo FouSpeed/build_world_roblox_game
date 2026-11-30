@@ -60,12 +60,14 @@ suite:test("le rebirth remet à zéro ce qu'il faut et garde le reste", function
 	data.upgrades.humusLeaves = 3
 	data.skills.bigBag = 2
 	data.passes.coins = true
+	data.creatureUpgrades.creatureCount = 3
 	local speedBefore = Economy.speed(data) / (1 + data.crystals * 0.6)
 	local can, required = sim:canRebirthRun()
 	check(can and required == 1, "rebirth refusé")
 	check(sim:rebirthRun(), "rebirth refusé")
 	check(data.planet == 1 and #data.history == 0 and sim:kind().Key == "earth", "pas de retour à la Terre")
 	check(data.coins == 0 and data.bagLevel == 0 and data.crystals == 0, "pièces, sac ou cristaux gardés")
+	check(next(data.creatureUpgrades) == nil, "améliorations des créatures gardées")
 	check(#data.machines == 1 and data.machines[1].level == 1, "composteur gardé")
 	check(#data.trees == 1 and data.trees[1].kind == "basic", "arbres de départ")
 	local stored: { [number]: boolean } = {}

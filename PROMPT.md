@@ -497,6 +497,15 @@ les créatures des planètes 6 à 11, les prix de l'autel et les valeurs chiffr�
   joueur appuie sur « Acheter » (exception voulue à « aucun objet de vente sur la carte » de la section
   9 ; jamais de fenêtre surgissante). Cachée pour les joueurs concernés.
 
+### Améliorations et panneaux (sans marchand)
+- **Plus de marchand ni de stand à qui parler.** Le marchand de l'île est retiré.
+- **Panneau du ciel** : sur sa planète, un panneau flotte au-dessus du joueur, devant la caméra. On y
+  touche directement : composteur, sac, et trois améliorations des créatures payées en pièces (dix
+  niveaux chacune, reprises à zéro au rebirth) : **plus de créatures** (+1 à la fois), **apparition
+  rapide** (délai ×0,85 par niveau), **créatures rares** (+20 % de chances par niveau).
+- **Lobby** : le marchand des planètes et l'autel du rebirth sont deux **grands panneaux** dont on
+  touche les boutons directement (un onglet par ressource pour le marchand des planètes).
+
 ### Confort
 - **Aimant à feuilles** : les feuilles volent vers le joueur dans un rayon plus grand qu'avant ; le pass
   « ramassage automatique » le triple toujours.

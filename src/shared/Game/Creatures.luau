@@ -16,7 +16,7 @@ local Creatures = {}
 -- Nombre de créatures à la fois sur la planète en cours.
 function Creatures.target(sim: Sim): number
 	local count = math.round(sim.surface.totalCount / CreatureConfig.TilesPerCreature)
-	return math.clamp(count, CreatureConfig.MinCount, CreatureConfig.MaxCount)
+	return math.clamp(count, CreatureConfig.MinCount, CreatureConfig.MaxCount) + Economy.extraCreatures(sim.data)
 end
 
 -- Où se trouve une créature en ce moment.
@@ -40,9 +40,10 @@ end
 
 local function rollVariant(sim: Sim): string
 	local roll = sim.random:NextNumber()
+	local factor = Economy.rareFactor(sim.data) -- amélioration « créatures rares »
 	for index = #CreatureConfig.Variants, 1, -1 do
 		local entry = CreatureConfig.Variants[index]
-		if roll < entry.Chance then
+		if roll < entry.Chance * factor then
 			return entry.Key
 		end
 	end
@@ -181,7 +182,7 @@ function Creatures.step(sim: Sim, dt: number, playerUp: Vector3?)
 	-- Réapparition, une à la fois.
 	if sim.creatureCount < Creatures.target(sim) then
 		sim.spawnTimer += dt
-		if sim.spawnTimer >= CreatureConfig.RespawnSeconds then
+		if sim.spawnTimer >= Economy.spawnDelay(sim.data) then
 			sim.spawnTimer = 0
 			spawn(sim)
 		end

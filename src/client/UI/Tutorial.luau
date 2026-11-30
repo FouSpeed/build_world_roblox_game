@@ -80,7 +80,7 @@ function Tutorial.advice(): Advice
 		end
 		return advise("tutorial.build", "ghost")
 	elseif step == 4 then
-		-- La première amélioration du composteur, chez le marchand.
+		-- La première amélioration du composteur, sur le panneau du ciel de la planète.
 		local level = 1
 		for _, machine in data.machines do
 			if machine.kind == "basic" then
@@ -89,13 +89,10 @@ function Tutorial.advice(): Advice
 		end
 		local price = Economy.upgradePrice("basic", level) or 0
 		if onIsland then
-			if data.coins >= price then
-				return advise("tutorial.buy", "merchant")
-			end
 			return advise("tutorial.home", "islandPortal")
 		end
 		if data.coins >= price then
-			return advise("tutorial.portal", "portal")
+			return advise("tutorial.buy")
 		end
 		-- Les pièces viennent des créatures : la flèche montre la plus proche.
 		local creature = PlanetCatalog.get(data.planet).Creature

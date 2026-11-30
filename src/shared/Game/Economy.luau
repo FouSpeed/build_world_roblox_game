@@ -111,11 +111,64 @@ function Economy.variantMultiplier(variant: string?): number
 	return 1
 end
 
+-- Améliorations des créatures (achetées en pièces)
+
+function Economy.creatureUpgrade(key: string): { [string]: any }?
+	for _, upgrade in CreatureConfig.Upgrades do
+		if upgrade.Key == key then
+			return upgrade
+		end
+	end
+	return nil
+end
+
+function Economy.creatureLevel(data: PlayerData.Data, key: string): number
+	return data.creatureUpgrades[key] or 0
+end
+
+-- Prix du niveau suivant ; nil au niveau maximal ou pour une clé inconnue.
+function Economy.creatureUpgradePrice(data: PlayerData.Data, key: string): number?
+	local upgrade = Economy.creatureUpgrade(key)
+	local level = Economy.creatureLevel(data, key)
+	if not upgrade or level >= upgrade.MaxLevel then
+		return nil
+	end
+	return math.floor(upgrade.Price * upgrade.PriceGrowth ^ level + 0.5)
+end
+
+local function creatureEffect(data: PlayerData.Data, effect: string): (number, number)
+	for _, upgrade in CreatureConfig.Upgrades do
+		if upgrade.Effect == effect then
+			return Economy.creatureLevel(data, upgrade.Key), upgrade.PerLevel
+		end
+	end
+	return 0, 0
+end
+
+-- Créatures de plus en même temps.
+function Economy.extraCreatures(data: PlayerData.Data): number
+	local level, per = creatureEffect(data, "count")
+	return level * per
+end
+
+-- Délai avant qu'une nouvelle créature apparaisse.
+function Economy.spawnDelay(data: PlayerData.Data): number
+	local level, per = creatureEffect(data, "spawn")
+	return CreatureConfig.RespawnSeconds * per ^ level
+end
+
+-- Par quoi multiplier les chances des créatures rares.
+function Economy.rareFactor(data: PlayerData.Data): number
+	local level, per = creatureEffect(data, "rare")
+	return 1 + level * per
+end
+
 -- Ce que rapporte en moyenne une créature, variantes comprises, divisé par une normale.
-function Economy.averageVariant(): number
+function Economy.averageVariant(data: PlayerData.Data?): number
+	local factor = if data then Economy.rareFactor(data) else 1
 	local average = 1
 	for _, entry in CreatureConfig.Variants do
-		average += entry.Chance * (entry.Multiplier - 1)
+		average += entry.Chance * factor * (entry.Multiplier - 1)
 	end
 	return average
 end
@@ -155,7 +208,7 @@ function Economy.income(data: PlayerData.Data): number
 		* CreatureConfig.AnimalCatch
 		* Economy.speed(data)
 		* Economy.creatureValue(data)
-		* Economy.averageVariant()
+		* Economy.averageVariant(data)
 end
 
 -- Feuilles par seconde d'un arbre, avant le bonus de vitesse.

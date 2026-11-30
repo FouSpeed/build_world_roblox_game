@@ -178,12 +178,8 @@ function PlayerSession.new(
 		return nearPoint("island", point, reach)
 	end
 
-	local function nearMerchant(): boolean
-		return nearIslandPoint(WorldConfig.Island.MerchantPosition, GameConfig.Reach.Merchant)
-	end
-
 	local function nearPlanetMerchant(): boolean
-		return nearIslandPoint(WorldConfig.Island.PlanetMerchantPosition, GameConfig.Reach.Merchant)
+		return nearIslandPoint(WorldConfig.Island.PlanetMerchantPosition, GameConfig.Reach.Board)
 	end
 
 	-- Devant une structure d'œuf ou de graine de l'île (`tier` : nil pour n'importe laquelle de
@@ -200,7 +196,7 @@ function PlayerSession.new(
 	end
 
 	local function nearAltar(): boolean
-		return nearIslandPoint(WorldConfig.Island.AltarPosition, GameConfig.Reach.Merchant)
+		return nearIslandPoint(WorldConfig.Island.AltarPosition, GameConfig.Reach.Board)
 	end
 
 	local function economy()
@@ -633,19 +629,25 @@ function PlayerSession.new(
 			end
 		end,
 		-- Achats : chez le marchand de l'île seulement.
+		-- Le panneau du ciel : sur sa planète (il n'y a plus de marchand sur l'île).
 		buy = function(kind)
-			if isName(kind) and nearMerchant() then
+			if isName(kind) and onPlanet() then
 				sim:buy(kind)
 			end
 		end,
 		upgradeMachine = function(id)
-			if isInteger(id) and nearMerchant() then
+			if isInteger(id) and onPlanet() then
 				sim:upgradeMachine(id)
 			end
 		end,
 		upgradeBag = function()
-			if nearMerchant() then
+			if onPlanet() then
 				sim:upgradeBag()
+			end
+		end,
+		upgradeCreature = function(key)
+			if isName(key) and onPlanet() then
+				sim:upgradeCreature(key)
 			end
 		end,
 		-- Œufs et graines : devant leur structure, sur l'île (une rareté choisie : devant n'importe

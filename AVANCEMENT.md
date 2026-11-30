@@ -28,7 +28,11 @@ Dernière mise à jour : 30 novembre 2026
     « Ouvrir »/« Acheter » et « Chances » (F) ; l'œuf tremble puis éclate à la couleur de la rareté, la
     graine germe ; carte « Nouvel arbre ! » dès l'épique ; serveur : achat devant la bonne structure ;
     le marchand ne vend plus que composteur et sac.
-- Tests : 168 réussis (30/11). Joueur automatique : Terre 10 min, planètes 9 à 21 min (marges du test :
+  - Ajouts demandés : plus de marchand ; panneau du ciel (composteur, sac, 3 améliorations des
+    créatures : nombre, apparition, rares) ; marchand des planètes et autel = grands panneaux du lobby.
+- Tests : 169 réussis (30/11 ; planètes 9 à 16 min avec les achats du ciel). Place du panneau du ciel
+  pas vue à l'œil (capture blanche).
+- Tests précédents : 168 réussis (30/11). Joueur automatique : Terre 10 min, planètes 9 à 21 min (marges du test :
   9-15 et 8-22 min) ; après rebirth, gain non mesurable par lui (il ne garde ni animaux ni compétences).
   Étapes 2 à 6 vérifiées en jeu par Claude (Studio), sauf les achats devant l'autel et les structures ;
   pas encore par l'utilisateur.

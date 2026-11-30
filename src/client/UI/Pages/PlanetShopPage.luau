@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local PlanetUpgradeConfig = require(Shared.Config.PlanetUpgradeConfig)
 local PlanetUpgrades = require(Shared.Game.PlanetUpgrades)
 local Locale = require(Shared.Locale)
@@ -15,14 +16,25 @@ local Window = require(script.Parent.Parent.Window)
 
 local PlanetShopPage = {}
 
-function PlanetShopPage.page(): Window.Page
+-- `tab` : la ressource montrée (un onglet par ressource connue) ; nil : la première.
+function PlanetShopPage.page(tab: string?): Window.Page
 	local data = ClientState.data
 	local rows: { Window.Row } = {}
 	local listed: { [string]: boolean } = {}
+	local tabs: { Window.Tab } = {}
+	local shown: string? = nil
+	for _, resource in PlanetCatalog.Resources do
+		if PlanetUpgrades.unlocked(data, resource) then
+			table.insert(tabs, { key = resource, text = Locale.text(`resource.{resource}`) })
+			if not shown or resource == tab then
+				shown = resource
+			end
+		end
+	end
 
 	for _, upgrade in PlanetUpgradeConfig.Upgrades do
 		local resource = upgrade.Resource
-		if not PlanetUpgrades.unlocked(data, resource) then
+		if resource ~= shown then
 			continue
 		end
 		local name = Locale.text(`resource.{resource}`)
@@ -66,7 +78,7 @@ function PlanetShopPage.page(): Window.Page
 		title = "",
 		detail = Locale.text(if next(listed) then "planetShop.forever" else "planetShop.empty"),
 	})
-	return { title = Locale.text("planetShop.title"), rows = rows }
+	return { title = Locale.text("planetShop.title"), tabs = tabs, tab = shown, rows = rows }
 end
 
 return PlanetShopPage

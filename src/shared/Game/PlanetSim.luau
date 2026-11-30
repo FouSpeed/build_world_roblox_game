@@ -418,6 +418,24 @@ function PlanetSim.upgradeMachine(self: Sim, id: number): boolean
 	return true
 end
 
+-- Amélioration des créatures, payée en pièces.
+function PlanetSim.upgradeCreature(self: Sim, key: string): boolean
+	local data = self.data
+	local price = Economy.creatureUpgradePrice(data, key)
+	if not price then
+		return false
+	end
+	if data.coins < price then
+		notice(self, "notice.coins")
+		return false
+	end
+	data.coins -= price
+	data.creatureUpgrades[key] = Economy.creatureLevel(data, key) + 1
+	SimCore.emit(self, { type = "inventory" })
+	notice(self, "notice.upgraded")
+	return true
+end
+
 function PlanetSim.upgradeBag(self: Sim): boolean
 	local price = Economy.bagPrice(self.data)
 	if not price then
@@ -713,6 +731,7 @@ function PlanetSim.rebirthRun(self: Sim): boolean
 	data.coins = 0
 	data.bagLevel = 0
 	data.crystals = 0
+	data.creatureUpgrades = {}
 	data.reborn += 1
 	data.rebirthPoints += points
 	PlayerData.startPlanet(data, 1)
