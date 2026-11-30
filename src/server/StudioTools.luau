@@ -17,6 +17,7 @@
 --   game.ServerStorage:SetAttribute("TestBuy", "voidSeed")   achat simulé (nom de l'article)
 --   game.ServerStorage:SetAttribute("TestUnique", 1)         arbres uniques dans le sac
 --   game.ServerStorage:SetAttribute("TestRare", 1)           dorée près du joueur (2 : arc-en-ciel)
+--   game.ServerStorage:SetAttribute("TestComets", 5)         pluie de comètes dans 5 secondes
 
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -249,6 +250,7 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 		"TestUnique",
 		"TestSeeds",
 		"TestRare",
+		"TestComets",
 	}
 	for _, name in names do
 		ServerStorage:GetAttributeChangedSignal(name):Connect(function()
@@ -264,6 +266,7 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 					or name == "TestUnique"
 					or name == "TestSeeds"
 					or name == "TestRare"
+					or name == "TestComets"
 				then
 					ServerStorage:SetAttribute(name, nil)
 				end

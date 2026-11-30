@@ -47,6 +47,10 @@ export type Session = {
 	-- Studio : une créature rare ("golden", "rainbow") près du joueur, sur sa planète.
 	spawnRare: (self: Session, variant: string) -> boolean,
 	visit: (self: Session, planet: number) -> (),
+	-- Pluie de comètes : directement sur l'île, d'où qu'il soit (planète, observatoire, visite).
+	goIsland: (self: Session) -> (),
+	-- Position du personnage, s'il en a un.
+	position: (self: Session) -> Vector3?,
 	-- Visites entre joueurs (voir GuestHub.Member).
 	setting: (self: Session) -> string,
 	flush: (self: Session) -> (),
@@ -885,6 +889,25 @@ function PlayerSession.new(
 
 		resend = function(_)
 			resend()
+		end,
+
+		goIsland = function(_)
+			if not ready or session.zone == "island" then
+				return
+			end
+			if session.zone == "guest" then
+				hub:leave(session) -- il rentre sur l'île par le départ habituel
+				return
+			end
+			-- Depuis une planète terminée, il retrouve les règles de la planète en cours.
+			session.zone = "island"
+			sim:leaveVisit()
+			setZone("island")
+			flush()
+		end,
+
+		position = function(_)
+			return rootPosition()
 		end,
 
 		spawnRare = function(_, variant: string): boolean

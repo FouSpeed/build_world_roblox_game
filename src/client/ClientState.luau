@@ -40,6 +40,7 @@ export type Listeners = {
 	animals: (animals: { any }) -> (),
 	zone: (zone: string) -> (),
 	event: (event: any) -> (),
+	comets: (message: any) -> (), -- pluie de comètes : phase, comètes ajoutées ou attrapées
 }
 
 local ClientState = {
@@ -212,6 +213,9 @@ function ClientState.connect(listeners: Listeners)
 		end
 		for _, event in message.events or {} do
 			listeners.event(event)
+		end
+		if message.comets then
+			listeners.comets(message.comets)
 		end
 		if message.economy then
 			listeners.economy()

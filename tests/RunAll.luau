@@ -25,6 +25,7 @@ function RunAll.run(): string
 		"RebirthTests",
 		"GuestTests",
 		"StoreTests",
+		"CometTests",
 		"PaceTests",
 	}
 	for _, name in suites do

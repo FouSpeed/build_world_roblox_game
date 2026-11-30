@@ -15,6 +15,7 @@ local WorldConfig = require(Shared.Config.WorldConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CoarsePlanet = require(Shared.Planet.CoarsePlanet)
 local StoreConfig = require(Shared.Config.StoreConfig)
+local CometShower = require(Shared.Game.CometShower)
 local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
 
@@ -75,6 +76,19 @@ local profiles: { [Player]: any } = {}
 local taken: { [number]: Player } = {}
 
 local friends = Friends.cache(Friends.ask, os.clock)
+
+-- La pluie de comètes de ce serveur, sur l'île commune (une seule pour tous).
+local shower = CometShower.new({
+	position = function(session: PlayerSession.Session): Vector3?
+		return session:position()
+	end,
+	send = function(session: PlayerSession.Session, message: { [string]: any })
+		updateRemote:FireClient(session.player, message)
+	end,
+	paid = function(session: PlayerSession.Session)
+		session:flush()
+	end,
+})
 local hub = GuestHub.new(function(owner: Player, visitor: Player): boolean
 	local forced = StudioTools.friends()
 	if forced ~= nil then
@@ -202,6 +216,7 @@ local function release(player: Player)
 	sessions[player] = nil
 	if session then
 		hub:remove(session) -- ses visiteurs rentrent sur l'île
+		shower:forget(session)
 	end
 	for slot, owner in taken do
 		if owner == player then
@@ -335,6 +350,9 @@ StudioTools.watch(function(name: string, value: number)
 			local key = `{data.planet}:simple`
 			data.seeds[key] = (data.seeds[key] or 0) + value
 			session:resend()
+		elseif name == "TestComets" then
+			shower:start(value) -- une fois pour tout le serveur, pas par joueur
+			break
 		elseif name == "TestRare" then
 			-- 1 : une dorée, 2 : une arc-en-ciel, à quelques pas du joueur sur sa planète.
 			session:spawnRare(if value >= 2 then "rainbow" else "golden")
@@ -361,7 +379,21 @@ end)
 
 actionRemote.OnServerEvent:Connect(function(player: Player, action: any, first: any, second: any)
 	local session = sessions[player]
-	if session and type(action) == "string" then
+	if not session or type(action) ~= "string" then
+		return
+	end
+	-- La pluie de comètes est commune au serveur : ses demandes passent par elle.
+	if action == "comets" then
+		shower:join(session) -- le client est prêt : où en est la pluie
+	elseif action == "goIsland" then
+		if shower:inviting() then
+			session:goIsland()
+		end
+	elseif action == "catchComet" then
+		if type(first) == "number" and first == first and first % 1 == 0 then
+			shower:tap(session, first)
+		end
+	else
 		session:handle(action, first, second)
 	end
 end)
@@ -396,6 +428,16 @@ RunService.Heartbeat:Connect(function(frameTime)
 		if not ok then
 			warn(`Erreur pour {session.player.Name} : {problem}`)
 		end
+	end
+	local members = {}
+	for _, session in sessions do
+		table.insert(members, session)
+	end
+	local ok, problem = pcall(function()
+		shower:step(dt, members)
+	end)
+	if not ok then
+		warn(`Erreur de la pluie de comètes : {problem}`)
 	end
 	if refreshBoard then
 		reviewVisits() -- une amitié peut changer, ou sa réponse arriver

@@ -75,6 +75,7 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `"TestRelics", 3` | Donne 3 reliques au hasard |
 | `"TestUnique", 1` | Met un arbre unique dans le sac |
 | `"TestRare", 1` | Une dorée à quelques pas de toi (`2` : une arc-en-ciel) ; à refaire autant qu'on veut |
+| `"TestComets", 10` | Annonce une pluie de comètes qui commence dans 10 secondes |
 | `"TestAbsence", 3600` | Simule 1 heure d'absence (gains hors ligne) |
 | `"TestFriends", true` | Tous les joueurs sont amis (à plusieurs) |
 | `"TestRestricted", true` | Joueur sans tirage au sort (à poser **avant** Play) |
@@ -92,6 +93,7 @@ Retirer une aide : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
 | Le premier œuf Rare | `TestCoins` 1000, aller sur l'île, ouvrir l'Œuf Simple |
 | Les rares qui s'enfuient | `TestRare` 1 (dorée, part à 8 s) ou 2 (arc-en-ciel, part à 12 s), puis ne pas la toucher |
 | Les insectes partout | `TestFill` 1 sur une grande planète (`TestPlanet` 8 d'abord), puis faire le tour : il y en a partout |
+| La pluie de comètes | `TestComets` 10 sur ta planète : bandeau + bouton « Aller sur l'île », puis 10 comètes à attraper sur l'île en 30 s |
 | Une planète avancée | `TestPlanet` puis le numéro |
 | Le rebirth | `TestPlanet` 12 (niveau 1 du Nexus rempli), puis le panneau de l'autel dans le lobby |
 | À plusieurs | Onglet *Test* → 2 joueurs, « serveur et clients » → Démarrer |

@@ -38,10 +38,12 @@ local MoveInput = require(script.MoveInput)
 local PlanetCamera = require(script.PlanetCamera)
 local PlanetCharacter = require(script.PlanetCharacter)
 local Card = require(script.UI.Card)
+local CometBanner = require(script.UI.CometBanner)
 local Hud = require(script.UI.Hud)
 local Panels = require(script.UI.Panels)
 local SeedBar = require(script.UI.SeedBar)
 local Tutorial = require(script.UI.Tutorial)
+local CometView = require(script.World.CometView)
 local DistantPlanets = require(script.World.DistantPlanets)
 local IslandView = require(script.World.IslandView)
 local Models = require(script.World.Models)
@@ -100,6 +102,15 @@ local distant = DistantPlanets.new()
 local observatory = ObservatoryView.new()
 local arrow = Models.arrow()
 local card = Card.new()
+-- La pluie de comètes : mes comètes sur l'île (moi seul les vois) et le bandeau d'annonce.
+local cometFolder = Instance.new("Folder")
+cometFolder.Name = "MyComets"
+cometFolder.Parent = workspace
+local comets = CometView.new(cometFolder)
+local cometBanner = CometBanner.new(function()
+	ClientState.send("goIsland")
+end)
+local cometsAsked = false
 
 local function stopActions()
 	placing = nil
@@ -914,7 +925,33 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 end
 
 ClientState.connect({
-	snapshot = buildPlanet,
+	snapshot = function(snapshot)
+		buildPlanet(snapshot)
+		-- Prêt : le serveur dit où en est la pluie de comètes (une seule fois).
+		if not cometsAsked then
+			cometsAsked = true
+			ClientState.send("comets")
+		end
+	end,
+	comets = function(message)
+		if message.phase then
+			cometBanner:set(message.phase, message.left or 0)
+			if message.phase ~= "shower" then
+				comets:clear() -- la pluie est finie : les comètes restantes disparaissent
+			end
+		end
+		for _, comet in message.add or {} do
+			comets:add(comet.id, comet.variant, comet.position, comet.fall)
+		end
+		local gone = message.gone
+		if gone then
+			-- Elle file vers le joueur en montrant ce qu'elle rapporte.
+			local character = characterReady
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			local toward = if root and root:IsA("BasePart") then root.Position else nil
+			comets:remove(gone.id, toward, gone.value)
+		end
+	end,
 	-- Une image complète de celui qu'on visite : à l'arrivée, puis quand il change de lieu.
 	guestImage = function(image)
 		local guest = ClientState.guest :: ClientState.Guest
@@ -1235,6 +1272,17 @@ UserInputService.InputEnded:Connect(function(input, processed)
 	local press = presses[input]
 	presses[input] = nil
 	local current, character = view, controller
+	if press and not processed and ClientState.zone == "island" then
+		-- Sur l'île, un appui sur une de mes comètes l'attrape (le serveur vérifie la distance).
+		if os.clock() - press.time <= 0.35 and (input.Position - press.position).Magnitude <= 14 then
+			local ray = workspace.CurrentCamera:ScreenPointToRay(input.Position.X, input.Position.Y)
+			local id = comets:pick(ray)
+			if id then
+				ClientState.send("catchComet", id)
+			end
+		end
+		return
+	end
 	if not press or processed or not current or not character or ClientState.zone ~= "planet" then
 		return
 	end
@@ -1470,6 +1518,8 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 	if standView then
 		standView:update(frameTime)
 	end
+	comets:update(frameTime)
+	cometBanner:update(frameTime, ClientState.zone == "island", comets:count())
 	local current = view
 	if not current then
 		return
