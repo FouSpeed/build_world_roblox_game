@@ -86,6 +86,10 @@ export type Data = {
 	voidSeeds: number, -- graines du vide, plantables sur toutes les planètes
 	receipts: { string }, -- numéros des achats déjà donnés, pour ne jamais les donner deux fois
 	coreBest: number, -- planète 11 : plus haut niveau rempli
+	-- Rebirth (voir RebirthConfig) : retours à la planète 1, points à dépenser, autel.
+	reborn: number,
+	rebirthPoints: number,
+	altar: { [string]: number },
 }
 
 local PlayerData = {
@@ -134,6 +138,9 @@ function PlayerData.template(): Data
 		voidSeeds = 0,
 		receipts = {},
 		coreBest = 0,
+		reborn = 0,
+		rebirthPoints = 0,
+		altar = {},
 	}
 end
 
@@ -257,6 +264,9 @@ function PlayerData.migrate(data: Data)
 	-- générées. Une partie sur la planète 14 est sur la planète 11 au niveau 4 ; les planètes
 	-- générées 11 et plus déjà terminées disparaissent, leurs arbres vont dans l'inventaire.
 	data.coreBest = data.coreBest or math.max(0, data.planet - PlanetCatalog.Count - 1)
+	data.reborn = data.reborn or 0
+	data.rebirthPoints = data.rebirthPoints or 0
+	data.altar = data.altar or {}
 	local history = {}
 	for _, past in data.history do
 		if past.planet <= PlanetCatalog.Count then

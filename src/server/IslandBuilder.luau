@@ -28,6 +28,7 @@ local function buildGround(parent: Instance)
 	disc(parent, Vector3.zero, radius * 0.4, thickness, -2 - thickness * 2, STONE)
 	decoration(disc(parent, island.MerchantPosition, 13, 0.2, 0.1, PATH))
 	decoration(disc(parent, island.PlanetMerchantPosition, 10, 0.2, 0.09, PATH))
+	decoration(disc(parent, island.AltarPosition, 9, 0.2, 0.09, PATH))
 	decoration(disc(parent, island.SpawnPosition, 7, 0.2, 0.08, PATH))
 	decoration(disc(parent, island.ObservatoryPortal, 7, 0.2, 0.07, PATH))
 
@@ -150,6 +151,44 @@ local function buildPlanetMerchant(parent: Instance)
 	decoration(anchor)
 end
 
+-- L'autel du rebirth : un socle de pierre blanche et dorée, un grand cristal qui flotte
+-- au-dessus et quatre colonnes violettes.
+local function buildAltar(parent: Instance)
+	local model = Instance.new("Model")
+	model.Name = "Altar"
+	model.Parent = parent
+	local position = island.AltarPosition
+	local base = CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
+	local WHITE = Color3.fromRGB(240, 236, 250)
+	local GOLD = Color3.fromRGB(255, 205, 70)
+	local PURPLE = Color3.fromRGB(150, 90, 230)
+	local function at(x: number, y: number, z: number): CFrame
+		return base * CFrame.new(x, y, z)
+	end
+
+	part(model, Vector3.new(7, 1, 7), at(0, 0.5, 0), WHITE)
+	decoration(part(model, Vector3.new(7.4, 0.3, 7.4), at(0, 1.1, 0), GOLD))
+	part(model, Vector3.new(4.5, 2.6, 4.5), at(0, 2.5, 0), WHITE).Name = "Counter"
+	decoration(part(model, Vector3.new(4.9, 0.3, 4.9), at(0, 3.9, 0), GOLD))
+	for _, x in { -3, 3 } do
+		for _, z in { -3, 3 } do
+			part(model, Vector3.new(0.8, 7, 0.8), at(x, 4.5, z), PURPLE)
+			local top = part(model, Vector3.one * 1.1, at(x, 8.3, z), GOLD, Enum.PartType.Ball)
+			top.Material = Enum.Material.Neon
+			decoration(top)
+		end
+	end
+	local crystal = part(model, Vector3.new(1.8, 3.4, 1.8), at(0, 6.6, 0) * CFrame.Angles(0, math.pi / 4, 0), PURPLE)
+	crystal.Name = "Crystal"
+	crystal.Material = Enum.Material.Neon
+	decoration(crystal)
+
+	local anchor = part(model, Vector3.one, at(0, 10.5, 0), GOLD)
+	anchor.Name = "Sign"
+	anchor.Transparency = 1
+	decoration(anchor)
+end
+
 local function buildPortal(parent: Instance, slot: number)
 	local model = Instance.new("Model")
 	model.Name = `Portal{slot}`
@@ -210,6 +249,7 @@ function IslandBuilder.build()
 	buildGround(model)
 	buildMerchant(model)
 	buildPlanetMerchant(model)
+	buildAltar(model)
 	for slot = 1, WorldConfig.SlotCount do
 		buildPortal(model, slot)
 	end

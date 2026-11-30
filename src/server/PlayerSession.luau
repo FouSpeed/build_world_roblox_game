@@ -186,6 +186,10 @@ function PlayerSession.new(
 		return nearIslandPoint(WorldConfig.Island.PlanetMerchantPosition, GameConfig.Reach.Merchant)
 	end
 
+	local function nearAltar(): boolean
+		return nearIslandPoint(WorldConfig.Island.AltarPosition, GameConfig.Reach.Merchant)
+	end
+
 	local function economy()
 		local data = sim.data
 		return {
@@ -261,6 +265,9 @@ function PlayerSession.new(
 			passes = data.passes,
 			voidSeeds = data.voidSeeds,
 			coreBest = data.coreBest,
+			reborn = data.reborn,
+			rebirthPoints = data.rebirthPoints,
+			altar = data.altar,
 		}
 	end
 
@@ -437,7 +444,8 @@ function PlayerSession.new(
 			message.snapshot = snapshot()
 			local announced = {}
 			for _, event in events do
-				if event.type == "notice" or event.type == "relic" or event.type == "arrival" or event.type == "coreLevel" then
+				local kind = event.type
+				if kind == "notice" or kind == "relic" or kind == "arrival" or kind == "coreLevel" or kind == "reborn" then
 					table.insert(announced, event)
 				end
 			end
@@ -674,6 +682,16 @@ function PlayerSession.new(
 			if isInteger(id) and onPlanet() then
 				sim:catch(id, planetUp())
 			end
+		end,
+		-- L'autel du rebirth : sur l'île, devant lui.
+		buyAltar = function(key)
+			if isName(key) and nearAltar() then
+				sim:buyAltar(key)
+			end
+		end,
+		-- Le rebirth : de partout (le serveur vérifie que Nexus est assez remplie).
+		rebirthRun = function()
+			sim:rebirthRun()
 		end,
 		equipBest = function()
 			sim:equipBest()

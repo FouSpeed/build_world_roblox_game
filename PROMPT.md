@@ -422,19 +422,22 @@ les créatures des planètes 6 à 11, les prix de l'autel et les valeurs chiffr�
 - **Gardé** : animaux, compétences et XP, reliques et socles ouverts, graines et arbres de l'inventaire,
   ressources de planète et améliorations du marchand, Éclats, achats Robux.
 - **Rapporte** :
-  - un **bonus permanent** de vitesse : +50 % par rebirth (feuilles, recyclage, animaux, pièces), à la
-    place des cristaux de renaissance ;
-  - des **points de rebirth** : un par niveau de la planète 11 rempli au moment du rebirth ;
-  - **5 niveaux de plus** au maximum de chaque compétence et **+25 %** de capacité du sac (avant, à chaque
-    renaissance).
-- Une planète vidée par le rebirth ne produit plus sa ressource avant d'être terminée à nouveau.
+  - un **bonus permanent** : +50 % de vitesse (feuilles, recyclage, animaux) et +50 % de pièces par
+    rebirth ;
+  - des **points de rebirth** : un par niveau de la planète 11 rempli au moment du rebirth.
+- Les **cristaux** restent le bonus de chaque décollage, pour une partie : ils repartent à zéro au
+  rebirth. Le décollage continue d'ajouter **5 niveaux** au maximum des compétences et **+25 %** au sac,
+  sans remise à zéro (choix de la phase 7 : sinon la première partie ralentirait trop).
+- Une planète vidée par le rebirth ne produit plus sa ressource avant d'être terminée à nouveau ; la
+  ressource qui attendait au sol est ramassée. Les socles des reliques restent ouverts, et chaque planète
+  refaite redonne sa relique garantie.
 
 ### Autel du rebirth (île commune)
-- Une structure sur l'île où l'on dépense les points de rebirth :
-  - **+1 place d'animal actif** ;
-  - **+2 places d'arbres** par planète (jusqu'à 40) : remplace la compétence « Places d'arbres », dont les
-    points déjà dépensés sont rendus ;
-  - **+10 % de vitesse** de remplissage ;
+- Une structure sur l'île, en face du marchand des planètes, où l'on dépense les points de rebirth :
+  - **+1 place d'animal actif** (5 niveaux ; 2, 4, 6, 8, 10 points) ;
+  - **+2 places d'arbres** par planète (10 niveaux ; 1 à 10 points), en plus de la compétence « Places
+    d'arbres », sans jamais dépasser 40 ;
+  - **+10 % de vitesse** de remplissage, sans fin (1, 2, 3… points) ;
   - plus tard : débloquer une machine, ouvrir les œufs par 3, ouverture automatique.
 - Prix et maximums dans un fichier de configuration.
 

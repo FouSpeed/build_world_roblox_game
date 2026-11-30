@@ -18,6 +18,7 @@ local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local SphereMath = require(Shared.Planet.SphereMath)
+local Altar = require(Shared.Game.Altar)
 local Economy = require(Shared.Game.Economy)
 local Guests = require(Shared.Game.Guests)
 local Loot = require(Shared.Game.Loot)
@@ -163,6 +164,10 @@ local hud = Hud.new({
 	rebirth = function()
 		stopActions()
 		panels:openRebirth()
+	end,
+	reborn = function()
+		stopActions()
+		panels:openRebirthRun()
 	end,
 	guests = function()
 		stopActions()
@@ -724,6 +729,11 @@ local function buildPlanet(snapshot: any)
 				stopActions()
 				panels:openPlanetShop()
 			end
+		end, function()
+			if ClientState.zone == "island" then
+				stopActions()
+				panels:openAltar()
+			end
 		end)
 	end
 	hud:refresh()
@@ -885,6 +895,13 @@ ClientState.connect({
 			showRelic(event)
 		elseif event.type == "arrival" then
 			showArrival(event.planet)
+		elseif event.type == "reborn" then
+			card:queue({
+				title = Locale.text("reborn.cardTitle", { n = event.count }),
+				name = Locale.planetName(1),
+				color = Color3.fromRGB(255, 205, 70),
+				body = Locale.text("reborn.cardBody", { n = event.points }),
+			})
 		elseif event.type == "coreLevel" then
 			-- Planète 11 : le niveau vient de monter.
 			local kind = PlanetCatalog.get(ClientState.data.planet)
@@ -1259,13 +1276,21 @@ local function updateInterface()
 	hud:rebirthLabel(Locale.text(
 		if PlanetCatalog.coreLevel(ClientState.data.planet) then "button.coreLevel" else "button.rebirth"
 	))
+	-- Le rebirth, quand Nexus est remplie jusqu'au niveau demandé : son bouton clignote.
+	local coreLevel = PlanetCatalog.coreLevel(ClientState.data.planet)
+	local canReborn = not busy
+		and not guest
+		and not visiting
+		and coreLevel ~= nil
+		and coreLevel - 1 >= Altar.requirement(ClientState.data.reborn + 1)
 	hud:sideButtons({
 		planet = ClientState.zone == "planet" and not busy,
 		machines = not visiting,
 		animals = not busy,
 		rebirth = canRebirth and not busy and not guest,
+		reborn = canReborn,
 		guests = ClientState.zone == "island" and not busy,
-		highlight = advice.highlight,
+		highlight = advice.highlight or (if canReborn then "reborn" else nil),
 	})
 	hud:context(contextButtons())
 
@@ -1277,9 +1302,10 @@ local function updateInterface()
 	local position = rootPosition()
 	-- Un menu de marchand se ferme quand on s'en éloigne.
 	local opened = panels:current()
-	if opened == "shop" or opened == "planetShop" then
+	if opened == "shop" or opened == "planetShop" or opened == "altar" then
 		local merchant = if opened == "shop"
 			then WorldConfig.Island.MerchantPosition
+			elseif opened == "altar" then WorldConfig.Island.AltarPosition
 			else WorldConfig.Island.PlanetMerchantPosition
 		if
 			ClientState.zone ~= "island"

@@ -19,14 +19,18 @@ Dernière mise à jour : 30 novembre 2026
     feuilles par bloc ×1,12 par niveau ; blocs plus beaux par paliers (3, 5, 7, 10, 15) ; comètes ;
     « Niveau suivant » ; Éclats de noyau et 4 améliorations sans fin ; graines partagées par tous les
     niveaux ; planètes 6 à 10 : un atout différent chacune.
-- Tests : 164 réussis (30/11). Joueur automatique : Terre 10 min, planètes 9 à 21 min (marges du test :
-  9-15 et 8-22 min). Étapes 2 à 4 vérifiées en jeu par Claude (Studio), pas encore par l'utilisateur.
+  - Étape 5 : rebirth (bouton quand Nexus est remplie au niveau 1, puis 5, 10…) : retour planète 1,
+    arbres plantés rangés, ressource au sol ramassée, +50 % vitesse et pièces, un point par niveau
+    rempli ; cristaux remis à zéro ; décollage garde +5 niveaux de compétence et +25 % de sac. Autel sur
+    l'île (−26, 0, 0) : animaux +1, arbres +2 (plafond 40 avec la compétence), vitesse +10 % sans fin.
+- Tests : 167 réussis (30/11). Joueur automatique : Terre 10 min, planètes 9 à 21 min (marges du test :
+  9-15 et 8-22 min). Étapes 2 à 5 vérifiées en jeu par Claude (Studio), sauf l'achat à l'autel ; pas
+  encore par l'utilisateur.
 
 ## Prochaine étape
 
-1. L'utilisateur essaie les étapes 2 à 4 (attributs de ServerStorage : `TestSeeds`, `TestPlanet` = 11,
-   `TestFill` = 1). Puis étape 5 : rebirth (retour planète 1, points de rebirth) et autel ; étape 6 :
-   œufs et graines sur l'île.
+1. L'utilisateur essaie les étapes 2 à 5 (attributs de ServerStorage : `TestSeeds`, `TestPlanet` = 11
+   ou 13, `TestFill` = 1). Puis étape 6 : œufs et graines sur l'île, et réglage final du rythme.
 2. Après la phase 7 : identifiants de la boutique dans `src/shared/Config/StoreConfig.luau`, puis vraie
    fenêtre d'achat de test (`TestStore` retiré).
 

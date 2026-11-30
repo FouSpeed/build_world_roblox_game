@@ -35,12 +35,13 @@ local function merchant(island: Instance, name: string, textKey: string, open: (
 	prompt.Triggered:Connect(open)
 end
 
-function IslandView.setup(ownSlot: number, openShop: () -> (), openPlanetShop: () -> ())
+function IslandView.setup(ownSlot: number, openShop: () -> (), openPlanetShop: () -> (), openAltar: () -> ())
 	local island = workspace:WaitForChild("Island")
 	local board = ReplicatedStorage:WaitForChild("PlanetBoard")
 
 	merchant(island, "Merchant", "sign.merchant", openShop)
 	merchant(island, "PlanetMerchant", "sign.planetMerchant", openPlanetShop)
+	merchant(island, "Altar", "sign.altar", openAltar)
 
 	local localPlayer = Players.LocalPlayer
 	for slot = 1, WorldConfig.SlotCount do

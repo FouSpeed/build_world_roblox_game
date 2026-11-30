@@ -21,6 +21,8 @@ local WorldConfig = {
 		MerchantPosition = Vector3.new(0, 0, -24),
 		-- Entre deux arrivées de portail, à l'écart de l'autre marchand.
 		PlanetMerchantPosition = Vector3.new(26, 0, 0),
+		-- L'autel du rebirth, en face du marchand des planètes.
+		AltarPosition = Vector3.new(-26, 0, 0),
 		PortalRing = 62,
 		WallHeight = 30,
 		-- Portail de l'observatoire, près du marchand des planètes et à l'écart des arrivées.

@@ -4,6 +4,8 @@
 
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local AnimalConfig = require(script.Parent.Parent.Config.AnimalConfig)
+local RebirthConfig = require(script.Parent.Parent.Config.RebirthConfig)
+local Altar = require(script.Parent.Altar)
 local CoreConfig = require(script.Parent.Parent.Config.CoreConfig)
 local CreatureConfig = require(script.Parent.Parent.Config.CreatureConfig)
 local LootConfig = require(script.Parent.Parent.Config.LootConfig)
@@ -19,12 +21,16 @@ local Economy = {}
 
 -- Vitesse de production : machines, animaux, feuilles et ressources de planète. Le boost la
 -- double.
+-- Cristaux (un par décollage, remis à zéro au rebirth), rebirths, autel et boost.
 function Economy.speed(data: PlayerData.Data): number
-	return (1 + data.crystals * GameConfig.Rebirth.SpeedBonusPerCrystal) * Store.boostFactor(data)
+	return (1 + data.crystals * GameConfig.Rebirth.SpeedBonusPerCrystal)
+		* (1 + data.reborn * RebirthConfig.SpeedBonus)
+		* (1 + Altar.bonus(data, "speed"))
+		* Store.boostFactor(data)
 end
 
 function Economy.coinMultiplier(data: PlayerData.Data): number
-	return 1 + data.crystals * GameConfig.Rebirth.CoinBonusPerCrystal
+	return (1 + data.crystals * GameConfig.Rebirth.CoinBonusPerCrystal) * (1 + data.reborn * RebirthConfig.CoinBonus)
 end
 
 -- Vitesse de marche du joueur : compétence « Bottes » et amélioration.
@@ -185,7 +191,8 @@ end
 
 -- Arbres plantés au plus sur une planète : les compétences ajoutent des places.
 function Economy.treeLimit(data: PlayerData.Data): number
-	return GameConfig.Tree.Limit + Skills.bonus(data, "treeSlots")
+	local limit = GameConfig.Tree.Limit + Skills.bonus(data, "treeSlots") + Altar.bonus(data, "trees")
+	return math.min(limit, RebirthConfig.MaxTrees)
 end
 
 function Economy.groundLeafCap(treeCount: number): number
