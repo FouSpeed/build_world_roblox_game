@@ -4,6 +4,7 @@
 
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local AnimalConfig = require(script.Parent.Parent.Config.AnimalConfig)
+local CreatureConfig = require(script.Parent.Parent.Config.CreatureConfig)
 local LootConfig = require(script.Parent.Parent.Config.LootConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local Loot = require(script.Parent.Loot)
@@ -79,26 +80,65 @@ function Economy.treeScale(level: number): number
 	return math.min(scale, tree.MaxScale)
 end
 
--- Pièces rapportées chaque seconde par un arbre de ce type et de ce niveau.
-function Economy.treeIncome(data: PlayerData.Data, kind: string, level: number): number
-	return GameConfig.Tree.Kinds[kind].CoinsPerSecond
-		* Economy.treeBonus(level)
-		* Economy.coinMultiplier(data)
+-- Créatures : la seule source de pièces (phase 7)
+
+-- Tous les bonus de pièces : cristaux, compétence, améliorations, relique, atout de la planète,
+-- pass et boost (qui se multiplient).
+function Economy.coinFactor(data: PlayerData.Data): number
+	return Economy.coinMultiplier(data)
 		* Skills.factor(data, "greenHands")
 		* PlanetUpgrades.factor(data, "coins")
 		* Relics.factor(data, "coins")
 		* PlanetCatalog.boost(data.planet, "coins")
-		* Store.coinFactor(data) -- pass et boost se multiplient
+		* Store.coinFactor(data)
 		* Store.boostFactor(data)
 end
 
--- Pièces rapportées chaque seconde par tous les arbres de la planète en cours.
-function Economy.income(data: PlayerData.Data, clock: number?): number
-	local total = 0
-	for _, tree in data.trees do
-		total += Economy.treeIncome(data, tree.kind, Economy.levelOf(data, tree, clock))
+-- Par quoi une variante multiplie la valeur d'une créature (« golden », « rainbow »).
+function Economy.variantMultiplier(variant: string?): number
+	for _, entry in CreatureConfig.Variants do
+		if entry.Key == variant then
+			return entry.Multiplier
+		end
 	end
-	return total
+	return 1
+end
+
+-- Ce que rapporte en moyenne une créature, variantes comprises, divisé par une normale.
+function Economy.averageVariant(): number
+	local average = 1
+	for _, entry in CreatureConfig.Variants do
+		average += entry.Chance * (entry.Multiplier - 1)
+	end
+	return average
+end
+
+-- Pièces que rapporte une créature attrapée sur la planète en cours.
+function Economy.creatureValue(data: PlayerData.Data, variant: string?): number
+	local planet = math.clamp(data.planet, 1, PlanetCatalog.Count)
+	local base = CreatureConfig.BaseValue * CreatureConfig.Growth ^ (planet - 1)
+	return math.floor(base * Economy.variantMultiplier(variant) * Economy.coinFactor(data) + 0.5)
+end
+
+-- Pièces rapportées chaque seconde, en moyenne, par les animaux ramasseurs qui attrapent des
+-- créatures (sans le joueur). Sert hors ligne.
+function Economy.income(data: PlayerData.Data): number
+	local power = 0
+	local places = Store.maxActive(data)
+	for index, key in data.active do
+		if index > places then
+			break
+		end
+		local species = PlayerData.parseAnimal(key)
+		if Loot.parseSpecies(species) == "collector" then
+			power += Economy.animalPower(data, key)
+		end
+	end
+	return power
+		* CreatureConfig.AnimalCatch
+		* Economy.speed(data)
+		* Economy.creatureValue(data)
+		* Economy.averageVariant()
 end
 
 -- Feuilles par seconde d'un arbre, avant le bonus de vitesse.

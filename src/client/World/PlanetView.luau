@@ -12,11 +12,13 @@ local CubeSphere = require(Shared.Planet.CubeSphere)
 local PlanetSurface = require(Shared.Planet.PlanetSurface)
 local SphereMath = require(Shared.Planet.SphereMath)
 local Economy = require(Shared.Game.Economy)
+local CreatureConfig = require(Shared.Config.CreatureConfig)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
 local Locale = require(Shared.Locale)
 
 local AnimalView = require(script.Parent.AnimalView)
+local CreatureView = require(script.Parent.CreatureView)
 local Models = require(script.Parent.Models)
 local PlanetRenderer = require(script.Parent.PlanetRenderer)
 local PlanetStyle = require(script.Parent.PlanetStyle)
@@ -53,6 +55,7 @@ export type PlanetView = {
 	machines: { PlayerData.Machine },
 	leaves: { [number]: Vector3 }, -- direction de chaque feuille au sol
 	animals: AnimalView.AnimalView,
+	creatures: CreatureView.CreatureView, -- celles à attraper (planète en cours)
 
 	portalUp: (self: PlanetView) -> Vector3,
 	frame: (self: PlanetView, up: Vector3, heading: Vector3?) -> CFrame,
@@ -121,6 +124,7 @@ function PlanetView.new(
 	local treeFolder = folder("Trees")
 	local leafFolder = folder("Leaves")
 	local animalFolder = folder("Animals")
+	local creatureFolder = folder("Creatures")
 	local pileFolder = folder("Piles")
 	local piles: { [number]: { model: Model, up: Vector3, size: number } } = {}
 
@@ -327,6 +331,7 @@ function PlanetView.new(
 		machines = machines,
 		leaves = {},
 		animals = AnimalView.new(animalFolder, frame),
+		creatures = CreatureView.new(creatureFolder, frame, CreatureConfig.Kinds[index] or CreatureConfig.Generated),
 
 		portalUp = function(_)
 			return portalUp

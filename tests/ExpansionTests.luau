@@ -182,7 +182,7 @@ suite:test("les nouvelles améliorations ont leur effet au niveau maximal", func
 			walk = Economy.walkFactor(data),
 			growth = Economy.growthSpeed(data),
 			offline = Economy.offlineEfficiency(data),
-			coins = Economy.income(data),
+			coins = Economy.coinFactor(data),
 			animal = Economy.animalPower(data, "collector_epic:0"),
 		}
 	end

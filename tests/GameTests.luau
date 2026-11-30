@@ -10,6 +10,8 @@ local GameConfig = require(Shared.Config.GameConfig)
 local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
+local CreatureConfig = require(Shared.Config.CreatureConfig)
+local Creatures = require(Shared.Game.Creatures)
 local Economy = require(Shared.Game.Economy)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
@@ -174,20 +176,74 @@ suite:test("le composteur transforme les feuilles déposées en blocs", function
 	return nil
 end)
 
-suite:test("les arbres rapportent des pièces chaque seconde, les rares davantage", function()
+suite:test("les créatures se promènent, réapparaissent et rapportent les pièces", function()
 	local sim = newSim()
-	local income = GameConfig.Tree.Kinds.basic.CoinsPerSecond
-	run(sim, 20)
-	check(math.abs(sim.data.coins - 20 * income) < 0.01, `{sim.data.coins} pièces en 20 s`)
-	local basic = Economy.treeIncome(sim.data, "basic", 1)
-	check(Economy.treeIncome(sim.data, "rare", 1) > basic, "l'arbre rare ne rapporte pas plus")
+	local target = Creatures.target(sim)
+	check(sim.creatureCount == target and target >= CreatureConfig.MinCount, `{sim.creatureCount} créatures`)
+	run(sim, 20) -- joueur absent : personne ne les attrape, les arbres ne rapportent rien
+	check(sim.data.coins == 0, `{sim.data.coins} pièces sans rien attraper`)
+	local moved = 0
+	for _, event in sim:drain() do
+		moved += if event.type == "creature" then 1 else 0
+	end
+	check(moved > target, "elles ne bougent pas")
+	for _, creature in sim.creatures do
+		check(sim.surface.placed[sim.surface:tileAt(Creatures.position(creature))], "créature dans le vide")
+	end
+	-- Le joueur passe dessus : attrapée, payée, remplacée peu après.
+	local creature = next(sim.creatures) and sim.creatures[next(sim.creatures) :: number]
+	local value = Economy.creatureValue(sim.data, creature.variant)
+	sim:step(0.1, Creatures.position(creature))
+	check(sim.creatures[creature.id] == nil and sim.data.coins >= value, "pas attrapée en passant")
+	check(sim.creatureCount < target, "pas retirée")
+	run(sim, CreatureConfig.RespawnSeconds * 6)
+	check(sim.creatureCount == target, "pas remplacée")
+	-- Un appui de trop loin est refusé ; de près, accepté.
+	local other = sim.creatures[next(sim.creatures) :: number]
+	local far = -Creatures.position(other)
+	check(not sim:catch(other.id, far), "attrapée de l'autre côté de la planète")
+	check(not sim:catch(999999, Creatures.position(other)), "créature inconnue")
+	check(sim:catch(other.id, Creatures.position(other)), "appui refusé")
+	-- Les bonus de pièces, et les variantes rares.
+	local normal = Economy.creatureValue(sim.data)
+	check(normal == CreatureConfig.BaseValue, `{normal} pièces sur la Terre`)
+	check(Economy.creatureValue(sim.data, "golden") == normal * 10, "dorée")
+	check(Economy.creatureValue(sim.data, "rainbow") == normal * 50, "arc-en-ciel")
 	sim.data.crystals = 2
-	check(Economy.income(sim.data) > income, "les cristaux n'augmentent pas les pièces")
-	table.clear(sim.data.trees)
-	local before = sim.data.coins
-	run(sim, 10)
-	check(sim.data.coins == before, "des pièces sans arbre")
-	return `{income} pièce(s) par seconde pour l'arbre basique`
+	check(Economy.creatureValue(sim.data) > normal, "les cristaux n'augmentent pas les pièces")
+	sim.data.crystals = 0
+	sim.data.planet = 5
+	check(Economy.creatureValue(sim.data) > normal * 4, "pas plus sur la planète 5")
+	return `{target} créatures, {normal} pièces chacune sur la Terre`
+end)
+
+suite:test("les variantes rares sortent à peu près aux chances prévues", function()
+	local sim = newSim(7)
+	local counts: { [string]: number } = {}
+	local total = 0
+	for _ = 1, 60 do
+		for _, creature in sim.creatures do
+			counts[creature.variant] = (counts[creature.variant] or 0) + 1
+			total += 1
+		end
+		Creatures.reset(sim)
+	end
+	local golden = (counts.golden or 0) / total
+	check(golden > 0.005 and golden < 0.045, `dorées : {golden}`)
+	return `{counts.golden or 0} dorées et {counts.rainbow or 0} arc-en-ciel sur {total}`
+end)
+
+suite:test("les animaux ramasseurs attrapent des créatures, en jeu comme hors ligne", function()
+	local sim = newSim()
+	sim.data.animals["collector_epic:0"] = 1
+	sim:equip("collector_epic:0")
+	run(sim, 120)
+	check(sim.data.coins > 0, "aucune créature attrapée par l'animal")
+	check(Economy.income(sim.data) > 0, "pas de revenu hors ligne")
+	local played = sim.data.coins / 120
+	local expected = Economy.income(sim.data)
+	check(played > expected * 0.4 and played < expected * 2.5, `{played} pièces/s en jeu, {expected} prévues`)
+	return string.format("%.1f pièces/s avec un ramasseur épique", played)
 end)
 
 suite:test("poser un bloc rapporte de l'XP, pas de pièces", function()
@@ -209,8 +265,7 @@ suite:test("poser un bloc rapporte de l'XP, pas de pièces", function()
 	check(placed == 3, `{placed} tuiles posées`)
 	check(sim.data.blocks == 0, "blocs non dépensés")
 	check(sim.data.xp == xp + 3 * GameConfig.Rewards.XpPerTile, `{sim.data.xp} XP`)
-	local fromTree = Economy.income(sim.data) * ticks * 0.1
-	check(sim.data.coins - coins <= fromTree + 0.01, "des pièces en posant des blocs")
+	check(sim.data.coins - coins <= Economy.creatureValue(sim.data, "rainbow") * 3, "des pièces en posant des blocs")
 	check(#sim.data.tiles == sim.surface.placedCount, "sauvegarde incohérente")
 	return nil
 end)

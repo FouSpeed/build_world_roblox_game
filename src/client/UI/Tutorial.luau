@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CreatureConfig = require(Shared.Config.CreatureConfig)
 local Economy = require(Shared.Game.Economy)
 local Skills = require(Shared.Game.Skills)
 local Locale = require(Shared.Locale)
@@ -95,8 +96,13 @@ function Tutorial.advice(): Advice
 		if data.coins >= price then
 			return advise("tutorial.portal", "portal")
 		end
-		local target = if data.blocks >= 1 then "ghost" elseif data.leaves >= 10 then "composter" else "leaf"
-		return advise("tutorial.earn", target, { coins = data.coins, price = price })
+		-- Les pièces viennent des créatures : la flèche montre la plus proche.
+		local creature = CreatureConfig.Kinds[data.planet] or CreatureConfig.Generated
+		return advise("tutorial.earn", "creature", {
+			coins = math.floor(data.coins),
+			price = price,
+			creature = Locale.text(`creature.{creature}`),
+		})
 	end
 	if onIsland then
 		return advise("tutorial.home", "islandPortal")

@@ -28,7 +28,7 @@ local CHANGES = { machines = true, trees = true, inventory = true, animals = tru
 -- Les seuls événements qu'un visiteur reçoit, sur la planète en cours ou sur une planète
 -- terminée. Tout le reste (messages, œufs, reliques) ne regarde que le propriétaire.
 local GUEST_EVENTS = {
-	current = { tile = true, leaf = true, leafGone = true, animal = true },
+	current = { tile = true, leaf = true, leafGone = true, animal = true, creature = true, creatureGone = true },
 	visit = { visitAnimal = true, pile = true, pileGone = true },
 }
 
@@ -280,6 +280,7 @@ function PlayerSession.new(
 			machines = sim.data.machines,
 			inventory = inventory(),
 			animals = sim:animalsState(),
+			creatures = sim:creaturesState(),
 			restricted = sim.restricted,
 			leaves = leaves,
 			economy = values,
@@ -335,6 +336,7 @@ function PlayerSession.new(
 			visit = visitState(),
 			leaves = leaves,
 			animals = sim:animalsState(),
+			creatures = if sim.visit then {} else sim:creaturesState(),
 			hopper = data.hopper,
 			data = publicData(),
 			observatory = if place == "observatory" then observatoryState() else nil,
@@ -446,7 +448,14 @@ function PlayerSession.new(
 				local kind = event.type
 				if visit then
 					-- Ce qui se passe sur la planète en cours n'est pas affiché pendant la visite.
-					if kind == "tile" or kind == "leaf" or kind == "leafGone" or kind == "animal" then
+					if
+						kind == "tile"
+						or kind == "leaf"
+						or kind == "leafGone"
+						or kind == "animal"
+						or kind == "creature"
+						or kind == "creatureGone"
+					then
 						continue
 					elseif kind == "visitAnimal" then
 						kind = "animal"
@@ -657,6 +666,12 @@ function PlayerSession.new(
 		fuse = function(key)
 			if isName(key) then
 				sim:fuse(key)
+			end
+		end,
+		-- Une créature touchée à l'écran : le serveur vérifie qu'elle est assez près.
+		catch = function(id)
+			if isInteger(id) and onPlanet() then
+				sim:catch(id, planetUp())
 			end
 		end,
 		equipBest = function()

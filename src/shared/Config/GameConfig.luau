@@ -43,18 +43,18 @@ local GameConfig = {
 	ShopOrder = {} :: { string },
 
 	Tree = {
-		-- Les arbres sont la seule source de pièces : un arbre plus rare en rapporte
-		-- davantage chaque seconde et fait tomber plus de feuilles.
+		-- Les arbres donnent les feuilles, les graines et la ressource de planète (plus de pièces
+		-- depuis la phase 7 : les créatures les donnent). Un arbre plus rare fait tomber plus de feuilles.
 		Kinds = {
-			basic = { DropInterval = 0.75, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1, ResourcePerSecond = 0.01 },
-			common = { DropInterval = 0.7, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1.2, ResourcePerSecond = 0.012 },
-			rare = { DropInterval = 0.575, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1.8, ResourcePerSecond = 0.018 },
-			epic = { DropInterval = 0.475, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 3, ResourcePerSecond = 0.03 },
-			legendary = { DropInterval = 0.375, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 5.5, ResourcePerSecond = 0.055 },
-			mythic = { DropInterval = 0.3, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 10, ResourcePerSecond = 0.1 },
-			celestial = { DropInterval = 0.225, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 20, ResourcePerSecond = 0.2 },
+			basic = { DropInterval = 0.75, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.01 },
+			common = { DropInterval = 0.7, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.012 },
+			rare = { DropInterval = 0.575, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.018 },
+			epic = { DropInterval = 0.475, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.03 },
+			legendary = { DropInterval = 0.375, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.055 },
+			mythic = { DropInterval = 0.3, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.1 },
+			celestial = { DropInterval = 0.225, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.2 },
 			-- L'arbre unique (graine du vide seulement) : deux fois un arbre céleste.
-			unique = { DropInterval = 0.1125, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 40, ResourcePerSecond = 0.4 },
+			unique = { DropInterval = 0.1125, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.4 },
 		},
 
 		Limit = 15, -- arbres par planète au départ, arbre basique compris

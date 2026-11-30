@@ -118,7 +118,6 @@ end)
 
 suite:test("arbre unique : deux fois un céleste, à part des autres tirages", function()
 	local data = Helpers.newSim().data
-	near(Economy.treeIncome(data, "unique", 3), 2 * Economy.treeIncome(data, "celestial", 3), "pièces")
 	near(Economy.leafRate("unique", 3), 2 * Economy.leafRate("celestial", 3), "feuilles")
 	local tree = { id = 1, tile = 1, kind = "unique", birth = 0 }
 	local other = { id = 2, tile = 2, kind = "celestial", birth = 0 }
@@ -147,7 +146,7 @@ suite:test("pièces ×2 et boost : ils se multiplient, sans toucher aux niveaux 
 	local data = Helpers.newSim().data
 	local function values()
 		return {
-			coins = Economy.treeIncome(data, "rare", 4),
+			coins = Economy.creatureValue(data),
 			speed = Economy.speed(data),
 			leaves = Economy.leafSpeed(data),
 			resource = Economy.resourceRate(data, 1, { { id = 1, tile = 1, kind = "rare", birth = 0 } }, 100),
@@ -168,7 +167,7 @@ suite:test("pièces ×2 et boost : ils se multiplient, sans toucher aux niveaux 
 	near(both.resource, 2 * plain.resource, "ressources avec boost")
 	near(both.growth, plain.growth, "pousse des arbres")
 	data.passes.coins = nil
-	near(Economy.treeIncome(data, "rare", 4), 2 * plain.coins, "pièces avec le boost seul")
+	near(Economy.creatureValue(data), 2 * plain.coins, "pièces avec le boost seul")
 	return nil
 end)
 
@@ -221,6 +220,9 @@ end)
 suite:test("hors ligne : 4 h sans le pass, 12 h avec, sans le boost", function()
 	local function away24(pass: boolean, boost: number)
 		local sim = Helpers.newSim()
+		-- Un ramasseur : c'est lui qui attrape les créatures, donc les pièces, hors ligne.
+		sim.data.animals["collector_epic:0"] = 1
+		sim:equip("collector_epic:0")
 		sim.data.passes.offline = pass or nil
 		sim.data.boost = boost
 		local clock = sim.data.clock

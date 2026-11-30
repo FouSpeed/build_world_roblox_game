@@ -80,7 +80,8 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 	local step = duration / chunks
 	for index = 1, chunks do
 		local clock = data.clock + (index - 0.5) * step * growth
-		coins += Economy.income(data, clock) * step * efficiency
+		-- Les pièces : les créatures que les animaux ramasseurs attrapent.
+		coins += Economy.income(data) * step * efficiency
 		for key, amount in Visit.produce(data, step * efficiency, clock) do
 			resources[key] = (resources[key] or 0) + amount
 		end

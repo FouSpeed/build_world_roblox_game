@@ -561,7 +561,10 @@ local function describeTree(
 			})
 	end
 	return level,
-		Locale.text("tree.sign", { level = level, n = Locale.decimal(Economy.treeIncome(data, tree.kind, level)) })
+		Locale.text("tree.sign", {
+			level = level,
+			n = Locale.decimal(Economy.leafRate(tree.kind, level) * Economy.leafSpeed(data)),
+		})
 end
 
 local function treeInfo(tree: PlayerData.Tree): (number, string)
@@ -685,6 +688,9 @@ local function drawPlanet(
 		end
 	end
 	created.animals:set(shown.animals)
+	if not visit then
+		created.creatures:set(shown.creatures or {})
+	end
 	created:setQueue(hopper)
 	return created
 end
@@ -768,6 +774,15 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 		current:removeLeaf(event.id, attracted(event))
 	elseif event.type == "animal" then
 		current.animals:move(event.index, event.from, event.to, event.duration)
+	elseif event.type == "creature" then
+		current.creatures:move(event.id, event.variant, event.from, event.to, event.duration)
+	elseif event.type == "creatureGone" then
+		-- Elle file vers le joueur qui l'a eue (ou vers l'animal), en montrant ce qu'elle rapporte.
+		local toward = if event.by == "player" then attracted(event) else nil
+		if not toward and event.toward then
+			toward = (current:frame(event.toward) * CFrame.new(0, 1.5, 0)).Position
+		end
+		current.creatures:remove(event.id, toward, event.value, event.variant)
 	elseif event.type == "pile" then
 		current:setPile(event.id, event.up, event.amount)
 	elseif event.type == "pileGone" then
@@ -1040,7 +1055,7 @@ end
 
 UserInputService.InputBegan:Connect(function(input, processed)
 	local kind = input.UserInputType
-	if not processed and placing and (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) then
+	if not processed and (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) then
 		presses[input] = { position = input.Position, time = os.clock() }
 	end
 end)
@@ -1049,13 +1064,21 @@ UserInputService.InputEnded:Connect(function(input, processed)
 	local press = presses[input]
 	presses[input] = nil
 	local current, character = view, controller
-	if not press or processed or not placing or not current or not character or ClientState.zone ~= "planet" then
+	if not press or processed or not current or not character or ClientState.zone ~= "planet" then
 		return
 	end
 	if os.clock() - press.time > 0.35 or (input.Position - press.position).Magnitude > 14 then
 		return
 	end
 	local ray = workspace.CurrentCamera:ScreenPointToRay(input.Position.X, input.Position.Y)
+	if not placing then
+		-- Un appui sur une créature l'attrape (le serveur vérifie qu'elle est assez près).
+		local id = if ClientState.visit then nil else current.creatures:pick(ray)
+		if id then
+			ClientState.send("catch", id)
+		end
+		return
+	end
 	local tile = tileUnder(current, ray)
 	if not tile or not canUse(current, tile, character.state.up, placing.radius) then
 		return
@@ -1096,6 +1119,9 @@ local function planetTarget(target: string, current: PlanetView.PlanetView, from
 			end
 		end
 		return nil, 0
+	end
+	if target == "creature" then
+		return current.creatures:nearest(from), 4
 	end
 	local best, bestDot = nil :: Vector3?, -2
 	if target == "leaf" then
@@ -1278,6 +1304,7 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 			updateRemoval(floor, controller)
 		end
 		floor.animals:update(frameTime)
+		floor.creatures:update(frameTime)
 		local viewer = workspace.CurrentCamera
 		if viewer then
 			floor:focusTrees(controller.state.up, viewer.CFrame.Position)

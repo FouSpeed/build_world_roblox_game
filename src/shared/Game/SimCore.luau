@@ -28,6 +28,18 @@ export type Worker = {
 	pause: number,
 }
 
+-- Une créature qui se promène sur la planète en cours (voir Creatures). Elle va de `from` à
+-- `to` en `duration` secondes, puis s'arrête `pause` secondes.
+export type Creature = {
+	id: number,
+	variant: string, -- "normal", "golden" ou "rainbow"
+	from: Vector3,
+	to: Vector3,
+	duration: number,
+	elapsed: number,
+	pause: number,
+}
+
 -- Un sac de ressource posé sur une planète terminée.
 export type Pile = { id: number, up: Vector3, amount: number }
 
@@ -62,6 +74,11 @@ export type Sim = {
 	buildCooldown: number,
 	bagNoticeCooldown: number,
 	reach: { [number]: { number } }, -- tuiles à portée de chaque tuile d'arbre
+	creatures: { [number]: Creature },
+	creatureCount: number,
+	nextCreatureId: number,
+	spawnTimer: number,
+	catchTimers: { [string]: number }, -- par animal ramasseur : créatures prêtes à attraper
 	occupied: { [number]: boolean }?,
 	centers: { [number]: Vector3 },
 }

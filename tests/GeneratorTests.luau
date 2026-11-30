@@ -183,7 +183,7 @@ suite:test("chaque atout ne vaut que sur sa planète", function()
 	local effects: { [string]: (number) -> number } = {
 		coins = function(planet)
 			data.planet = planet
-			return Economy.income(data)
+			return Economy.coinFactor(data)
 		end,
 		recycle = function(planet)
 			data.planet = planet
@@ -235,7 +235,7 @@ suite:test("la Poussière d'étoile achète sans fin, de plus en plus cher", fun
 	local sim = after(6)
 	local data = sim.data
 	data.resources.stardust = 1e12
-	local income = Economy.income(data)
+	local income = Economy.coinFactor(data)
 	local previous = 0
 	for level = 1, 40 do
 		local price = PlanetUpgrades.price(data, "stardustCoins") :: number
@@ -244,7 +244,7 @@ suite:test("la Poussière d'étoile achète sans fin, de plus en plus cher", fun
 		check(sim:buyUpgrade("stardustCoins"), `niveau {level}`)
 	end
 	check(data.upgrades.stardustCoins == 40 and PlanetUpgrades.price(data, "stardustCoins") ~= nil, "plafond")
-	check(near(Economy.income(data), income * 1.8), "+2 % par niveau")
+	check(near(Economy.coinFactor(data), income * 1.8), "+2 % par niveau")
 	check(PlanetUpgrades.price(data, "humusCoins") == PlanetUpgradeConfig.Price, "prix des autres changés")
 	check(PlanetUpgrades.price(data, "inconnue") == nil, "amélioration inconnue")
 	return `niveau 1 : {PlanetUpgradeConfig.Price}, niveau 40 : {previous}`

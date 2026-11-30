@@ -12,6 +12,7 @@ local GameConfig = require(Shared.Config.GameConfig)
 local LootConfig = require(Shared.Config.LootConfig)
 local MovementConfig = require(Shared.Config.MovementConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
+local Creatures = require(Shared.Game.Creatures)
 local Economy = require(Shared.Game.Economy)
 local Loot = require(Shared.Game.Loot)
 local PlanetSim = require(Shared.Game.PlanetSim)
@@ -33,6 +34,10 @@ local CHAIN_SHOP_PAUSE = 180
 -- chaque pièce gagnée.
 local SHOP_PAUSE = 90
 -- Secondes de revenu que le joueur accepte de mettre dans une graine ou un œuf.
+-- Un joueur attrape à peu près une créature toutes ces secondes (pour juger de ses moyens).
+local CATCH_SECONDS = 5
+-- Une créature plus proche que ça vaut le détour.
+local CREATURE_DETOUR = 16
 local SEED_BUDGET = 60
 local EGG_BUDGET = 90
 -- Ordre dans lequel le joueur monte ses compétences, à niveau égal.
@@ -92,7 +97,7 @@ end
 local function weakestTree(data: PlayerData.Data): PlayerData.Tree
 	local weakest = data.trees[1]
 	for _, tree in data.trees do
-		if GameConfig.Tree.Kinds[tree.kind].CoinsPerSecond < GameConfig.Tree.Kinds[weakest.kind].CoinsPerSecond then
+		if GameConfig.Tree.Kinds[tree.kind].DropInterval > GameConfig.Tree.Kinds[weakest.kind].DropInterval then
 			weakest = tree
 		end
 	end
@@ -123,7 +128,7 @@ local function wish(data: PlayerData.Data, options: Options): (number?, ((Planet
 		end)
 	end
 	if not options.machinesOnly then
-		local income = Economy.income(data)
+		local income = Economy.income(data) + Economy.creatureValue(data) / CATCH_SECONDS
 		local seed = chooseTier(income, SEED_BUDGET, function(tier)
 			return tier.SeedPrice
 		end)
@@ -356,6 +361,14 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 			for _, leaf in sim.leaves do
 				if leaf.up:Dot(up) > bestDot then
 					target, bestDot = leaf.up, leaf.up:Dot(up)
+				end
+			end
+			-- Une créature proche passe avant les feuilles : elle rapporte les pièces.
+			local closest = math.cos(CREATURE_DETOUR / sim.surface.radius)
+			for _, creature in sim.creatures do
+				local at = Creatures.position(creature)
+				if at:Dot(up) > closest then
+					target, closest = at, at:Dot(up)
 				end
 			end
 			if not target then

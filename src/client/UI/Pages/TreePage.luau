@@ -156,7 +156,7 @@ function TreePage.page(actions: Actions): Window.Page
 			else
 				detail = Locale.text("trees.stored.desc", {
 					level = level,
-					n = Locale.decimal(Economy.treeIncome(data, tree.kind, level)),
+					n = Locale.decimal(Economy.leafRate(tree.kind, level) * Economy.leafSpeed(data)),
 				})
 			end
 			table.insert(rows, {

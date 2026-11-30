@@ -9,6 +9,7 @@ local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local PlanetSurface = require(script.Parent.Parent.Planet.PlanetSurface)
 local AnimalRules = require(script.Parent.AnimalRules)
+local Creatures = require(script.Parent.Creatures)
 local Economy = require(script.Parent.Economy)
 local Guests = require(script.Parent.Guests)
 local Offline = require(script.Parent.Offline)
@@ -107,6 +108,7 @@ local function load(self: Sim)
 	self.visit = nil
 	AnimalRules.sync(self)
 	TreeRules.ensureTree(self)
+	Creatures.reset(self)
 end
 
 function PlanetSim.new(data: PlayerData.Data, seed: number?): Sim
@@ -312,9 +314,7 @@ end
 function PlanetSim.step(self: Sim, dt: number, playerUp: Vector3?)
 	local data = self.data
 	data.playTime += dt
-	-- Les arbres rapportent des pièces tant que le joueur est en jeu, où qu'il soit, et ceux
-	-- de toutes ses planètes grandissent.
-	data.coins += Economy.income(data) * dt
+	-- Les arbres de toutes ses planètes grandissent (les pièces viennent des créatures).
 	data.clock += dt * Economy.growthSpeed(data)
 	Visit.produce(data, dt)
 	TreeRules.step(self, dt)
@@ -325,6 +325,7 @@ function PlanetSim.step(self: Sim, dt: number, playerUp: Vector3?)
 		stepPlayer(self, dt, playerUp)
 	end
 	AnimalRules.step(self, dt)
+	Creatures.step(self, dt, if self.visit then nil else playerUp)
 	stepMachines(self, dt)
 	rewardPlanets(self)
 	-- Le temps du boost ne s'écoule qu'en jeu.
@@ -578,6 +579,17 @@ end
 -- « Tout fusionner » : renvoie le nombre de fusions.
 function PlanetSim.fuseAll(self: Sim): number
 	return AnimalRules.fuseAll(self)
+end
+
+-- Créatures (voir Creatures)
+
+-- Le joueur appuie sur une créature.
+function PlanetSim.catch(self: Sim, id: number, playerUp: Vector3?): boolean
+	return Creatures.catch(self, id, playerUp)
+end
+
+function PlanetSim.creaturesState(self: Sim): { { [string]: any } }
+	return Creatures.state(self)
 end
 
 function PlanetSim.animalsState(self: Sim): { { [string]: any } }

@@ -231,11 +231,12 @@ suite:test("hors ligne : la construction s'arrête à 99 %", function()
 	return `{limit} tuiles sur {total}`
 end)
 
-suite:test("hors ligne : sans machines ni animaux, seuls les arbres produisent", function()
+suite:test("hors ligne : sans animaux, seuls les arbres produisent, et pas de pièces", function()
 	local sim = Helpers.newSim()
 	local placed = sim.surface.placedCount
 	local summary = sim:absent(3600)
-	check(summary.coins > 0 and summary.tiles == 0 and summary.leaves == 0, "production sans machine")
+	-- Les pièces viennent des créatures, que seuls les animaux ramasseurs attrapent hors ligne.
+	check(summary.coins == 0 and summary.tiles == 0 and summary.leaves == 0, "production sans animal")
 	check(sim.surface.placedCount == placed, "construction sans poseur")
 	check(sim.leafCount == Economy.groundLeafCap(1), `{sim.leafCount} feuilles au sol`)
 	local chance = LootConfig.Drop.Chance

@@ -50,14 +50,13 @@ suite:test("un arbre grossit aux niveaux 10, 25, 50 et 100, jusqu'à une taille 
 	return nil
 end)
 
-suite:test("la rareté et le niveau augmentent feuilles, pièces et graines", function()
-	local data = Helpers.newSim().data
-	local previousCoins, previousLeaves = Economy.treeIncome(data, "basic", 1), Economy.leafRate("basic", 1)
+suite:test("la rareté et le niveau augmentent feuilles et graines", function()
+	local previousLeaves = Economy.leafRate("basic", 1)
 	for _, kind in ORDER do
-		local coins, leaves = Economy.treeIncome(data, kind, 1), Economy.leafRate(kind, 1)
-		check(coins > previousCoins and leaves > previousLeaves, `{kind} pas meilleur`)
-		previousCoins, previousLeaves = coins, leaves
-		check(Economy.treeIncome(data, kind, 20) > coins and Economy.leafRate(kind, 20) > leaves, `{kind} : niveau`)
+		local leaves = Economy.leafRate(kind, 1)
+		check(leaves > previousLeaves, `{kind} pas meilleur`)
+		previousLeaves = leaves
+		check(Economy.leafRate(kind, 20) > leaves, `{kind} : niveau`)
 	end
 	-- Qualité moyenne de la graine tombée : le rang moyen de la graine.
 	local function quality(kind: string, level: number): number
@@ -199,7 +198,7 @@ suite:test("un joueur sans rien à planter reçoit un arbre basique gratuit", fu
 	return nil
 end)
 
-suite:test("les arbres des planètes terminées grandissent mais ne rapportent plus", function()
+suite:test("les arbres des planètes terminées grandissent", function()
 	local sim = Helpers.newSim()
 	sim.data.seeds["1:celestial"] = 1
 	Helpers.plantSeed(sim, "celestial")
@@ -208,8 +207,6 @@ suite:test("les arbres des planètes terminées grandissent mais ne rapportent p
 	local past = sim.data.history[1].trees
 	check(#past == 2, "arbres oubliés")
 	check(#sim.data.trees == 1 and sim.data.trees[1].kind == "basic", "arbre de la nouvelle planète")
-	local income = Economy.income(sim.data)
-	check(math.abs(income - Economy.treeIncome(sim.data, "basic", 1)) < 1e-6, "l'ancienne planète rapporte")
 	sim.data.clock += Economy.growthFor(30)
 	check(Economy.levelOf(sim.data, past[2]) >= 30, "l'arbre laissé ne grandit pas")
 	return nil

@@ -133,10 +133,10 @@ end)
 
 suite:test("branche Récolte : plus de pièces et un plus grand sac", function()
 	local sim = Helpers.newSim()
-	local income, capacity = Economy.income(sim.data), Economy.bagCapacity(sim.data)
+	local income, capacity = Economy.coinFactor(sim.data), Economy.bagCapacity(sim.data)
 	learn(sim, "greenHands", 5)
 	learn(sim, "bigBag", 5)
-	check(close(Economy.income(sim.data), income * 1.2), "pièces")
+	check(close(Economy.coinFactor(sim.data), income * 1.2), "pièces")
 	check(Economy.bagCapacity(sim.data) == math.floor(capacity * 1.25 + 0.5), "sac")
 	sim.data.rebirths, sim.data.bagLevel = 2, 3
 	-- Sac de base 50, +20 par niveau : 110 feuilles au niveau 3.

@@ -200,10 +200,11 @@ end)
 
 suite:test("la planète en cours continue de produire pendant la visite", function()
 	local sim = reborn()
-	local coins, leaves = sim.data.coins, sim.leafCount
+	local leaves = sim.leafCount
+	local creatures = sim.creatureCount
 	sim:enterVisit(1)
 	Helpers.run(sim, 30)
-	check(sim.data.coins > coins + 25, "les pièces s'arrêtent")
+	check(sim.creatureCount == creatures, "les créatures disparaissent")
 	check(sim.leafCount > leaves, "les feuilles ne tombent plus")
 	return nil
 end)

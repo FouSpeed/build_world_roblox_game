@@ -1,0 +1,226 @@
+--!strict
+-- Les créatures de la planète affichée : le serveur annonce chaque trajet, le client les fait
+-- voler, sautiller ou marcher image par image. Une créature attrapée s'envole vers celui qui
+-- l'a eue en montrant ce qu'elle rapporte (« +15 »).
+
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Locale = require(Shared.Locale)
+
+local CreatureModels = require(script.Parent.CreatureModels)
+local Shapes = require(script.Parent.Shapes)
+
+type Mover = {
+	built: CreatureModels.Built,
+	variant: string,
+	from: Vector3,
+	to: Vector3,
+	duration: number,
+	elapsed: number,
+	heading: Vector3,
+	phase: number,
+}
+
+export type CreatureView = {
+	set: (self: CreatureView, creatures: { any }) -> (),
+	move: (self: CreatureView, id: number, variant: string, from: Vector3, to: Vector3, duration: number) -> (),
+	-- `toward` : où elle s'envole ; `value` : pièces gagnées, montrées au-dessus.
+	remove: (self: CreatureView, id: number, toward: Vector3?, value: number?, variant: string?) -> (),
+	update: (self: CreatureView, dt: number) -> (),
+	-- La direction de la créature la plus proche de `from` (flèche du tutoriel).
+	nearest: (self: CreatureView, from: Vector3) -> Vector3?,
+	-- La créature que vise un rayon de la caméra (un appui à l'écran), s'il y en a une.
+	pick: (self: CreatureView, ray: Ray) -> number?,
+	clear: (self: CreatureView) -> (),
+}
+
+local PICK_RADIUS = 2.2 -- studs autour de la créature : facile à toucher au doigt
+
+local CreatureView = {}
+
+local VALUE_COLORS = {
+	normal = Color3.fromRGB(255, 220, 70),
+	golden = Color3.fromRGB(255, 190, 20),
+	rainbow = Color3.fromRGB(255, 120, 230),
+}
+
+-- `frame` donne le repère au sol dans une direction (voir PlanetView) ; `kind` : la créature de
+-- cette planète.
+function CreatureView.new(
+	parent: Instance,
+	frame: (up: Vector3, heading: Vector3?) -> CFrame,
+	kind: string
+): CreatureView
+	local movers: { [number]: Mover } = {}
+	local clock = 0
+
+	local function pose(mover: Mover)
+		local alpha = if mover.duration > 0 then math.min(1, mover.elapsed / mover.duration) else 1
+		local up = mover.from:Lerp(mover.to, alpha).Unit
+		local built = mover.built
+		local lift = built.height
+		if built.hops and alpha < 1 then
+			lift += math.abs(math.sin(alpha * math.pi * 2)) * 1.6 -- deux bonds par trajet
+		elseif built.height > 0 then
+			lift += math.sin(clock * 2.4 + mover.phase) * 0.25 -- vol qui ondule
+		end
+		local pivot = frame(up, mover.heading) * CFrame.new(0, lift, 0)
+		if kind == "cosmic" then
+			pivot *= CFrame.Angles(0, 0, clock * 1.5 + mover.phase)
+		end
+		built.model:PivotTo(pivot)
+		-- Ailes : elles battent autour du corps.
+		local flap = math.sin(clock * 16 + mover.phase) * math.rad(35)
+		for _, wing in built.wings do
+			wing.part.CFrame = pivot * CFrame.Angles(0, 0, wing.side * flap) * wing.base
+		end
+		if mover.variant == "rainbow" then
+			local color = Color3.fromHSV((clock * 0.4 + mover.phase) % 1, 0.75, 1)
+			for _, part in built.painted do
+				part.Color = color
+			end
+		end
+	end
+
+	local function create(id: number, variant: string, at: Vector3): Mover
+		local built = CreatureModels.build(kind, variant, id)
+		built.model.Parent = parent
+		local mover: Mover = {
+			built = built,
+			variant = variant,
+			from = at,
+			to = at,
+			duration = 0,
+			elapsed = 0,
+			heading = at:Cross(Vector3.xAxis),
+			phase = (id * 1.37) % (2 * math.pi),
+		}
+		movers[id] = mover
+		return mover
+	end
+
+	local function start(mover: Mover, from: Vector3, to: Vector3, duration: number)
+		mover.from = from
+		mover.to = to
+		mover.duration = duration
+		mover.elapsed = 0
+		local direction = to - from
+		if direction.Magnitude > 1e-4 then
+			mover.heading = direction
+		end
+		pose(mover)
+	end
+
+	-- « +15 » au-dessus de l'endroit, qui monte et s'efface.
+	local function showValue(at: CFrame, value: number, variant: string)
+		local anchor = Shapes.block(parent, Vector3.one * 0.2, at * CFrame.new(0, 2.5, 0), Color3.new(1, 1, 1))
+		anchor.Transparency = 1
+		local label = Shapes.sign(anchor, `+{Locale.number(value)}`, if variant == "normal" then 3 else 5, 80)
+		label.TextColor3 = VALUE_COLORS[variant] or VALUE_COLORS.normal
+		local rise = TweenService:Create(anchor, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			CFrame = anchor.CFrame * CFrame.new(0, 3, 0),
+		})
+		local fade = TweenService:Create(label, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			TextTransparency = 1,
+		})
+		rise.Completed:Once(function()
+			anchor:Destroy()
+		end)
+		rise:Play()
+		fade:Play()
+	end
+
+	local view: CreatureView
+	view = {
+		set = function(_, creatures: { any })
+			view:clear()
+			for _, entry in creatures do
+				local mover = create(entry.id, entry.variant, entry.from)
+				start(mover, entry.from, entry.to, entry.duration)
+			end
+		end,
+
+		move = function(_, id: number, variant: string, from: Vector3, to: Vector3, duration: number)
+			local mover = movers[id] or create(id, variant, from)
+			start(mover, from, to, duration)
+		end,
+
+		remove = function(_, id: number, toward: Vector3?, value: number?, variant: string?)
+			local mover = movers[id]
+			movers[id] = nil
+			if not mover then
+				return
+			end
+			local model = mover.built.model
+			local at = model:GetPivot()
+			if value and value > 0 then
+				showValue(at, value, variant or "normal")
+			end
+			-- Elle file vers celui qui l'a attrapée en rapetissant, puis disparaît.
+			local goal = if toward then CFrame.new(toward) else at * CFrame.new(0, 3, 0)
+			local handle = Instance.new("CFrameValue")
+			handle.Value = at
+			handle.Changed:Connect(function(value: CFrame)
+				model:PivotTo(value)
+			end)
+			local tween = TweenService:Create(handle, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Value = goal,
+			})
+			tween.Completed:Once(function()
+				handle:Destroy()
+				model:Destroy()
+			end)
+			tween:Play()
+		end,
+
+		update = function(_, dt: number)
+			clock += dt
+			for _, mover in movers do
+				if mover.elapsed < mover.duration then
+					mover.elapsed = math.min(mover.duration, mover.elapsed + dt)
+				end
+				pose(mover)
+			end
+		end,
+
+		nearest = function(_, from: Vector3): Vector3?
+			local best, bestDot = nil :: Vector3?, -2
+			for _, mover in movers do
+				local alpha = if mover.duration > 0 then math.min(1, mover.elapsed / mover.duration) else 1
+				local up = mover.from:Lerp(mover.to, alpha).Unit
+				if up:Dot(from) > bestDot then
+					best, bestDot = up, up:Dot(from)
+				end
+			end
+			return best
+		end,
+
+		pick = function(_, ray: Ray): number?
+			local direction = ray.Direction.Unit
+			local best, bestDistance = nil :: number?, PICK_RADIUS
+			for id, mover in movers do
+				local offset = mover.built.model:GetPivot().Position - ray.Origin
+				local along = offset:Dot(direction)
+				if along > 0 then
+					local distance = (offset - direction * along).Magnitude
+					if distance < bestDistance then
+						best, bestDistance = id, distance
+					end
+				end
+			end
+			return best
+		end,
+
+		clear = function(_)
+			for _, mover in movers do
+				mover.built.model:Destroy()
+			end
+			table.clear(movers)
+		end,
+	}
+	return view
+end
+
+return CreatureView

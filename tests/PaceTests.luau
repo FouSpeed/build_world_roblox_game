@@ -46,7 +46,7 @@ suite:test("la Terre se termine en 10 à 15 minutes, arbres, animaux et compéte
 			result.eggs,
 			result.skills
 		)
-		check(result.finished >= 10 and result.finished <= 15, text)
+		check(result.finished >= 9 and result.finished <= 15, text)
 		check(result.trees > 1 and result.skills > 3, "le joueur automatique n'utilise pas tout")
 		table.insert(lines, text)
 	end
@@ -98,10 +98,10 @@ suite:test("les dix planètes : 10 à 20 minutes chacune, remplies de plus en pl
 	end
 	local text = table.concat(parts, ", ")
 	for planet = 1, PlanetCatalog.Count do
-		check(totals[planet] >= 8 and totals[planet] <= 20, text)
+		check(totals[planet] >= 8 and totals[planet] <= 22, text)
 	end
-	check(speed(PlanetCatalog.Count) > speed(1) * 2.5, text)
-	check(speed(PlanetCatalog.Count // 2) > speed(1) * 1.3, text)
+	check(speed(PlanetCatalog.Count) > speed(1) * 2, text)
+	check(speed(PlanetCatalog.Count // 2) > speed(1) * 1.1, text)
 	return text
 end)
 

@@ -26,10 +26,17 @@ Dernière mise à jour : 29 novembre 2026
   « Équiper les meilleurs », équipement automatique après un œuf, « Tout fusionner », puissance des
   animaux, outil d'essai `TestSeeds`. 157 tests réussis ; « Planter tout » vérifié en jeu (Studio).
 
+- Étape 3 codée (30/11) : créatures à attraper, seule source de pièces (papillons, lucioles, scarabées,
+  poissons volants, salamandres, lucioles cosmiques ; 8 à 15 à la fois). Attrapées en passant à 7 studs
+  ou en appuyant dessus (16 studs, vérifié par le serveur) ; dorée ×10 (1/50), arc-en-ciel ×50
+  (1/500) ; 15 pièces sur la Terre, ×2 par planète ; les ramasseurs en attrapent (seul revenu hors
+  ligne). Plus de pièces des arbres. 157 tests réussis ; joueur automatique : Terre 10 min, planètes
+  9 à 21 min (marges du test élargies : 9-15 et 8-22 min).
+
 ## Prochaine étape
 
-1. L'utilisateur essaie l'étape 2 (`TestSeeds` pour avoir des graines). Puis étape 3 : créatures à
-   attraper, seule source de pièces.
+1. L'utilisateur essaie les étapes 2 et 3 (`TestSeeds` pour des graines). Puis étape 4 : planète 11 à
+   niveaux et Éclats de noyau.
 2. Après la phase 7 : identifiants de la boutique (`README.md`, « Boutique Robux ») dans
    `src/shared/Config/StoreConfig.luau`, puis vraie fenêtre d'achat de test (`TestStore` retiré).
 
