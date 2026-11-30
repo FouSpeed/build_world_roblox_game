@@ -76,6 +76,18 @@ function PlanetSim.isOccupied(
 	return false
 end
 
+-- Vrai si un arbre ou une machine peut aller sur cette tuile : libre, et à une case au moins
+-- des autres objets (la tuile doit en plus être posée).
+function PlanetSim.isFree(
+	planet: number,
+	trees: { PlayerData.Tree },
+	machines: { PlayerData.Machine },
+	tile: number
+): boolean
+	return not PlanetSim.isOccupied(planet, trees, machines, tile)
+		and not SimCore.crowded(PlanetCatalog.get(planet).TilesPerEdge, trees, machines, tile)
+end
+
 -- Prépare la planète en cours : surface, feuilles au sol et animaux.
 local function load(self: Sim)
 	local data = self.data
@@ -527,6 +539,11 @@ function PlanetSim.plantStored(self: Sim, id: number, tile: number, playerUp: Ve
 	return TreeRules.plantStored(self, id, tile, playerUp)
 end
 
+-- « Planter tout » : renvoie le nombre d'arbres plantés.
+function PlanetSim.plantAll(self: Sim): number
+	return TreeRules.plantAll(self)
+end
+
 function PlanetSim.removeTree(self: Sim, id: number): boolean
 	return TreeRules.remove(self, id)
 end
@@ -551,6 +568,16 @@ end
 
 function PlanetSim.fuse(self: Sim, key: string): boolean
 	return AnimalRules.fuse(self, key)
+end
+
+-- « Équiper les meilleurs ». Faux si rien n'a changé.
+function PlanetSim.equipBest(self: Sim): boolean
+	return AnimalRules.equipBest(self)
+end
+
+-- « Tout fusionner » : renvoie le nombre de fusions.
+function PlanetSim.fuseAll(self: Sim): number
+	return AnimalRules.fuseAll(self)
 end
 
 function PlanetSim.animalsState(self: Sim): { { [string]: any } }

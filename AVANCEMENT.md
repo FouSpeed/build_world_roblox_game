@@ -21,11 +21,15 @@ Dernière mise à jour : 29 novembre 2026
   vitesse, panneau « 🍂/s → 🧱/s ». 154 tests réussis ; joueur automatique : Terre en 11-12 min, puis
   11 à 17 min par planète, de 38 à 117 tuiles/min. Essayée par l'utilisateur (30/11) : bien, Terre en
   10-15 min (temps à revoir quand les créatures donneront les pièces, étape 3).
+- Étape 2 codée (30/11) : barre de graines en bas (toucher une graine, puis une case verte ; on
+  enchaîne), « Planter tout », une case d'écart entre arbres et composteur, portée de pose 24 studs,
+  « Équiper les meilleurs », équipement automatique après un œuf, « Tout fusionner », puissance des
+  animaux, outil d'essai `TestSeeds`. 157 tests réussis ; « Planter tout » vérifié en jeu (Studio).
 
 ## Prochaine étape
 
-1. Étape 2 de la phase 7 : barre de graines, « Planter tout », espacement d'une case, animaux
-   automatiques (« Équiper les meilleurs », équipement automatique, « Tout fusionner », puissance).
+1. L'utilisateur essaie l'étape 2 (`TestSeeds` pour avoir des graines). Puis étape 3 : créatures à
+   attraper, seule source de pièces.
 2. Après la phase 7 : identifiants de la boutique (`README.md`, « Boutique Robux ») dans
    `src/shared/Config/StoreConfig.luau`, puis vraie fenêtre d'achat de test (`TestStore` retiré).
 

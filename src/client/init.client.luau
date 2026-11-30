@@ -23,6 +23,7 @@ local Guests = require(Shared.Game.Guests)
 local Loot = require(Shared.Game.Loot)
 local Observatory = require(Shared.Game.Observatory)
 local PlanetSim = require(Shared.Game.PlanetSim)
+local SimCore = require(Shared.Game.SimCore)
 local PlayerData = require(Shared.Game.PlayerData)
 local RelicConfig = require(Shared.Config.RelicConfig)
 local Relics = require(Shared.Game.Relics)
@@ -38,6 +39,7 @@ local PlanetCharacter = require(script.PlanetCharacter)
 local Card = require(script.UI.Card)
 local Hud = require(script.UI.Hud)
 local Panels = require(script.UI.Panels)
+local SeedBar = require(script.UI.SeedBar)
 local Tutorial = require(script.UI.Tutorial)
 local DistantPlanets = require(script.World.DistantPlanets)
 local IslandView = require(script.World.IslandView)
@@ -63,8 +65,9 @@ if chatWindow then
 	chatWindow.VerticalAlignment = Enum.VerticalAlignment.Bottom
 end
 
--- Ce que le joueur est en train de poser : l'action envoyée et son premier argument.
-type Placing = { action: string, item: any, radius: number }
+-- Ce que le joueur est en train de poser : l'action envoyée et son premier argument ; `key` :
+-- la case choisie dans la barre de graines.
+type Placing = { action: string, item: any, radius: number, key: string? }
 
 local view: PlanetView.PlanetView? = nil
 local controller: PlanetCharacter.PlanetCharacter? = nil
@@ -99,9 +102,9 @@ local function stopActions()
 	confirmRemove = nil
 end
 
-local function startPlacing(action: string, item: any, radius: number)
+local function startPlacing(action: string, item: any, radius: number, key: string?)
 	stopActions()
-	placing = { action = action, item = item, radius = radius }
+	placing = { action = action, item = item, radius = radius, key = key }
 end
 
 local treeRadius = GameConfig.Tree.Kinds.basic.Obstacle
@@ -125,6 +128,20 @@ local panels = Panels.new({
 		removing = true
 	end,
 })
+
+-- La barre de graines : toucher une case choisit quoi planter (la toucher encore : arrêter).
+local seedBar = SeedBar.new(function(entry)
+	if placing and placing.key == entry.key then
+		stopActions()
+	elseif entry.stored then
+		startPlacing("plantTree", entry.stored, GameConfig.Tree.Kinds[entry.kind :: string].Obstacle, entry.key)
+	else
+		startPlacing("plantSeed", entry.seed, treeRadius, entry.key)
+	end
+end, function()
+	stopActions()
+	ClientState.send("plantAll")
+end)
 
 local hud = Hud.new({
 	machines = function()
@@ -934,21 +951,122 @@ local function checkNeighbours(position: Vector3)
 	end
 end
 
+-- La case de la planète sous un point de l'écran : le rayon de la caméra contre la sphère.
+local function tileUnder(current: PlanetView.PlanetView, ray: Ray): number?
+	local origin = ray.Origin - current.center
+	local direction = ray.Direction.Unit
+	local radius = current.surface.radius
+	local b = origin:Dot(direction)
+	local disc = b * b - (origin:Dot(origin) - radius * radius)
+	if disc < 0 then
+		return nil
+	end
+	local t = -b - math.sqrt(disc)
+	if t < 0 then
+		t = -b + math.sqrt(disc)
+	end
+	if t < 0 then
+		return nil
+	end
+	return current.surface:tileAt((origin + direction * t).Unit)
+end
+
+-- Vrai si l'objet en cours de pose peut aller sur `tile` (mêmes règles que le serveur : case
+-- posée et libre, une case d'écart, à portée, pas sous les pieds).
+local function canUse(current: PlanetView.PlanetView, tile: number, up: Vector3, radius: number): boolean
+	local n = current.surface.tilesPerEdge
+	local distance = current.surface:distance(CubeSphere.center(tile, n), up)
+	return distance <= GameConfig.Reach.Machine
+		and distance >= radius + MovementConfig.FootRadius - 0.6
+		and current.surface.placed[tile] == true
+		and not PlanetSim.isOccupied(current.index, current.trees, current.machines, tile)
+		and not SimCore.crowded(n, current.trees, current.machines, tile)
+end
+
+local lastHighlight = 0
+
 local function updatePlacement(current: PlanetView.PlanetView, character: PlanetCharacter.PlanetCharacter)
 	if not placing then
 		placeTile = nil
 		current:setPreview(nil)
+		current:setHighlights({})
 		return
 	end
 	local state = character.state
-	local axis = state.up:Cross(state.facing).Unit
-	local ahead = SphereMath.rotateAround(state.up, axis, PLACE_AHEAD / current.surface.radius)
-	local tile = current.surface:tileAt(ahead)
-	local valid = current.surface.placed[tile] == true
-		and not PlanetSim.isOccupied(current.index, current.trees, current.machines, tile)
-	placeTile = if valid then tile else nil
-	current:setPreview(tile, valid)
+	-- À la souris, la case visée ; sinon, celle devant le joueur.
+	local tile: number? = nil
+	if UserInputService.MouseEnabled then
+		local mouse = UserInputService:GetMouseLocation()
+		tile = tileUnder(current, workspace.CurrentCamera:ViewportPointToRay(mouse.X, mouse.Y))
+	end
+	if not tile then
+		local axis = state.up:Cross(state.facing).Unit
+		local ahead = SphereMath.rotateAround(state.up, axis, PLACE_AHEAD / current.surface.radius)
+		tile = current.surface:tileAt(ahead)
+	end
+	local aimed = tile :: number
+	local valid = canUse(current, aimed, state.up, placing.radius)
+	placeTile = if valid then aimed else nil
+	current:setPreview(aimed, valid)
+	-- Les cases vertes : toutes celles où l'on peut planter, autour du joueur.
+	if os.clock() - lastHighlight > 0.25 then
+		lastHighlight = os.clock()
+		local list = {}
+		for candidate in current.surface.placed do
+			if canUse(current, candidate, state.up, placing.radius) then
+				table.insert(list, candidate)
+			end
+		end
+		current:setHighlights(list)
+	end
 end
+
+-- Toucher (ou cliquer) une case verte plante tout de suite. Un appui long ou un glissé sert à
+-- bouger ou tourner la caméra, pas à planter.
+local presses: { [InputObject]: { position: Vector3, time: number } } = {}
+
+local function placesLeft(): number
+	local current = placing
+	if not current or current.action ~= "plantSeed" then
+		return 0
+	end
+	local data = ClientState.data
+	if current.item == "void" or current.key == "void" then
+		return data.voidSeeds
+	end
+	local planet = if ClientState.visit then ClientState.visit.planet else data.planet
+	return data.seeds[PlayerData.seedKey(planet, current.item)] or 0
+end
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	local kind = input.UserInputType
+	if not processed and placing and (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) then
+		presses[input] = { position = input.Position, time = os.clock() }
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input, processed)
+	local press = presses[input]
+	presses[input] = nil
+	local current, character = view, controller
+	if not press or processed or not placing or not current or not character or ClientState.zone ~= "planet" then
+		return
+	end
+	if os.clock() - press.time > 0.35 or (input.Position - press.position).Magnitude > 14 then
+		return
+	end
+	local ray = workspace.CurrentCamera:ScreenPointToRay(input.Position.X, input.Position.Y)
+	local tile = tileUnder(current, ray)
+	if not tile or not canUse(current, tile, character.state.up, placing.radius) then
+		return
+	end
+	-- On enchaîne les graines tant qu'il en reste ; un arbre rangé ou une machine : une fois.
+	local again = placesLeft() > 1
+	ClientState.send(placing.action, placing.item, tile)
+	if not again then
+		stopActions()
+	end
+end)
 
 -- L'arbre le plus proche du joueur, celui qu'on propose d'enlever.
 local function updateRemoval(current: PlanetView.PlanetView, character: PlanetCharacter.PlanetCharacter?)
@@ -1036,8 +1154,11 @@ local function contextButtons(): { Hud.ContextButton }
 			color = if placeTile then green else grey,
 			run = function()
 				if placing and placeTile then
+					local again = placesLeft() > 1
 					ClientState.send(placing.action, placing.item, placeTile)
-					placing = nil
+					if not again then
+						placing = nil
+					end
 				end
 			end,
 		})
@@ -1089,7 +1210,11 @@ local function updateInterface()
 		advice = { text = nil, target = nil, highlight = nil }
 	end
 	local busy = placing ~= nil or removing
-	hud:hint(if busy then nil else advice.text)
+	hud:hint(if busy and not placing then nil elseif placing then Locale.text("seedbar.hint") else advice.text)
+
+	-- La barre de graines : sur sa planète (en cours ou terminée), pas pendant un retrait.
+	seedBar:setVisible(ClientState.zone == "planet" and not removing)
+	seedBar:set(SeedBar.entries(), if placing then placing.key else nil)
 
 	-- Le décollage, vers la planète suivante (la planète 11 viendra plus tard).
 	local canRebirth = complete and ClientState.data.planet < PlanetCatalog.Count

@@ -314,4 +314,44 @@ end)
 
 local _ = PlayerData
 
+suite:test("« Équiper les meilleurs », équipement automatique et « Tout fusionner »", function()
+	local sim = Helpers.newSim()
+	local data = sim.data
+	data.animals = {
+		["collector_common:0"] = 9,
+		["collector_epic:0"] = 1,
+		["placer_rare:0"] = 1,
+		["placer_common:0"] = 1,
+		["recycler_common:0"] = 1,
+	}
+	data.active = {}
+	check(sim:equipBest(), "rien au travail")
+	local roles = {}
+	for _, key in data.active do
+		roles[Loot.parseSpecies((PlayerData.parseAnimal(key)))] = true
+	end
+	check(#data.active == 3 and roles.collector and roles.placer and roles.recycler, "un de chaque rôle")
+	check(table.find(data.active, "collector_epic:0") and table.find(data.active, "placer_rare:0"), "pas les meilleurs")
+	check(not sim:equipBest(), "changement inutile")
+	check(sim:fuseAll() == 4, "fusions") -- 9 communs → 3 à une étoile → 1 à deux étoiles
+	check(data.animals["collector_common:2"] == 1 and data.animals["collector_common:0"] == nil, "fusion incomplète")
+	-- Un œuf qui donne mieux se met au travail tout seul.
+	data.coins = 1e9
+	data.eggsTotal = 1
+	local before = table.clone(data.active)
+	for _ = 1, 40 do
+		sim:buyEgg("stellar")
+	end
+	local strongest = 0
+	for _, key in before do
+		strongest = math.max(strongest, Economy.animalRate(key))
+	end
+	local best = 0
+	for _, key in data.active do
+		best = math.max(best, Economy.animalRate(key))
+	end
+	check(best > strongest, "le meilleur animal ne travaille pas")
+	return nil
+end)
+
 return suite

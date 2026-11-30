@@ -133,15 +133,93 @@ local function changed(sim: Sim)
 	AnimalRules.sync(sim)
 end
 
+-- Les meilleurs animaux à mettre au travail : le plus fort de chaque rôle d'abord (ramasser,
+-- poser, recycler), puis les plus forts qui restent.
+function AnimalRules.bestTeam(data: PlayerData.Data): { string }
+	local keys = {}
+	for key, count in data.animals do
+		for _ = 1, count do
+			table.insert(keys, key)
+		end
+	end
+	table.sort(keys, function(a, b)
+		local first, second = Economy.animalRate(a), Economy.animalRate(b)
+		return if first ~= second then first > second else a < b
+	end)
+	local places = Store.maxActive(data)
+	local team, used, taken = {}, {}, {}
+	for index, key in keys do
+		local role = Loot.parseSpecies((PlayerData.parseAnimal(key)))
+		if role and not used[role] and #team < places then
+			used[role] = true
+			taken[index] = true
+			table.insert(team, key)
+		end
+	end
+	for index, key in keys do
+		if not taken[index] and #team < places then
+			table.insert(team, key)
+		end
+	end
+	table.sort(team, function(a, b)
+		local first, second = Economy.animalRate(a), Economy.animalRate(b)
+		return if first ~= second then first > second else a < b
+	end)
+	return team
+end
+
+-- Met au travail les meilleurs animaux. Faux si rien n'a changé.
+function AnimalRules.equipBest(sim: Sim): boolean
+	local data = sim.data
+	local team = AnimalRules.bestTeam(data)
+	local current = {}
+	for index = 1, math.min(#data.active, Store.maxActive(data)) do
+		table.insert(current, data.active[index])
+	end
+	table.sort(current)
+	local wanted = table.clone(team)
+	table.sort(wanted)
+	if table.concat(current, ",") == table.concat(wanted, ",") then
+		return false
+	end
+	data.active = team
+	changed(sim)
+	return true
+end
+
+-- Fusionne tout ce qui peut l'être, puis remet les meilleurs au travail. Renvoie le nombre de
+-- fusions.
+function AnimalRules.fuseAll(sim: Sim): number
+	local total = 0
+	local merged = true
+	while merged do
+		merged = false
+		local keys = {}
+		for key in sim.data.animals do
+			table.insert(keys, key)
+		end
+		table.sort(keys)
+		for _, key in keys do
+			if AnimalRules.fuse(sim, key) then
+				total += 1
+				merged = true
+			end
+		end
+	end
+	if total > 0 then
+		AnimalRules.equipBest(sim)
+	end
+	return total
+end
+
 local function add(sim: Sim, species: string)
 	local data = sim.data
 	local key = PlayerData.animalKey(species, 0)
 	data.animals[key] = owned(data, key) + 1
-	-- Un nouvel animal se met au travail tout seul s'il reste une place.
-	if #data.active < Store.maxActive(data) then
-		table.insert(data.active, key)
+	-- Un nouvel animal se met au travail tout seul s'il fait partie des meilleurs.
+	if not AnimalRules.equipBest(sim) then
+		changed(sim)
 	end
-	changed(sim)
 end
 
 local function pay(sim: Sim, price: number): boolean

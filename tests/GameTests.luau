@@ -71,7 +71,7 @@ local function freeTile(sim: PlanetSim.Sim, near: Vector3, minimum: number): num
 		if
 			distance >= minimum
 			and distance < bestDistance
-			and not PlanetSim.isOccupied(sim.data.planet, sim.data.trees, sim.data.machines, tile)
+			and PlanetSim.isFree(sim.data.planet, sim.data.trees, sim.data.machines, tile)
 		then
 			best, bestDistance = tile, distance
 		end

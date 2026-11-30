@@ -659,6 +659,18 @@ function PlayerSession.new(
 				sim:fuse(key)
 			end
 		end,
+		equipBest = function()
+			sim:equipBest()
+		end,
+		fuseAll = function()
+			sim:fuseAll()
+		end,
+		-- « Planter tout » : sur la planète où il se trouve, sans viser de case.
+		plantAll = function()
+			if onPlanet() then
+				sim:plantAll()
+			end
+		end,
 		-- Pose et retrait : sur sa planète.
 		placeMachine = function(id, tile)
 			if isInteger(id) and isInteger(tile) and onPlanet() then

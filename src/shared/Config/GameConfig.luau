@@ -128,12 +128,16 @@ local GameConfig = {
 		Pickup = 7, -- aimant à feuilles : elles volent vers le joueur dans ce rayon
 		Composter = 7, -- dépôt des feuilles du sac
 		Build = 7.2, -- remplissage d'un emplacement fantôme
-		Machine = 12, -- pose d'une machine
+		Machine = 24, -- pose d'une machine ou d'un arbre (cases vertes autour du joueur)
 		Portal = 3.2,
 		Merchant = 16,
 		-- Marge accordée par le serveur pour le décalage réseau.
 		Tolerance = 8,
 	},
+
+	-- Écart entre deux objets posés (arbres, machines), en tailles de case : au-delà de la
+	-- diagonale (1,41), en deçà de la case suivante (2). Une case libre les sépare.
+	Spacing = 1.7,
 
 	DepositPerSecond = 30,
 	BuildInterval = 0.18, -- délai minimal entre deux tuiles posées par le joueur

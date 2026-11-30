@@ -116,6 +116,7 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `TestPasses` | `"all"`, `"coins,offline"`, `""` | Pass possédés (noms de `StoreConfig`) ; `""` : aucun |
 | `TestBuy` | `"boost"`, `"voidSeed"`, nom d'un pass | Simule un achat (pendant la partie) |
 | `TestUnique` | nombre | Met des arbres uniques dans le sac |
+| `TestSeeds` | nombre | Donne autant de graines Simples de la planète en cours (barre de graines) |
 
 Pour retirer un attribut : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
 

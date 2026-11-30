@@ -114,7 +114,7 @@ end)
 suite:test("les places d'arbres vont de 15 à 20, puis 40 après quatre renaissances", function()
 	local sim = Helpers.newSim()
 	check(Economy.treeLimit(sim.data) == 15, "limite de départ")
-	Helpers.fill(sim, 600)
+	Helpers.fill(sim, 50) -- de la place pour quarante arbres espacés
 	sim.data.seeds["1:simple"] = 30
 	for _ = 2, 15 do
 		check(Helpers.plantSeed(sim, "simple"), "plantation")

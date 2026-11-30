@@ -329,6 +329,12 @@ StudioTools.watch(function(name: string, value: number)
 			StudioTools.advance(session.sim, value)
 		elseif name == "TestUnique" then
 			StudioTools.giveUniqueTrees(session.sim, value)
+		elseif name == "TestSeeds" then
+			-- Des graines Simples de la planète en cours, pour essayer la barre de graines.
+			local data = session.sim.data
+			local key = `{data.planet}:simple`
+			data.seeds[key] = (data.seeds[key] or 0) + value
+			session:resend()
 		end
 	end
 end)

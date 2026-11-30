@@ -74,7 +74,7 @@ end
 local function visitSpot(sim: PlanetSim.Sim): (number, Vector3)
 	local visit = sim.visit :: any
 	for _, tile in visit.tiles do
-		if not PlanetSim.isOccupied(visit.past.planet, visit.past.trees, {}, tile) then
+		if PlanetSim.isFree(visit.past.planet, visit.past.trees, {}, tile) then
 			local center = CubeSphere.center(tile, visit.surface.tilesPerEdge)
 			return tile, away(center, 6, visit.surface.radius)
 		end

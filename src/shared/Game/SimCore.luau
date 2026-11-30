@@ -120,9 +120,38 @@ function SimCore.occupied(sim: Sim): { [number]: boolean }
 	return built
 end
 
+-- Vrai si un arbre ou une machine posée est sur `tile` ou sur une tuile voisine, diagonales
+-- comprises : il faut une case libre entre deux objets, pour que les feuilles tombent.
+function SimCore.crowded(
+	n: number,
+	trees: { PlayerData.Tree },
+	machines: { PlayerData.Machine },
+	tile: number
+): boolean
+	local center = CubeSphere.center(tile, n)
+	local side = CubeSphere.center(CubeSphere.neighbors(n)[tile][1], n)
+	-- Une voisine en diagonale est à environ 1,41 case ; la suivante en ligne, à 2.
+	local limit = math.cos(math.acos(math.clamp(center:Dot(side), -1, 1)) * GameConfig.Spacing)
+	local function near(other: number): boolean
+		return other ~= 0 and CubeSphere.center(other, n):Dot(center) > limit
+	end
+	for _, tree in trees do
+		if near(tree.tile) then
+			return true
+		end
+	end
+	for _, machine in machines do
+		if near(machine.tile) then
+			return true
+		end
+	end
+	return false
+end
+
 -- Vrai si le joueur peut poser sur `tile` un objet de rayon `radius`, sur la planète où il
--- se trouve ; sinon explique pourquoi.
-function SimCore.canPlaceAt(sim: Sim, tile: number, radius: number, playerUp: Vector3?): boolean
+-- se trouve ; sinon explique pourquoi. `anywhere` : sans regarder où est le joueur (« Planter
+-- tout », décidé par le serveur).
+function SimCore.canPlaceAt(sim: Sim, tile: number, radius: number, playerUp: Vector3?, anywhere: boolean?): boolean
 	local visit = sim.visit
 	local surface = if visit then visit.surface else sim.surface
 	local occupied = if visit
@@ -131,6 +160,15 @@ function SimCore.canPlaceAt(sim: Sim, tile: number, radius: number, playerUp: Ve
 	if not surface.placed[tile] or occupied[tile] then
 		SimCore.notice(sim, "notice.tile")
 		return false
+	end
+	local trees = if visit then visit.past.trees else sim.data.trees
+	local machines = if visit then {} else sim.data.machines
+	if SimCore.crowded(surface.tilesPerEdge, trees, machines, tile) then
+		SimCore.notice(sim, "notice.spacing")
+		return false
+	end
+	if anywhere then
+		return true
 	end
 	local center = CubeSphere.center(tile, surface.tilesPerEdge)
 	local clearance = radius + MovementConfig.FootRadius

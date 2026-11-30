@@ -79,6 +79,8 @@ export type PlanetView = {
 	setPile: (self: PlanetView, id: number, up: Vector3, amount: number) -> (),
 	removePile: (self: PlanetView, id: number, toward: Vector3?) -> (),
 	setPreview: (self: PlanetView, tile: number?, valid: boolean?) -> (),
+	-- Allume ces cases (vide : n'en allume aucune).
+	setHighlights: (self: PlanetView, tiles: { number }) -> (),
 	-- Garde les particules de la planète autour du joueur et anime les arbres uniques proches.
 	follow: (self: PlanetView, up: Vector3) -> (),
 	setVisible: (self: PlanetView, visible: boolean) -> (),
@@ -169,6 +171,10 @@ function PlanetView.new(
 	local preview = Shapes.block(objectFolder, Vector3.new(5, 0.2, 5), CFrame.new(center), GHOST_COLOR)
 	preview.Material = Enum.Material.Neon
 	preview.Transparency = 1
+
+	-- Les cases où l'on peut planter ou poser, allumées pendant la plantation.
+	local lit: { [number]: BasePart } = {}
+	local spare: { BasePart } = {}
 
 	local mark = Shapes.pillar(objectFolder, 7, 0.2, CFrame.new(center), MARK_COLOR)
 	mark.Material = Enum.Material.Neon
@@ -479,6 +485,36 @@ function PlanetView.new(
 			task.delay(GLIDE + 0.05, function()
 				pile.model:Destroy()
 			end)
+		end,
+
+		setHighlights = function(_, tiles: { number })
+			local wanted: { [number]: boolean } = {}
+			for _, tile in tiles do
+				wanted[tile] = true
+			end
+			for tile, part in lit do
+				if not wanted[tile] then
+					lit[tile] = nil
+					part.Transparency = 1
+					table.insert(spare, part)
+				end
+			end
+			for tile in wanted do
+				if not lit[tile] then
+					local part = table.remove(spare)
+					if not part then
+						local made = Shapes.block(objectFolder, Vector3.one, CFrame.new(center), Color3.fromRGB(80, 255, 120))
+						made.Material = Enum.Material.Neon
+						part = made
+					end
+					local base, width, depth = tileFrame(tile)
+					local shown = part :: BasePart
+					shown.Size = Vector3.new(width * 0.7, 0.15, depth * 0.7)
+					shown.CFrame = base * CFrame.new(0, 0.12, 0)
+					shown.Transparency = 0.55
+					lit[tile] = shown
+				end
+			end
 		end,
 
 		setPreview = function(_, tile: number?, valid: boolean?)

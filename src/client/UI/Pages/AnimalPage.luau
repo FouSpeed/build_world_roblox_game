@@ -1,5 +1,6 @@
 --!strict
--- « Mes animaux » : choisir ceux qui travaillent et fusionner les identiques.
+-- « Mes animaux » : choisir ceux qui travaillent et fusionner les identiques, un par un ou d'un
+-- seul bouton (« Équiper les meilleurs », « Tout fusionner »).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -20,6 +21,11 @@ type Row = Window.Row
 
 local AnimalPage = {}
 
+-- La puissance d'un animal : ce qu'il fait par minute, bonus compris.
+local function power(key: string): number
+	return Economy.animalPower(ClientState.data, key) * Economy.speed(ClientState.data) * 60
+end
+
 local function describe(key: string): (string, Color3, string)
 	local species = PlayerData.parseAnimal(key)
 	local role, rarity = Loot.parseSpecies(species)
@@ -27,9 +33,10 @@ local function describe(key: string): (string, Color3, string)
 		role = Locale.text(`role.{role}`),
 		rarity = Locale.text(`rarity.{rarity}`),
 		-- Actions par minute : plus parlant qu'une fraction par seconde.
-		n = Locale.decimal(Economy.animalPower(ClientState.data, key) * Economy.speed(ClientState.data) * 60),
+		n = Locale.decimal(power(key)),
 	})
-	return Locale.animalName(key), LootConfig.RarityColors[rarity :: string], detail
+	local name = `{Locale.animalName(key)} · {Locale.text("animal.power", { n = Locale.decimal(power(key)) })}`
+	return name, LootConfig.RarityColors[rarity :: string], detail
 end
 
 function AnimalPage.page(): Window.Page
@@ -91,6 +98,34 @@ function AnimalPage.page(): Window.Page
 		})
 		return { title = Locale.text("animals.title"), rows = rows }
 	end
+
+	-- Les deux boutons automatiques.
+	local canFuse = false
+	for key, count in data.animals do
+		local _, stars = PlayerData.parseAnimal(key)
+		if stars < AnimalConfig.MaxStars and count >= AnimalConfig.FusionCount then
+			canFuse = true
+		end
+	end
+	local auto: { Window.Button } = {
+		{
+			text = Locale.text("button.equipBest"),
+			color = Kit.Colors.Green,
+			run = function()
+				ClientState.send("equipBest")
+			end,
+		},
+	}
+	if canFuse then
+		table.insert(auto, {
+			text = Locale.text("button.fuseAll"),
+			color = Kit.Colors.Orange,
+			run = function()
+				ClientState.send("fuseAll")
+			end,
+		})
+	end
+	table.insert(rows, { key = "auto", title = "", buttons = auto })
 
 	table.insert(rows, { title = Locale.text("animals.owned") })
 	for _, key in keys do

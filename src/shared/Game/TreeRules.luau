@@ -190,7 +190,7 @@ end
 
 -- Plante une graine de la planète où est le joueur, ou une graine du vide : c'est ici que se
 -- décide la rareté de l'arbre.
-function TreeRules.plantSeed(sim: Sim, seed: string, tile: number, playerUp: Vector3?): boolean
+function TreeRules.plantSeed(sim: Sim, seed: string, tile: number, playerUp: Vector3?, anywhere: boolean?): boolean
 	local data = sim.data
 	local planet = plot(sim)
 	local void = seed == StoreConfig.VoidSeed.Key
@@ -206,7 +206,7 @@ function TreeRules.plantSeed(sim: Sim, seed: string, tile: number, playerUp: Vec
 	if not void and not fixed and not Loot.tier(seed) then
 		return false
 	end
-	if not SimCore.canPlaceAt(sim, tile, GameConfig.Tree.Kinds.basic.Obstacle, playerUp) then
+	if not SimCore.canPlaceAt(sim, tile, GameConfig.Tree.Kinds.basic.Obstacle, playerUp, anywhere) then
 		return false
 	end
 	local kind = seed
@@ -227,7 +227,7 @@ function TreeRules.plantSeed(sim: Sim, seed: string, tile: number, playerUp: Vec
 end
 
 -- Replante un arbre de l'inventaire, avec son niveau.
-function TreeRules.plantStored(sim: Sim, id: number, tile: number, playerUp: Vector3?): boolean
+function TreeRules.plantStored(sim: Sim, id: number, tile: number, playerUp: Vector3?, anywhere: boolean?): boolean
 	local data = sim.data
 	local planet = plot(sim)
 	for index, stored in data.storedTrees do
@@ -235,7 +235,7 @@ function TreeRules.plantStored(sim: Sim, id: number, tile: number, playerUp: Vec
 			if (stored.planet ~= planet and stored.kind ~= "unique") or limitReached(sim) then
 				return false
 			end
-			if not SimCore.canPlaceAt(sim, tile, GameConfig.Tree.Kinds[stored.kind].Obstacle, playerUp) then
+			if not SimCore.canPlaceAt(sim, tile, GameConfig.Tree.Kinds[stored.kind].Obstacle, playerUp, anywhere) then
 				return false
 			end
 			table.remove(data.storedTrees, index)
@@ -244,6 +244,117 @@ function TreeRules.plantStored(sim: Sim, id: number, tile: number, playerUp: Vec
 		end
 	end
 	return false
+end
+
+-- Les tuiles où un arbre peut pousser sur la planète où est le joueur, les plus proches du
+-- composteur d'abord (sur une planète terminée : du départ).
+function TreeRules.freeTiles(sim: Sim): { number }
+	local visit = sim.visit
+	local planet, trees = plot(sim)
+	local surface = if visit then visit.surface else sim.surface
+	local machines = if visit then {} else sim.data.machines
+	local occupied = SimCore.builtTiles(planet, trees, machines)
+	local n = surface.tilesPerEdge
+	local kind = PlanetCatalog.get(planet)
+	local anchor = CubeSphere.refId(kind.Spawn, n)
+	for _, machine in machines do
+		if machine.tile ~= 0 and SimCore.isComposter(machine.kind) then
+			anchor = machine.tile
+		end
+	end
+	local near = CubeSphere.center(anchor, n)
+	local list, score = {}, {}
+	for tile in surface.placed do
+		if not occupied[tile] then
+			table.insert(list, tile)
+			score[tile] = CubeSphere.center(tile, n):Dot(near)
+		end
+	end
+	table.sort(list, function(a, b)
+		return if score[a] ~= score[b] then score[a] > score[b] else a < b
+	end)
+	return list
+end
+
+-- Ce qui reste à planter sur la planète où est le joueur : arbres rangés les plus rares d'abord,
+-- puis graines les meilleures d'abord (sans les graines du vide, qu'on plante où l'on veut).
+local function toPlant(sim: Sim): { { stored: number?, seed: string? } }
+	local data = sim.data
+	local planet = plot(sim)
+	local stored = {}
+	for _, tree in data.storedTrees do
+		if tree.planet == planet then
+			table.insert(stored, tree)
+		end
+	end
+	table.sort(stored, function(a, b)
+		return if Loot.rank(a.kind) ~= Loot.rank(b.kind) then Loot.rank(a.kind) > Loot.rank(b.kind) else a.id < b.id
+	end)
+	local list = {}
+	for _, tree in stored do
+		table.insert(list, { stored = tree.id })
+	end
+	local seeds = {}
+	local prefix = `{planet}:`
+	for key, count in data.seeds do
+		if count > 0 and string.sub(key, 1, #prefix) == prefix then
+			table.insert(seeds, string.sub(key, #prefix + 1))
+		end
+	end
+	local function quality(seed: string): number
+		for index, tier in LootConfig.Tiers do
+			if tier.Key == seed then
+				return index
+			end
+		end
+		return 10 + Loot.rank(seed)
+	end
+	table.sort(seeds, function(a, b)
+		return quality(a) > quality(b)
+	end)
+	for _, seed in seeds do
+		for _ = 1, TreeRules.seedCount(data, planet, seed) do
+			table.insert(list, { seed = seed })
+		end
+	end
+	return list
+end
+
+-- « Planter tout » : plante tout ce qui peut l'être, jusqu'à la limite d'arbres, sur les
+-- meilleures cases libres. Renvoie le nombre d'arbres plantés.
+function TreeRules.plantAll(sim: Sim): number
+	local planted = 0
+	local _, trees = plot(sim)
+	local n = (if sim.visit then sim.visit.surface else sim.surface).tilesPerEdge
+	local machines = if sim.visit then {} else sim.data.machines
+	for _, item in toPlant(sim) do
+		if #trees >= Economy.treeLimit(sim.data) then
+			if planted == 0 then
+				SimCore.notice(sim, "notice.treeLimit", { max = Economy.treeLimit(sim.data) })
+			end
+			break
+		end
+		local done = false
+		for _, tile in TreeRules.freeTiles(sim) do
+			if not SimCore.crowded(n, trees, machines, tile) then
+				done = if item.stored
+					then TreeRules.plantStored(sim, item.stored, tile, nil, true)
+					else TreeRules.plantSeed(sim, item.seed :: string, tile, nil, true)
+				break
+			end
+		end
+		if not done then
+			if planted == 0 then
+				SimCore.notice(sim, "notice.noRoom")
+			end
+			break
+		end
+		planted += 1
+	end
+	if planted > 0 then
+		SimCore.notice(sim, "notice.plantedAll", { n = planted })
+	end
+	return planted
 end
 
 -- Enlève un arbre : un arbre basique est détruit, les autres vont dans l'inventaire.
