@@ -10,6 +10,9 @@ Demander avant tout téléchargement ou installation.
 - `src/client` : affichage et interface. `src/server` : sessions, sauvegarde, vérifications.
 - `tests` : lancés dans Studio. Serveur MCP de Studio : voir la mémoire `studio-mcp-access`.
 - Construire : `.\tools\rojo.exe build -o build\BuildAPlanet.rbxl` ; synchroniser : `.\tools\rojo.exe serve`.
+- Skills du projet (`.claude/skills`) : `/reprendre` (début de session), `/tester-studio` (tests filtrés),
+  `/faire-le-point` (fin de session, met à jour `AVANCEMENT.md`). Studio offre aussi ses skills
+  officiels (`list_roblox_skills`) : ne les charger que si la tâche en a besoin.
 
 ## Économiser le contexte (forfait Pro)
 
