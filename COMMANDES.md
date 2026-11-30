@@ -1,0 +1,102 @@
+# Commandes utiles pour avancer et tester vite
+
+Un pense-bête. Le détail est dans `README.md` (sections « Lancer le projet » et « Tester »).
+
+## 1. Avec Claude (dans la conversation)
+
+| Je tape | Ce que ça fait |
+|---|---|
+| `/reprendre` | Début de session : où on en est et la prochaine étape |
+| `/tester-studio` | Lance les tests dans Studio et ne montre que le résultat |
+| `/faire-le-point` | Fin de session : met à jour `AVANCEMENT.md` |
+| `/clear` | Vide la conversation (à faire après `/faire-le-point`) |
+
+Studio doit être ouvert, avec *Enable Studio as MCP server* activé dans l'Assistant, pour que Claude
+puisse tester.
+
+## 2. Mettre le nouveau code dans Studio (PowerShell, dans le dossier du projet)
+
+Reconstruire le jeu, puis rouvrir `build\BuildAPlanet.rbxl` dans Studio :
+
+```powershell
+.\tools\rojo.exe build -o build\BuildAPlanet.rbxl
+```
+
+Ou synchroniser en direct (si le bouton **Rojo → Connect** apparaît dans Studio) :
+
+```powershell
+.\tools\rojo.exe serve
+```
+
+Où en est le code :
+
+```powershell
+git status -sb
+```
+
+```powershell
+git log --oneline -5
+```
+
+## 3. Dans Studio
+
+- **F5** : jouer. **Maj + F5** : arrêter.
+- Barre de commandes : menu *Affichage* (*View*) → *Barre de commandes* (*Command Bar*).
+- **Partie neuve à chaque Play** : tant que l'accès de Studio aux services d'API est désactivé
+  (réglage par défaut), rien n'est sauvegardé. Chaque Play est donc un tout nouveau joueur.
+
+### Lancer tous les tests (pendant une partie, côté serveur, environ 3 min)
+
+```lua
+local r = require(game.ServerStorage.Tests.RunAll).run()
+for line in r:gmatch("[^\n]+") do
+	if line:find("ÉCHEC") or line:find("TOUT PASSE") or line:find("réussis") then print(line) end
+end
+```
+
+## 4. Aides de test (Studio seulement, ignorées dans le jeu publié)
+
+On les tape dans la barre de commandes, avant Play ou pendant la partie (côté serveur).
+
+```lua
+game.ServerStorage:SetAttribute("TestCoins", 1000000)
+```
+
+| Je tape `SetAttribute(…)` | Effet |
+|---|---|
+| `"TestCoins", 1000000` | Donne des pièces |
+| `"TestXp", 5000` | Donne de l'XP, donc des points de compétence |
+| `"TestSeeds", 10` | Donne 10 graines Simples de la planète en cours |
+| `"TestTrees", 40` | Plante 40 arbres d'un coup |
+| `"TestFill", 1` | Remplit la planète (`0.5` : à moitié) ; retirer l'attribut avant de recommencer |
+| `"TestPlanet", 5` | Termine les planètes jusqu'à la planète 5 (`11` : le Nexus niveau 1, `12` : niveau 2) |
+| `"TestVisit", 1` | Retour direct sur une planète terminée (`1` : la Terre) |
+| `"TestResource", 50000` | Donne des ressources de planète |
+| `"TestRelics", 3` | Donne 3 reliques au hasard |
+| `"TestUnique", 1` | Met un arbre unique dans le sac |
+| `"TestAbsence", 3600` | Simule 1 heure d'absence (gains hors ligne) |
+| `"TestFriends", true` | Tous les joueurs sont amis (à plusieurs) |
+| `"TestRestricted", true` | Joueur sans tirage au sort (à poser **avant** Play) |
+| `"TestStore", true` | Boutique d'essai, sans Robux |
+| `"TestPasses", "all"` | Tous les pass (`""` : aucun) |
+| `"TestBuy", "boost"` | Simule un achat (`"voidSeed"`, ou le nom d'un pass) |
+
+Retirer une aide : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
+
+## 5. Recettes rapides
+
+| Pour tester… | Faire |
+|---|---|
+| La dorée garantie | Play, puis attendre 20 s sur la Terre : flèche + message. Ne rien faire : elle tremble puis s'envole à 15 s, et revient 10 s plus tard |
+| Le premier œuf Rare | `TestCoins` 1000, aller sur l'île, ouvrir l'Œuf Simple |
+| Les rares qui s'enfuient | `TestCoins` 100000, acheter « créatures rares » au niveau 10 sur le panneau près du portail, puis guetter les dorées (8 s) et arc-en-ciel (12 s) |
+| Une planète avancée | `TestPlanet` puis le numéro |
+| Le rebirth | `TestPlanet` 12 (niveau 1 du Nexus rempli), puis le panneau de l'autel dans le lobby |
+| À plusieurs | Onglet *Test* → 2 joueurs, « serveur et clients » → Démarrer |
+
+## 6. Touches dans le jeu
+
+| | Se déplacer | Sauter | Caméra | Ouvrir (œufs, panneaux) |
+|---|---|---|---|---|
+| PC | ZQSD / WASD / flèches | Espace | Clic droit maintenu | E |
+| Téléphone | Joystick | Bouton de saut | Glisser un doigt | Appui |
