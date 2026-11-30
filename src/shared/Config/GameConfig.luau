@@ -1,7 +1,7 @@
 --!strict
 -- Toutes les valeurs d'équilibrage. Durées en secondes, distances en studs.
--- Le rythme visé (première machine en moins de 10 minutes, Terre en 45 à 60 minutes)
--- se vérifie avec tests/PaceTests.
+-- Le rythme visé (Terre en 10 à 15 minutes, puis des planètes qui ne ralentissent pas, voir
+-- PROMPT.md section 13) se vérifie avec tests/PaceTests.
 
 export type MachineKind = {
 	Price: number, -- prix du premier exemplaire (0 : non vendu)
@@ -17,54 +17,19 @@ export type MachineKind = {
 }
 
 local machines: { [string]: MachineKind } = {
-	-- Composteur manuel offert au départ de chaque planète.
+	-- Le composteur, seule machine du jeu (phase 7) : offert sur la planète 1, il suit le joueur
+	-- de planète en planète avec son niveau. Débit en feuilles par seconde.
 	basic = {
 		Price = 0,
 		PriceGrowth = 1,
 		MaxOwned = 1,
-		MaxLevel = 5,
-		UpgradePrice = 60,
-		UpgradeGrowth = 1.9,
-		Rate = 0.21,
-		RatePerLevel = 0.06,
+		MaxLevel = 30,
+		UpgradePrice = 30,
+		UpgradeGrowth = 1.42,
+		Rate = 1.5,
+		RatePerLevel = 0.75,
 		Radius = 0,
 		Obstacle = 1.8,
-	},
-	composter = {
-		Price = 220,
-		PriceGrowth = 2.2,
-		MaxOwned = 3,
-		MaxLevel = 5,
-		UpgradePrice = 120,
-		UpgradeGrowth = 1.8,
-		Rate = 0.15,
-		RatePerLevel = 0.06,
-		Radius = 0,
-		Obstacle = 1.8,
-	},
-	collector = {
-		Price = 100,
-		PriceGrowth = 2.5,
-		MaxOwned = 2,
-		MaxLevel = 5,
-		UpgradePrice = 90,
-		UpgradeGrowth = 1.8,
-		Rate = 0.25,
-		RatePerLevel = 0.1,
-		Radius = 14,
-		Obstacle = 1.4,
-	},
-	placer = {
-		Price = 320,
-		PriceGrowth = 2.5,
-		MaxOwned = 2,
-		MaxLevel = 5,
-		UpgradePrice = 180,
-		UpgradeGrowth = 1.8,
-		Rate = 0.2,
-		RatePerLevel = 0.08,
-		Radius = 0,
-		Obstacle = 1.4,
 	},
 }
 
@@ -74,21 +39,22 @@ local GameConfig = {
 	MaxPlayers = 8,
 
 	Machines = machines,
-	ShopOrder = { "collector", "composter", "placer" },
+	-- Machines en vente chez le marchand : aucune pour l'instant, le composteur est offert.
+	ShopOrder = {} :: { string },
 
 	Tree = {
 		-- Les arbres sont la seule source de pièces : un arbre plus rare en rapporte
 		-- davantage chaque seconde et fait tomber plus de feuilles.
 		Kinds = {
-			basic = { DropInterval = 1.5, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1, ResourcePerSecond = 0.01 },
-			common = { DropInterval = 1.4, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1.2, ResourcePerSecond = 0.012 },
-			rare = { DropInterval = 1.15, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1.8, ResourcePerSecond = 0.018 },
-			epic = { DropInterval = 0.95, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 3, ResourcePerSecond = 0.03 },
-			legendary = { DropInterval = 0.75, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 5.5, ResourcePerSecond = 0.055 },
-			mythic = { DropInterval = 0.6, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 10, ResourcePerSecond = 0.1 },
-			celestial = { DropInterval = 0.45, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 20, ResourcePerSecond = 0.2 },
+			basic = { DropInterval = 0.75, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1, ResourcePerSecond = 0.01 },
+			common = { DropInterval = 0.7, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1.2, ResourcePerSecond = 0.012 },
+			rare = { DropInterval = 0.575, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 1.8, ResourcePerSecond = 0.018 },
+			epic = { DropInterval = 0.475, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 3, ResourcePerSecond = 0.03 },
+			legendary = { DropInterval = 0.375, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 5.5, ResourcePerSecond = 0.055 },
+			mythic = { DropInterval = 0.3, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 10, ResourcePerSecond = 0.1 },
+			celestial = { DropInterval = 0.225, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 20, ResourcePerSecond = 0.2 },
 			-- L'arbre unique (graine du vide seulement) : deux fois un arbre céleste.
-			unique = { DropInterval = 0.225, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 40, ResourcePerSecond = 0.4 },
+			unique = { DropInterval = 0.1125, DropRadius = 11, Obstacle = 1.2, CoinsPerSecond = 40, ResourcePerSecond = 0.4 },
 		},
 
 		Limit = 15, -- arbres par planète au départ, arbre basique compris
@@ -131,8 +97,8 @@ local GameConfig = {
 	},
 
 	Bag = {
-		BaseCapacity = 20,
-		CapacityPerLevel = 10,
+		BaseCapacity = 50,
+		CapacityPerLevel = 20,
 		MaxLevel = 10,
 		Price = 40,
 		PriceGrowth = 1.55,
@@ -147,7 +113,9 @@ local GameConfig = {
 	Rebirth = {
 		Crystals = 1,
 		CoinBonusPerCrystal = 0.25,
-		SpeedBonusPerCrystal = 0.1,
+		-- Un cristal par décollage : assez de vitesse pour que les planètes, plus grandes, se
+		-- remplissent de plus en plus vite (tests/PaceTests).
+		SpeedBonusPerCrystal = 0.6,
 	},
 
 	Level = {
@@ -157,7 +125,7 @@ local GameConfig = {
 	},
 
 	Reach = {
-		Pickup = 3.4, -- ramassage des feuilles
+		Pickup = 7, -- aimant à feuilles : elles volent vers le joueur dans ce rayon
 		Composter = 7, -- dépôt des feuilles du sac
 		Build = 7.2, -- remplissage d'un emplacement fantôme
 		Machine = 12, -- pose d'une machine

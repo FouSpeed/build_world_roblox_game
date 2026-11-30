@@ -36,7 +36,7 @@ Le joueur se trouve sur une petite planète presque vide : quelques tuiles de te
 
 ### Forme et déplacement
 - Le joueur **marche sur une sphère**, avec une gravité dirigée vers son centre.
-- La surface est faite de **tuiles carrées courbées** autour de la sphère (pas de cubes en escalier ni d'hexagones). Première planète : 1 536 tuiles, environ 135 studs de diamètre, un tour en 26 secondes environ. La planète Roche : 1 944 tuiles.
+- La surface est faite de **tuiles carrées courbées** autour de la sphère (pas de cubes en escalier ni d'hexagones). Première planète : 486 tuiles, environ 75 studs de diamètre, un tour en 15 secondes environ (phase 7 ; tailles des dix planètes : section 13).
 - Le joueur est **retenu au bord** des tuiles posées : il ne tombe jamais à travers la planète.
 - Les trous laissent voir un **noyau lumineux**.
 
@@ -364,9 +364,9 @@ C'est le **plus gros risque** du projet.
 
 ## 12. À confirmer avec moi avant la phase concernée
 
-Les questions sur la phase 6 sont tranchées dans les sections 6 et 9. Pour la phase 7, me proposer avant
-l'étape concernée : le nom et l'apparence de la planète 11, les prix de l'autel du rebirth, les créatures
-des planètes 6 à 11 et les valeurs chiffrées (rythme, tailles, gains).
+Les questions sur la phase 6 sont tranchées dans les sections 6 et 9. Phase 7 : le nom de la planète 11,
+les créatures des planètes 6 à 11, les prix de l'autel et les valeurs chiffrées sont laissés à ton choix
+(à dire dans le compte rendu de l'étape).
 
 ## 13. Phase 7 : un jeu plus rapide et plus gratifiant
 
@@ -379,8 +379,9 @@ des planètes 6 à 11 et les valeurs chiffrées (rythme, tailles, gains).
 
 ### Rythme
 - Planète 1 : **10 à 15 minutes** de jeu actif (au lieu de 45 à 60).
-- Chaque planète est plus grande que la précédente, mais les bonus du joueur grandissent plus vite : le
-  temps par planète **reste stable ou baisse** (10 à 20 minutes).
+- Chaque planète est plus grande que la précédente, mais les bonus du joueur grandissent vite : chaque
+  planète **se remplit plus vite** que la précédente (plus de tuiles par minute) et dure **10 à 20
+  minutes**.
 - Après un rebirth, les planètes 1 à 10 se refont **nettement plus vite** que la fois d'avant.
 - **Feuilles par bloc** presque fixes d'une planète à l'autre (plus de 3 à 15) : la difficulté vient de la
   taille et des prix.
@@ -402,6 +403,8 @@ des planètes 6 à 11 et les valeurs chiffrées (rythme, tailles, gains).
   proche).
 - Elle grandit à chaque niveau jusqu'à une **taille maximale mesurée sur téléphone** (cible : environ
   3 000 tuiles). Ensuite, chaque niveau coûte plus de feuilles par bloc.
+- **Ses blocs deviennent de plus en plus beaux** avec le niveau : couleurs plus riches, puis motifs,
+  reflets, lueur et petites particules aux paliers hauts.
 - Chaque niveau rempli rapporte des **Éclats de noyau**, d'autant plus que le niveau est haut.
 - Les Éclats achètent chez le marchand des planètes des améliorations **sans niveau maximal** (+2 % par
   niveau, chaque niveau 20 % plus cher) : vitesse de recyclage, feuilles des arbres, capacité du sac,

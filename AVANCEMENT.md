@@ -15,13 +15,16 @@ Dernière mise à jour : 29 novembre 2026
   `receipts`). Boutique d'essai en jeu (Studio, 1 joueur, français) : pass pièces, boost, achat et
   plantation d'une graine du vide, arbre unique, joueur concerné, hors ligne 12 h ; aucune erreur.
 
-- Phase **7** (refonte « dopamine ») : cahier des charges écrit (`PROMPT.md` section 13, 30/11), sur la
-  branche `phase-7`. Aucun code encore.
+- Phase **7** (refonte « dopamine », `PROMPT.md` section 13), branche `phase-7`. Étape 1 codée (30/11) :
+  dix planètes de 486 à 1 944 tuiles, composteur seule machine (les autres remboursées, sauvegarde v6),
+  décollage qui garde pièces, composteur et sac, feuilles ×2, aimant 7 studs, sac 50, cristal +60 % de
+  vitesse, panneau « 🍂/s → 🧱/s ». 154 tests réussis ; joueur automatique : Terre en 11-12 min, puis
+  11 à 17 min par planète, de 38 à 117 tuiles/min. Pas encore essayée en jouant.
 
 ## Prochaine étape
 
-1. L'utilisateur relit `PROMPT.md` section 13, puis étape 1 de la phase 7 : rythme (Terre en 10-15 min),
-   dix planètes et leurs tailles, composteur seul, décollage, aimant et sac.
+1. L'utilisateur essaie l'étape 1 dans Studio (Terre, décollage, composteur). Puis étape 2 : barre de
+   graines, « Planter tout », espacement, animaux automatiques.
 2. Après la phase 7 : identifiants de la boutique (`README.md`, « Boutique Robux ») dans
    `src/shared/Config/StoreConfig.luau`, puis vraie fenêtre d'achat de test (`TestStore` retiré).
 

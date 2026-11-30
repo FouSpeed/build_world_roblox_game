@@ -9,9 +9,15 @@ local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local Guests = require(script.Parent.Guests)
 local Resize = require(script.Parent.Resize)
 
-local VERSION = 5
+local VERSION = 6
 -- Taille des planètes des parties de la version 1, qui ne l'enregistraient pas.
 local V1_TILES_PER_EDGE = { 12, 14 }
+-- Machines retirées en version 6 (phase 7) : prix d'achat et de chaque niveau, remboursés.
+local V6_REFUNDS = {
+	composter = { buy = 220, level = 120 },
+	collector = { buy = 100, level = 90 },
+	placer = { buy = 320, level = 180 },
+}
 
 export type Machine = {
 	id: number,
@@ -142,8 +148,9 @@ function PlayerData.seedKey(planet: number, seed: string): string
 	return `{planet}:{seed}`
 end
 
--- Installe le joueur au début de la planète `index` : ce qui repart à zéro à la
--- renaissance est remis ici, le reste n'est pas touché.
+-- Installe le joueur au début de la planète `index` : ce qui repart à zéro au décollage
+-- (feuilles et blocs) est remis ici, le reste n'est pas touché. Le composteur suit le joueur
+-- avec son niveau ; les pièces et l'amélioration du sac aussi.
 function PlayerData.startPlanet(data: Data, index: number)
 	local kind = PlanetCatalog.get(index)
 	assert(kind, `Planète inconnue : {index}`)
@@ -151,17 +158,21 @@ function PlayerData.startPlanet(data: Data, index: number)
 
 	data.planet = index
 	data.tilesPerEdge = n
-	data.coins = 0
 	data.leaves = 0
 	data.hopper = 0
 	data.compost = 0
 	data.blocks = 0
-	data.bagLevel = 0
 
 	data.tiles = Resize.startTiles(index)
 
+	local level = 1
+	for _, machine in data.machines do
+		if machine.kind == "basic" then
+			level = math.max(level, machine.level)
+		end
+	end
 	data.machines = {
-		{ id = data.nextMachineId, kind = "basic", level = 1, tile = CubeSphere.refId(kind.Composter, n) },
+		{ id = data.nextMachineId, kind = "basic", level = level, tile = CubeSphere.refId(kind.Composter, n) },
 	}
 	data.nextMachineId += 1
 	data.trees = {
@@ -218,6 +229,17 @@ function PlayerData.migrate(data: Data)
 	data.boost = data.boost or 0
 	data.voidSeeds = data.voidSeeds or 0
 	data.receipts = data.receipts or {}
+	-- Version 5 → 6 : le composteur est la seule machine ; les autres sont remboursées.
+	local kept = {}
+	for _, machine in data.machines do
+		local refund = V6_REFUNDS[machine.kind]
+		if refund then
+			data.coins += refund.buy + refund.level * (machine.level - 1)
+		else
+			table.insert(kept, machine)
+		end
+	end
+	data.machines = kept
 	if data.planet == 0 then
 		PlayerData.startPlanet(data, 1)
 	end

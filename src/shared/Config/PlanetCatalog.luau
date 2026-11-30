@@ -1,5 +1,5 @@
 --!strict
--- Les planètes du jeu, dans l'ordre des renaissances. Distances en studs. Les cinq premières
+-- Les planètes du jeu, dans l'ordre des décollages. Distances en studs. Les cinq premières
 -- sont décrites dans `Planets`, les suivantes sont générées (voir PlanetGenerator) : toujours
 -- passer par `PlanetCatalog.get`.
 
@@ -45,79 +45,63 @@ export type PlanetKind = {
 	Colors: Colors,
 }
 
--- À partir de la planète 3, la taille ne change plus : celle de la Roche (1 944 tuiles, le cran
--- au-dessus dépasserait 2 000). La difficulté vient du coût d'un bloc.
-local function large(key: string, resource: string, leavesPerBlock: number, colors: Colors): PlanetKind
+-- Les dix planètes (phase 7) : chacune un cran plus grande que la précédente, de 486 tuiles
+-- (planète 1) à 1 944 (planète 10, le cran au-dessus dépasserait 2 000). Le coût d'un bloc
+-- bouge peu : la difficulté vient de la taille. Réglé sur des parties simulées (tests/PaceTests).
+local COUNT = 10
+local TILES_PER_EDGE = { 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 }
+local LEAVES_PER_BLOCK = { 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 }
+-- Au-delà de la planète 10 (anciennes parties, en attendant la planète 11).
+local BEYOND_TILES_PER_EDGE = 18
+
+-- Taille et places de départ d'une planète de `n` tuiles par arête. Le rayon garde la taille
+-- d'une tuile (environ 6,5 studs) ; le départ, le composteur, l'arbre et le portail occupent un
+-- carré de 6 × 6 tuiles sur la face du haut.
+local function shaped(kind: PlanetKind, n: number): PlanetKind
+	local s = n // 2 - 3
+	kind.TilesPerEdge = n
+	kind.Radius = n * 25 / 6
+	kind.CoreRadius = kind.Radius - 6
+	kind.Start = { Face = "Top", I = { s, s + 5 }, J = { s, s + 5 } }
+	kind.Spawn = { Face = "Top", I = s + 2, J = s + 1 }
+	kind.SpawnHeading = Vector3.new(0, 0, -1)
+	kind.Tree = { Face = "Top", I = s + 1, J = s + 4 }
+	kind.Composter = { Face = "Top", I = s + 5, J = s + 3 }
+	kind.Portal = { Face = "Top", I = s, J = s }
+	return kind
+end
+
+local function made(key: string, resource: string, colors: Colors): PlanetKind
 	return {
 		Key = key,
 		Look = { Tree = key, Ground = key, Machine = key, Air = key },
 		Resource = resource,
-		LeavesPerBlock = leavesPerBlock,
-		Radius = 75,
-		TilesPerEdge = 18,
-		CoreRadius = 69,
-		Start = { Face = "Top", I = { 6, 11 }, J = { 6, 11 } },
-		Spawn = { Face = "Top", I = 8, J = 7 },
-		SpawnHeading = Vector3.new(0, 0, -1),
-		Tree = { Face = "Top", I = 7, J = 10 },
-		Composter = { Face = "Top", I = 11, J = 9 },
-		Portal = { Face = "Top", I = 6, J = 6 },
 		Colors = colors,
-	}
+	} :: any
 end
 
 local planets: { PlanetKind } = {
-	{
-		Key = "earth",
-		Look = { Tree = "earth", Ground = "earth", Machine = "earth", Air = "earth" },
-		Resource = "humus",
-		LeavesPerBlock = 3,
-		Radius = 67,
-		TilesPerEdge = 16,
-		CoreRadius = 61.5,
-		Start = { Face = "Top", I = { 5, 10 }, J = { 5, 10 } },
-		Spawn = { Face = "Top", I = 7, J = 6 },
-		SpawnHeading = Vector3.new(0, 0, -1),
-		Tree = { Face = "Top", I = 6, J = 9 },
-		Composter = { Face = "Top", I = 10, J = 8 },
-		Portal = { Face = "Top", I = 5, J = 5 },
-		Colors = {
-			TileLight = Color3.fromRGB(118, 201, 66),
-			TileDark = Color3.fromRGB(96, 176, 52),
-			Side = Color3.fromRGB(140, 94, 56),
-			Core = Color3.fromRGB(196, 84, 12),
-			Trunk = Color3.fromRGB(133, 88, 52),
-			Foliage = Color3.fromRGB(58, 160, 70),
-			Leaf = Color3.fromRGB(255, 176, 46),
-			Resource = Color3.fromRGB(166, 104, 54),
-		},
-	},
-	{
-		Key = "rock",
-		Look = { Tree = "rock", Ground = "rock", Machine = "rock", Air = "rock" },
-		Resource = "quartz",
-		LeavesPerBlock = 3,
-		Radius = 75,
-		TilesPerEdge = 18,
-		CoreRadius = 69,
-		Start = { Face = "Top", I = { 6, 11 }, J = { 6, 11 } },
-		Spawn = { Face = "Top", I = 8, J = 7 },
-		SpawnHeading = Vector3.new(0, 0, -1),
-		Tree = { Face = "Top", I = 7, J = 10 },
-		Composter = { Face = "Top", I = 11, J = 9 },
-		Portal = { Face = "Top", I = 6, J = 6 },
-		Colors = {
-			TileLight = Color3.fromRGB(163, 166, 178),
-			TileDark = Color3.fromRGB(139, 142, 156),
-			Side = Color3.fromRGB(92, 88, 100),
-			Core = Color3.fromRGB(14, 92, 160),
-			Trunk = Color3.fromRGB(94, 84, 104),
-			Foliage = Color3.fromRGB(122, 170, 232),
-			Leaf = Color3.fromRGB(140, 226, 255),
-			Resource = Color3.fromRGB(226, 214, 255),
-		},
-	},
-	large("desert", "amber", 6, {
+	made("earth", "humus", {
+		TileLight = Color3.fromRGB(118, 201, 66),
+		TileDark = Color3.fromRGB(96, 176, 52),
+		Side = Color3.fromRGB(140, 94, 56),
+		Core = Color3.fromRGB(196, 84, 12),
+		Trunk = Color3.fromRGB(133, 88, 52),
+		Foliage = Color3.fromRGB(58, 160, 70),
+		Leaf = Color3.fromRGB(255, 176, 46),
+		Resource = Color3.fromRGB(166, 104, 54),
+	}),
+	made("rock", "quartz", {
+		TileLight = Color3.fromRGB(163, 166, 178),
+		TileDark = Color3.fromRGB(139, 142, 156),
+		Side = Color3.fromRGB(92, 88, 100),
+		Core = Color3.fromRGB(14, 92, 160),
+		Trunk = Color3.fromRGB(94, 84, 104),
+		Foliage = Color3.fromRGB(122, 170, 232),
+		Leaf = Color3.fromRGB(140, 226, 255),
+		Resource = Color3.fromRGB(226, 214, 255),
+	}),
+	made("desert", "amber", {
 		TileLight = Color3.fromRGB(240, 200, 110),
 		TileDark = Color3.fromRGB(224, 160, 82),
 		Side = Color3.fromRGB(176, 120, 58),
@@ -129,7 +113,7 @@ local planets: { PlanetKind } = {
 		Detail = Color3.fromRGB(150, 108, 72),
 		DetailAlt = Color3.fromRGB(250, 222, 150),
 	}),
-	large("ocean", "pearl", 10, {
+	made("ocean", "pearl", {
 		TileLight = Color3.fromRGB(232, 244, 255),
 		TileDark = Color3.fromRGB(58, 186, 196),
 		Side = Color3.fromRGB(108, 168, 206),
@@ -141,7 +125,7 @@ local planets: { PlanetKind } = {
 		Detail = Color3.fromRGB(214, 250, 255),
 		DetailAlt = Color3.fromRGB(132, 190, 244),
 	}),
-	large("lava", "obsidian", 15, {
+	made("lava", "obsidian", {
 		TileLight = Color3.fromRGB(82, 76, 84),
 		TileDark = Color3.fromRGB(52, 46, 54),
 		Side = Color3.fromRGB(122, 28, 20),
@@ -154,9 +138,14 @@ local planets: { PlanetKind } = {
 		DetailAlt = Color3.fromRGB(255, 190, 40),
 	}),
 }
+for index, kind in planets do
+	kind.LeavesPerBlock = LEAVES_PER_BLOCK[index]
+	shaped(kind, TILES_PER_EDGE[index])
+end
 
 local PlanetCatalog = {
 	Planets = planets, -- celles faites à la main
+	Count = COUNT, -- planètes à construire avant la planète 11
 	-- Toutes les ressources de planète, dans l'ordre.
 	Resources = { "humus", "quartz", "amber", "pearl", "obsidian", GeneratedPlanetConfig.Resource },
 	-- Formes communes à toutes les planètes.
@@ -169,23 +158,25 @@ local generated: { [number]: PlanetKind } = {}
 
 -- La planète numéro `index` ; nil si ce n'est pas un numéro de planète.
 function PlanetCatalog.get(index: number): PlanetKind
-	local made = planets[index] or generated[index]
-	if made then
-		return made
+	local known = planets[index] or generated[index]
+	if known then
+		return known
 	end
 	if type(index) ~= "number" or index % 1 ~= 0 or index < GeneratedPlanetConfig.First then
 		return nil :: any
 	end
 	local traits = PlanetGenerator.traits(index)
-	local kind = large(
-		"generated",
-		GeneratedPlanetConfig.Resource,
-		traits.leavesPerBlock,
-		(traits.colors :: any) :: Colors
-	)
+	local kind = made("generated", GeneratedPlanetConfig.Resource, (traits.colors :: any) :: Colors)
 	kind.Name = traits.name
 	kind.Perk = traits.perk
 	kind.Look = traits.look
+	if index <= COUNT then
+		kind.LeavesPerBlock = LEAVES_PER_BLOCK[index]
+		shaped(kind, TILES_PER_EDGE[index])
+	else
+		kind.LeavesPerBlock = traits.leavesPerBlock
+		shaped(kind, BEYOND_TILES_PER_EDGE)
+	end
 	generated[index] = kind
 	return kind
 end

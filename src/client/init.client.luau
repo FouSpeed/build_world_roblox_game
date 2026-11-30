@@ -26,7 +26,6 @@ local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
 local RelicConfig = require(Shared.Config.RelicConfig)
 local Relics = require(Shared.Game.Relics)
-local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
 
 Locale.setLanguage(LocalizationService.RobloxLocaleId)
@@ -685,6 +684,9 @@ local function buildPlanet(snapshot: any)
 		treeInfo,
 		if snapshot.visit then "sign.toObservatory" else "sign.toIsland"
 	)
+	if not snapshot.visit and ClientState.data then
+		view:setRate(Economy.compostRate(ClientState.data))
+	end
 
 	if not islandReady then
 		islandReady = true
@@ -726,7 +728,8 @@ end
 -- Avec le ramassage automatique, ce que le joueur ramasse glisse vers lui : renvoie alors
 -- sa place.
 local function attracted(event: any): Vector3?
-	if event.by ~= "player" or ClientState.guest or not Store.owns(ClientState.data, "pickup") then
+	-- L'aimant à feuilles : ce que le joueur ramasse vole toujours vers lui.
+	if event.by ~= "player" or ClientState.guest then
 		return nil
 	end
 	local root = characterReady and characterReady:FindFirstChild("HumanoidRootPart")
@@ -805,6 +808,9 @@ ClientState.connect({
 	economy = function()
 		if view then
 			view:setQueue(ClientState.data.hopper)
+			if not ClientState.visit then
+				view:setRate(Economy.compostRate(ClientState.data))
+			end
 		end
 		hud:refresh()
 		panels:refresh()
@@ -1085,7 +1091,8 @@ local function updateInterface()
 	local busy = placing ~= nil or removing
 	hud:hint(if busy then nil else advice.text)
 
-	local canRebirth = complete
+	-- Le décollage, vers la planète suivante (la planète 11 viendra plus tard).
+	local canRebirth = complete and ClientState.data.planet < PlanetCatalog.Count
 	hud:sideButtons({
 		planet = ClientState.zone == "planet" and not busy,
 		machines = not visiting,

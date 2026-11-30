@@ -279,7 +279,22 @@ end
 
 function Economy.machineRate(kind: string, level: number): number
 	local config = GameConfig.Machines[kind]
+	if not config then
+		return 0
+	end
 	return config.Rate + config.RatePerLevel * (level - 1)
+end
+
+-- Feuilles transformées chaque seconde par le composteur posé, bonus compris (sans les
+-- animaux recycleurs) : ce qu'affiche son panneau.
+function Economy.compostRate(data: PlayerData.Data): number
+	local total = 0
+	for _, machine in data.machines do
+		if machine.tile ~= 0 and machine.kind == "basic" then
+			total += Economy.machineRate(machine.kind, machine.level)
+		end
+	end
+	return total * Economy.speed(data) * Economy.recycleFactor(data)
 end
 
 -- Niveau du joueur, XP gagnée dans ce niveau et XP nécessaire pour le suivant.

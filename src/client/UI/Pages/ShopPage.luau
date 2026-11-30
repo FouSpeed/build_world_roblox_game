@@ -53,6 +53,15 @@ local function summary(outcomes: { Loot.Outcome }): string
 	return table.concat(parts, " · ")
 end
 
+-- « 🍂 x/s → 🧱 y/s » pour une machine de ce niveau, sur la planète en cours.
+local function rateText(kind: string, level: number): string
+	local leaves = Economy.machineRate(kind, level)
+	return Locale.text("machine.rate", {
+		leaves = Locale.decimal(leaves),
+		blocks = Locale.decimal(leaves / PlanetCatalog.get(ClientState.data.planet).LeavesPerBlock),
+	})
+end
+
 local function machines(): { Row }
 	local data = ClientState.data
 	local rows: { Row } = {}
@@ -74,7 +83,9 @@ local function machines(): { Row }
 		},
 	})
 
-	table.insert(rows, { title = Locale.text("shop.section.buy") })
+	if #GameConfig.ShopOrder > 0 then
+		table.insert(rows, { title = Locale.text("shop.section.buy") })
+	end
 	for _, kind in GameConfig.ShopOrder do
 		table.insert(rows, {
 			title = Locale.machineName(kind, planetKey()),
@@ -98,7 +109,14 @@ local function machines(): { Row }
 				name = Locale.machineName(machine.kind, planetKey()),
 				level = machine.level,
 			}),
-			detail = Locale.text(`machine.{machine.kind}.desc`),
+			-- Ce qu'il transforme maintenant, puis au niveau suivant (sans les bonus).
+			detail = Locale.text(`machine.{machine.kind}.desc`) .. "\n" .. rateText(machine.kind, machine.level) .. (if Economy.upgradePrice(
+					machine.kind,
+					machine.level
+				)
+				then "  ⇒  " .. rateText(machine.kind, machine.level + 1)
+				else ""),
+			tall = true,
 			buttons = {
 				priceButton(Economy.upgradePrice(machine.kind, machine.level), function()
 					ClientState.send("upgradeMachine", id)

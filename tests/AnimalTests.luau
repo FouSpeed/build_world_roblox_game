@@ -294,7 +294,8 @@ suite:test("les animaux ramassent, recyclent et posent seuls", function()
 		return other.data.blocks
 	end
 	local alone, helped = made(false), made(true)
-	check(helped > alone * 1.5, `{helped} blocs avec le recycleur, {alone} sans`)
+	-- Le composteur est rapide (phase 7) : un recycleur céleste ajoute un bon quart.
+	check(helped > alone * 1.25, `{helped} blocs avec le recycleur, {alone} sans`)
 	return `{sim.surface.placedCount - placed} tuiles en 3 min ; composteur : {alone} → {helped} blocs par minute`
 end)
 

@@ -201,7 +201,7 @@ end
 
 -- Une machine qui transforme les feuilles.
 function SimCore.isComposter(kind: string): boolean
-	return kind == "basic" or kind == "composter"
+	return kind == "basic"
 end
 
 -- Transforme les feuilles déjà dans le bloc en cours ; renvoie les blocs obtenus.

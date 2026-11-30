@@ -70,6 +70,8 @@ export type PlanetView = {
 	seedFall: (self: PlanetView, tile: number) -> (),
 	-- Feuilles déposées qui attendent d'être transformées.
 	setQueue: (self: PlanetView, leaves: number) -> (),
+	-- Feuilles que le composteur transforme chaque seconde (affiché sur son panneau).
+	setRate: (self: PlanetView, leavesPerSecond: number) -> (),
 	addLeaf: (self: PlanetView, id: number, up: Vector3) -> (),
 	-- `toward` : la feuille ou le sac glisse jusqu'à ce point (ramassage automatique).
 	removeLeaf: (self: PlanetView, id: number, toward: Vector3?) -> (),
@@ -175,11 +177,29 @@ function PlanetView.new(
 	local built: { Instance } = {}
 	local queued = 0
 	local queueLabel: TextLabel? = nil
+	-- Panneau du composteur : son niveau et ce qu'il transforme chaque seconde.
+	local rate: number? = nil
+	local levelLabel: TextLabel? = nil
+	local composterLevel = 1
 
 	local function showQueue()
 		if queueLabel then
 			queueLabel.Text = if queued > 0 then Locale.text("machine.queue", { n = queued }) else ""
 		end
+	end
+
+	local function showRate()
+		if not levelLabel then
+			return
+		end
+		local text = Locale.text("machine.level", { n = composterLevel })
+		if rate then
+			text ..= "\n" .. Locale.text("machine.rate", {
+				leaves = Locale.decimal(rate),
+				blocks = Locale.decimal(rate / kind.LeavesPerBlock),
+			})
+		end
+		levelLabel.Text = text
 	end
 
 	local function updateObstacles()
@@ -192,6 +212,7 @@ function PlanetView.new(
 		end
 		table.clear(built)
 		queueLabel = nil
+		levelLabel = nil
 		for _, machine in view.machines do
 			if machine.tile ~= 0 then
 				local base = frame(CubeSphere.center(machine.tile, n))
@@ -205,9 +226,21 @@ function PlanetView.new(
 						GHOST_COLOR
 					)
 					anchor.Transparency = 1
-					Shapes.sign(anchor, Locale.text("machine.level", { n = machine.level }), 2.6, 30)
-					if machine.kind == "basic" then
-						local queueAnchor = Shapes.block(object, anchor.Size, anchor.CFrame * CFrame.new(0, -1, 0), GHOST_COLOR)
+					local composter = machine.kind == "basic"
+					if composter then
+						-- Deux lignes (niveau, puis feuilles → blocs) : un panneau plus grand, plus haut.
+						anchor.CFrame *= CFrame.new(0, 0.6, 0)
+					end
+					local sign = Shapes.sign(
+						anchor,
+						Locale.text("machine.level", { n = machine.level }),
+						if composter then 5 else 2.6,
+						if composter then 45 else 30
+					)
+					if composter then
+						levelLabel = sign
+						composterLevel = machine.level
+						local queueAnchor = Shapes.block(object, anchor.Size, anchor.CFrame * CFrame.new(0, -1.6, 0), GHOST_COLOR)
 						queueAnchor.Transparency = 1
 						queueLabel = Shapes.sign(queueAnchor, "", 3.6, 45)
 					end
@@ -217,6 +250,7 @@ function PlanetView.new(
 			end
 		end
 		showQueue()
+		showRate()
 	end
 
 	-- Ne reconstruit un arbre que si son aspect a changé.
@@ -370,6 +404,13 @@ function PlanetView.new(
 		setQueue = function(_, leaves: number)
 			queued = leaves
 			showQueue()
+		end,
+
+		setRate = function(_, leavesPerSecond: number)
+			if rate ~= leavesPerSecond then
+				rate = leavesPerSecond
+				showRate()
+			end
 		end,
 
 		addLeaf = function(_, id: number, up: Vector3)

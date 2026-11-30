@@ -28,30 +28,27 @@ export type Summary = {
 
 local Offline = {}
 
--- Débit de toutes les machines posées d'un rôle.
-local function machineRate(sim: Sim, role: string): number
+-- Débit des composteurs posés.
+local function composterRate(sim: Sim): number
 	local total = 0
 	for _, machine in sim.data.machines do
-		local matches = machine.kind == role or (role == "composter" and SimCore.isComposter(machine.kind))
-		if machine.tile ~= 0 and matches then
+		if machine.tile ~= 0 and SimCore.isComposter(machine.kind) then
 			total += Economy.machineRate(machine.kind, machine.level)
 		end
 	end
 	return total
 end
 
--- Pose `count` blocs sur les emplacements les plus proches des poseurs.
+-- Pose `count` blocs sur les emplacements les plus proches des animaux poseurs.
 local function build(sim: Sim, count: number)
 	local sources = {}
-	for _, machine in sim.data.machines do
-		if machine.tile ~= 0 and machine.kind == "placer" then
-			table.insert(sources, SimCore.tileCenter(sim, machine.tile))
-		end
-	end
 	for _, worker in sim.workers do
 		if worker.role == "placer" then
 			table.insert(sources, worker.up)
 		end
+	end
+	if #sources == 0 then
+		return
 	end
 	for index = 1, count do
 		local tile = SimCore.nearestFrontier(sim, sources[(index - 1) % #sources + 1])
@@ -98,12 +95,11 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 	-- Temps de travail utile des machines et des animaux.
 	local worked = duration * efficiency * speed
 
-	local collectors = (machineRate(sim, "collector") + AnimalRules.roleRate(data, "collector"))
-		* Economy.pickupFactor(data)
+	local collectors = AnimalRules.roleRate(data, "collector") * Economy.pickupFactor(data)
 	local collected = math.floor(math.min(leaves, collectors * worked))
 	data.hopper += collected
 
-	local composters = machineRate(sim, "composter")
+	local composters = composterRate(sim)
 	if composters > 0 then
 		composters = (composters + AnimalRules.roleRate(data, "recycler")) * Economy.recycleFactor(data)
 	end
@@ -114,7 +110,7 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 	SimCore.makeBlocks(sim)
 	local blocks = data.blocks - before
 
-	local placers = (machineRate(sim, "placer") + AnimalRules.roleRate(data, "placer")) * Economy.buildFactor(data)
+	local placers = AnimalRules.roleRate(data, "placer") * Economy.buildFactor(data)
 	local limit = math.floor(sim.surface.totalCount * rules.BuildLimit)
 	local room = math.max(0, limit - sim.surface.placedCount)
 	local tiles = math.floor(math.min(data.blocks, placers * worked, room))

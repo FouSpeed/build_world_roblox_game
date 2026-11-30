@@ -272,35 +272,8 @@ local function stepMachines(self: Sim, dt: number)
 		if machine.tile == 0 then
 			continue
 		end
-		local rate = Economy.machineRate(machine.kind, machine.level)
 		if SimCore.isComposter(machine.kind) then
-			compostRate += rate
-		elseif machine.kind == "collector" then
-			local work = dt * speed * rate * Economy.pickupFactor(data)
-			local timer = (self.machineTimers[machine.id] or 0) + work
-			local center = SimCore.tileCenter(self, machine.tile)
-			while timer >= 1 do
-				local leaf = SimCore.nearestLeaf(self, center, GameConfig.Machines.collector.Radius)
-				if not leaf then
-					timer = 1 -- prêt pour la prochaine feuille
-					break
-				end
-				SimCore.removeLeaf(self, leaf)
-				data.hopper += 1
-				timer -= 1
-			end
-			self.machineTimers[machine.id] = timer
-		elseif machine.kind == "placer" then
-			local work = dt * speed * rate * Economy.buildFactor(data)
-			local timer = math.min((self.machineTimers[machine.id] or 0) + work, 2)
-			if timer >= 1 and data.blocks >= 1 then
-				local tile = SimCore.nearestFrontier(self, SimCore.tileCenter(self, machine.tile))
-				if tile then
-					SimCore.placeTile(self, tile, "placer")
-					timer -= 1
-				end
-			end
-			self.machineTimers[machine.id] = math.min(timer, 1)
+			compostRate += Economy.machineRate(machine.kind, machine.level)
 		end
 	end
 
@@ -425,6 +398,7 @@ function PlanetSim.upgradeMachine(self: Sim, id: number): boolean
 	machine.level += 1
 	machinesChanged(self)
 	notice(self, "notice.upgraded")
+	skipTutorialTo(self, 6) -- la première amélioration du composteur termine le tutoriel
 	return true
 end
 
@@ -583,8 +557,14 @@ function PlanetSim.animalsState(self: Sim): { { [string]: any } }
 	return AnimalRules.state(self)
 end
 
+-- Vrai si la planète en cours a une suivante (la planète 11 viendra à l'étape 4 de la phase 7).
+function PlanetSim.hasNext(self: Sim): boolean
+	return self.data.planet < PlanetCatalog.Count
+end
+
+-- Le décollage : départ vers la planète suivante, la planète en cours terminée.
 function PlanetSim.rebirth(self: Sim): boolean
-	if self.visit or not PlanetSim.isComplete(self) then
+	if self.visit or not PlanetSim.isComplete(self) or not PlanetSim.hasNext(self) then
 		return false
 	end
 	rewardPlanets(self) -- avant de la quitter, si elle vient tout juste d'être finie

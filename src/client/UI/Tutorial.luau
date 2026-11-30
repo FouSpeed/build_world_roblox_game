@@ -5,7 +5,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local GameConfig = require(Shared.Config.GameConfig)
 local Economy = require(Shared.Game.Economy)
 local Skills = require(Shared.Game.Skills)
 local Locale = require(Shared.Locale)
@@ -79,7 +78,14 @@ function Tutorial.advice(): Advice
 		end
 		return advise("tutorial.build", "ghost")
 	elseif step == 4 then
-		local price = Economy.machinePrice(data, GameConfig.ShopOrder[1]) or 0
+		-- La première amélioration du composteur, chez le marchand.
+		local level = 1
+		for _, machine in data.machines do
+			if machine.kind == "basic" then
+				level = machine.level
+			end
+		end
+		local price = Economy.upgradePrice("basic", level) or 0
 		if onIsland then
 			if data.coins >= price then
 				return advise("tutorial.buy", "merchant")

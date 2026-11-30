@@ -29,6 +29,9 @@ local LIMIT = 4 * 3600
 -- Sur une suite de planètes, les pièces rentrent si vite que le joueur automatique passerait la
 -- moitié de son temps chez le marchand : il n'y retourne qu'après ce délai.
 local CHAIN_SHOP_PAUSE = 180
+-- Sur une seule planète aussi, un joueur groupe ses achats plutôt que de courir au marchand à
+-- chaque pièce gagnée.
+local SHOP_PAUSE = 90
 -- Secondes de revenu que le joueur accepte de mettre dans une graine ou un œuf.
 local SEED_BUDGET = 60
 local EGG_BUDGET = 90
@@ -56,7 +59,7 @@ export type Options = {
 }
 
 export type Result = {
-	firstMachine: number,
+	firstPurchase: number, -- minutes avant le premier achat (amélioration, graine, œuf)
 	finished: number,
 	purchases: number,
 	coinsLeft: number,
@@ -276,7 +279,7 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 	local walk = MovementConfig.WalkSpeed * (chosen.efficiency or EFFICIENCY)
 
 	local time, away, steps = 0, 0, 0
-	local firstMachine, purchases = math.huge, 0
+	local firstPurchase, purchases = math.huge, 0
 	local shopping = 0
 	local back = -math.huge -- heure du dernier retour du marchand
 	local mode = "collect"
@@ -306,13 +309,10 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 				local price, buy = wish(sim.data, chosen)
 				local bought = 0
 				while price and buy and sim.data.coins >= price and bought < 25 do
-					local before = #sim.data.machines
 					check(buy(sim), "achat refusé")
 					purchases += 1
 					bought += 1
-					if #sim.data.machines > before then
-						firstMachine = math.min(firstMachine, time)
-					end
+					firstPurchase = math.min(firstPurchase, time)
 					price, buy = wish(sim.data, chosen)
 				end
 				arrange(sim)
@@ -322,7 +322,7 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 		end
 
 		local price = wish(sim.data, chosen)
-		local goShopping = price ~= nil and sim.data.coins >= price and time - back >= (chosen.shopPause or 0)
+		local goShopping = price ~= nil and sim.data.coins >= price and time - back >= (chosen.shopPause or SHOP_PAUSE)
 		local capacity = Economy.bagCapacity(sim.data)
 
 		if sim.data.leaves >= capacity then
@@ -391,7 +391,7 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 
 	local eggs = sim.data.eggsTotal
 	return {
-		firstMachine = firstMachine / 60,
+		firstPurchase = firstPurchase / 60,
 		finished = if sim:isComplete() then time / 60 else math.huge,
 		purchases = purchases,
 		coinsLeft = sim.data.coins,
@@ -410,7 +410,7 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 end
 
 -- Une partie qui enchaîne les planètes depuis la Terre, en gardant tout ce que garde la
--- renaissance et en posant ses reliques ; renvoie le résultat de chaque planète.
+-- décollage et en posant ses reliques ; renvoie le résultat de chaque planète.
 function Bot.chain(count: number, options: Options?): { Result }
 	local chosen: Options = if options then table.clone(options) else {}
 	chosen.shopPause = chosen.shopPause or CHAIN_SHOP_PAUSE
@@ -420,7 +420,7 @@ function Bot.chain(count: number, options: Options?): { Result }
 		table.insert(results, Bot.play(data, chosen))
 		if planet < count then
 			local sim = PlanetSim.new(data, (chosen.seed or 42) + planet)
-			check(sim:rebirth(), `renaissance après la planète {planet}`)
+			check(sim:rebirth(), `décollage après la planète {planet}`)
 			decorate(sim)
 		end
 	end

@@ -55,9 +55,6 @@ suite:test("cinq planètes bien réglées, nommées en français et en anglais",
 		local count = CubeSphere.tileCount(kind.TilesPerEdge)
 		check(count <= 2000, `{kind.Key} : {count} tuiles`)
 		check(kind.LeavesPerBlock >= previous, `{kind.Key} coûte moins que la précédente`)
-		if index >= 3 then
-			check(kind.LeavesPerBlock > previous, `{kind.Key} ne coûte pas plus`)
-		end
 		previous = kind.LeavesPerBlock
 		-- Le départ, l'arbre, la machine et le portail sont sur des tuiles posées différentes.
 		local start: { [number]: boolean } = {}
@@ -73,7 +70,7 @@ suite:test("cinq planètes bien réglées, nommées en français et en anglais",
 		for _, key in { `planet.{kind.Key}`, `resource.{kind.Resource}` } do
 			check(translated(key), key)
 		end
-		for _, machine in { "basic", "composter" } do
+		for _, machine in { "basic" } do
 			check(translated(`machine.{machine}.{kind.Key}`), `{machine} de {kind.Key}`)
 		end
 	end

@@ -388,7 +388,7 @@ suite:test("ancienne sauvegarde : champs ajoutés, rien d'effacé", function()
 	saved.passes, saved.boost, saved.voidSeeds, saved.receipts = nil, nil, nil, nil
 	local before: any = copy(saved)
 	PlayerData.migrate(saved)
-	check(saved.version == PlayerData.VERSION and PlayerData.VERSION == 5, "version")
+	check(saved.version == PlayerData.VERSION and PlayerData.VERSION == 6, "version")
 	check(count(saved.passes) == 0 and saved.boost == 0 and saved.voidSeeds == 0 and #saved.receipts == 0, "champs")
 	check(saved.coins == before.coins and saved.crystals == 2 and saved.planet == before.planet, "valeurs")
 	check(#saved.trees == #before.trees and #saved.tiles == #before.tiles, "arbres et tuiles")

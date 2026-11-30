@@ -152,11 +152,11 @@ suite:test("une Lave déjà à 100 % mène à la planète 6 sans rien perdre", f
 	return nil
 end)
 
-suite:test("les planètes s'enchaînent sans fin et produisent la Poussière d'étoile", function()
-	local sim = after(11)
+suite:test("les planètes s'enchaînent jusqu'à la dixième et produisent la Poussière d'étoile", function()
+	local sim = after(9)
 	local data = sim.data
-	check(data.planet == 12 and #data.history == 11, `planète {data.planet}`)
-	check(sim:kind().Name == PlanetCatalog.get(12).Name, "planète en cours")
+	check(data.planet == 10 and #data.history == 9, `planète {data.planet}`)
+	check(sim:kind().Name == PlanetCatalog.get(10).Name, "planète en cours")
 	check((data.resources.stardust or 0) == 0, "Poussière avant d'avoir produit")
 	sim:step(60, nil)
 	local stardust = 0
@@ -171,9 +171,9 @@ suite:test("les planètes s'enchaînent sans fin et produisent la Poussière d'�
 	sim:leaveVisit()
 	local saved = HttpService:JSONDecode(HttpService:JSONEncode(data)) :: any
 	local again = PlanetSim.new(saved, 1)
-	check(again.data.planet == 12 and #again.data.history == 11, "reprise")
+	check(again.data.planet == 10 and #again.data.history == 9, "reprise")
 	check(again.surface.placedCount == sim.surface.placedCount, "tuiles")
-	return `{#HttpService:JSONEncode(data)} caractères sauvegardés après 11 planètes`
+	return `{#HttpService:JSONEncode(data)} caractères sauvegardés après 9 planètes`
 end)
 
 suite:test("chaque atout ne vaut que sur sa planète", function()

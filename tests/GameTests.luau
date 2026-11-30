@@ -215,25 +215,21 @@ suite:test("poser un bloc rapporte de l'XP, pas de pièces", function()
 	return nil
 end)
 
-suite:test("les achats vérifient le solde et le maximum", function()
+suite:test("les améliorations vérifient le solde et le maximum", function()
 	local sim = newSim()
-	check(not sim:buy("collector"), "achat sans argent")
+	check(not sim:buy("basic"), "composteur en vente")
+	check(not sim:buy("collector"), "machine retirée en vente")
+	local machine = sim.data.machines[1]
+	check(machine.kind == "basic", "pas de composteur au départ")
+	check(not sim:upgradeMachine(machine.id), "amélioration sans argent")
 	check(hasNotice(sim:drain(), "notice.coins"), "message manquant")
-	check(not sim:buy("basic"), "composteur manuel en vente")
-	check(not sim:buy("planter"), "machine inconnue en vente")
-	sim.data.coins = 100000
+	sim.data.coins = 1e12
 	local spent = 0
-	for _ = 1, GameConfig.Machines.collector.MaxOwned do
-		local price = Economy.machinePrice(sim.data, "collector") :: number
-		check(sim:buy("collector"), "achat refusé")
-		spent += price
-	end
-	check(sim.data.coins == 100000 - spent, "montant débité")
-	check(not sim:buy("collector"), "au-delà du maximum")
-	local machine = sim.data.machines[2]
-	for level = 2, GameConfig.Machines.collector.MaxLevel do
+	for level = 2, GameConfig.Machines.basic.MaxLevel do
+		spent += Economy.upgradePrice("basic", level - 1) :: number
 		check(sim:upgradeMachine(machine.id) and machine.level == level, "amélioration")
 	end
+	check(sim.data.coins == 1e12 - spent, "montant débité")
 	check(not sim:upgradeMachine(machine.id), "niveau maximal dépassé")
 	for _ = 1, GameConfig.Bag.MaxLevel do
 		check(sim:upgradeBag(), "sac")
@@ -243,72 +239,72 @@ suite:test("les achats vérifient le solde et le maximum", function()
 	return nil
 end)
 
-suite:test("une machine se pose sur une tuile libre et proche, puis se reprend", function()
+suite:test("le composteur se reprend puis se pose sur une tuile libre et proche", function()
 	local sim = newSim()
-	sim.data.coins = 1000
-	sim:buy("collector")
-	local id = sim.data.machines[2].id
+	local id = sim.data.machines[1].id
+	check(sim:pickUpMachine(id) and sim.data.machines[1].tile == 0, "reprise")
+	check(not sim:pickUpMachine(id), "reprise deux fois")
 	local player = awayUp(sim)
 	local tile = freeTile(sim, player, 5)
-	check(not sim:placeMachine(id, sim.data.trees[1].tile, player), "posée sur l'arbre")
+	check(not sim:placeMachine(id, sim.data.trees[1].tile, player), "posé sur l'arbre")
 	local missing = next(sim.surface.frontier) :: number
-	check(not sim:placeMachine(id, missing, player), "posée dans le vide")
-	check(not sim:placeMachine(id, tile, -player), "posée de très loin")
-	check(not sim:placeMachine(id, tile, nil), "posée sans être sur la planète")
-	check(not sim:placeMachine(id, tile, sim:tileCenter(tile)), "posée sous les pieds")
+	check(not sim:placeMachine(id, missing, player), "posé dans le vide")
+	check(not sim:placeMachine(id, tile, -player), "posé de très loin")
+	check(not sim:placeMachine(id, tile, nil), "posé sans être sur la planète")
+	check(not sim:placeMachine(id, tile, sim:tileCenter(tile)), "posé sous les pieds")
 	check(not sim:placeMachine(999, tile, player), "machine inconnue")
 	check(sim:placeMachine(id, tile, player), "pose refusée")
-	check(not sim:placeMachine(id, freeTile(sim, player, 5), player), "posée deux fois")
-	check(sim:pickUpMachine(id) and sim.data.machines[2].tile == 0, "reprise")
-	check(not sim:pickUpMachine(id), "reprise deux fois")
+	check(not sim:placeMachine(id, freeTile(sim, player, 5), player), "posé deux fois")
 	return nil
 end)
 
-suite:test("le ramasseur et le poseur travaillent seuls et se passent les ressources", function()
-	local sim = newSim()
-	sim.data.coins = 1000
-	sim:buy("collector")
-	sim:buy("placer")
-	local tree = sim:tileCenter(sim.data.trees[1].tile)
-	for _, machine in sim.data.machines do
-		if machine.kind ~= "basic" then
-			local tile = freeTile(sim, tree, 5)
-			check(sim:placeMachine(machine.id, tile, sim:tileCenter(freeTile(sim, sim:tileCenter(tile), 5))), "pose")
-		end
+suite:test("le composteur transforme vite, et plus vite à chaque niveau", function()
+	local function blocksMade(level: number): number
+		local sim = newSim()
+		sim.data.machines[1].level = level
+		sim.data.hopper = 1000
+		run(sim, 10) -- joueur absent de la planète
+		return sim.data.blocks
 	end
-	local before = sim.surface.placedCount
-	sim:drain()
-	run(sim, 90) -- joueur absent de la planète
-	check(sim.surface.placedCount > before + 5, `{sim.surface.placedCount - before} tuiles posées par le poseur`)
-	check(count(sim:drain(), "leafGone") > 15, "le ramasseur ne ramasse pas")
-	check(sim.data.leaves == 0, "le ramasseur remplit le sac du joueur")
-	return nil
+	local first, fifth = blocksMade(1), blocksMade(5)
+	local cost = PlanetCatalog.get(1).LeavesPerBlock
+	check(first >= math.floor(10 * GameConfig.Machines.basic.Rate / cost) - 1, `{first} blocs en 10 s`)
+	check(fifth > first * 2, `niveau 5 : {fifth} blocs contre {first}`)
+	return `{first} blocs en 10 s au niveau 1, {fifth} au niveau 5`
 end)
 
-suite:test("la renaissance attend 100 % et remet à zéro ce qu'il faut", function()
+suite:test("le décollage attend 100 % et ne remet à zéro que les feuilles et les blocs", function()
 	local sim = newSim()
 	sim.data.coins = 5000
-	sim:buy("collector")
+	sim:upgradeMachine(sim.data.machines[1].id)
 	sim:upgradeBag()
 	sim:upgradeBag()
+	local coins = sim.data.coins
 	sim.data.xp = 500
 	sim.data.leaves = 12
-	check(not sim:rebirth(), "renaissance avant la fin")
+	check(not sim:rebirth(), "décollage avant la fin")
 	fill(sim, 1)
-	check(not sim:rebirth(), "renaissance à une tuile de la fin")
+	check(not sim:rebirth(), "décollage à une tuile de la fin")
 	sim.data.blocks = 4
 	fill(sim, 0)
 	check(sim:isComplete(), "planète incomplète")
 	local xp = sim.data.xp
 	local trees = table.clone(sim.data.trees)
+	coins = sim.data.coins
 	sim:drain()
-	check(sim:rebirth(), "renaissance refusée")
+	check(sim:rebirth(), "décollage refusé")
 	local data = sim.data
 	check(data.planet == 2 and sim:kind().Key == "rock", "pas sur la Roche")
-	check(data.coins == 0 and data.blocks == 0 and data.leaves == 0 and data.hopper == 0, "ressources conservées")
-	check(#data.machines == 1 and data.machines[1].kind == "basic", "machines conservées")
-	check(data.bagLevel == 0, "sac conservé")
-	check(Economy.bagCapacity(data) == math.floor(GameConfig.Bag.BaseCapacity * 1.25 + 0.5), "bonus de sac")
+	check(data.blocks == 0 and data.leaves == 0 and data.hopper == 0, "feuilles ou blocs conservés")
+	check(data.coins == coins, "pièces perdues")
+	check(#data.machines == 1 and data.machines[1].kind == "basic" and data.machines[1].level == 2, "composteur perdu")
+	check(data.machines[1].tile ~= 0, "composteur pas posé")
+	check(data.bagLevel == 2, "sac perdu")
+	local bag = GameConfig.Bag
+	check(
+		Economy.bagCapacity(data) == math.floor((bag.BaseCapacity + 2 * bag.CapacityPerLevel) * 1.25 + 0.5),
+		"bonus de sac"
+	)
 	check(data.xp == xp and data.crystals == 1 and data.rebirths == 1, "progression perdue")
 	check(#data.history == 1 and data.history[1].planet == 1 and #data.history[1].trees == #trees, "arbres oubliés")
 	check(#data.trees == 1, "pas d'arbre sur la nouvelle planète")
@@ -317,26 +313,38 @@ suite:test("la renaissance attend 100 % et remet à zéro ce qu'il faut", functi
 	return nil
 end)
 
-suite:test("après la dernière planète faite à la main viennent les planètes générées", function()
+suite:test("dix planètes, de plus en plus grandes, et pas de décollage après la dixième", function()
+	local previous = 0
+	for index = 1, PlanetCatalog.Count do
+		local tiles = CubeSphere.tileCount(PlanetCatalog.get(index).TilesPerEdge)
+		check(tiles > previous and tiles <= 2000, `planète {index} : {tiles} tuiles`)
+		previous = tiles
+	end
 	local data = PlayerData.template()
 	PlayerData.startPlanet(data, #PlanetCatalog.Planets)
 	local sim = PlanetSim.new(data, 1)
 	fill(sim, 0)
 	sim:drain()
-	check(sim:rebirth(), "renaissance refusée")
-	check(sim.data.planet == #PlanetCatalog.Planets + 1, "planète inchangée")
-	check(sim:kind().Key == "generated", "planète non générée")
-	return nil
+	check(sim:rebirth(), "décollage refusé")
+	check(sim.data.planet == #PlanetCatalog.Planets + 1 and sim:kind().Key == "generated", "planète non générée")
+	local last = PlayerData.template()
+	PlayerData.startPlanet(last, PlanetCatalog.Count)
+	local lastSim = PlanetSim.new(last, 1)
+	fill(lastSim, 0)
+	check(lastSim:isComplete() and not lastSim:rebirth(), "décollage après la planète 10")
+	return `de {CubeSphere.tileCount(PlanetCatalog.get(1).TilesPerEdge)} à {previous} tuiles`
 end)
 
 suite:test("une partie sauvegardée reprend à l'identique", function()
 	local sim = newSim()
 	sim.data.coins = 800
-	sim:buy("collector")
-	sim:placeMachine(sim.data.machines[2].id, freeTile(sim, awayUp(sim), 5), awayUp(sim))
+	local composter = sim.data.machines[1]
+	sim:upgradeMachine(composter.id)
+	sim:pickUpMachine(composter.id)
+	sim:placeMachine(composter.id, freeTile(sim, awayUp(sim), 5), awayUp(sim))
 	sim.data.blocks = 7
 	run(sim, 20, composterUp(sim))
-	fill(sim, 400)
+	fill(sim, 200)
 	local saved = HttpService:JSONEncode(sim.data)
 	local restored = PlanetSim.new(HttpService:JSONDecode(saved), 1)
 	for key, value in sim.data :: any do
@@ -346,7 +354,7 @@ suite:test("une partie sauvegardée reprend à l'identique", function()
 	end
 	check(restored.surface.placedCount == sim.surface.placedCount, "tuiles différentes")
 	check(#restored.data.machines == #sim.data.machines, "machines différentes")
-	check(restored.data.machines[2].tile == sim.data.machines[2].tile, "machine déplacée")
+	check(restored.data.machines[1].tile == sim.data.machines[1].tile, "machine déplacée")
 	check(#saved < 60000, `sauvegarde de {#saved} octets`)
 	return `{#saved} octets`
 end)
