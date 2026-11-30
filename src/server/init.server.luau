@@ -1,6 +1,7 @@
 --!strict
 -- Point d'entrée du serveur : monde commun, arrivée et départ des joueurs, boucle du jeu.
 
+local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -13,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
+local LeaderboardConfig = require(Shared.Config.LeaderboardConfig)
 local CoarsePlanet = require(Shared.Planet.CoarsePlanet)
 local StoreConfig = require(Shared.Config.StoreConfig)
 local CometShower = require(Shared.Game.CometShower)
@@ -24,6 +26,7 @@ local DataService = require(script.DataService)
 local Friends = require(script.Friends)
 local GuestHub = require(script.GuestHub)
 local IslandBuilder = require(script.IslandBuilder)
+local Leaderboards = require(script.Leaderboards)
 local ObservatoryBuilder = require(script.ObservatoryBuilder)
 local Passes = require(script.Passes)
 local PlayerSession = require(script.PlayerSession)
@@ -100,6 +103,58 @@ local shower = CometShower.new({
 	end,
 })
 local hub = GuestHub.new(areFriends)
+
+-- Classements : le top 10 de tous les joueurs (panneau de l'île), publié pour les clients.
+local leaderboards = Leaderboards.new({
+	open = function(name: string): any
+		-- Les essais de Studio ne vont jamais dans le vrai classement.
+		return DataStoreService:GetOrderedDataStore(if RunService:IsStudio() then `{name}_Studio` else name)
+	end,
+	nameOf = function(userId: number): string
+		return Players:GetNameFromUserIdAsync(userId)
+	end,
+	publish = function(board: Leaderboards.Board)
+		ReplicatedStorage:SetAttribute("Leaderboard", HttpService:JSONEncode(board))
+	end,
+})
+
+-- Nom court de la planète pour la liste des joueurs : « Terre », « Nexus 5 ».
+local function shortPlanet(planet: number): string
+	local level = PlanetCatalog.coreLevel(planet)
+	if level then
+		return `Nexus {level}`
+	end
+	local kind = PlanetCatalog.get(planet)
+	return kind.Name or Locale.textFor("fr", `planet.{kind.Key}`)
+end
+
+-- Liste des joueurs de Roblox (en haut à droite) : rebirths, puis planète en cours.
+local function addStats(player: Player)
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	local rebirths = Instance.new("IntValue")
+	rebirths.Name = "Rebirths"
+	rebirths.Parent = stats
+	local planet = Instance.new("StringValue")
+	planet.Name = "Planète"
+	planet.Parent = stats
+	stats.Parent = player
+end
+
+-- Met la liste des joueurs à jour et garde les scores à envoyer au classement.
+local function updateStats(player: Player, session: PlayerSession.Session)
+	local data = session.sim.data
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		(stats :: any).Rebirths.Value = data.reborn
+		local planet = stats:FindFirstChild("Planète") :: StringValue?
+		if planet then
+			planet.Value = shortPlanet(data.planet)
+		end
+	end
+	leaderboards:submit(player.UserId, "rebirths", data.reborn)
+	leaderboards:submit(player.UserId, "nexus", data.coreBest)
+end
 
 -- Bonus d'amis : les amis présents de chaque joueur, tels qu'on les lui a montrés.
 local shownFriends: { [Player]: { string } } = {}
@@ -262,6 +317,7 @@ local function release(player: Player)
 	local session = sessions[player]
 	sessions[player] = nil
 	if session then
+		updateStats(player, session) -- ses derniers scores partent à la prochaine mise à jour
 		hub:remove(session) -- ses visiteurs rentrent sur l'île
 		shower:forget(session)
 		shownFriends[player] = nil
@@ -352,6 +408,8 @@ local function onPlayerAdded(player: Player)
 		PlayerSession.new(player, slot, profile, restricted :: boolean, updateRemote, hub, prompt)
 	StudioTools.prepare(session.sim)
 	sessions[player] = session
+	addStats(player)
+	updateStats(player, session)
 	slots[slot]:SetAttribute("Owner", player.UserId)
 	slots[slot]:SetAttribute("OwnerName", player.DisplayName)
 	publish(session)
@@ -478,6 +536,9 @@ RunService.Heartbeat:Connect(function(frameTime)
 		if not ok then
 			warn(`Erreur pour {session.player.Name} : {problem}`)
 		end
+		if refreshBoard then
+			pcall(updateStats, session.player, session)
+		end
 	end
 	local members = {}
 	for _, session in sessions do
@@ -496,4 +557,44 @@ RunService.Heartbeat:Connect(function(frameTime)
 			warn(`Bonus d'amis : {problem}`)
 		end
 	end
+end)
+
+local function showFakeBoard()
+	local first = Players:GetPlayers()[1]
+	StudioTools.showFakeBoard(if first then first.UserId else 1)
+end
+if RunService:IsStudio() then
+	game:GetService("ServerStorage"):GetAttributeChangedSignal("TestBoard"):Connect(function()
+		if StudioTools.fakeBoard() then
+			showFakeBoard()
+		end
+	end)
+end
+
+-- Le classement : une première lecture peu après le démarrage, puis toutes les deux minutes.
+task.spawn(function()
+	task.wait(10)
+	while true do
+		local ok, problem = pcall(function()
+			if StudioTools.fakeBoard() then
+				showFakeBoard() -- Studio : un faux classement à la place du vrai (aide de test)
+				return
+			end
+			leaderboards:refresh()
+		end)
+		if not ok then
+			warn(`Classement : {problem}`)
+		end
+		task.wait(LeaderboardConfig.RefreshSeconds)
+	end
+end)
+
+-- À la fermeture du serveur, les derniers scores partent.
+game:BindToClose(function()
+	for player, session in sessions do
+		pcall(updateStats, player, session)
+	end
+	pcall(function()
+		leaderboards:flush()
+	end)
 end)

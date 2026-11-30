@@ -18,6 +18,7 @@
 --   game.ServerStorage:SetAttribute("TestUnique", 1)         arbres uniques dans le sac
 --   game.ServerStorage:SetAttribute("TestRare", 1)           dorée près du joueur (2 : arc-en-ciel)
 --   game.ServerStorage:SetAttribute("TestComets", 5)         pluie de comètes dans 5 secondes
+--   game.ServerStorage:SetAttribute("TestBoard", true)       faux classement sur le panneau de l'île
 
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -55,6 +56,24 @@ function StudioTools.friends(): boolean?
 		return value
 	end
 	return nil
+end
+
+-- Vrai quand le panneau du classement montre un faux top 10 (Studio sans accès aux données).
+function StudioTools.fakeBoard(): boolean
+	return RunService:IsStudio() and ServerStorage:GetAttribute("TestBoard") == true
+end
+
+-- Le faux top 10 : des noms inventés, l'avatar du joueur de Studio.
+function StudioTools.showFakeBoard(userId: number)
+	local function column(top: number): { any }
+		local list = {}
+		for rank = 1, 10 do
+			table.insert(list, { id = userId, name = `Joueur{rank}`, score = math.max(1, top - (rank - 1) * (top // 12)) })
+		end
+		return list
+	end
+	local board = { ok = true, rebirths = column(48), nexus = column(36) }
+	ReplicatedStorage:SetAttribute("Leaderboard", game:GetService("HttpService"):JSONEncode(board))
 end
 
 -- Vrai quand la boutique doit simuler les achats au lieu d'ouvrir ceux de Roblox.

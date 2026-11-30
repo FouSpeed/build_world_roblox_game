@@ -61,6 +61,7 @@ local function obstacles(): { { at: Vector3, clear: number } }
 		{ at = island.PlanetMerchantPosition, clear = CometConfig.Clearance + 8 },
 		{ at = island.AltarPosition, clear = CometConfig.Clearance + 8 },
 		{ at = island.ObservatoryPortal, clear = CometConfig.Clearance },
+		{ at = island.LeaderboardPosition, clear = CometConfig.Clearance + 10 },
 	}
 	for index in island.Stands do
 		table.insert(list, { at = WorldConfig.standCFrame(index).Position, clear = CometConfig.Clearance })

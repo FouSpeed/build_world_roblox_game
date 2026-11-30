@@ -42,6 +42,8 @@ local WorldConfig = {
 		WallHeight = 30,
 		-- Portail de l'observatoire, près du marchand des planètes et à l'écart des arrivées.
 		ObservatoryPortal = Vector3.new(28, 0, -28),
+		-- Le grand panneau du classement (phase 8), face au centre, lisible des deux côtés.
+		LeaderboardPosition = Vector3.new(0, 0, -36),
 	},
 
 	-- Une plateforme par emplacement, haut dans le ciel et loin des autres. On y arrive tourné

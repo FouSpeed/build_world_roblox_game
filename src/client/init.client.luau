@@ -49,6 +49,7 @@ local Tutorial = require(script.UI.Tutorial)
 local CometView = require(script.World.CometView)
 local DistantPlanets = require(script.World.DistantPlanets)
 local IslandView = require(script.World.IslandView)
+local LeaderboardView = require(script.World.LeaderboardView)
 local Models = require(script.World.Models)
 local ObservatoryView = require(script.World.ObservatoryView)
 local PlanetView = require(script.World.PlanetView)
@@ -105,6 +106,7 @@ local distant = DistantPlanets.new()
 local observatory = ObservatoryView.new()
 local arrow = Models.arrow()
 local card = Card.new()
+task.spawn(LeaderboardView.start) -- le classement de l'île, dès que l'île est là
 -- La pluie de comètes : mes comètes sur l'île (moi seul les vois) et le bandeau d'annonce.
 local cometFolder = Instance.new("Folder")
 cometFolder.Name = "MyComets"

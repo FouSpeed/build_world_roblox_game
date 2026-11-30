@@ -56,6 +56,31 @@ local function buildBoard(parent: Instance, name: string, position: Vector3, fra
 	decoration(top)
 end
 
+-- Le classement (phase 8) : un grand panneau à deux faces, chacune avec son écran (« Screen »
+-- vers le centre, « ScreenBack » de l'autre côté), que chaque client remplit.
+local function buildLeaderboard(parent: Instance)
+	local model = Instance.new("Model")
+	model.Name = "Leaderboard"
+	model.Parent = parent
+	local position = island.LeaderboardPosition
+	local base = CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
+	local function at(x: number, y: number, z: number): CFrame
+		return base * CFrame.new(x, y, z)
+	end
+	local frame, glow = Color3.fromRGB(60, 40, 110), Color3.fromRGB(255, 205, 70)
+	for _, x in { -12.6, 12.6 } do
+		part(model, Vector3.new(1.2, 20, 1.2), at(x, 10, 0), frame)
+	end
+	part(model, Vector3.new(26.4, 16.4, 1), at(0, 11, 0), frame)
+	local screen = part(model, Vector3.new(25, 15, 0.2), at(0, 11, -0.6), Color3.fromRGB(30, 26, 56))
+	screen.Name = "Screen"
+	local back = part(model, Vector3.new(25, 15, 0.2), at(0, 11, 0.6) * CFrame.Angles(0, math.pi, 0), Color3.fromRGB(30, 26, 56))
+	back.Name = "ScreenBack"
+	local top = part(model, Vector3.new(26.8, 0.8, 1.4), at(0, 19.4, 0), glow)
+	top.Material = Enum.Material.Neon
+	decoration(top)
+end
+
 -- Couleurs des œufs et des graines, du plus simple au plus rare.
 local TIER_COLORS = {
 	simple = { main = Color3.fromRGB(245, 242, 230), accent = Color3.fromRGB(110, 200, 90) },
@@ -198,6 +223,7 @@ function IslandBuilder.build()
 	buildBoard(model, "UpgradeBoard", island.PlanetMerchantPosition, Color3.fromRGB(42, 46, 100), Color3.fromRGB(128, 86, 205))
 	buildBoard(model, "AltarBoard", island.AltarPosition, Color3.fromRGB(240, 236, 250), Color3.fromRGB(255, 205, 70))
 	buildStands(model)
+	buildLeaderboard(model)
 	for slot = 1, WorldConfig.SlotCount do
 		buildPortal(model, slot)
 	end

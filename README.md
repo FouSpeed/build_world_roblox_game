@@ -119,6 +119,7 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `TestSeeds` | nombre | Donne autant de graines Simples de la planète en cours (barre de graines) |
 | `TestRare` | `1` / `2` | Fait apparaître une dorée (`1`) ou une arc-en-ciel (`2`) à quelques pas du joueur |
 | `TestComets` | secondes | Annonce une pluie de comètes, qui commence après ce nombre de secondes |
+| `TestBoard` | `true` / `false` | Faux top 10 sur le panneau du classement de l'île (Studio n'a pas accès au vrai) |
 
 Pour retirer un attribut : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
 

@@ -76,6 +76,7 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `"TestUnique", 1` | Met un arbre unique dans le sac |
 | `"TestRare", 1` | Une dorée à quelques pas de toi (`2` : une arc-en-ciel) ; à refaire autant qu'on veut |
 | `"TestComets", 10` | Annonce une pluie de comètes qui commence dans 10 secondes |
+| `"TestBoard", true` | Faux top 10 sur le grand panneau du classement de l'île |
 | `"TestAbsence", 3600` | Simule 1 heure d'absence (gains hors ligne) |
 | `"TestFriends", true` | Tous les joueurs sont amis (à plusieurs) |
 | `"TestRestricted", true` | Joueur sans tirage au sort (à poser **avant** Play) |
