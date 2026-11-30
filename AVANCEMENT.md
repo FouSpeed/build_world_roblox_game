@@ -16,14 +16,20 @@ Dernière mise à jour : 30 novembre 2026
   - œufs et graines sur 9 structures de l'île ; plus de marchand : panneau des améliorations au sol près
     du portail de chaque planète (composteur, sac, créatures : nombre, apparition, rares) ; marchand des
     planètes et autel en grands panneaux du lobby.
-- Tests : 169 réussis (30/11). Joueur automatique : Terre 9-10 min, planètes 9 à 16 min (marges du test :
+- Phase **8** (`PROMPT.md` section 14, branche `phase-8`, pas encore fusionnée) : étapes 1 et 2 validées par
+  l'utilisateur le 01/12. Sauvegarde v7 (`starterGolden`).
+  - dorée garantie près du joueur à 20 s de la 1re partie (flèche du tutoriel), premier œuf au moins Rare ;
+    dorées et arc-en-ciel s'enfuient (8 s / 12 s) en tremblant ;
+  - créatures : 1 pour 40 cases posées (8 à 60), apparitions proportionnelles, réparties loin des autres ;
+  - pluie de comètes sur l'île (`CometShower`) : annonce 30 s, bouton « Aller sur l'île », 10 comètes à soi ;
+  - aides Studio `TestRare`, `TestComets` ; pense-bête `COMMANDES.md`.
+- Tests : 176 réussis (01/12). Joueur automatique : Terre 9-10 min, planètes 9 à 16 min (marges du test :
   8-15 et 8-22 min). L'utilisateur : Terre en 10-15 min (avant les créatures), panneaux jugés bien.
 
 ## Prochaine étape
 
-1. **Phase 8** (`PROMPT.md` section 14, branche `phase-8`) : cahier des charges écrit, code pas commencé.
-   Commencer par l'étape 1 (créature dorée garantie dans la 1re minute, premier œuf au moins Rare,
-   créatures rares qui s'enfuient), puis comètes, bonus d'amis, classements, mesure.
+1. **Phase 8** : demandes du 01/12 (compétence en un seul appui, bouton de voyage rapide île /
+   observatoire / sa planète), puis étape 3 (bonus d'amis), classements, mesure.
 2. Identifiants de la boutique dans `src/shared/Config/StoreConfig.luau` (l'utilisateur crée les 4 pass et
    2 produits, `README.md`, « Boutique Robux »), puis vraie fenêtre d'achat de test (`TestStore` retiré).
 
@@ -41,6 +47,9 @@ Dernière mise à jour : 30 novembre 2026
 - À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité).
 
 ## Décisions récentes
+
+- 01/12 : nombre de créatures proportionnel aux cases posées (demande de l'utilisateur) ; pluie de
+  comètes ~2 500 pièces sur la Terre jugée acceptable ; double appui des compétences à supprimer.
 
 - 30/11, phase 8 (d'après `docs/conseils-youtube.md`) : bonus d'amis +10 % par ami (max +30 %) ; classement
   top 10 mondial sur un panneau de l'île, joueurs du serveur dans la liste en haut à droite ; pluie de
