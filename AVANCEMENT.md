@@ -16,8 +16,6 @@ Dernière mise à jour : 30 novembre 2026
   - œufs et graines sur 9 structures de l'île ; plus de marchand : panneau des améliorations au sol près
     du portail de chaque planète (composteur, sac, créatures : nombre, apparition, rares) ; marchand des
     planètes et autel en grands panneaux du lobby.
-- 30/11, correction validée par l'utilisateur : le panneau du portail affiche enfin le bon niveau et le
-  bon prix des améliorations des créatures (le serveur n'envoyait pas `creatureUpgrades`).
 - Tests : 169 réussis (30/11). Joueur automatique : Terre 9-10 min, planètes 9 à 16 min (marges du test :
   8-15 et 8-22 min). L'utilisateur : Terre en 10-15 min (avant les créatures), panneaux jugés bien.
 
@@ -57,6 +55,6 @@ Dernière mise à jour : 30 novembre 2026
 
 ## Historique
 
-- 28/11 : phases 0 à 3. 29/11 : phases 4 à 6 (sauvegardes v4, v5). 30/11 : phase 7 (sauvegarde v6).
+- 28/11 : phases 0 à 3. 29/11 : phases 4 à 6 (sauvegardes v4, v5). 30/11 : phase 7 (sauvegarde v6), panneau des créatures corrigé.
 - 30/11 : récapitulatif de 20 vidéos YouTube de conseils (Claude, Tizzy RBLX…) dans
   `docs/conseils-youtube.md`, avec des pistes pour le jeu (section 7, rien de décidé).
