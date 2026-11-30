@@ -2,6 +2,9 @@
 
 Tu développes avec moi un jeu Roblox nommé **Build a Planet Incremental**.
 
+> **Phase 7** : la section 13 refond le rythme, les planètes, la renaissance, les pièces et les machines.
+> Quand elle contredit les sections 4 à 9, **c'est elle qui compte**.
+
 ## 1. Mission et méthode de travail
 
 - Construis le jeu **par phases** (section 10). Ce document décrit le jeu complet, mais tu ne réalises que la phase demandée. Commence par la **phase 0**.
@@ -338,6 +341,7 @@ Chaque phase est terminée quand son critère est vérifié et que je l'ai valid
 | **4** | Observatoire, reliques, retour sur les planètes, marchand des planètes, planètes 3 à 5 et générateur | Les planètes terminées sont visibles de loin, visitables et productives |
 | **5** | Visites entre joueurs et réglages d'accès | Test à plusieurs : les trois réglages fonctionnent et un visiteur ne peut rien modifier |
 | **6** | Boutique Robux | Achats testés en mode test, aucun pop-up |
+| **7** | Refonte (section 13), en six étapes testées une par une | Un nouveau joueur termine la Terre en 10 à 15 minutes ; chaque planète paraît plus rapide que la précédente ; un rebirth se fait et la planète 1 se refait nettement plus vite |
 
 ### Détail de la phase 0
 C'est le **plus gros risque** du projet.
@@ -360,4 +364,148 @@ C'est le **plus gros risque** du projet.
 
 ## 12. À confirmer avec moi avant la phase concernée
 
-Aucun point en attente. Les questions sur la phase 6 sont tranchées dans les sections 6 et 9.
+Les questions sur la phase 6 sont tranchées dans les sections 6 et 9. Pour la phase 7, me proposer avant
+l'étape concernée : le nom et l'apparence de la planète 11, les prix de l'autel du rebirth, les créatures
+des planètes 6 à 11 et les valeurs chiffrées (rythme, tailles, gains).
+
+## 13. Phase 7 : un jeu plus rapide et plus gratifiant
+
+**But** : plus on avance, plus les planètes se remplissent vite. Le joueur doit sentir sa puissance grandir.
+
+### Vocabulaire
+- **Décollage** : passer à la planète suivante quand la planète en cours est à 100 % (c'était la
+  « renaissance » de la section 7).
+- **Rebirth** : revenir à la planète 1 après avoir rempli la planète 11 au niveau demandé.
+
+### Rythme
+- Planète 1 : **10 à 15 minutes** de jeu actif (au lieu de 45 à 60).
+- Chaque planète est plus grande que la précédente, mais les bonus du joueur grandissent plus vite : le
+  temps par planète **reste stable ou baisse** (10 à 20 minutes).
+- Après un rebirth, les planètes 1 à 10 se refont **nettement plus vite** que la fois d'avant.
+- **Feuilles par bloc** presque fixes d'une planète à l'autre (plus de 3 à 15) : la difficulté vient de la
+  taille et des prix.
+- Toutes les valeurs dans les fichiers de configuration, réglées sur des parties simulées puis en jouant.
+
+### Planètes 1 à 10
+- **Dix planètes fixes** : Terre, Roche, Désert, Océan et glace, Lave, puis cinq planètes générées (6 à 10)
+  qui gardent leur nom, leur apparence et leur atout. Il n'y a plus de planètes générées sans fin.
+- **Taille croissante**, par exemple de 486 tuiles (planète 1) à 1 944 (planète 10), un cran de plus à
+  chaque planète. Les planètes 6 à 10 donnent de la Poussière d'étoile.
+- **Décollage** : ne remet à zéro que les feuilles et les blocs. Les pièces, le composteur et ses niveaux
+  et l'amélioration du sac **suivent le joueur**. Les arbres restent sur l'ancienne planète, comme avant.
+- Chaque planète atteignant 100 % garantit une relique, rebirths compris.
+
+### Planète 11 : la planète à niveaux
+- Après la planète 10, le décollage mène à la **planète 11**, la dernière. Elle commence au **niveau 1**.
+- Quand elle atteint 100 %, son **niveau monte de 1** : elle **grandit** et repart presque vide (seules
+  restent la zone de départ et les cases sous les arbres et les machines, déplacés sur la tuile la plus
+  proche).
+- Elle grandit à chaque niveau jusqu'à une **taille maximale mesurée sur téléphone** (cible : environ
+  3 000 tuiles). Ensuite, chaque niveau coûte plus de feuilles par bloc.
+- Chaque niveau rempli rapporte des **Éclats de noyau**, d'autant plus que le niveau est haut.
+- Les Éclats achètent chez le marchand des planètes des améliorations **sans niveau maximal** (+2 % par
+  niveau, chaque niveau 20 % plus cher) : vitesse de recyclage, feuilles des arbres, capacité du sac,
+  pièces des créatures. Ils sont gardés au rebirth.
+
+### Rebirth
+- **Condition** : rebirth 1 = remplir le niveau 1 de la planète 11 ; rebirth n (n ≥ 2) = remplir le niveau
+  **5 × (n − 1)** (1, 5, 10, 15…).
+- Le joueur choisit quand le faire : il peut continuer à monter de niveau avant.
+- **Remis à zéro** : planètes 1 à 10 (vides, à reconstruire), niveau de la planète 11, pièces, feuilles,
+  blocs, composteurs, amélioration du sac. Les arbres posés issus de graines vont dans l'inventaire avec
+  leur niveau ; les arbres basiques disparaissent.
+- **Gardé** : animaux, compétences et XP, reliques et socles ouverts, graines et arbres de l'inventaire,
+  ressources de planète et améliorations du marchand, Éclats, achats Robux.
+- **Rapporte** :
+  - un **bonus permanent** de vitesse : +50 % par rebirth (feuilles, recyclage, animaux, pièces), à la
+    place des cristaux de renaissance ;
+  - des **points de rebirth** : un par niveau de la planète 11 rempli au moment du rebirth ;
+  - **5 niveaux de plus** au maximum de chaque compétence et **+25 %** de capacité du sac (avant, à chaque
+    renaissance).
+- Une planète vidée par le rebirth ne produit plus sa ressource avant d'être terminée à nouveau.
+
+### Autel du rebirth (île commune)
+- Une structure sur l'île où l'on dépense les points de rebirth :
+  - **+1 place d'animal actif** ;
+  - **+2 places d'arbres** par planète (jusqu'à 40) : remplace la compétence « Places d'arbres », dont les
+    points déjà dépensés sont rendus ;
+  - **+10 % de vitesse** de remplissage ;
+  - plus tard : débloquer une machine, ouvrir les œufs par 3, ouverture automatique.
+- Prix et maximums dans un fichier de configuration.
+
+### Créatures et pièces
+- Les **pièces viennent seulement des créatures**. Les arbres donnent les feuilles, les graines et la
+  ressource de planète, plus de pièces.
+- **Une créature par planète** : papillons (Terre), lucioles (Roche), scarabées (Désert), petits poissons
+  volants (Océan et glace), salamandres (Lave), lucioles cosmiques (planètes générées) ; planète 11 à
+  proposer.
+- 8 à 15 à la fois sur les cases posées ; elles se promènent et réapparaissent peu à peu.
+- **Attraper** : passer tout près ou appuyer dessus à courte portée. Petit effet et « +15 » qui s'envole.
+- **Variantes rares** : dorée (×10, environ 1 sur 50) et arc-en-ciel (×50, environ 1 sur 500), avec des
+  étincelles. Elles ne s'achètent jamais.
+- La valeur grandit avec le numéro de la planète et le niveau de la planète 11.
+- Les **animaux ramasseurs** attrapent aussi les créatures proches : c'est le revenu sans bouger et hors
+  ligne (50 %, 4 heures comme le reste).
+- Le serveur décide des apparitions et vérifie chaque capture (distance, fréquence). Un visiteur n'attrape
+  rien.
+- Tout ce qui parlait de « pièces des arbres » vaut pour les **pièces des créatures** : Mains vertes,
+  Grande pièce, Terreau doré, Obsidienne, Poussière d'étoile, atout des planètes générées, pass pièces ×2.
+
+### Machines
+- **Une seule machine : le composteur.** Le Ramasseur, le Poseur de blocs et le Recycleur auto sont
+  supprimés (les animaux font ce travail). D'autres machines pourront revenir plus tard.
+- Il est offert sur la planète 1, puis suit le joueur au décollage. Il se pose **juste après l'achat**.
+- Il transforme vite : son débit de départ suffit à finir la planète 1 en 10 à 15 minutes ; ses niveaux
+  l'accélèrent nettement.
+- Un **panneau au-dessus** montre ce qu'il fait : « 🍂 12/s → 🧱 4/s » et son stock. Dans la boutique, une
+  phrase simple avec le même schéma.
+- Les compétences et reliques « pose » et « recyclage » agissent sur le composteur et les animaux.
+
+### Planter et placer
+- Une **barre de graines** en bas de l'écran. On touche une graine : les cases valides s'allument. On
+  touche une case : c'est planté, sans confirmation, et on reste en mode plantation pour enchaîner.
+- Un bouton **« Planter tout »** pose toutes les graines de la planète sur les meilleures cases libres.
+- **Espacement** : au moins une case libre (les 8 voisines) entre deux arbres, et entre un arbre et une
+  machine. Les arbres déjà trop proches restent où ils sont.
+- Le composteur se place de la même façon.
+
+### Animaux
+- Bouton **« Équiper les meilleurs »**, et **équipement automatique** quand un œuf donne mieux que les
+  animaux en place.
+- Bouton **« Tout fusionner »**. Un **chiffre de puissance** sur chaque animal.
+
+### Œufs et graines sur l'île
+- **Huit structures en arc** : quatre œufs (un gros œuf qui flotte et tourne sur un socle de sa couleur) et
+  quatre graines (une serre ou un pot géant). L'onglet des œufs et des graines quitte la fenêtre d'achat.
+- Au-dessus de chacune : nom, prix, chances de chaque rareté et, pour les œufs, la garantie (« Rare
+  garanti dans 7 œufs »).
+- On s'approche, puis **« Ouvrir »** (touche E ou appui). Ouverture spectaculaire : l'œuf tremble, se
+  fissure, éclair de la couleur de la rareté (plus c'est rare, plus c'est fort). La graine germe et montre
+  l'arbre.
+- Les graines vendues sont celles de la **planète en cours** ; le panneau le dit.
+- Joueurs concernés par les règles sur l'aléatoire : les structures proposent l'achat direct (animal
+  choisi, graine de la rareté choisie).
+- **Cinquième structure** violette à anneau pour la **graine du vide** : elle ouvre l'achat Robux quand le
+  joueur appuie sur « Acheter » (exception voulue à « aucun objet de vente sur la carte » de la section
+  9 ; jamais de fenêtre surgissante). Cachée pour les joueurs concernés.
+
+### Confort
+- **Aimant à feuilles** : les feuilles volent vers le joueur dans un rayon plus grand qu'avant ; le pass
+  « ramassage automatique » le triple toujours.
+- **Sac** plus grand dès le départ (environ 50 feuilles).
+- **Jalons** à 25, 50 et 75 % de chaque planète : un petit cadeau. **Confettis** à 100 %.
+- Un compteur **blocs par seconde** bien visible.
+- Moins de fenêtres : barre de graines, structures sur l'île et boutons automatiques remplacent des pages.
+
+### Sauvegardes
+- Le jeu n'est pas publié : les sauvegardes de test se convertissent simplement. Un joueur au-delà de la
+  planète 10 passe sur la planète 11 au niveau (numéro − 10). Les machines supprimées sont remboursées.
+- La règle « aucune donnée perdue » (section 11) s'applique de nouveau dès la publication.
+
+### Étapes de la phase 7
+1. Rythme, dix planètes et leurs tailles, composteur seul, décollage, aimant et sac.
+2. Plantation (barre, « Planter tout », espacement) et animaux (boutons automatiques).
+3. Créatures et pièces.
+4. Planète 11 à niveaux et Éclats de noyau.
+5. Rebirth et autel.
+6. Structures des œufs et des graines sur l'île ; réglage final du rythme.

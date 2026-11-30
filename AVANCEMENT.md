@@ -15,11 +15,15 @@ Dernière mise à jour : 29 novembre 2026
   `receipts`). Boutique d'essai en jeu (Studio, 1 joueur, français) : pass pièces, boost, achat et
   plantation d'une graine du vide, arbre unique, joueur concerné, hors ligne 12 h ; aucune erreur.
 
+- Phase **7** (refonte « dopamine ») : cahier des charges écrit (`PROMPT.md` section 13, 30/11), sur la
+  branche `phase-7`. Aucun code encore.
+
 ## Prochaine étape
 
-1. L'utilisateur crée les 4 pass et 2 produits (`README.md`, « Boutique Robux ») ; mettre les 6
-   identifiants dans `src/shared/Config/StoreConfig.luau`, puis essayer la vraie fenêtre d'achat de test
-   dans Studio (`TestStore` retiré). C'était la dernière phase prévue.
+1. L'utilisateur relit `PROMPT.md` section 13, puis étape 1 de la phase 7 : rythme (Terre en 10-15 min),
+   dix planètes et leurs tailles, composteur seul, décollage, aimant et sac.
+2. Après la phase 7 : identifiants de la boutique (`README.md`, « Boutique Robux ») dans
+   `src/shared/Config/StoreConfig.luau`, puis vraie fenêtre d'achat de test (`TestStore` retiré).
 
 ## Problèmes ouverts
 
@@ -43,6 +47,10 @@ Dernière mise à jour : 29 novembre 2026
 - Ne pas republier une phase antérieure sur le même lieu : les sauvegardes converties s'abîmeraient.
 
 ## Décisions récentes
+
+- 30/11, phase 7 : 10 planètes puis une planète 11 à niveaux ; rebirth = retour planète 1 (niveaux
+  demandés 1, 5, 10, 15…) avec points de rebirth ; pièces par créatures à attraper ; composteur seule
+  machine ; jeu non publié, conversion des sauvegardes simple. Détails : `PROMPT.md` section 13.
 
 - Une branche par phase ; fusion dans `main` seulement après test et accord.
 - Aucun animal ni machine planteur ; aucune donnée perdue. Détails : `PROMPT.md` 6 à 9.
