@@ -6,7 +6,7 @@ Dernière mise à jour : 30 novembre 2026
 
 - Phases **0 à 6** validées, dans `main` et sur GitHub (dernière fusion envoyée `1ea6cfc`).
 - Phase **7** (refonte « dopamine », `PROMPT.md` section 13) : validée par l'utilisateur et fusionnée dans
-  `main` le 30/11 (pas encore envoyée sur GitHub). Sauvegarde v6. Contenu :
+  `main` et envoyée sur GitHub le 30/11 (fusion `7b7488e`). Sauvegarde v6. Contenu :
   - dix planètes de 486 à 1 944 tuiles, puis Nexus (planète 11 à niveaux, numéro 10 + niveau dans les
     données, 2 166 à 2 904 tuiles, blocs plus beaux par paliers, comètes, Éclats de noyau) ;
   - composteur seule machine ; décollage qui garde pièces, composteur et sac ; feuilles ×2, aimant 7 studs ;
@@ -21,8 +21,7 @@ Dernière mise à jour : 30 novembre 2026
 
 ## Prochaine étape
 
-1. Envoyer `main` sur GitHub si l'utilisateur le demande.
-2. Identifiants de la boutique dans `src/shared/Config/StoreConfig.luau` (l'utilisateur crée les 4 pass et
+1. Identifiants de la boutique dans `src/shared/Config/StoreConfig.luau` (l'utilisateur crée les 4 pass et
    2 produits, `README.md`, « Boutique Robux »), puis vraie fenêtre d'achat de test (`TestStore` retiré).
 
 ## Problèmes ouverts
