@@ -88,6 +88,13 @@ local GameConfig = {
 		MaxPiles = 60, -- sacs affichés au plus ; au-delà, ils grossissent (rien n'est perdu)
 	},
 
+	-- Bonus d'amis (phase 8) : par ami Roblox présent sur le serveur, vitesse et pièces, en jeu
+	-- seulement ; `Max` amis comptent au plus.
+	Friends = {
+		PerFriend = 0.1,
+		Max = 3,
+	},
+
 	Offline = {
 		Efficiency = 0.5, -- part de la production normale quand le joueur est déconnecté
 		MaxSeconds = 4 * 3600, -- durée comptée au plus (production et niveaux des arbres)

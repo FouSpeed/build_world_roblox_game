@@ -20,6 +20,7 @@ local CubeSphere = require(Shared.Planet.CubeSphere)
 local SphereMath = require(Shared.Planet.SphereMath)
 local Altar = require(Shared.Game.Altar)
 local Economy = require(Shared.Game.Economy)
+local FriendBonus = require(Shared.Game.FriendBonus)
 local Guests = require(Shared.Game.Guests)
 local Loot = require(Shared.Game.Loot)
 local Observatory = require(Shared.Game.Observatory)
@@ -38,6 +39,7 @@ local MoveInput = require(script.MoveInput)
 local PlanetCamera = require(script.PlanetCamera)
 local PlanetCharacter = require(script.PlanetCharacter)
 local Card = require(script.UI.Card)
+local FriendBadge = require(script.UI.FriendBadge)
 local CometBanner = require(script.UI.CometBanner)
 local Hud = require(script.UI.Hud)
 local Panels = require(script.UI.Panels)
@@ -112,6 +114,9 @@ local cometBanner = CometBanner.new(function()
 	ClientState.send("goIsland")
 end)
 local cometsAsked = false
+-- Bonus d'amis : les amis présents (le serveur les compte) et l'icône qui les montre.
+local friendBadge = FriendBadge.new()
+local friendCount = 0
 -- Voyage rapide entre l'île, l'observatoire et sa planète (le serveur vérifie et déplace).
 local travelBar = TravelBar.new(function(place: string)
 	ClientState.send("travelTo", place)
@@ -935,8 +940,13 @@ ClientState.connect({
 		-- Prêt : le serveur dit où en est la pluie de comètes (une seule fois).
 		if not cometsAsked then
 			cometsAsked = true
-			ClientState.send("comets")
+			ClientState.send("joined")
 		end
+	end,
+	friends = function(names)
+		friendCount = #names
+		FriendBonus.set(ClientState.data, friendCount) -- vitesses et prix affichés comme au serveur
+		friendBadge:set(names, FriendBonus.percent(ClientState.data))
 	end,
 	comets = function(message)
 		if message.phase then
@@ -1484,6 +1494,7 @@ local function updateInterface()
 		and not visiting
 		and coreLevel ~= nil
 		and coreLevel - 1 >= Altar.requirement(ClientState.data.reborn + 1)
+	FriendBonus.set(ClientState.data, friendCount) -- une image complète peut remplacer les données
 	local zone = ClientState.zone
 	local here = if zone == "island" or zone == "observatory" then zone
 		elseif zone == "planet" and not visiting then "planet"

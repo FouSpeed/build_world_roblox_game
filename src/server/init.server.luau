@@ -16,6 +16,7 @@ local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CoarsePlanet = require(Shared.Planet.CoarsePlanet)
 local StoreConfig = require(Shared.Config.StoreConfig)
 local CometShower = require(Shared.Game.CometShower)
+local FriendBonus = require(Shared.Game.FriendBonus)
 local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
 
@@ -77,6 +78,15 @@ local taken: { [number]: Player } = {}
 
 local friends = Friends.cache(Friends.ask, os.clock)
 
+-- Vrai si les deux joueurs sont amis sur Roblox (réponse gardée en mémoire, voir Friends).
+local function areFriends(first: Player, second: Player): boolean
+	local forced = StudioTools.friends()
+	if forced ~= nil then
+		return forced
+	end
+	return friends(first, second)
+end
+
 -- La pluie de comètes de ce serveur, sur l'île commune (une seule pour tous).
 local shower = CometShower.new({
 	position = function(session: PlayerSession.Session): Vector3?
@@ -89,13 +99,50 @@ local shower = CometShower.new({
 		session:flush()
 	end,
 })
-local hub = GuestHub.new(function(owner: Player, visitor: Player): boolean
-	local forced = StudioTools.friends()
-	if forced ~= nil then
-		return forced
+local hub = GuestHub.new(areFriends)
+
+-- Bonus d'amis : les amis présents de chaque joueur, tels qu'on les lui a montrés.
+local shownFriends: { [Player]: { string } } = {}
+
+local function contains(list: { string }, name: string): boolean
+	return table.find(list, name) ~= nil
+end
+
+-- Compte les amis présents de chacun, règle son bonus et le prévient d'un changement.
+local function reviewFriends()
+	for player, session in sessions do
+		local names = {}
+		for other in sessions do
+			if other ~= player and areFriends(player, other) then
+				table.insert(names, other.DisplayName)
+			end
+		end
+		table.sort(names)
+		local data = session.sim.data
+		FriendBonus.set(data, #names)
+		local before = shownFriends[player]
+		if before and table.concat(before, "\n") == table.concat(names, "\n") then
+			continue
+		end
+		shownFriends[player] = names
+		local events = {}
+		if before then -- pas de message à sa propre arrivée
+			local values = { n = FriendBonus.percent(data) }
+			for _, name in names do
+				if not contains(before, name) then
+					table.insert(events, { type = "notice", key = "friends.arrived", values = { name = name, n = values.n } })
+				end
+			end
+			for _, name in before do
+				if not contains(names, name) then
+					table.insert(events, { type = "notice", key = "friends.left", values = { name = name, n = values.n } })
+				end
+			end
+		end
+		updateRemote:FireClient(player, { friends = names, events = events })
+		session:flush() -- vitesses et prix suivent le bonus
 	end
-	return friends(owner, visitor)
-end)
+end
 
 -- Portes ouvertes et visites encore permises, à revoir quand quelque chose change.
 local function reviewVisits()
@@ -217,6 +264,7 @@ local function release(player: Player)
 	if session then
 		hub:remove(session) -- ses visiteurs rentrent sur l'île
 		shower:forget(session)
+		shownFriends[player] = nil
 	end
 	for slot, owner in taken do
 		if owner == player then
@@ -383,8 +431,10 @@ actionRemote.OnServerEvent:Connect(function(player: Player, action: any, first: 
 		return
 	end
 	-- La pluie de comètes est commune au serveur : ses demandes passent par elle.
-	if action == "comets" then
-		shower:join(session) -- le client est prêt : où en est la pluie
+	if action == "joined" then
+		-- Le client est prêt : où en est la pluie, et ses amis présents (renvoyés au prochain tour).
+		shower:join(session)
+		shownFriends[player] = nil
 	elseif action == "goIsland" then
 		if shower:inviting() then
 			session:goIsland()
@@ -441,5 +491,9 @@ RunService.Heartbeat:Connect(function(frameTime)
 	end
 	if refreshBoard then
 		reviewVisits() -- une amitié peut changer, ou sa réponse arriver
+		local ok, problem = pcall(reviewFriends)
+		if not ok then
+			warn(`Bonus d'amis : {problem}`)
+		end
 	end
 end)
