@@ -126,14 +126,14 @@ function TreeRules.ensureTree(sim: Sim)
 	end
 	for _, stored in data.storedTrees do
 		-- L'arbre unique se replante partout.
-		if stored.planet == data.planet or stored.kind == "unique" then
+		if PlayerData.sameHome(stored.planet, data.planet) or stored.kind == "unique" then
 			return
 		end
 	end
 	if data.voidSeeds > 0 and not sim.restricted then
 		return
 	end
-	local prefix = `{data.planet}:`
+	local prefix = PlayerData.seedPrefix(data.planet)
 	for key, count in data.seeds do
 		if count > 0 and string.sub(key, 1, #prefix) == prefix then
 			return
@@ -232,7 +232,7 @@ function TreeRules.plantStored(sim: Sim, id: number, tile: number, playerUp: Vec
 	local planet = plot(sim)
 	for index, stored in data.storedTrees do
 		if stored.id == id then
-			if (stored.planet ~= planet and stored.kind ~= "unique") or limitReached(sim) then
+			if (not PlayerData.sameHome(stored.planet, planet) and stored.kind ~= "unique") or limitReached(sim) then
 				return false
 			end
 			if not SimCore.canPlaceAt(sim, tile, GameConfig.Tree.Kinds[stored.kind].Obstacle, playerUp, anywhere) then
@@ -283,7 +283,7 @@ local function toPlant(sim: Sim): { { stored: number?, seed: string? } }
 	local planet = plot(sim)
 	local stored = {}
 	for _, tree in data.storedTrees do
-		if tree.planet == planet then
+		if PlayerData.sameHome(tree.planet, planet) then
 			table.insert(stored, tree)
 		end
 	end
@@ -295,7 +295,7 @@ local function toPlant(sim: Sim): { { stored: number?, seed: string? } }
 		table.insert(list, { stored = tree.id })
 	end
 	local seeds = {}
-	local prefix = `{planet}:`
+	local prefix = PlayerData.seedPrefix(planet)
 	for key, count in data.seeds do
 		if count > 0 and string.sub(key, 1, #prefix) == prefix then
 			table.insert(seeds, string.sub(key, #prefix + 1))

@@ -89,6 +89,20 @@ function CreatureModels.build(kind: string, variant: string, id: number): Built
 				block(Vector3.new(0.2, 0.25, 0.2), CFrame.new(x, 0.12, z), Color3.fromRGB(230, 90, 20), true)
 			end
 		end
+	elseif kind == "comet" then -- planète 11 : une petite comète et sa queue
+		height = 2
+		local head = ball(0.8, Vector3.zero, Color3.fromRGB(170, 235, 255), true)
+		head.Material = Enum.Material.Neon
+		for index = 1, 3 do
+			local tail = block(
+				Vector3.new(0.5 - index * 0.1, 0.5 - index * 0.1, 0.6),
+				CFrame.new(0, 0, 0.3 + index * 0.55),
+				Color3.fromRGB(120, 200, 255),
+				true
+			)
+			tail.Material = Enum.Material.Neon
+			tail.Transparency = 0.15 * index
+		end
 	else -- cosmic : une petite étoile lumineuse
 		height = 1.8
 		local color = Color3.fromRGB(190, 120, 255)

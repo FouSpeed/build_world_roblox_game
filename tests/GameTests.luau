@@ -368,7 +368,7 @@ suite:test("le décollage attend 100 % et ne remet à zéro que les feuilles et 
 	return nil
 end)
 
-suite:test("dix planètes, de plus en plus grandes, et pas de décollage après la dixième", function()
+suite:test("dix planètes, de plus en plus grandes, puis Nexus après la dixième", function()
 	local previous = 0
 	for index = 1, PlanetCatalog.Count do
 		local tiles = CubeSphere.tileCount(PlanetCatalog.get(index).TilesPerEdge)
@@ -386,7 +386,8 @@ suite:test("dix planètes, de plus en plus grandes, et pas de décollage après 
 	PlayerData.startPlanet(last, PlanetCatalog.Count)
 	local lastSim = PlanetSim.new(last, 1)
 	fill(lastSim, 0)
-	check(lastSim:isComplete() and not lastSim:rebirth(), "décollage après la planète 10")
+	check(lastSim:isComplete() and lastSim:rebirth(), "pas de décollage après la planète 10")
+	check(PlanetCatalog.coreLevel(lastSim.data.planet) == 1, "pas sur Nexus")
 	return `de {CubeSphere.tileCount(PlanetCatalog.get(1).TilesPerEdge)} à {previous} tuiles`
 end)
 

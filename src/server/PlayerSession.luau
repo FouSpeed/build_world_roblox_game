@@ -260,6 +260,7 @@ function PlayerSession.new(
 			guests = data.guests,
 			passes = data.passes,
 			voidSeeds = data.voidSeeds,
+			coreBest = data.coreBest,
 		}
 	end
 
@@ -436,7 +437,7 @@ function PlayerSession.new(
 			message.snapshot = snapshot()
 			local announced = {}
 			for _, event in events do
-				if event.type == "notice" or event.type == "relic" or event.type == "arrival" then
+				if event.type == "notice" or event.type == "relic" or event.type == "arrival" or event.type == "coreLevel" then
 					table.insert(announced, event)
 				end
 			end

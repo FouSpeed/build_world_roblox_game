@@ -5,8 +5,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local CreatureConfig = require(Shared.Config.CreatureConfig)
+local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local Economy = require(Shared.Game.Economy)
+local PlayerData = require(Shared.Game.PlayerData)
 local Skills = require(Shared.Game.Skills)
 local Locale = require(Shared.Locale)
 
@@ -26,11 +27,11 @@ local function canPlantMore(): boolean
 		return false
 	end
 	for _, stored in data.storedTrees do
-		if stored.planet == data.planet then
+		if PlayerData.sameHome(stored.planet, data.planet) then
 			return true
 		end
 	end
-	local prefix = `{data.planet}:`
+	local prefix = PlayerData.seedPrefix(data.planet)
 	for key, count in data.seeds do
 		if count > 0 and string.sub(key, 1, #prefix) == prefix then
 			return true
@@ -97,7 +98,7 @@ function Tutorial.advice(): Advice
 			return advise("tutorial.portal", "portal")
 		end
 		-- Les pièces viennent des créatures : la flèche montre la plus proche.
-		local creature = CreatureConfig.Kinds[data.planet] or CreatureConfig.Generated
+		local creature = PlanetCatalog.get(data.planet).Creature
 		return advise("tutorial.earn", "creature", {
 			coins = math.floor(data.coins),
 			price = price,

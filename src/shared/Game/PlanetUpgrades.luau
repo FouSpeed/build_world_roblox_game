@@ -2,6 +2,7 @@
 -- Les améliorations des planètes : niveaux, prix, effets et achat. Utilisé par le serveur (qui
 -- décide) et par l'interface.
 
+local CoreConfig = require(script.Parent.Parent.Config.CoreConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local PlanetUpgradeConfig = require(script.Parent.Parent.Config.PlanetUpgradeConfig)
 local PlayerData = require(script.Parent.PlayerData)
@@ -52,8 +53,12 @@ function PlanetUpgrades.factor(data: PlayerData.Data, effect: string, resource: 
 	return 1 + PlanetUpgrades.bonus(data, effect, resource)
 end
 
--- Une ressource est connue du joueur dès qu'il a terminé une planète qui la produit.
+-- Une ressource est connue du joueur dès qu'il a terminé une planète qui la produit (les Éclats
+-- de noyau : dès un niveau de la planète 11 rempli).
 function PlanetUpgrades.unlocked(data: PlayerData.Data, resource: string): boolean
+	if resource == CoreConfig.Resource then
+		return data.coreBest > 0
+	end
 	for _, past in data.history do
 		if PlanetCatalog.get(past.planet).Resource == resource then
 			return true

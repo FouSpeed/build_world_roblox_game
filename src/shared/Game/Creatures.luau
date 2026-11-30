@@ -13,11 +13,6 @@ type Creature = SimCore.Creature
 
 local Creatures = {}
 
--- La créature de la planète `index` (clé de traduction et de forme).
-function Creatures.kind(index: number): string
-	return CreatureConfig.Kinds[index] or CreatureConfig.Generated
-end
-
 -- Nombre de créatures à la fois sur la planète en cours.
 function Creatures.target(sim: Sim): number
 	local count = math.round(sim.surface.totalCount / CreatureConfig.TilesPerCreature)

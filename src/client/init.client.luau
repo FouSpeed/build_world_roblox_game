@@ -885,6 +885,18 @@ ClientState.connect({
 			showRelic(event)
 		elseif event.type == "arrival" then
 			showArrival(event.planet)
+		elseif event.type == "coreLevel" then
+			-- Planète 11 : le niveau vient de monter.
+			local kind = PlanetCatalog.get(ClientState.data.planet)
+			card:queue({
+				title = Locale.text("core.levelTitle", { level = event.level }),
+				name = Locale.planetName(ClientState.data.planet),
+				color = kind.Colors.TileLight,
+				body = Locale.text("core.levelBody", {
+					n = Locale.number(event.shards),
+					resource = Locale.text("resource.shards"),
+				}),
+			})
 		elseif event.type == "seed" then
 			hud:notice(Locale.text("notice.seedDrop", { seed = Locale.text(`seed.{event.seed}`) }))
 			-- L'animation seulement si la graine tombe sur la planète affichée.
@@ -1242,8 +1254,11 @@ local function updateInterface()
 	seedBar:setVisible(ClientState.zone == "planet" and not removing)
 	seedBar:set(SeedBar.entries(), if placing then placing.key else nil)
 
-	-- Le décollage, vers la planète suivante (la planète 11 viendra plus tard).
-	local canRebirth = complete and ClientState.data.planet < PlanetCatalog.Count
+	-- Le décollage vers la planète suivante ; sur la planète 11, le niveau suivant.
+	local canRebirth = complete
+	hud:rebirthLabel(Locale.text(
+		if PlanetCatalog.coreLevel(ClientState.data.planet) then "button.coreLevel" else "button.rebirth"
+	))
 	hud:sideButtons({
 		planet = ClientState.zone == "planet" and not busy,
 		machines = not visiting,

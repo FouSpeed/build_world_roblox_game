@@ -1,7 +1,7 @@
 --!strict
 -- Les améliorations vendues par le marchand des planètes, payées avec la ressource d'une
 -- planète terminée. Elles sont permanentes. `Effect` dit ce qu'elles augmentent :
---   "coins"    pièces des arbres, partout
+--   "coins"    pièces des créatures, partout
 --   "leaves"   feuilles des arbres, partout
 --   "seeds"    chances qu'une graine tombe, partout (la rareté ne change pas)
 --   "resource" production de sa ressource par les planètes qui la donnent
@@ -54,6 +54,11 @@ local upgrades: { Upgrade } = {
 	{ Key = "stardustLeaves", Resource = "stardust", Effect = "leaves", PerLevel = 0.02, Endless = true },
 	{ Key = "stardustRecycle", Resource = "stardust", Effect = "recycle", PerLevel = 0.02, Endless = true },
 	{ Key = "stardustResource", Resource = "stardust", Effect = "resource", PerLevel = 0.02, Endless = true },
+	-- Éclats de noyau (planète 11, phase 7) : sans fin, ils accélèrent le remplissage.
+	{ Key = "shardsRecycle", Resource = "shards", Effect = "recycle", PerLevel = 0.02, Endless = true },
+	{ Key = "shardsLeaves", Resource = "shards", Effect = "leaves", PerLevel = 0.02, Endless = true },
+	{ Key = "shardsBag", Resource = "shards", Effect = "bag", PerLevel = 0.02, Endless = true },
+	{ Key = "shardsCoins", Resource = "shards", Effect = "coins", PerLevel = 0.02, Endless = true },
 }
 
 local PlanetUpgradeConfig = {

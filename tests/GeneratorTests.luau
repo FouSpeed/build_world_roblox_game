@@ -52,7 +52,7 @@ end
 -- Une planète générée avec cet atout, et une sans.
 local function planetsFor(perk: string): (number, number)
 	local with, without = nil :: number?, nil :: number?
-	for index = FIRST, 200 do
+	for index = FIRST, PlanetCatalog.Count do
 		if PlanetCatalog.get(index).Perk == perk then
 			with = with or index
 		else
@@ -64,13 +64,14 @@ end
 
 suite:test("un numéro donne toujours la même planète", function()
 	local names: { [string]: boolean } = {}
-	for index = FIRST, 40 do
+	for index = FIRST, PlanetCatalog.Count do
 		local first, again = PlanetGenerator.traits(index), PlanetGenerator.traits(index)
 		check(first.name == again.name and first.perk == again.perk, `planète {index} : {first.name}`)
 		check(first.look.Tree == again.look.Tree and first.look.Machine == again.look.Machine, "formes")
 		check(first.colors.TileLight == again.colors.TileLight and first.colors.Leaf == again.colors.Leaf, "couleurs")
 		local kind = PlanetCatalog.get(index)
 		check(kind.Name == first.name and PlanetCatalog.get(index) == kind, "catalogue")
+		check(kind.Perk == GeneratedPlanetConfig.Perks[index - FIRST + 1], "un atout différent par planète")
 		check(not names[first.name], `nom en double : {first.name}`)
 		names[first.name] = true
 	end
@@ -82,7 +83,7 @@ suite:test("chaque planète générée est complète et différente de la préc�
 	local previousCost = PlanetCatalog.get(5).LeavesPerBlock
 	local previousColor: Color3? = nil
 	local seen: { [string]: boolean } = {}
-	for index = FIRST, 60 do
+	for index = FIRST, PlanetCatalog.Count do
 		local kind = PlanetCatalog.get(index)
 		check(kind.Key == "generated" and kind.Resource == "stardust", `planète {index}`)
 		check(CubeSphere.tileCount(kind.TilesPerEdge) <= 2000, "trop de tuiles")

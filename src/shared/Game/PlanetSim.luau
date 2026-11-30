@@ -5,6 +5,7 @@
 -- planète (nil s'il n'y est pas).
 
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
+local CoreConfig = require(script.Parent.Parent.Config.CoreConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local PlanetSurface = require(script.Parent.Parent.Planet.PlanetSurface)
@@ -15,6 +16,7 @@ local Guests = require(script.Parent.Guests)
 local Offline = require(script.Parent.Offline)
 local PlanetUpgrades = require(script.Parent.PlanetUpgrades)
 local PlayerData = require(script.Parent.PlayerData)
+local Resize = require(script.Parent.Resize)
 local Relics = require(script.Parent.Relics)
 local SimCore = require(script.Parent.SimCore)
 local Skills = require(script.Parent.Skills)
@@ -596,15 +598,79 @@ function PlanetSim.animalsState(self: Sim): { { [string]: any } }
 	return AnimalRules.state(self)
 end
 
--- Vrai si la planète en cours a une suivante (la planète 11 viendra à l'étape 4 de la phase 7).
-function PlanetSim.hasNext(self: Sim): boolean
-	return self.data.planet < PlanetCatalog.Count
+-- Planète 11 : le niveau monte. Elle grandit et repart presque vide : seuls restent le départ
+-- et les cases sous les arbres et le composteur, posés sur la case la plus proche. Le niveau
+-- rempli rapporte des Éclats de noyau.
+local function levelUp(self: Sim): boolean
+	local data = self.data
+	local level = PlanetCatalog.coreLevel(data.planet) :: number
+	rewardPlanets(self)
+	local shards = Economy.shardsFor(level)
+	data.resources[CoreConfig.Resource] = (data.resources[CoreConfig.Resource] or 0) + shards
+	data.coreBest = math.max(data.coreBest, level)
+
+	local oldN = data.tilesPerEdge
+	data.planet += 1
+	local kind = PlanetCatalog.get(data.planet)
+	local n = kind.TilesPerEdge
+	local tiles = Resize.startTiles(data.planet)
+	local placed: { [number]: boolean } = {}
+	for _, tile in tiles do
+		placed[tile] = true
+	end
+	local taken: { [number]: boolean } = {
+		[CubeSphere.refId(kind.Spawn, n)] = true,
+		[CubeSphere.refId(kind.Portal, n)] = true,
+	}
+	local neighbors = CubeSphere.neighbors(n)
+	-- La case libre la plus proche de l'ancienne place d'un objet.
+	local function move(oldTile: number): number
+		local face, i, j = CubeSphere.locate(CubeSphere.center(oldTile, oldN), n)
+		local queue = { CubeSphere.tileId(face, i, j, n) }
+		local seen: { [number]: boolean } = { [queue[1]] = true }
+		local index = 1
+		while taken[queue[index]] do
+			for _, other in neighbors[queue[index]] do
+				if not seen[other] then
+					seen[other] = true
+					table.insert(queue, other)
+				end
+			end
+			index += 1
+		end
+		local tile = queue[index]
+		taken[tile] = true
+		if not placed[tile] then
+			placed[tile] = true
+			table.insert(tiles, tile)
+		end
+		return tile
+	end
+	for _, machine in data.machines do
+		if machine.tile ~= 0 then
+			machine.tile = move(machine.tile)
+		end
+	end
+	for _, tree in data.trees do
+		tree.tile = move(tree.tile)
+	end
+	data.tiles = tiles
+	data.tilesPerEdge = n
+	load(self)
+	SimCore.emit(self, { type = "rebirth" })
+	SimCore.emit(self, { type = "coreLevel", level = level + 1, shards = shards })
+	notice(self, "notice.coreLevel", { level = level + 1, n = shards })
+	return true
 end
 
--- Le décollage : départ vers la planète suivante, la planète en cours terminée.
+-- Le décollage : départ vers la planète suivante, la planète en cours terminée. Sur la planète
+-- 11, c'est son niveau qui monte.
 function PlanetSim.rebirth(self: Sim): boolean
-	if self.visit or not PlanetSim.isComplete(self) or not PlanetSim.hasNext(self) then
+	if self.visit or not PlanetSim.isComplete(self) then
 		return false
+	end
+	if PlanetCatalog.coreLevel(self.data.planet) then
+		return levelUp(self)
 	end
 	rewardPlanets(self) -- avant de la quitter, si elle vient tout juste d'être finie
 	local data = self.data

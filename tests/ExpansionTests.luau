@@ -91,7 +91,9 @@ suite:test("chaque ressource vend quatre améliorations, traduites, dont sa prod
 				check(translated(`upgrade.{upgrade.Key}.desc`), `{upgrade.Key}.desc`)
 			end
 		end
-		check(count == 4 and production == 1, `{resource} : {count} améliorations`)
+		-- Les Éclats de noyau viennent des niveaux de Nexus, pas des arbres : rien pour leur production.
+		local expected = if resource == "shards" then 0 else 1
+		check(count == 4 and production == expected, `{resource} : {count} améliorations`)
 	end
 	return nil
 end)

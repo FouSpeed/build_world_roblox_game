@@ -12,7 +12,6 @@ local CubeSphere = require(Shared.Planet.CubeSphere)
 local PlanetSurface = require(Shared.Planet.PlanetSurface)
 local SphereMath = require(Shared.Planet.SphereMath)
 local Economy = require(Shared.Game.Economy)
-local CreatureConfig = require(Shared.Config.CreatureConfig)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
 local Locale = require(Shared.Locale)
@@ -331,7 +330,7 @@ function PlanetView.new(
 		machines = machines,
 		leaves = {},
 		animals = AnimalView.new(animalFolder, frame),
-		creatures = CreatureView.new(creatureFolder, frame, CreatureConfig.Kinds[index] or CreatureConfig.Generated),
+		creatures = CreatureView.new(creatureFolder, frame, kind.Creature),
 
 		portalUp = function(_)
 			return portalUp

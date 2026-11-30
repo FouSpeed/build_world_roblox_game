@@ -85,6 +85,7 @@ export type Data = {
 	boost: number, -- secondes de boost restantes, en jeu
 	voidSeeds: number, -- graines du vide, plantables sur toutes les planètes
 	receipts: { string }, -- numéros des achats déjà donnés, pour ne jamais les donner deux fois
+	coreBest: number, -- planète 11 : plus haut niveau rempli
 }
 
 local PlayerData = {
@@ -132,6 +133,7 @@ function PlayerData.template(): Data
 		boost = 0,
 		voidSeeds = 0,
 		receipts = {},
+		coreBest = 0,
 	}
 end
 
@@ -144,8 +146,19 @@ function PlayerData.parseAnimal(key: string): (string, number)
 	return species or key, tonumber(stars) or 0
 end
 
+-- Les graines d'une planète (tous les niveaux de la planète 11 partagent les leurs).
 function PlayerData.seedKey(planet: number, seed: string): string
-	return `{planet}:{seed}`
+	return `{PlanetCatalog.home(planet)}:{seed}`
+end
+
+-- Le début des clés de graines d'une planète.
+function PlayerData.seedPrefix(planet: number): string
+	return `{PlanetCatalog.home(planet)}:`
+end
+
+-- Vrai si un arbre rangé, venu de la planète `origin`, se replante sur la planète `planet`.
+function PlayerData.sameHome(origin: number, planet: number): boolean
+	return PlanetCatalog.home(origin) == PlanetCatalog.home(planet)
 end
 
 -- Installe le joueur au début de la planète `index` : ce qui repart à zéro au décollage
@@ -240,6 +253,28 @@ function PlayerData.migrate(data: Data)
 		end
 	end
 	data.machines = kept
+	-- Version 6 : au-delà de la planète 10, la planète 11 à niveaux remplace les planètes
+	-- générées. Une partie sur la planète 14 est sur la planète 11 au niveau 4 ; les planètes
+	-- générées 11 et plus déjà terminées disparaissent, leurs arbres vont dans l'inventaire.
+	data.coreBest = data.coreBest or math.max(0, data.planet - PlanetCatalog.Count - 1)
+	local history = {}
+	for _, past in data.history do
+		if past.planet <= PlanetCatalog.Count then
+			table.insert(history, past)
+		else
+			for _, tree in past.trees do
+				if tree.kind ~= "basic" then
+					table.insert(data.storedTrees, {
+						id = tree.id,
+						kind = tree.kind,
+						planet = PlanetCatalog.Count,
+						growth = data.clock - tree.birth,
+					})
+				end
+			end
+		end
+	end
+	data.history = history
 	if data.planet == 0 then
 		PlayerData.startPlanet(data, 1)
 	end

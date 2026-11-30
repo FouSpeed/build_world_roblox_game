@@ -53,6 +53,21 @@ function PlanetRenderer.new(
 		-- Même diagonale (a-c) que PlanetSurface.groundRadius.
 		Shapes.triangle(model, center, a, b, c, PlanetCatalog.TileThickness, color)
 		Shapes.triangle(model, center, a, c, d, PlanetCatalog.TileThickness, color)
+		-- Planète 11 : ses blocs s'embellissent avec le niveau (reflets, puis une case sur deux
+		-- lumineuse).
+		if kind.TileReflectance or kind.GlowTiles then
+			local _, i, j = CubeSphere.fromId(tile, surface.tilesPerEdge)
+			local glow = kind.GlowTiles and (i + j) % 2 == 0
+			for _, part in model:GetDescendants() do
+				if part:IsA("BasePart") then
+					part.Reflectance = kind.TileReflectance or 0
+					if glow then
+						part.Material = Enum.Material.Neon
+						part.Color = color:Lerp(Color3.new(0, 0, 0), 0.45) -- moins éblouissant
+					end
+				end
+			end
+		end
 		if detailed then
 			PlanetStyle.decorate(model, kind, surface, center, tile)
 		end

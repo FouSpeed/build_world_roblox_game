@@ -21,6 +21,7 @@ function RunAll.run(): string
 		"RelicTests",
 		"ExpansionTests",
 		"GeneratorTests",
+		"CoreTests",
 		"GuestTests",
 		"StoreTests",
 		"PaceTests",

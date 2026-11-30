@@ -120,7 +120,7 @@ function TreePage.page(actions: Actions): Window.Page
 	local stored, elsewhere = {}, 0
 	for _, tree in data.storedTrees do
 		-- L'arbre unique se replante sur toutes les planètes.
-		if tree.planet == planet or tree.kind == "unique" then
+		if PlayerData.sameHome(tree.planet, planet) or tree.kind == "unique" then
 			table.insert(stored, tree)
 		else
 			elsewhere += 1
@@ -174,7 +174,7 @@ function TreePage.page(actions: Actions): Window.Page
 	end
 
 	local otherSeeds = 0
-	local prefix = `{planet}:`
+	local prefix = PlayerData.seedPrefix(planet)
 	for key, count in data.seeds do
 		if string.sub(key, 1, #prefix) ~= prefix then
 			otherSeeds += count

@@ -4,6 +4,7 @@
 
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local AnimalConfig = require(script.Parent.Parent.Config.AnimalConfig)
+local CoreConfig = require(script.Parent.Parent.Config.CoreConfig)
 local CreatureConfig = require(script.Parent.Parent.Config.CreatureConfig)
 local LootConfig = require(script.Parent.Parent.Config.LootConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
@@ -113,10 +114,20 @@ function Economy.averageVariant(): number
 	return average
 end
 
+-- Éclats de noyau que rapporte le niveau `level` de la planète 11 une fois rempli.
+function Economy.shardsFor(level: number): number
+	return math.floor(CoreConfig.ShardBase * CoreConfig.ShardGrowth ^ (level - 1) + 0.5)
+end
+
 -- Pièces que rapporte une créature attrapée sur la planète en cours.
 function Economy.creatureValue(data: PlayerData.Data, variant: string?): number
-	local planet = math.clamp(data.planet, 1, PlanetCatalog.Count)
+	local planet = math.clamp(data.planet, 1, PlanetCatalog.Count + 1)
 	local base = CreatureConfig.BaseValue * CreatureConfig.Growth ^ (planet - 1)
+	-- Sur la planète 11, elles rapportent un peu plus à chaque niveau.
+	local level = PlanetCatalog.coreLevel(data.planet)
+	if level then
+		base *= CoreConfig.ValueGrowth ^ (level - 1)
+	end
 	return math.floor(base * Economy.variantMultiplier(variant) * Economy.coinFactor(data) + 0.5)
 end
 

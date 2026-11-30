@@ -6,6 +6,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local PlanetCatalog = require(Shared.Config.PlanetCatalog)
+local Economy = require(Shared.Game.Economy)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -171,10 +173,16 @@ function Panels.new(actions: Actions): Panels
 		end,
 		openRebirth = function(_)
 			local next = ClientState.data.planet + 1
+			local level = PlanetCatalog.coreLevel(ClientState.data.planet)
 			opened = "rebirth"
 			window:confirm(
-				Locale.text("rebirth.title"),
-				Locale.text("rebirth.body", { planet = Locale.planetName(next) }),
+				Locale.text(if level then "core.title" else "rebirth.title"),
+				if level
+					then Locale.text("core.body", {
+						level = level + 1,
+						n = Locale.number(Economy.shardsFor(level)),
+					})
+					else Locale.text("rebirth.body", { planet = Locale.planetName(next) }),
 				Locale.text("button.confirm"),
 				Locale.text("button.later"),
 				function()

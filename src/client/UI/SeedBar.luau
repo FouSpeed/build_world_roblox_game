@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LootConfig = require(Shared.Config.LootConfig)
 local StoreConfig = require(Shared.Config.StoreConfig)
 local Loot = require(Shared.Game.Loot)
+local PlayerData = require(Shared.Game.PlayerData)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -43,7 +44,7 @@ function SeedBar.entries(): { Entry }
 	-- Arbres rangés de cette planète (et arbres uniques), regroupés par espèce.
 	local groups: { [string]: Entry } = {}
 	for _, stored in data.storedTrees do
-		if stored.planet == planet or stored.kind == "unique" then
+		if PlayerData.sameHome(stored.planet, planet) or stored.kind == "unique" then
 			local group = groups[stored.kind]
 			if group then
 				group.count += 1
@@ -65,7 +66,7 @@ function SeedBar.entries(): { Entry }
 		return Loot.rank(a.kind :: string) > Loot.rank(b.kind :: string)
 	end)
 	-- Graines de cette planète : tirages (Simple à Stellaire) ou raretés choisies.
-	local prefix = `{planet}:`
+	local prefix = PlayerData.seedPrefix(planet)
 	local seeds: { Entry } = {}
 	for key, count in data.seeds do
 		if count > 0 and string.sub(key, 1, #prefix) == prefix then

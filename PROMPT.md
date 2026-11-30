@@ -389,7 +389,8 @@ les créatures des planètes 6 à 11, les prix de l'autel et les valeurs chiffr�
 
 ### Planètes 1 à 10
 - **Dix planètes fixes** : Terre, Roche, Désert, Océan et glace, Lave, puis cinq planètes générées (6 à 10)
-  qui gardent leur nom, leur apparence et leur atout. Il n'y a plus de planètes générées sans fin.
+  qui gardent leur nom et leur apparence ; chacune a un atout différent. Il n'y a plus de planètes
+  générées sans fin.
 - **Taille croissante**, par exemple de 486 tuiles (planète 1) à 1 944 (planète 10), un cran de plus à
   chaque planète. Les planètes 6 à 10 donnent de la Poussière d'étoile.
 - **Décollage** : ne remet à zéro que les feuilles et les blocs. Les pièces, le composteur et ses niveaux
@@ -397,7 +398,8 @@ les créatures des planètes 6 à 11, les prix de l'autel et les valeurs chiffr�
 - Chaque planète atteignant 100 % garantit une relique, rebirths compris.
 
 ### Planète 11 : la planète à niveaux
-- Après la planète 10, le décollage mène à la **planète 11**, la dernière. Elle commence au **niveau 1**.
+- Après la planète 10, le décollage mène à la **planète 11, « Nexus »**, la dernière. Elle commence au
+  **niveau 1** ; ses créatures sont des **comètes**. Le bouton de décollage y devient « Niveau suivant ».
 - Quand elle atteint 100 %, son **niveau monte de 1** : elle **grandit** et repart presque vide (seules
   restent la zone de départ et les cases sous les arbres et les machines, déplacés sur la tuile la plus
   proche).

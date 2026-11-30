@@ -52,6 +52,8 @@ export type Hud = {
 	-- Jusqu'à deux boutons au bas de l'écran.
 	context: (self: Hud, buttons: { ContextButton }) -> (),
 	sideButtons: (self: Hud, shown: SideButtons) -> (),
+	-- Le texte du bouton de décollage (« Niveau suivant » sur la planète 11).
+	rebirthLabel: (self: Hud, text: string) -> (),
 }
 
 local Hud = {}
@@ -311,6 +313,10 @@ function Hud.new(menus: Menus): Hud
 					button.Position = UDim2.new(0.5, offset, 1, -14)
 				end
 			end
+		end,
+
+		rebirthLabel = function(_, text: string)
+			sideButtonList.rebirth.Text = text
 		end,
 
 		sideButtons = function(_, shown: SideButtons)
