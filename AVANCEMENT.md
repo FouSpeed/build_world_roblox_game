@@ -1,58 +1,51 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 29 novembre 2026
+Dernière mise à jour : 30 novembre 2026
 
 ## Où on en est
 
-- Phases **0 à 3** (gravité, boucle de base, animaux et arbres, compétences) : validées, dans `main` et sur
-  GitHub (fusion `9376c34`).
-- Phase **4** (planètes terminées, marchand, observatoire, reliques, planètes sans fin) : validée, dans
-  `main` et sur GitHub (29/11, fusion `b31907e`).
-- Phase **5** (visites entre joueurs) : validée, dans `main` et sur GitHub (29/11, fusion `e558754`).
-- Phase **6** (boutique Robux) : validée, dans `main` et sur GitHub (29/11, fusion `1ea6cfc`).
-  Identifiants des pass et produits pas encore remplis.
-- Derniers tests : 158 réussis (29/11, sauvegarde en version 5 : `passes`, `boost`, `voidSeeds`,
-  `receipts`). Boutique d'essai en jeu (Studio, 1 joueur, français) : pass pièces, boost, achat et
-  plantation d'une graine du vide, arbre unique, joueur concerné, hors ligne 12 h ; aucune erreur.
+- Phases **0 à 6** validées, dans `main` et sur GitHub (dernière fusion envoyée `1ea6cfc`).
+- Phase **7** (refonte « dopamine », `PROMPT.md` section 13) : validée par l'utilisateur et fusionnée dans
+  `main` le 30/11 (pas encore envoyée sur GitHub). Sauvegarde v6. Contenu :
+  - dix planètes de 486 à 1 944 tuiles, puis Nexus (planète 11 à niveaux, numéro 10 + niveau dans les
+    données, 2 166 à 2 904 tuiles, blocs plus beaux par paliers, comètes, Éclats de noyau) ;
+  - composteur seule machine ; décollage qui garde pièces, composteur et sac ; feuilles ×2, aimant 7 studs ;
+  - barre de graines, « Planter tout », une case d'écart, animaux automatiques ;
+  - créatures à attraper, seule source de pièces (dorées ×10, arc-en-ciel ×50) ;
+  - rebirth (Nexus au niveau 1, puis 5, 10…) avec points et autel ;
+  - œufs et graines sur 9 structures de l'île ; plus de marchand : panneau des améliorations au sol près
+    du portail de chaque planète (composteur, sac, créatures : nombre, apparition, rares) ; marchand des
+    planètes et autel en grands panneaux du lobby.
+- Tests : 169 réussis (30/11). Joueur automatique : Terre 9-10 min, planètes 9 à 16 min (marges du test :
+  8-15 et 8-22 min). L'utilisateur : Terre en 10-15 min (avant les créatures), panneaux jugés bien.
 
 ## Prochaine étape
 
-1. L'utilisateur crée les 4 pass et 2 produits (`README.md`, « Boutique Robux ») ; mettre les 6
-   identifiants dans `src/shared/Config/StoreConfig.luau`, puis essayer la vraie fenêtre d'achat de test
-   dans Studio (`TestStore` retiré). C'était la dernière phase prévue.
+1. Envoyer `main` sur GitHub si l'utilisateur le demande.
+2. Identifiants de la boutique dans `src/shared/Config/StoreConfig.luau` (l'utilisateur crée les 4 pass et
+   2 produits, `README.md`, « Boutique Robux »), puis vraie fenêtre d'achat de test (`TestStore` retiré).
 
 ## Problèmes ouverts
 
-- Boutique : vraie fenêtre d'achat, vrais reçus Roblox, prix affichés par Roblox et vrai contrôle de pays
-  jamais essayés (identifiants à 0 : « Bientôt »). La glisse des feuilles du ramassage automatique n'a pas
-  été jugée à l'œil. Un pass acheté sur le site pendant une partie ne s'active qu'à la connexion suivante.
+- Boutique : vraie fenêtre d'achat, reçus, prix et contrôle de pays jamais essayés (identifiants à 0).
 - Avec `TestStore` et l'accès de Studio aux API activé, les achats d'essai vont dans la vraie sauvegarde.
-- Le boost fait tomber plus de graines par minute (voulu, `PROMPT.md` 9) sans changer les chances.
-- Durées, prix du marchand et production des ressources calculés sur des parties simulées : à confirmer en
-  jouant (le joueur automatique n'achète aucune amélioration de planète).
-- À partir de la planète 9, les feuilles freinent la construction : un atout « feuilles » n'a pas été
-  mesuré. Changer les listes de `GeneratedPlanetConfig` change des planètes existantes : à figer avant
-  publication.
-- Studio n'affiche plus le bouton Rojo : reconstruire avec `rojo build` et rouvrir, ou recopier les scripts
-  par le serveur MCP ; vérifier avant de tester que Studio a le nouveau code.
-- Observatoire et flèches pas essayés au doigt ; une page de cinq planètes fait jusqu'à 10 000 éléments.
-- Visites : « amis » jamais essayé avec de vrais amis ; jamais plus de 2 joueurs. Un client trafiqué
-  pourrait approcher une planète fermée, sans rien recevoir ni modifier.
+- Nexus à 2 904 tuiles : jamais mesuré sur téléphone. Rythme réel des planètes 2 à 11 et gain d'un
+  rebirth à confirmer en jouant (le joueur automatique ne garde ni animaux ni compétences).
+- Créatures, structures de l'île et autel : achats sur place vérifiés par les tests seulement.
+- Studio n'affiche plus le bouton Rojo : `rojo build` puis rouvrir (ou recopie par le serveur MCP pour un
+  petit changement) ; vérifier que Studio a le nouveau code avant de tester.
+- Visites : « amis » jamais essayé avec de vrais amis ; jamais plus de 2 joueurs.
 - Jamais vérifié : vrai téléphone, vraie sauvegarde, manette, texte anglais à l'écran.
 - À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité).
-- Ne pas republier une phase antérieure sur le même lieu : les sauvegardes converties s'abîmeraient.
 
 ## Décisions récentes
 
+- 30/11, phase 7 : 10 planètes puis Nexus ; rebirth = retour planète 1 ; pièces par créatures ; composteur
+  seule machine ; aucun marchand à qui parler (panneaux) ; jeu non publié, conversion des sauvegardes
+  simple. Choix de Claude : nom Nexus, comètes, prix de l'autel, places d'arbres de l'autel en plus de la
+  compétence, décollage qui garde +5 niveaux de compétence et +25 % de sac.
 - Une branche par phase ; fusion dans `main` seulement après test et accord.
-- Aucun animal ni machine planteur ; aucune donnée perdue. Détails : `PROMPT.md` 6 à 9.
-- 29/11, boutique : graines toujours directement en inventaire (le ramassage automatique n'agit que sur
-  les feuilles et ressources) ; arbre unique = 2 × céleste, ressource comprise, mêmes graines qu'un
-  céleste ; joueur concerné : graines du vide gardées mais non plantables ; « arbre du vide » violet à
-  anneau tournant ; bouton « Boutique » en haut à gauche, temps du boost dessous ; le boost accélère aussi
-  la marche des animaux ; sans le pass, les animaux 4 et 5 restent enregistrés mais au repos.
 
 ## Historique
 
-- 28/11 : phases 0 à 3 dans `main`. 29/11 : phases 4 (sauvegarde v4), 5 et 6 (sauvegarde v5)
-  validées.
+- 28/11 : phases 0 à 3. 29/11 : phases 4 à 6 (sauvegardes v4, v5). 30/11 : phase 7 (sauvegarde v6).

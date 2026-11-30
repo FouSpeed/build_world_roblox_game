@@ -19,28 +19,10 @@ local CLOSED_TRANSPARENCY = 0.1
 
 local IslandView = {}
 
--- Le panneau et le bouton d'action d'un marchand de l'île.
-local function merchant(island: Instance, name: string, textKey: string, open: () -> ())
-	local model = island:WaitForChild(name)
-	local sign = model:WaitForChild("Sign") :: BasePart
-	Shapes.sign(sign, Locale.text(textKey), 11, 250)
-
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = Locale.text(textKey)
-	prompt.ActionText = Locale.text("prompt.shop")
-	prompt.MaxActivationDistance = GameConfig.Reach.Merchant
-	prompt.RequiresLineOfSight = false
-	prompt.HoldDuration = 0
-	prompt.Parent = model:WaitForChild("Counter")
-	prompt.Triggered:Connect(open)
-end
-
-function IslandView.setup(ownSlot: number, openShop: () -> (), openPlanetShop: () -> ())
+function IslandView.setup(ownSlot: number)
 	local island = workspace:WaitForChild("Island")
 	local board = ReplicatedStorage:WaitForChild("PlanetBoard")
 
-	merchant(island, "Merchant", "sign.merchant", openShop)
-	merchant(island, "PlanetMerchant", "sign.planetMerchant", openPlanetShop)
 
 	local localPlayer = Players.LocalPlayer
 	for slot = 1, WorldConfig.SlotCount do

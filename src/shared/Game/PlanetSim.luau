@@ -5,15 +5,19 @@
 -- planète (nil s'il n'y est pas).
 
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
+local CoreConfig = require(script.Parent.Parent.Config.CoreConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local PlanetSurface = require(script.Parent.Parent.Planet.PlanetSurface)
+local Altar = require(script.Parent.Altar)
 local AnimalRules = require(script.Parent.AnimalRules)
+local Creatures = require(script.Parent.Creatures)
 local Economy = require(script.Parent.Economy)
 local Guests = require(script.Parent.Guests)
 local Offline = require(script.Parent.Offline)
 local PlanetUpgrades = require(script.Parent.PlanetUpgrades)
 local PlayerData = require(script.Parent.PlayerData)
+local Resize = require(script.Parent.Resize)
 local Relics = require(script.Parent.Relics)
 local SimCore = require(script.Parent.SimCore)
 local Skills = require(script.Parent.Skills)
@@ -35,8 +39,10 @@ function PlanetSim.obstacles(
 	trees: { PlayerData.Tree },
 	machines: { PlayerData.Machine }
 ): { PlanetSurface.Obstacle }
-	local n = PlanetCatalog.get(planet).TilesPerEdge
-	local list = {}
+	local kind = PlanetCatalog.get(planet)
+	local n = kind.TilesPerEdge
+	-- Le panneau des améliorations, près du portail.
+	local list = { { up = CubeSphere.center(CubeSphere.refId(kind.Board, n), n), radius = GameConfig.BoardObstacle } }
 	for _, tree in trees do
 		table.insert(list, { up = CubeSphere.center(tree.tile, n), radius = GameConfig.Tree.Kinds[tree.kind].Obstacle })
 	end
@@ -60,7 +66,11 @@ function PlanetSim.isOccupied(
 ): boolean
 	local kind = PlanetCatalog.get(planet)
 	local n = kind.TilesPerEdge
-	if tile == CubeSphere.refId(kind.Spawn, n) or tile == CubeSphere.refId(kind.Portal, n) then
+	if
+		tile == CubeSphere.refId(kind.Spawn, n)
+		or tile == CubeSphere.refId(kind.Portal, n)
+		or tile == CubeSphere.refId(kind.Board, n)
+	then
 		return true
 	end
 	for _, tree in trees do
@@ -74,6 +84,18 @@ function PlanetSim.isOccupied(
 		end
 	end
 	return false
+end
+
+-- Vrai si un arbre ou une machine peut aller sur cette tuile : libre, et à une case au moins
+-- des autres objets (la tuile doit en plus être posée).
+function PlanetSim.isFree(
+	planet: number,
+	trees: { PlayerData.Tree },
+	machines: { PlayerData.Machine },
+	tile: number
+): boolean
+	return not PlanetSim.isOccupied(planet, trees, machines, tile)
+		and not SimCore.crowded(PlanetCatalog.get(planet).TilesPerEdge, trees, machines, tile)
 end
 
 -- Prépare la planète en cours : surface, feuilles au sol et animaux.
@@ -95,6 +117,7 @@ local function load(self: Sim)
 	self.visit = nil
 	AnimalRules.sync(self)
 	TreeRules.ensureTree(self)
+	Creatures.reset(self)
 end
 
 function PlanetSim.new(data: PlayerData.Data, seed: number?): Sim
@@ -272,35 +295,8 @@ local function stepMachines(self: Sim, dt: number)
 		if machine.tile == 0 then
 			continue
 		end
-		local rate = Economy.machineRate(machine.kind, machine.level)
 		if SimCore.isComposter(machine.kind) then
-			compostRate += rate
-		elseif machine.kind == "collector" then
-			local work = dt * speed * rate * Economy.pickupFactor(data)
-			local timer = (self.machineTimers[machine.id] or 0) + work
-			local center = SimCore.tileCenter(self, machine.tile)
-			while timer >= 1 do
-				local leaf = SimCore.nearestLeaf(self, center, GameConfig.Machines.collector.Radius)
-				if not leaf then
-					timer = 1 -- prêt pour la prochaine feuille
-					break
-				end
-				SimCore.removeLeaf(self, leaf)
-				data.hopper += 1
-				timer -= 1
-			end
-			self.machineTimers[machine.id] = timer
-		elseif machine.kind == "placer" then
-			local work = dt * speed * rate * Economy.buildFactor(data)
-			local timer = math.min((self.machineTimers[machine.id] or 0) + work, 2)
-			if timer >= 1 and data.blocks >= 1 then
-				local tile = SimCore.nearestFrontier(self, SimCore.tileCenter(self, machine.tile))
-				if tile then
-					SimCore.placeTile(self, tile, "placer")
-					timer -= 1
-				end
-			end
-			self.machineTimers[machine.id] = math.min(timer, 1)
+			compostRate += Economy.machineRate(machine.kind, machine.level)
 		end
 	end
 
@@ -327,9 +323,7 @@ end
 function PlanetSim.step(self: Sim, dt: number, playerUp: Vector3?)
 	local data = self.data
 	data.playTime += dt
-	-- Les arbres rapportent des pièces tant que le joueur est en jeu, où qu'il soit, et ceux
-	-- de toutes ses planètes grandissent.
-	data.coins += Economy.income(data) * dt
+	-- Les arbres de toutes ses planètes grandissent (les pièces viennent des créatures).
 	data.clock += dt * Economy.growthSpeed(data)
 	Visit.produce(data, dt)
 	TreeRules.step(self, dt)
@@ -340,6 +334,7 @@ function PlanetSim.step(self: Sim, dt: number, playerUp: Vector3?)
 		stepPlayer(self, dt, playerUp)
 	end
 	AnimalRules.step(self, dt)
+	Creatures.step(self, dt, if self.visit then nil else playerUp)
 	stepMachines(self, dt)
 	rewardPlanets(self)
 	-- Le temps du boost ne s'écoule qu'en jeu.
@@ -424,6 +419,25 @@ function PlanetSim.upgradeMachine(self: Sim, id: number): boolean
 	self.data.coins -= price
 	machine.level += 1
 	machinesChanged(self)
+	notice(self, "notice.upgraded")
+	skipTutorialTo(self, 6) -- la première amélioration du composteur termine le tutoriel
+	return true
+end
+
+-- Amélioration des créatures, payée en pièces.
+function PlanetSim.upgradeCreature(self: Sim, key: string): boolean
+	local data = self.data
+	local price = Economy.creatureUpgradePrice(data, key)
+	if not price then
+		return false
+	end
+	if data.coins < price then
+		notice(self, "notice.coins")
+		return false
+	end
+	data.coins -= price
+	data.creatureUpgrades[key] = Economy.creatureLevel(data, key) + 1
+	SimCore.emit(self, { type = "inventory" })
 	notice(self, "notice.upgraded")
 	return true
 end
@@ -553,6 +567,11 @@ function PlanetSim.plantStored(self: Sim, id: number, tile: number, playerUp: Ve
 	return TreeRules.plantStored(self, id, tile, playerUp)
 end
 
+-- « Planter tout » : renvoie le nombre d'arbres plantés.
+function PlanetSim.plantAll(self: Sim): number
+	return TreeRules.plantAll(self)
+end
+
 function PlanetSim.removeTree(self: Sim, id: number): boolean
 	return TreeRules.remove(self, id)
 end
@@ -579,13 +598,184 @@ function PlanetSim.fuse(self: Sim, key: string): boolean
 	return AnimalRules.fuse(self, key)
 end
 
+-- « Équiper les meilleurs ». Faux si rien n'a changé.
+function PlanetSim.equipBest(self: Sim): boolean
+	return AnimalRules.equipBest(self)
+end
+
+-- « Tout fusionner » : renvoie le nombre de fusions.
+function PlanetSim.fuseAll(self: Sim): number
+	return AnimalRules.fuseAll(self)
+end
+
+-- Créatures (voir Creatures)
+
+-- Le joueur appuie sur une créature.
+function PlanetSim.catch(self: Sim, id: number, playerUp: Vector3?): boolean
+	return Creatures.catch(self, id, playerUp)
+end
+
+function PlanetSim.creaturesState(self: Sim): { { [string]: any } }
+	return Creatures.state(self)
+end
+
 function PlanetSim.animalsState(self: Sim): { { [string]: any } }
 	return AnimalRules.state(self)
 end
 
+-- Planète 11 : le niveau monte. Elle grandit et repart presque vide : seuls restent le départ
+-- et les cases sous les arbres et le composteur, posés sur la case la plus proche. Le niveau
+-- rempli rapporte des Éclats de noyau.
+local function levelUp(self: Sim): boolean
+	local data = self.data
+	local level = PlanetCatalog.coreLevel(data.planet) :: number
+	rewardPlanets(self)
+	local shards = Economy.shardsFor(level)
+	data.resources[CoreConfig.Resource] = (data.resources[CoreConfig.Resource] or 0) + shards
+	data.coreBest = math.max(data.coreBest, level)
+
+	local oldN = data.tilesPerEdge
+	data.planet += 1
+	local kind = PlanetCatalog.get(data.planet)
+	local n = kind.TilesPerEdge
+	local tiles = Resize.startTiles(data.planet)
+	local placed: { [number]: boolean } = {}
+	for _, tile in tiles do
+		placed[tile] = true
+	end
+	local taken: { [number]: boolean } = {
+		[CubeSphere.refId(kind.Spawn, n)] = true,
+		[CubeSphere.refId(kind.Portal, n)] = true,
+		[CubeSphere.refId(kind.Board, n)] = true,
+	}
+	local neighbors = CubeSphere.neighbors(n)
+	-- La case libre la plus proche de l'ancienne place d'un objet.
+	local function move(oldTile: number): number
+		local face, i, j = CubeSphere.locate(CubeSphere.center(oldTile, oldN), n)
+		local queue = { CubeSphere.tileId(face, i, j, n) }
+		local seen: { [number]: boolean } = { [queue[1]] = true }
+		local index = 1
+		while taken[queue[index]] do
+			for _, other in neighbors[queue[index]] do
+				if not seen[other] then
+					seen[other] = true
+					table.insert(queue, other)
+				end
+			end
+			index += 1
+		end
+		local tile = queue[index]
+		taken[tile] = true
+		if not placed[tile] then
+			placed[tile] = true
+			table.insert(tiles, tile)
+		end
+		return tile
+	end
+	for _, machine in data.machines do
+		if machine.tile ~= 0 then
+			machine.tile = move(machine.tile)
+		end
+	end
+	for _, tree in data.trees do
+		tree.tile = move(tree.tile)
+	end
+	data.tiles = tiles
+	data.tilesPerEdge = n
+	load(self)
+	SimCore.emit(self, { type = "rebirth" })
+	SimCore.emit(self, { type = "coreLevel", level = level + 1, shards = shards })
+	notice(self, "notice.coreLevel", { level = level + 1, n = shards })
+	return true
+end
+
+-- Rebirth (voir RebirthConfig)
+
+-- Niveaux de Nexus remplis dans cette partie (depuis la planète 1).
+function PlanetSim.filledLevels(self: Sim): number
+	local level = PlanetCatalog.coreLevel(self.data.planet)
+	return if level then level - 1 else 0
+end
+
+-- Vrai si le prochain rebirth est possible ; renvoie aussi le niveau de Nexus qu'il demande.
+function PlanetSim.canRebirthRun(self: Sim): (boolean, number)
+	local required = Altar.requirement(self.data.reborn + 1)
+	return not self.visit and PlanetSim.filledLevels(self) >= required, required
+end
+
+-- Le rebirth : retour à la planète 1. Les planètes 1 à 10 sont à refaire et Nexus repart du
+-- niveau 1 ; pièces, composteur, sac et cristaux repartent à zéro. Les arbres posés issus de
+-- graines vont dans l'inventaire avec leur niveau ; la ressource au sol est ramassée. Le joueur
+-- garde le reste et gagne un point par niveau de Nexus rempli.
+function PlanetSim.rebirthRun(self: Sim): boolean
+	if not PlanetSim.canRebirthRun(self) then
+		return false
+	end
+	local data = self.data
+	local points = PlanetSim.filledLevels(self)
+	local function store(trees: { PlayerData.Tree }, planet: number)
+		for _, tree in trees do
+			if tree.kind ~= "basic" then
+				table.insert(data.storedTrees, {
+					id = tree.id,
+					kind = tree.kind,
+					planet = PlanetCatalog.home(planet),
+					growth = data.clock - tree.birth,
+				})
+			end
+		end
+	end
+	store(data.trees, data.planet)
+	for _, past in data.history do
+		store(past.trees, past.planet)
+		local resource = PlanetCatalog.get(past.planet).Resource
+		data.resources[resource] = (data.resources[resource] or 0) + math.floor(past.waiting)
+	end
+	data.history = {}
+	data.relicGifts = {} -- chaque planète refaite redonne sa relique
+	data.trees = {}
+	data.machines = {} -- un composteur neuf, au niveau 1
+	data.coins = 0
+	data.bagLevel = 0
+	data.crystals = 0
+	data.creatureUpgrades = {}
+	data.reborn += 1
+	data.rebirthPoints += points
+	PlayerData.startPlanet(data, 1)
+	load(self)
+	SimCore.emit(self, { type = "rebirth" })
+	SimCore.emit(self, { type = "reborn", count = data.reborn, points = points })
+	notice(self, "notice.reborn", { n = points })
+	return true
+end
+
+-- Achat à l'autel du rebirth, payé en points. Le serveur vérifie avant que le joueur y est.
+function PlanetSim.buyAltar(self: Sim, key: string): boolean
+	local data = self.data
+	local price = Altar.price(data, key)
+	if not price then
+		return false
+	end
+	if data.rebirthPoints < price then
+		notice(self, "notice.points")
+		return false
+	end
+	data.rebirthPoints -= price
+	data.altar[key] = Altar.level(data, key) + 1
+	AnimalRules.sync(self) -- une place d'animal de plus
+	SimCore.emit(self, { type = "inventory" })
+	notice(self, "notice.upgraded")
+	return true
+end
+
+-- Le décollage : départ vers la planète suivante, la planète en cours terminée. Sur la planète
+-- 11, c'est son niveau qui monte.
 function PlanetSim.rebirth(self: Sim): boolean
 	if self.visit or not PlanetSim.isComplete(self) then
 		return false
+	end
+	if PlanetCatalog.coreLevel(self.data.planet) then
+		return levelUp(self)
 	end
 	rewardPlanets(self) -- avant de la quitter, si elle vient tout juste d'être finie
 	local data = self.data

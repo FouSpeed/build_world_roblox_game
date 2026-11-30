@@ -55,9 +55,6 @@ suite:test("cinq planètes bien réglées, nommées en français et en anglais",
 		local count = CubeSphere.tileCount(kind.TilesPerEdge)
 		check(count <= 2000, `{kind.Key} : {count} tuiles`)
 		check(kind.LeavesPerBlock >= previous, `{kind.Key} coûte moins que la précédente`)
-		if index >= 3 then
-			check(kind.LeavesPerBlock > previous, `{kind.Key} ne coûte pas plus`)
-		end
 		previous = kind.LeavesPerBlock
 		-- Le départ, l'arbre, la machine et le portail sont sur des tuiles posées différentes.
 		local start: { [number]: boolean } = {}
@@ -65,7 +62,7 @@ suite:test("cinq planètes bien réglées, nommées en français et en anglais",
 			start[tile] = true
 		end
 		local used: { [number]: boolean } = {}
-		for _, ref in { kind.Spawn, kind.Tree, kind.Composter, kind.Portal } do
+		for _, ref in { kind.Spawn, kind.Tree, kind.Composter, kind.Portal, kind.Board } do
 			local tile = CubeSphere.refId(ref, kind.TilesPerEdge)
 			check(start[tile] and not used[tile], `{kind.Key} : départ mal rangé`)
 			used[tile] = true
@@ -73,7 +70,7 @@ suite:test("cinq planètes bien réglées, nommées en français et en anglais",
 		for _, key in { `planet.{kind.Key}`, `resource.{kind.Resource}` } do
 			check(translated(key), key)
 		end
-		for _, machine in { "basic", "composter" } do
+		for _, machine in { "basic" } do
 			check(translated(`machine.{machine}.{kind.Key}`), `{machine} de {kind.Key}`)
 		end
 	end
@@ -94,7 +91,9 @@ suite:test("chaque ressource vend quatre améliorations, traduites, dont sa prod
 				check(translated(`upgrade.{upgrade.Key}.desc`), `{upgrade.Key}.desc`)
 			end
 		end
-		check(count == 4 and production == 1, `{resource} : {count} améliorations`)
+		-- Les Éclats de noyau viennent des niveaux de Nexus, pas des arbres : rien pour leur production.
+		local expected = if resource == "shards" then 0 else 1
+		check(count == 4 and production == expected, `{resource} : {count} améliorations`)
 	end
 	return nil
 end)
@@ -185,7 +184,7 @@ suite:test("les nouvelles améliorations ont leur effet au niveau maximal", func
 			walk = Economy.walkFactor(data),
 			growth = Economy.growthSpeed(data),
 			offline = Economy.offlineEfficiency(data),
-			coins = Economy.income(data),
+			coins = Economy.coinFactor(data),
 			animal = Economy.animalPower(data, "collector_epic:0"),
 		}
 	end

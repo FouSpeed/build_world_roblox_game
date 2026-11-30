@@ -149,10 +149,12 @@ suite:test("on plante et on enlève des arbres sur une planète terminée, sans 
 	local current = #data.trees
 	data.seeds = { ["1:rare"] = 1, ["2:rare"] = 1 }
 	data.coins = 1e6
-	check(sim:buy("collector"), "achat")
 	sim:enterVisit(1)
 	local tile, stand = visitSpot(sim)
-	check(sim:placeMachine(data.machines[#data.machines].id, tile, stand) == false, "machine posée")
+	sim:leaveVisit()
+	check(sim:pickUpMachine(data.machines[1].id), "composteur repris")
+	sim:enterVisit(1)
+	check(sim:placeMachine(data.machines[1].id, tile, stand) == false, "machine posée")
 	check(sim:pickUpMachine(data.machines[1].id) == false, "machine reprise")
 	check(sim:plantSeed("rare", tile, stand), "plantation")
 	check(#past.trees == 3 and #data.trees == current, "mauvaise planète")
@@ -198,10 +200,11 @@ end)
 
 suite:test("la planète en cours continue de produire pendant la visite", function()
 	local sim = reborn()
-	local coins, leaves = sim.data.coins, sim.leafCount
+	local leaves = sim.leafCount
+	local creatures = sim.creatureCount
 	sim:enterVisit(1)
 	Helpers.run(sim, 30)
-	check(sim.data.coins > coins + 25, "les pièces s'arrêtent")
+	check(sim.creatureCount == creatures, "les créatures disparaissent")
 	check(sim.leafCount > leaves, "les feuilles ne tombent plus")
 	return nil
 end)

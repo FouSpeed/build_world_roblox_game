@@ -114,7 +114,7 @@ end)
 suite:test("les places d'arbres vont de 15 à 20, puis 40 après quatre renaissances", function()
 	local sim = Helpers.newSim()
 	check(Economy.treeLimit(sim.data) == 15, "limite de départ")
-	Helpers.fill(sim, 600)
+	Helpers.fill(sim, 50) -- de la place pour quarante arbres espacés
 	sim.data.seeds["1:simple"] = 30
 	for _ = 2, 15 do
 		check(Helpers.plantSeed(sim, "simple"), "plantation")
@@ -133,13 +133,14 @@ end)
 
 suite:test("branche Récolte : plus de pièces et un plus grand sac", function()
 	local sim = Helpers.newSim()
-	local income, capacity = Economy.income(sim.data), Economy.bagCapacity(sim.data)
+	local income, capacity = Economy.coinFactor(sim.data), Economy.bagCapacity(sim.data)
 	learn(sim, "greenHands", 5)
 	learn(sim, "bigBag", 5)
-	check(close(Economy.income(sim.data), income * 1.2), "pièces")
+	check(close(Economy.coinFactor(sim.data), income * 1.2), "pièces")
 	check(Economy.bagCapacity(sim.data) == math.floor(capacity * 1.25 + 0.5), "sac")
 	sim.data.rebirths, sim.data.bagLevel = 2, 3
-	check(Economy.bagCapacity(sim.data) == math.floor(50 * 1.5 * 1.25 + 0.5), "sac, renaissance et compétence")
+	-- Sac de base 50, +20 par niveau : 110 feuilles au niveau 3.
+	check(Economy.bagCapacity(sim.data) == math.floor(110 * 1.5 * 1.25 + 0.5), "sac, renaissance et compétence")
 	return `{capacity} → {math.floor(capacity * 1.25 + 0.5)} feuilles, +20 % de pièces`
 end)
 
@@ -185,10 +186,6 @@ suite:test("branche Construction : poseurs plus rapides et pose de plus loin", f
 		if levels > 0 then
 			learn(sim, "fastPlacers", levels)
 		end
-		sim.data.coins = 1e6
-		sim:buy("placer")
-		local tile, stand = Helpers.spot(sim)
-		assert(tile and sim:placeMachine(sim.data.machines[2].id, tile, stand), "pose")
 		sim.data.animals["placer_epic:0"] = 1
 		sim:equip("placer_epic:0")
 		sim.data.blocks = 1000

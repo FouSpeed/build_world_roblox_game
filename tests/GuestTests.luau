@@ -422,10 +422,10 @@ suite:test("un visiteur ne peut rien modifier, ni chez l'autre ni par erreur che
 	-- Témoin : rentré chez lui, les mêmes demandes agissent.
 	visitor.toPlanetPortal(owner)
 	visitor.act("travel", "island")
-	visitor.move(WorldConfig.Island.MerchantPosition + STANDING)
-	local bag = mine.data.bagLevel
-	visitor.act("upgradeBag")
-	check(mine.data.bagLevel == bag + 1, "témoin : achat refusé chez le marchand")
+	visitor.move(WorldConfig.Island.AltarPosition + STANDING)
+	mine.data.rebirthPoints = 10
+	visitor.act("buyAltar", "altarSpeed")
+	check((mine.data.altar.altarSpeed or 0) == 1, "témoin : achat refusé devant l'autel")
 	visitor.act("rebirth")
 	check(mine.data.planet == 2, "témoin : renaissance refusée chez soi")
 end)

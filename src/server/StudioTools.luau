@@ -246,6 +246,7 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 		"TestRelics",
 		"TestPlanet",
 		"TestUnique",
+		"TestSeeds",
 	}
 	for _, name in names do
 		ServerStorage:GetAttributeChangedSignal(name):Connect(function()
@@ -254,7 +255,13 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 				apply(name, value)
 				-- Un voyage ou un cadeau est un geste : l'attribut est retiré pour pouvoir le
 				-- redemander.
-				if name == "TestVisit" or name == "TestRelics" or name == "TestPlanet" or name == "TestUnique" then
+				if
+					name == "TestVisit"
+					or name == "TestRelics"
+					or name == "TestPlanet"
+					or name == "TestUnique"
+					or name == "TestSeeds"
+				then
 					ServerStorage:SetAttribute(name, nil)
 				end
 			end

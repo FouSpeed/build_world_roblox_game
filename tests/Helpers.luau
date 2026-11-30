@@ -27,7 +27,7 @@ end
 function Helpers.spot(sim: PlanetSim.Sim): (number?, Vector3)
 	local data = sim.data
 	for _, tile in data.tiles do
-		if not PlanetSim.isOccupied(data.planet, data.trees, data.machines, tile) then
+		if PlanetSim.isFree(data.planet, data.trees, data.machines, tile) then
 			local center = sim:tileCenter(tile)
 			local side = center:Cross(Vector3.new(0.3, 0.2, 0.9)).Unit
 			return tile, (center + side * (6 / sim.surface.radius)).Unit

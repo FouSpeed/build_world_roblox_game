@@ -173,7 +173,7 @@ suite:test("seule une relique posée agit, sur son bonus seulement", function()
 		local xp = data.xp - before
 		data.xp = before
 		return {
-			coins = Economy.income(data),
+			coins = Economy.coinFactor(data),
 			leaves = Economy.leafSpeed(data),
 			recycle = Economy.recycleFactor(data),
 			build = Economy.buildFactor(data),

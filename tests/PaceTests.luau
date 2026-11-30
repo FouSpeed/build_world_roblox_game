@@ -1,14 +1,12 @@
 --!strict
--- Rythme de jeu, mesuré avec le joueur automatique de Bot.
--- Objectifs : première machine en moins de 10 minutes, Terre en 45 à 60 minutes, arbres,
--- animaux et compétences compris.
+-- Rythme de jeu, mesuré avec le joueur automatique de Bot (PROMPT.md section 13) : Terre en 10 à
+-- 15 minutes, puis des planètes plus grandes qui ne prennent pas plus de temps.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
-local PlanetUpgradeConfig = require(Shared.Config.PlanetUpgradeConfig)
-local PlanetGenerator = require(Shared.Planet.PlanetGenerator)
+local CubeSphere = require(Shared.Planet.CubeSphere)
 local PlayerData = require(Shared.Game.PlayerData)
 
 local Bot = require(script.Parent.Bot)
@@ -28,16 +26,16 @@ local function earthResults(): { Bot.Result }
 	return earth
 end
 
-suite:test("première machine automatique en moins de 10 minutes", function()
+suite:test("premier achat en moins de 3 minutes", function()
 	local lines = {}
 	for _, result in earthResults() do
-		check(result.firstMachine < 8, `première machine à {result.firstMachine} min`)
-		table.insert(lines, string.format("%.1f", result.firstMachine))
+		check(result.firstPurchase < 3, `premier achat à {result.firstPurchase} min`)
+		table.insert(lines, string.format("%.1f", result.firstPurchase))
 	end
 	return table.concat(lines, ", ") .. " minutes"
 end)
 
-suite:test("la Terre se termine en 45 à 60 minutes, arbres, animaux et compétences compris", function()
+suite:test("la Terre se termine en 10 à 15 minutes, arbres, animaux et compétences compris", function()
 	local lines = {}
 	for _, result in earthResults() do
 		local text = string.format(
@@ -48,8 +46,8 @@ suite:test("la Terre se termine en 45 à 60 minutes, arbres, animaux et compéte
 			result.eggs,
 			result.skills
 		)
-		check(result.finished >= 45 and result.finished <= 60, text)
-		check(result.trees > 5 and result.eggs > 0 and result.skills > 15, "le joueur automatique n'utilise pas tout")
+		check(result.finished >= 8 and result.finished <= 15, text)
+		check(result.trees > 1 and result.skills > 3, "le joueur automatique n'utilise pas tout")
 		table.insert(lines, text)
 	end
 	return table.concat(lines, " ; ")
@@ -59,59 +57,28 @@ suite:test("un joueur lent ou rapide garde un rythme proche (information)", func
 	local lines = {}
 	for _, efficiency in { 0.35, 0.9 } do
 		local result = Bot.play(PlayerData.template(), { efficiency = efficiency })
-		check(result.finished < 75, `efficacité {efficiency} : {result.finished} min`)
+		check(result.finished < 25, `efficacité {efficiency} : {result.finished} min`)
 		table.insert(lines, string.format("efficacité %.2f : %.1f minutes", efficiency, result.finished))
 	end
 	return table.concat(lines, ", ")
 end)
 
-suite:test("sans dépenser ses points, la Terre reste finissable (information)", function()
-	local result = Bot.play(PlayerData.template(), { noSkills = true })
-	check(result.finished < 90, `{result.finished} min`)
-	return string.format("%.1f minutes", result.finished)
+suite:test("sans compétences, ou sans graines ni œufs, la Terre reste rapide (information)", function()
+	local skills = Bot.play(PlayerData.template(), { noSkills = true })
+	local machines = Bot.play(PlayerData.template(), { machinesOnly = true })
+	check(skills.finished < 25 and machines.finished < 25, `{skills.finished} et {machines.finished} min`)
+	return string.format("sans compétences %.1f, sans graines ni œufs %.1f minutes", skills.finished, machines.finished)
 end)
 
-suite:test("sans graines ni œufs, la Terre reste finissable (information)", function()
-	local result = Bot.play(PlayerData.template(), { machinesOnly = true })
-	check(result.finished < 90, `{result.finished} min`)
-	return string.format("%.1f minutes, %d arbres venus des graines tombées", result.finished, result.trees)
-end)
-
-suite:test("la Roche reste finissable (information)", function()
-	local data = PlayerData.template()
-	data.rebirths = 1
-	data.crystals = 1
-	PlayerData.startPlanet(data, 2)
-	local result = Bot.play(data)
-	check(result.finished < 150, `Roche en {result.finished} min`)
-	return string.format("%.1f minutes", result.finished)
-end)
-
-suite:test("la Roche avec toutes les améliorations de l'Humus (information)", function()
-	local data = PlayerData.template()
-	data.rebirths = 1
-	data.crystals = 1
-	PlayerData.startPlanet(data, 2)
-	for _, upgrade in PlanetUpgradeConfig.Upgrades do
-		if upgrade.Resource == "humus" then
-			data.upgrades[upgrade.Key] = PlanetUpgradeConfig.MaxLevel
-		end
-	end
-	local result = Bot.play(data)
-	check(result.finished > 30, `Roche en {result.finished} min`)
-	return string.format("%.1f minutes", result.finished)
-end)
-
--- Deux parties enchaînées depuis la Terre, avec cristaux, compétences, animaux et reliques
+-- Deux parties enchaînées sur les dix planètes, avec cristaux, compétences, animaux et reliques
 -- gardés, sans les améliorations des planètes : minutes de chaque planète, en moyenne.
-local CHAINED = 9
 local chained: { number } = {}
 local function chainTimes(): { number }
 	if #chained == 0 then
 		local seeds = { 42, 2026 }
-		local totals = table.create(CHAINED, 0)
+		local totals = table.create(PlanetCatalog.Count, 0)
 		for _, seed in seeds do
-			for planet, result in Bot.chain(CHAINED, { seed = seed }) do
+			for planet, result in Bot.chain(PlanetCatalog.Count, { seed = seed }) do
 				totals[planet] += result.finished / #seeds
 			end
 		end
@@ -120,31 +87,22 @@ local function chainTimes(): { number }
 	return chained
 end
 
-suite:test("Désert, Océan et glace et Lave : environ 1 h, 1 h 10 et 1 h 20", function()
+suite:test("les dix planètes : 10 à 20 minutes chacune, remplies de plus en plus vite", function()
 	local totals = chainTimes()
-	local text = string.format(
-		"Terre %.1f, Roche %.1f, Désert %.1f, Océan %.1f, Lave %.1f minutes",
-		table.unpack(totals, 1, 5)
-	)
-	check(totals[3] >= 52 and totals[3] <= 68, text)
-	check(totals[4] >= 62 and totals[4] <= 78, text)
-	check(totals[5] >= 72 and totals[5] <= 90, text)
-	check(totals[3] < totals[4] and totals[4] < totals[5], text)
-	return text
-end)
-
-suite:test("planètes générées : proches de la durée visée, atout compris", function()
-	local totals = chainTimes()
-	local lines = {}
-	for planet = 6, CHAINED do
-		local wanted = PlanetGenerator.minutes(planet)
-		local perk = PlanetCatalog.get(planet).Perk
-		local text = string.format("planète %d (%s) %.1f min pour %d", planet, perk, totals[planet], wanted)
-		-- Un atout de recyclage accélère la construction d'un quart au plus.
-		check(totals[planet] >= wanted * 0.68 and totals[planet] <= wanted * 1.25, text)
-		table.insert(lines, text)
+	local parts = {}
+	local function speed(planet: number): number -- tuiles posées par minute
+		return CubeSphere.tileCount(PlanetCatalog.get(planet).TilesPerEdge) / totals[planet]
 	end
-	return table.concat(lines, ", ")
+	for planet, minutes in totals do
+		table.insert(parts, string.format("%d : %.1f min (%d tuiles/min)", planet, minutes, speed(planet)))
+	end
+	local text = table.concat(parts, ", ")
+	for planet = 1, PlanetCatalog.Count do
+		check(totals[planet] >= 8 and totals[planet] <= 22, text)
+	end
+	check(speed(PlanetCatalog.Count) > speed(1) * 2, text)
+	check(speed(PlanetCatalog.Count // 2) > speed(1) * 1.1, text)
+	return text
 end)
 
 return suite

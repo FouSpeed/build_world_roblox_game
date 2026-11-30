@@ -18,15 +18,16 @@ local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local SphereMath = require(Shared.Planet.SphereMath)
+local Altar = require(Shared.Game.Altar)
 local Economy = require(Shared.Game.Economy)
 local Guests = require(Shared.Game.Guests)
 local Loot = require(Shared.Game.Loot)
 local Observatory = require(Shared.Game.Observatory)
 local PlanetSim = require(Shared.Game.PlanetSim)
+local SimCore = require(Shared.Game.SimCore)
 local PlayerData = require(Shared.Game.PlayerData)
 local RelicConfig = require(Shared.Config.RelicConfig)
 local Relics = require(Shared.Game.Relics)
-local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
 
 Locale.setLanguage(LocalizationService.RobloxLocaleId)
@@ -39,6 +40,7 @@ local PlanetCharacter = require(script.PlanetCharacter)
 local Card = require(script.UI.Card)
 local Hud = require(script.UI.Hud)
 local Panels = require(script.UI.Panels)
+local SeedBar = require(script.UI.SeedBar)
 local Tutorial = require(script.UI.Tutorial)
 local DistantPlanets = require(script.World.DistantPlanets)
 local IslandView = require(script.World.IslandView)
@@ -46,6 +48,11 @@ local Models = require(script.World.Models)
 local ObservatoryView = require(script.World.ObservatoryView)
 local PlanetView = require(script.World.PlanetView)
 local RelicModels = require(script.World.RelicModels)
+local StandView = require(script.World.StandView)
+local BoardView = require(script.World.BoardView)
+local AltarPage = require(script.UI.Pages.AltarPage)
+local PlanetShopPage = require(script.UI.Pages.PlanetShopPage)
+local SkyShopPage = require(script.UI.Pages.SkyShopPage)
 
 local MAX_FRAME_TIME = 0.1 -- au-delà, le jeu ralentit au lieu de faire un grand saut
 local INTERFACE_INTERVAL = 0.2
@@ -64,8 +71,9 @@ if chatWindow then
 	chatWindow.VerticalAlignment = Enum.VerticalAlignment.Bottom
 end
 
--- Ce que le joueur est en train de poser : l'action envoyée et son premier argument.
-type Placing = { action: string, item: any, radius: number }
+-- Ce que le joueur est en train de poser : l'action envoyée et son premier argument ; `key` :
+-- la case choisie dans la barre de graines.
+type Placing = { action: string, item: any, radius: number, key: string? }
 
 local view: PlanetView.PlanetView? = nil
 local controller: PlanetCharacter.PlanetCharacter? = nil
@@ -100,9 +108,9 @@ local function stopActions()
 	confirmRemove = nil
 end
 
-local function startPlacing(action: string, item: any, radius: number)
+local function startPlacing(action: string, item: any, radius: number, key: string?)
 	stopActions()
-	placing = { action = action, item = item, radius = radius }
+	placing = { action = action, item = item, radius = radius, key = key }
 end
 
 local treeRadius = GameConfig.Tree.Kinds.basic.Obstacle
@@ -127,6 +135,20 @@ local panels = Panels.new({
 	end,
 })
 
+-- La barre de graines : toucher une case choisit quoi planter (la toucher encore : arrêter).
+local seedBar = SeedBar.new(function(entry)
+	if placing and placing.key == entry.key then
+		stopActions()
+	elseif entry.stored then
+		startPlacing("plantTree", entry.stored, GameConfig.Tree.Kinds[entry.kind :: string].Obstacle, entry.key)
+	else
+		startPlacing("plantSeed", entry.seed, treeRadius, entry.key)
+	end
+end, function()
+	stopActions()
+	ClientState.send("plantAll")
+end)
+
 local hud = Hud.new({
 	machines = function()
 		stopActions()
@@ -147,6 +169,10 @@ local hud = Hud.new({
 	rebirth = function()
 		stopActions()
 		panels:openRebirth()
+	end,
+	reborn = function()
+		stopActions()
+		panels:openRebirthRun()
 	end,
 	guests = function()
 		stopActions()
@@ -526,6 +552,39 @@ local function addCharacter(model: Model)
 end
 
 local islandReady = false
+-- Les structures des œufs et des graines de l'île, et la place de celle dont un menu est ouvert.
+local standView: StandView.StandView? = nil
+local shopAnchor: Vector3? = nil
+-- Les panneaux : marchand des planètes et autel au lobby, améliorations dans le ciel.
+local upgradeBoard: BoardView.BoardView? = nil
+local altarBoard: BoardView.BoardView? = nil
+local planetShopTab: string? = nil
+-- Le panneau des améliorations de la planète, au sol près du portail.
+local planetBoardModel: Model? = nil
+local planetBoard: BoardView.BoardView? = nil
+
+local function refreshBoards()
+	if not ClientState.data or not ClientState.data.machines then
+		return
+	end
+	local island = ClientState.zone == "island"
+	if upgradeBoard then
+		upgradeBoard:setVisible(island)
+		if island then
+			upgradeBoard:show(PlanetShopPage.page(planetShopTab))
+		end
+	end
+	if altarBoard then
+		altarBoard:setVisible(island)
+		if island then
+			altarBoard:show(AltarPage.page())
+		end
+	end
+	if planetBoard then
+		planetBoard:setVisible(ClientState.zone == "planet")
+		planetBoard:show(SkyShopPage.page())
+	end
+end
 
 -- Niveau d'un arbre et texte de son panneau : ses pièces, ou, sur une planète terminée, la
 -- ressource qu'il apporte.
@@ -545,7 +604,10 @@ local function describeTree(
 			})
 	end
 	return level,
-		Locale.text("tree.sign", { level = level, n = Locale.decimal(Economy.treeIncome(data, tree.kind, level)) })
+		Locale.text("tree.sign", {
+			level = level,
+			n = Locale.decimal(Economy.leafRate(tree.kind, level) * Economy.leafSpeed(data)),
+		})
 end
 
 local function treeInfo(tree: PlayerData.Tree): (number, string)
@@ -669,8 +731,55 @@ local function drawPlanet(
 		end
 	end
 	created.animals:set(shown.animals)
+	if not visit then
+		created.creatures:set(shown.creatures or {})
+	end
 	created:setQueue(hopper)
 	return created
+end
+
+-- Le panneau des améliorations de la planète dessinée : au sol, près du portail, tourné vers le
+-- départ. On touche ses boutons directement.
+local function placePlanetBoard(current: PlanetView.PlanetView)
+	if planetBoardModel then
+		planetBoardModel:Destroy()
+		planetBoardModel = nil
+	end
+	if planetBoard then
+		planetBoard:destroy()
+		planetBoard = nil
+	end
+	local kind = PlanetCatalog.get(current.index)
+	local n = kind.TilesPerEdge
+	local up = CubeSphere.center(CubeSphere.refId(kind.Board, n), n)
+	local spawn = CubeSphere.center(CubeSphere.refId(kind.Spawn, n), n)
+	local base = current:frame(up, spawn - up)
+	local model = Instance.new("Model")
+	model.Name = "PlanetBoard"
+	local function block(size: Vector3, cframe: CFrame, color: Color3): Part
+		local part = Instance.new("Part")
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Size = size
+		part.CFrame = cframe
+		part.Color = color
+		part.Parent = model
+		return part
+	end
+	local night, gold = Color3.fromRGB(42, 46, 100), Color3.fromRGB(255, 205, 70)
+	for _, x in { -5.6, 5.6 } do
+		block(Vector3.new(0.7, 9.5, 0.7), base * CFrame.new(x, 4.75, 0.4), night)
+	end
+	block(Vector3.new(12, 8.2, 0.5), base * CFrame.new(0, 6, 0.4), night)
+	block(Vector3.new(12.4, 0.4, 0.8), base * CFrame.new(0, 10.2, 0.4), gold).Material = Enum.Material.Neon
+	local screen = block(Vector3.new(11.4, 7.6, 0.1), base * CFrame.new(0, 6, 0.1), Color3.fromRGB(30, 26, 56))
+	screen.Name = "Screen"
+	model.Parent = workspace
+	planetBoardModel = model
+	planetBoard = BoardView.new(screen, nil, 0.05, 75)
+	refreshBoards()
 end
 
 local function buildPlanet(snapshot: any)
@@ -685,20 +794,57 @@ local function buildPlanet(snapshot: any)
 		treeInfo,
 		if snapshot.visit then "sign.toObservatory" else "sign.toIsland"
 	)
+	if not snapshot.visit and ClientState.data then
+		view:setRate(Economy.compostRate(ClientState.data))
+	end
+	placePlanetBoard(view :: PlanetView.PlanetView)
 
 	if not islandReady then
 		islandReady = true
+		task.spawn(function()
+			local function standAt(kind: string, tier: string): Vector3
+				for index, stand in WorldConfig.Island.Stands do
+					if stand.Kind == kind and stand.Tier == tier then
+						return WorldConfig.standCFrame(index).Position
+					end
+				end
+				return WorldConfig.Island.MerchantPosition
+			end
+			standView = StandView.setup(function(kind, tier)
+				if ClientState.zone ~= "island" then
+					return
+				end
+				stopActions()
+				if kind == "void" then
+					panels:openStore("void")
+				elseif ClientState.restricted then
+					shopAnchor = standAt(kind, tier)
+					panels:openStand(kind)
+				else
+					ClientState.send(if kind == "egg" then "buyEgg" else "buySeed", tier)
+				end
+			end, function(kind, tier)
+				if ClientState.zone == "island" then
+					stopActions()
+					shopAnchor = standAt(kind, tier)
+					panels:openOdds({ egg = kind == "egg", tier = tier })
+				end
+			end)
+			standView:refresh()
+		end)
 		observatory:decorate(snapshot.slot)
-		task.spawn(IslandView.setup, snapshot.slot, function()
-			if ClientState.zone == "island" then
-				stopActions()
-				panels:openShop()
-			end
-		end, function()
-			if ClientState.zone == "island" then
-				stopActions()
-				panels:openPlanetShop()
-			end
+		task.spawn(IslandView.setup, snapshot.slot)
+		-- Les deux panneaux du lobby : on touche leurs boutons directement.
+		task.spawn(function()
+			local island = workspace:WaitForChild("Island")
+			local upgrade = island:WaitForChild("UpgradeBoard"):WaitForChild("Screen") :: BasePart
+			local altar = island:WaitForChild("AltarBoard"):WaitForChild("Screen") :: BasePart
+			upgradeBoard = BoardView.new(upgrade, function(tab)
+				planetShopTab = tab
+				refreshBoards()
+			end)
+			altarBoard = BoardView.new(altar)
+			refreshBoards()
 		end)
 	end
 	hud:refresh()
@@ -726,7 +872,8 @@ end
 -- Avec le ramassage automatique, ce que le joueur ramasse glisse vers lui : renvoie alors
 -- sa place.
 local function attracted(event: any): Vector3?
-	if event.by ~= "player" or ClientState.guest or not Store.owns(ClientState.data, "pickup") then
+	-- L'aimant à feuilles : ce que le joueur ramasse vole toujours vers lui.
+	if event.by ~= "player" or ClientState.guest then
 		return nil
 	end
 	local root = characterReady and characterReady:FindFirstChild("HumanoidRootPart")
@@ -748,6 +895,15 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 		current:removeLeaf(event.id, attracted(event))
 	elseif event.type == "animal" then
 		current.animals:move(event.index, event.from, event.to, event.duration)
+	elseif event.type == "creature" then
+		current.creatures:move(event.id, event.variant, event.from, event.to, event.duration)
+	elseif event.type == "creatureGone" then
+		-- Elle file vers le joueur qui l'a eue (ou vers l'animal), en montrant ce qu'elle rapporte.
+		local toward = if event.by == "player" then attracted(event) else nil
+		if not toward and event.toward then
+			toward = (current:frame(event.toward) * CFrame.new(0, 1.5, 0)).Position
+		end
+		current.creatures:remove(event.id, toward, event.value, event.variant)
 	elseif event.type == "pile" then
 		current:setPile(event.id, event.up, event.amount)
 	elseif event.type == "pileGone" then
@@ -805,6 +961,9 @@ ClientState.connect({
 	economy = function()
 		if view then
 			view:setQueue(ClientState.data.hopper)
+			if not ClientState.visit then
+				view:setRate(Economy.compostRate(ClientState.data))
+			end
 		end
 		hud:refresh()
 		panels:refresh()
@@ -823,6 +982,9 @@ ClientState.connect({
 		panels:refresh()
 	end,
 	inventory = function()
+		if standView then
+			standView:refresh() -- garantie des œufs, planète des graines
+		end
 		hud:refresh() -- une compétence change la capacité du sac et les points
 		panels:refresh()
 		if ClientState.zone == "observatory" then
@@ -840,13 +1002,45 @@ ClientState.connect({
 		if event.type == "notice" then
 			hud:notice(noticeText(event, current))
 		elseif event.type == "hatched" then
-			showAnimal(Locale.text(if event.guaranteed then "reveal.guaranteed" else "reveal.new"), event.species, 0)
+			local title = Locale.text(if event.guaranteed then "reveal.guaranteed" else "reveal.new")
+			local stands = standView
+			if stands and event.tier then
+				-- L'œuf tremble et éclate sur sa structure, puis l'animal apparaît.
+				stands:hatch(event.tier, StandView.rarityColor(event.species), function()
+					showAnimal(title, event.species, 0)
+				end)
+			else
+				showAnimal(title, event.species, 0)
+			end
+		elseif event.type == "seedBought" then
+			if standView then
+				standView:sprout(event.seed)
+			end
 		elseif event.type == "fused" then
 			showAnimal(Locale.text("reveal.fused"), event.species, event.stars)
 		elseif event.type == "relic" then
 			showRelic(event)
 		elseif event.type == "arrival" then
 			showArrival(event.planet)
+		elseif event.type == "reborn" then
+			card:queue({
+				title = Locale.text("reborn.cardTitle", { n = event.count }),
+				name = Locale.planetName(1),
+				color = Color3.fromRGB(255, 205, 70),
+				body = Locale.text("reborn.cardBody", { n = event.points }),
+			})
+		elseif event.type == "coreLevel" then
+			-- Planète 11 : le niveau vient de monter.
+			local kind = PlanetCatalog.get(ClientState.data.planet)
+			card:queue({
+				title = Locale.text("core.levelTitle", { level = event.level }),
+				name = Locale.planetName(ClientState.data.planet),
+				color = kind.Colors.TileLight,
+				body = Locale.text("core.levelBody", {
+					n = Locale.number(event.shards),
+					resource = Locale.text("resource.shards"),
+				}),
+			})
 		elseif event.type == "seed" then
 			hud:notice(Locale.text("notice.seedDrop", { seed = Locale.text(`seed.{event.seed}`) }))
 			-- L'animation seulement si la graine tombe sur la planète affichée.
@@ -855,6 +1049,19 @@ ClientState.connect({
 			end
 		elseif event.type == "planted" then
 			hud:notice(Locale.text("notice.planted", { rarity = Locale.text(`rarity.{event.kind}`) }))
+			-- Un arbre épique ou mieux : une carte qui le montre.
+			if Loot.rank(event.kind) >= 3 or event.kind == "unique" then
+				local kind = PlanetCatalog.get(ClientState.data.planet)
+				local tree = Models.tree(CFrame.identity, kind, event.kind, 0.3)
+				tree.WorldPivot = CFrame.new((tree:GetBoundingBox()).Position)
+				card:queue({
+					title = Locale.text("reveal.tree"),
+					name = Locale.text(`tree.{event.kind}`),
+					color = LootConfig.RarityColors[event.kind] or kind.Colors.Foliage,
+					preview = tree,
+					body = Locale.text("reveal.treeBody"),
+				})
+			end
 		elseif current then
 			planetEvent(current, event)
 		end
@@ -928,21 +1135,130 @@ local function checkNeighbours(position: Vector3)
 	end
 end
 
+-- La case de la planète sous un point de l'écran : le rayon de la caméra contre la sphère.
+local function tileUnder(current: PlanetView.PlanetView, ray: Ray): number?
+	local origin = ray.Origin - current.center
+	local direction = ray.Direction.Unit
+	local radius = current.surface.radius
+	local b = origin:Dot(direction)
+	local disc = b * b - (origin:Dot(origin) - radius * radius)
+	if disc < 0 then
+		return nil
+	end
+	local t = -b - math.sqrt(disc)
+	if t < 0 then
+		t = -b + math.sqrt(disc)
+	end
+	if t < 0 then
+		return nil
+	end
+	return current.surface:tileAt((origin + direction * t).Unit)
+end
+
+-- Vrai si l'objet en cours de pose peut aller sur `tile` (mêmes règles que le serveur : case
+-- posée et libre, une case d'écart, à portée, pas sous les pieds).
+local function canUse(current: PlanetView.PlanetView, tile: number, up: Vector3, radius: number): boolean
+	local n = current.surface.tilesPerEdge
+	local distance = current.surface:distance(CubeSphere.center(tile, n), up)
+	return distance <= GameConfig.Reach.Machine
+		and distance >= radius + MovementConfig.FootRadius - 0.6
+		and current.surface.placed[tile] == true
+		and not PlanetSim.isOccupied(current.index, current.trees, current.machines, tile)
+		and not SimCore.crowded(n, current.trees, current.machines, tile)
+end
+
+local lastHighlight = 0
+
 local function updatePlacement(current: PlanetView.PlanetView, character: PlanetCharacter.PlanetCharacter)
 	if not placing then
 		placeTile = nil
 		current:setPreview(nil)
+		current:setHighlights({})
 		return
 	end
 	local state = character.state
-	local axis = state.up:Cross(state.facing).Unit
-	local ahead = SphereMath.rotateAround(state.up, axis, PLACE_AHEAD / current.surface.radius)
-	local tile = current.surface:tileAt(ahead)
-	local valid = current.surface.placed[tile] == true
-		and not PlanetSim.isOccupied(current.index, current.trees, current.machines, tile)
-	placeTile = if valid then tile else nil
-	current:setPreview(tile, valid)
+	-- À la souris, la case visée ; sinon, celle devant le joueur.
+	local tile: number? = nil
+	if UserInputService.MouseEnabled then
+		local mouse = UserInputService:GetMouseLocation()
+		tile = tileUnder(current, workspace.CurrentCamera:ViewportPointToRay(mouse.X, mouse.Y))
+	end
+	if not tile then
+		local axis = state.up:Cross(state.facing).Unit
+		local ahead = SphereMath.rotateAround(state.up, axis, PLACE_AHEAD / current.surface.radius)
+		tile = current.surface:tileAt(ahead)
+	end
+	local aimed = tile :: number
+	local valid = canUse(current, aimed, state.up, placing.radius)
+	placeTile = if valid then aimed else nil
+	current:setPreview(aimed, valid)
+	-- Les cases vertes : toutes celles où l'on peut planter, autour du joueur.
+	if os.clock() - lastHighlight > 0.25 then
+		lastHighlight = os.clock()
+		local list = {}
+		for candidate in current.surface.placed do
+			if canUse(current, candidate, state.up, placing.radius) then
+				table.insert(list, candidate)
+			end
+		end
+		current:setHighlights(list)
+	end
 end
+
+-- Toucher (ou cliquer) une case verte plante tout de suite. Un appui long ou un glissé sert à
+-- bouger ou tourner la caméra, pas à planter.
+local presses: { [InputObject]: { position: Vector3, time: number } } = {}
+
+local function placesLeft(): number
+	local current = placing
+	if not current or current.action ~= "plantSeed" then
+		return 0
+	end
+	local data = ClientState.data
+	if current.item == "void" or current.key == "void" then
+		return data.voidSeeds
+	end
+	local planet = if ClientState.visit then ClientState.visit.planet else data.planet
+	return data.seeds[PlayerData.seedKey(planet, current.item)] or 0
+end
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	local kind = input.UserInputType
+	if not processed and (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) then
+		presses[input] = { position = input.Position, time = os.clock() }
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input, processed)
+	local press = presses[input]
+	presses[input] = nil
+	local current, character = view, controller
+	if not press or processed or not current or not character or ClientState.zone ~= "planet" then
+		return
+	end
+	if os.clock() - press.time > 0.35 or (input.Position - press.position).Magnitude > 14 then
+		return
+	end
+	local ray = workspace.CurrentCamera:ScreenPointToRay(input.Position.X, input.Position.Y)
+	if not placing then
+		-- Un appui sur une créature l'attrape (le serveur vérifie qu'elle est assez près).
+		local id = if ClientState.visit then nil else current.creatures:pick(ray)
+		if id then
+			ClientState.send("catch", id)
+		end
+		return
+	end
+	local tile = tileUnder(current, ray)
+	if not tile or not canUse(current, tile, character.state.up, placing.radius) then
+		return
+	end
+	-- On enchaîne les graines tant qu'il en reste ; un arbre rangé ou une machine : une fois.
+	local again = placesLeft() > 1
+	ClientState.send(placing.action, placing.item, tile)
+	if not again then
+		stopActions()
+	end
+end)
 
 -- L'arbre le plus proche du joueur, celui qu'on propose d'enlever.
 local function updateRemoval(current: PlanetView.PlanetView, character: PlanetCharacter.PlanetCharacter?)
@@ -972,6 +1288,9 @@ local function planetTarget(target: string, current: PlanetView.PlanetView, from
 			end
 		end
 		return nil, 0
+	end
+	if target == "creature" then
+		return current.creatures:nearest(from), 4
 	end
 	local best, bestDot = nil :: Vector3?, -2
 	if target == "leaf" then
@@ -1030,8 +1349,11 @@ local function contextButtons(): { Hud.ContextButton }
 			color = if placeTile then green else grey,
 			run = function()
 				if placing and placeTile then
+					local again = placesLeft() > 1
 					ClientState.send(placing.action, placing.item, placeTile)
-					placing = nil
+					if not again then
+						placing = nil
+					end
 				end
 			end,
 		})
@@ -1072,6 +1394,7 @@ local function updateInterface()
 	if not (current and ClientState.ready) then
 		return
 	end
+	refreshBoards() -- prix verts ou gris, niveaux : les panneaux suivent les pièces
 	-- Sur une planète terminée : ni tutoriel, ni machines, ni renaissance.
 	local visiting = ClientState.visit ~= nil
 	local complete = not visiting and ClientState.placed >= current.surface.totalCount
@@ -1083,16 +1406,32 @@ local function updateInterface()
 		advice = { text = nil, target = nil, highlight = nil }
 	end
 	local busy = placing ~= nil or removing
-	hud:hint(if busy then nil else advice.text)
+	hud:hint(if busy and not placing then nil elseif placing then Locale.text("seedbar.hint") else advice.text)
 
+	-- La barre de graines : sur sa planète (en cours ou terminée), pas pendant un retrait.
+	seedBar:setVisible(ClientState.zone == "planet" and not removing)
+	seedBar:set(SeedBar.entries(), if placing then placing.key else nil)
+
+	-- Le décollage vers la planète suivante ; sur la planète 11, le niveau suivant.
 	local canRebirth = complete
+	hud:rebirthLabel(Locale.text(
+		if PlanetCatalog.coreLevel(ClientState.data.planet) then "button.coreLevel" else "button.rebirth"
+	))
+	-- Le rebirth, quand Nexus est remplie jusqu'au niveau demandé : son bouton clignote.
+	local coreLevel = PlanetCatalog.coreLevel(ClientState.data.planet)
+	local canReborn = not busy
+		and not guest
+		and not visiting
+		and coreLevel ~= nil
+		and coreLevel - 1 >= Altar.requirement(ClientState.data.reborn + 1)
 	hud:sideButtons({
 		planet = ClientState.zone == "planet" and not busy,
 		machines = not visiting,
 		animals = not busy,
 		rebirth = canRebirth and not busy and not guest,
+		reborn = canReborn,
 		guests = ClientState.zone == "island" and not busy,
-		highlight = advice.highlight,
+		highlight = advice.highlight or (if canReborn then "reborn" else nil),
 	})
 	hud:context(contextButtons())
 
@@ -1104,9 +1443,10 @@ local function updateInterface()
 	local position = rootPosition()
 	-- Un menu de marchand se ferme quand on s'en éloigne.
 	local opened = panels:current()
-	if opened == "shop" or opened == "planetShop" then
+	if opened == "shop" or opened == "planetShop" or opened == "altar" then
 		local merchant = if opened == "shop"
-			then WorldConfig.Island.MerchantPosition
+			then shopAnchor or WorldConfig.Island.MerchantPosition
+			elseif opened == "altar" then WorldConfig.Island.AltarPosition
 			else WorldConfig.Island.PlanetMerchantPosition
 		if
 			ClientState.zone ~= "island"
@@ -1120,6 +1460,9 @@ end
 
 -- Après la caméra par défaut, pour avoir le dernier mot sur la planète.
 RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, function(frameTime)
+	if standView then
+		standView:update(frameTime)
+	end
 	local current = view
 	if not current then
 		return
@@ -1146,6 +1489,7 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 			updateRemoval(floor, controller)
 		end
 		floor.animals:update(frameTime)
+		floor.creatures:update(frameTime)
 		local viewer = workspace.CurrentCamera
 		if viewer then
 			floor:focusTrees(controller.state.up, viewer.CFrame.Position)

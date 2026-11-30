@@ -39,6 +39,10 @@ function Relics.hasPedestal(data: PlayerData.Data, planet: number): boolean
 	if planet > RelicConfig.Pedestals then
 		return false
 	end
+	-- Après un rebirth, les planètes sont à refaire mais les socles restent ouverts.
+	if data.reborn > 0 then
+		return true
+	end
 	for _, past in data.history do
 		if past.planet == planet then
 			return true

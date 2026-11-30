@@ -6,6 +6,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local PlanetCatalog = require(Shared.Config.PlanetCatalog)
+local RebirthConfig = require(Shared.Config.RebirthConfig)
+local Economy = require(Shared.Game.Economy)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -16,6 +19,7 @@ local GuestPage = require(script.Parent.Pages.GuestPage)
 local MachinePage = require(script.Parent.Pages.MachinePage)
 local PedestalPage = require(script.Parent.Pages.PedestalPage)
 local PlanetShopPage = require(script.Parent.Pages.PlanetShopPage)
+local AltarPage = require(script.Parent.Pages.AltarPage)
 local ShopPage = require(script.Parent.Pages.ShopPage)
 local SkillPage = require(script.Parent.Pages.SkillPage)
 local StorePage = require(script.Parent.Pages.StorePage)
@@ -31,13 +35,20 @@ export type Actions = {
 export type Panels = {
 	openShop: (self: Panels) -> (),
 	openPlanetShop: (self: Panels) -> (),
+	openAltar: (self: Panels) -> (),
+	-- La confirmation du rebirth (retour à la planète 1).
+	openRebirthRun: (self: Panels) -> (),
 	openMachines: (self: Panels) -> (),
 	openTrees: (self: Panels) -> (),
 	openAnimals: (self: Panels) -> (),
 	openSkills: (self: Panels) -> (),
 	openGuests: (self: Panels) -> (),
 	openRebirth: (self: Panels) -> (),
-	openStore: (self: Panels) -> (),
+	openStore: (self: Panels, tab: string?) -> (),
+	-- Une structure d'œufs ou de graines : achat d'une rareté choisie (joueurs concernés).
+	openStand: (self: Panels, kind: string) -> (),
+	-- Toutes les chances d'un œuf ou d'une graine, avant l'achat.
+	openOdds: (self: Panels, odds: ShopPage.Odds) -> (),
 	openPedestal: (self: Panels, planet: number) -> (),
 	refresh: (self: Panels) -> (),
 	close: (self: Panels) -> (),
@@ -50,6 +61,7 @@ function Panels.new(actions: Actions): Panels
 	local opened: string? = nil
 	local shopTab = "machines"
 	local odds: ShopPage.Odds? = nil
+	local oddsOnly = false -- chances ouvertes depuis une structure : « Retour » ferme
 	local branch = "harvest"
 	local armed: string? = nil -- compétence en attente de confirmation
 	local pedestal = 1 -- planète du socle ouvert
@@ -96,6 +108,10 @@ function Panels.new(actions: Actions): Panels
 			local detail = odds
 			if detail then
 				page = ShopPage.odds(detail, function()
+					if oddsOnly then
+						close()
+						return
+					end
 					odds = nil
 					show(true)
 				end)
@@ -107,6 +123,8 @@ function Panels.new(actions: Actions): Panels
 			end
 		elseif opened == "planetShop" then
 			page = PlanetShopPage.page()
+		elseif opened == "altar" then
+			page = AltarPage.page()
 		elseif opened == "machines" then
 			page = MachinePage.page(placeMachine)
 		elseif opened == "trees" then
@@ -133,13 +151,44 @@ function Panels.new(actions: Actions): Panels
 	local function open(name: string)
 		opened = name
 		odds = nil
+		oddsOnly = false
 		armed = nil
 		show(true)
 	end
 
 	return {
 		openShop = function(_)
+			shopTab = "machines"
 			open("shop")
+		end,
+		openStand = function(_, kind: string)
+			shopTab = if kind == "egg" then "eggs" else "seeds"
+			open("shop")
+		end,
+		openOdds = function(_, wanted: ShopPage.Odds)
+			open("shop")
+			odds = wanted
+			oddsOnly = true
+			show(true)
+		end,
+		openAltar = function(_)
+			open("altar")
+		end,
+		openRebirthRun = function(_)
+			local level = PlanetCatalog.coreLevel(ClientState.data.planet) or 1
+			opened = "rebirthRun"
+			window:confirm(
+				Locale.text("reborn.title"),
+				Locale.text("reborn.body", {
+					n = level - 1,
+					bonus = math.floor(RebirthConfig.SpeedBonus * 100 + 0.5),
+				}),
+				Locale.text("button.rebornConfirm"),
+				Locale.text("button.later"),
+				function()
+					ClientState.send("rebirthRun")
+				end
+			)
 		end,
 		openPlanetShop = function(_)
 			open("planetShop")
@@ -159,7 +208,8 @@ function Panels.new(actions: Actions): Panels
 		openGuests = function(_)
 			open("guests")
 		end,
-		openStore = function(_)
+		openStore = function(_, tab: string?)
+			storeTab = tab or storeTab
 			open("store")
 			StorePrices.fetch(function()
 				show(false)
@@ -171,10 +221,16 @@ function Panels.new(actions: Actions): Panels
 		end,
 		openRebirth = function(_)
 			local next = ClientState.data.planet + 1
+			local level = PlanetCatalog.coreLevel(ClientState.data.planet)
 			opened = "rebirth"
 			window:confirm(
-				Locale.text("rebirth.title"),
-				Locale.text("rebirth.body", { planet = Locale.planetName(next) }),
+				Locale.text(if level then "core.title" else "rebirth.title"),
+				if level
+					then Locale.text("core.body", {
+						level = level + 1,
+						n = Locale.number(Economy.shardsFor(level)),
+					})
+					else Locale.text("rebirth.body", { planet = Locale.planetName(next) }),
 				Locale.text("button.confirm"),
 				Locale.text("button.later"),
 				function()

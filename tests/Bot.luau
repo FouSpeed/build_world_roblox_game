@@ -8,10 +8,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AnimalConfig = require(Shared.Config.AnimalConfig)
+local CreatureConfig = require(Shared.Config.CreatureConfig)
 local GameConfig = require(Shared.Config.GameConfig)
 local LootConfig = require(Shared.Config.LootConfig)
 local MovementConfig = require(Shared.Config.MovementConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
+local Creatures = require(Shared.Game.Creatures)
 local Economy = require(Shared.Game.Economy)
 local Loot = require(Shared.Game.Loot)
 local PlanetSim = require(Shared.Game.PlanetSim)
@@ -29,7 +31,14 @@ local LIMIT = 4 * 3600
 -- Sur une suite de planètes, les pièces rentrent si vite que le joueur automatique passerait la
 -- moitié de son temps chez le marchand : il n'y retourne qu'après ce délai.
 local CHAIN_SHOP_PAUSE = 180
+-- Sur une seule planète aussi, un joueur groupe ses achats plutôt que de courir au marchand à
+-- chaque pièce gagnée.
+local SHOP_PAUSE = 90
 -- Secondes de revenu que le joueur accepte de mettre dans une graine ou un œuf.
+-- Un joueur attrape à peu près une créature toutes ces secondes (pour juger de ses moyens).
+local CATCH_SECONDS = 5
+-- Une créature plus proche que ça vaut le détour.
+local CREATURE_DETOUR = 16
 local SEED_BUDGET = 60
 local EGG_BUDGET = 90
 -- Ordre dans lequel le joueur monte ses compétences, à niveau égal.
@@ -56,7 +65,7 @@ export type Options = {
 }
 
 export type Result = {
-	firstMachine: number,
+	firstPurchase: number, -- minutes avant le premier achat (amélioration, graine, œuf)
 	finished: number,
 	purchases: number,
 	coinsLeft: number,
@@ -89,7 +98,7 @@ end
 local function weakestTree(data: PlayerData.Data): PlayerData.Tree
 	local weakest = data.trees[1]
 	for _, tree in data.trees do
-		if GameConfig.Tree.Kinds[tree.kind].CoinsPerSecond < GameConfig.Tree.Kinds[weakest.kind].CoinsPerSecond then
+		if GameConfig.Tree.Kinds[tree.kind].DropInterval > GameConfig.Tree.Kinds[weakest.kind].DropInterval then
 			weakest = tree
 		end
 	end
@@ -98,12 +107,19 @@ end
 
 -- Le prochain achat souhaité : la dépense la moins chère une fois pondérée, machines
 -- automatiques d'abord.
-local function wish(data: PlayerData.Data, options: Options): (number?, ((PlanetSim.Sim) -> boolean)?)
-	local bestPrice, bestWeighted, bestBuy = nil :: number?, math.huge, nil
-	local function consider(price: number?, weight: number, buy: (PlanetSim.Sim) -> boolean)
+-- Renvoie aussi vrai si l'achat se fait sur l'île (œufs et graines) ; les améliorations se
+-- prennent dans le ciel de la planète, sans quitter sa place.
+local function wish(data: PlayerData.Data, options: Options): (number?, ((PlanetSim.Sim) -> boolean)?, boolean)
+	local bestPrice, bestWeighted, bestBuy, bestIsland = nil :: number?, math.huge, nil, false
+	local function consider(price: number?, weight: number, buy: (PlanetSim.Sim) -> boolean, island: boolean?)
 		if price and price * weight < bestWeighted then
-			bestPrice, bestWeighted, bestBuy = price, price * weight, buy
+			bestPrice, bestWeighted, bestBuy, bestIsland = price, price * weight, buy, island == true
 		end
+	end
+	for _, upgrade in CreatureConfig.Upgrades do
+		consider(Economy.creatureUpgradePrice(data, upgrade.Key), 1, function(sim)
+			return sim:upgradeCreature(upgrade.Key)
+		end)
 	end
 	for _, kind in GameConfig.ShopOrder do
 		local weight = if Economy.owned(data, kind) == 0 then 0.35 else 1
@@ -120,7 +136,7 @@ local function wish(data: PlayerData.Data, options: Options): (number?, ((Planet
 		end)
 	end
 	if not options.machinesOnly then
-		local income = Economy.income(data)
+		local income = Economy.income(data) + Economy.creatureValue(data) / CATCH_SECONDS
 		local seed = chooseTier(income, SEED_BUDGET, function(tier)
 			return tier.SeedPrice
 		end)
@@ -130,16 +146,16 @@ local function wish(data: PlayerData.Data, options: Options): (number?, ((Planet
 		if not replacing or (seed ~= LootConfig.Tiers[1] and seedsInStock(data) == 0) then
 			consider(seed.SeedPrice, if replacing then 1.5 else 0.7, function(sim)
 				return sim:buySeed(seed.Key)
-			end)
+			end, true)
 		end
 		local egg = chooseTier(income, EGG_BUDGET, function(tier)
 			return tier.EggPrice
 		end)
 		consider(egg.EggPrice, if #data.active < AnimalConfig.MaxActive then 0.6 else 1.2, function(sim)
 			return sim:buyEgg(egg.Key)
-		end)
+		end, true)
 	end
-	return bestPrice, bestBuy
+	return bestPrice, bestBuy, bestIsland
 end
 
 -- Une tuile libre près d'un point, et l'endroit d'où y poser un objet.
@@ -150,7 +166,7 @@ local function freeSpot(sim: PlanetSim.Sim, near: Vector3, minimum: number): (nu
 		if
 			distance > minimum
 			and distance < bestDistance
-			and not PlanetSim.isOccupied(sim.data.planet, sim.data.trees, sim.data.machines, tile)
+			and PlanetSim.isFree(sim.data.planet, sim.data.trees, sim.data.machines, tile)
 		then
 			best, bestDistance = tile, distance
 		end
@@ -276,7 +292,7 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 	local walk = MovementConfig.WalkSpeed * (chosen.efficiency or EFFICIENCY)
 
 	local time, away, steps = 0, 0, 0
-	local firstMachine, purchases = math.huge, 0
+	local firstPurchase, purchases = math.huge, 0
 	local shopping = 0
 	local back = -math.huge -- heure du dernier retour du marchand
 	local mode = "collect"
@@ -306,13 +322,10 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 				local price, buy = wish(sim.data, chosen)
 				local bought = 0
 				while price and buy and sim.data.coins >= price and bought < 25 do
-					local before = #sim.data.machines
 					check(buy(sim), "achat refusé")
 					purchases += 1
 					bought += 1
-					if #sim.data.machines > before then
-						firstMachine = math.min(firstMachine, time)
-					end
+					firstPurchase = math.min(firstPurchase, time)
 					price, buy = wish(sim.data, chosen)
 				end
 				arrange(sim)
@@ -321,8 +334,18 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 			continue
 		end
 
-		local price = wish(sim.data, chosen)
-		local goShopping = price ~= nil and sim.data.coins >= price and time - back >= (chosen.shopPause or 0)
+		local price, buy, island = wish(sim.data, chosen)
+		-- Les améliorations du ciel : achetées tout de suite.
+		while price and buy and not island and sim.data.coins >= price do
+			check(buy(sim), "achat refusé")
+			purchases += 1
+			firstPurchase = math.min(firstPurchase, time)
+			price, buy, island = wish(sim.data, chosen)
+		end
+		local goShopping = island
+			and price ~= nil
+			and sim.data.coins >= price
+			and time - back >= (chosen.shopPause or SHOP_PAUSE)
 		local capacity = Economy.bagCapacity(sim.data)
 
 		if sim.data.leaves >= capacity then
@@ -358,6 +381,14 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 					target, bestDot = leaf.up, leaf.up:Dot(up)
 				end
 			end
+			-- Une créature proche passe avant les feuilles : elle rapporte les pièces.
+			local closest = math.cos(CREATURE_DETOUR / sim.surface.radius)
+			for _, creature in sim.creatures do
+				local at = Creatures.position(creature)
+				if at:Dot(up) > closest then
+					target, closest = at, at:Dot(up)
+				end
+			end
 			if not target then
 				-- Rien à ramasser : déposer ce qu'on a, ou poser les blocs prêts.
 				if sim.data.leaves > 0 then
@@ -391,7 +422,7 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 
 	local eggs = sim.data.eggsTotal
 	return {
-		firstMachine = firstMachine / 60,
+		firstPurchase = firstPurchase / 60,
 		finished = if sim:isComplete() then time / 60 else math.huge,
 		purchases = purchases,
 		coinsLeft = sim.data.coins,
@@ -410,7 +441,7 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 end
 
 -- Une partie qui enchaîne les planètes depuis la Terre, en gardant tout ce que garde la
--- renaissance et en posant ses reliques ; renvoie le résultat de chaque planète.
+-- décollage et en posant ses reliques ; renvoie le résultat de chaque planète.
 function Bot.chain(count: number, options: Options?): { Result }
 	local chosen: Options = if options then table.clone(options) else {}
 	chosen.shopPause = chosen.shopPause or CHAIN_SHOP_PAUSE
@@ -420,7 +451,7 @@ function Bot.chain(count: number, options: Options?): { Result }
 		table.insert(results, Bot.play(data, chosen))
 		if planet < count then
 			local sim = PlanetSim.new(data, (chosen.seed or 42) + planet)
-			check(sim:rebirth(), `renaissance après la planète {planet}`)
+			check(sim:rebirth(), `décollage après la planète {planet}`)
 			decorate(sim)
 		end
 	end

@@ -9,7 +9,10 @@ local AnimalConfig = require(Shared.Config.AnimalConfig)
 local GameConfig = require(Shared.Config.GameConfig)
 local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
+local WorldConfig = require(Shared.Config.WorldConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
+local CreatureConfig = require(Shared.Config.CreatureConfig)
+local Creatures = require(Shared.Game.Creatures)
 local Economy = require(Shared.Game.Economy)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
@@ -71,7 +74,7 @@ local function freeTile(sim: PlanetSim.Sim, near: Vector3, minimum: number): num
 		if
 			distance >= minimum
 			and distance < bestDistance
-			and not PlanetSim.isOccupied(sim.data.planet, sim.data.trees, sim.data.machines, tile)
+			and PlanetSim.isFree(sim.data.planet, sim.data.trees, sim.data.machines, tile)
 		then
 			best, bestDistance = tile, distance
 		end
@@ -103,7 +106,7 @@ suite:test("chaque planète a un départ cohérent", function()
 		local sim = PlanetSim.new(data, 1)
 		local n = kind.TilesPerEdge
 		local used = {}
-		for _, ref in { kind.Spawn, kind.Tree, kind.Composter, kind.Portal } do
+		for _, ref in { kind.Spawn, kind.Tree, kind.Composter, kind.Portal, kind.Board } do
 			local tile = CubeSphere.refId(ref, n)
 			check(sim.surface.placed[tile], `{kind.Key} : objet hors des tuiles`)
 			check(not used[tile], `{kind.Key} : deux objets sur la même tuile`)
@@ -174,20 +177,74 @@ suite:test("le composteur transforme les feuilles déposées en blocs", function
 	return nil
 end)
 
-suite:test("les arbres rapportent des pièces chaque seconde, les rares davantage", function()
+suite:test("les créatures se promènent, réapparaissent et rapportent les pièces", function()
 	local sim = newSim()
-	local income = GameConfig.Tree.Kinds.basic.CoinsPerSecond
-	run(sim, 20)
-	check(math.abs(sim.data.coins - 20 * income) < 0.01, `{sim.data.coins} pièces en 20 s`)
-	local basic = Economy.treeIncome(sim.data, "basic", 1)
-	check(Economy.treeIncome(sim.data, "rare", 1) > basic, "l'arbre rare ne rapporte pas plus")
+	local target = Creatures.target(sim)
+	check(sim.creatureCount == target and target >= CreatureConfig.MinCount, `{sim.creatureCount} créatures`)
+	run(sim, 20) -- joueur absent : personne ne les attrape, les arbres ne rapportent rien
+	check(sim.data.coins == 0, `{sim.data.coins} pièces sans rien attraper`)
+	local moved = 0
+	for _, event in sim:drain() do
+		moved += if event.type == "creature" then 1 else 0
+	end
+	check(moved > target, "elles ne bougent pas")
+	for _, creature in sim.creatures do
+		check(sim.surface.placed[sim.surface:tileAt(Creatures.position(creature))], "créature dans le vide")
+	end
+	-- Le joueur passe dessus : attrapée, payée, remplacée peu après.
+	local creature = next(sim.creatures) and sim.creatures[next(sim.creatures) :: number]
+	local value = Economy.creatureValue(sim.data, creature.variant)
+	sim:step(0.1, Creatures.position(creature))
+	check(sim.creatures[creature.id] == nil and sim.data.coins >= value, "pas attrapée en passant")
+	check(sim.creatureCount < target, "pas retirée")
+	run(sim, CreatureConfig.RespawnSeconds * 6)
+	check(sim.creatureCount == target, "pas remplacée")
+	-- Un appui de trop loin est refusé ; de près, accepté.
+	local other = sim.creatures[next(sim.creatures) :: number]
+	local far = -Creatures.position(other)
+	check(not sim:catch(other.id, far), "attrapée de l'autre côté de la planète")
+	check(not sim:catch(999999, Creatures.position(other)), "créature inconnue")
+	check(sim:catch(other.id, Creatures.position(other)), "appui refusé")
+	-- Les bonus de pièces, et les variantes rares.
+	local normal = Economy.creatureValue(sim.data)
+	check(normal == CreatureConfig.BaseValue, `{normal} pièces sur la Terre`)
+	check(Economy.creatureValue(sim.data, "golden") == normal * 10, "dorée")
+	check(Economy.creatureValue(sim.data, "rainbow") == normal * 50, "arc-en-ciel")
 	sim.data.crystals = 2
-	check(Economy.income(sim.data) > income, "les cristaux n'augmentent pas les pièces")
-	table.clear(sim.data.trees)
-	local before = sim.data.coins
-	run(sim, 10)
-	check(sim.data.coins == before, "des pièces sans arbre")
-	return `{income} pièce(s) par seconde pour l'arbre basique`
+	check(Economy.creatureValue(sim.data) > normal, "les cristaux n'augmentent pas les pièces")
+	sim.data.crystals = 0
+	sim.data.planet = 5
+	check(Economy.creatureValue(sim.data) > normal * 4, "pas plus sur la planète 5")
+	return `{target} créatures, {normal} pièces chacune sur la Terre`
+end)
+
+suite:test("les variantes rares sortent à peu près aux chances prévues", function()
+	local sim = newSim(7)
+	local counts: { [string]: number } = {}
+	local total = 0
+	for _ = 1, 60 do
+		for _, creature in sim.creatures do
+			counts[creature.variant] = (counts[creature.variant] or 0) + 1
+			total += 1
+		end
+		Creatures.reset(sim)
+	end
+	local golden = (counts.golden or 0) / total
+	check(golden > 0.005 and golden < 0.045, `dorées : {golden}`)
+	return `{counts.golden or 0} dorées et {counts.rainbow or 0} arc-en-ciel sur {total}`
+end)
+
+suite:test("les animaux ramasseurs attrapent des créatures, en jeu comme hors ligne", function()
+	local sim = newSim()
+	sim.data.animals["collector_epic:0"] = 1
+	sim:equip("collector_epic:0")
+	run(sim, 120)
+	check(sim.data.coins > 0, "aucune créature attrapée par l'animal")
+	check(Economy.income(sim.data) > 0, "pas de revenu hors ligne")
+	local played = sim.data.coins / 120
+	local expected = Economy.income(sim.data)
+	check(played > expected * 0.4 and played < expected * 2.5, `{played} pièces/s en jeu, {expected} prévues`)
+	return string.format("%.1f pièces/s avec un ramasseur épique", played)
 end)
 
 suite:test("poser un bloc rapporte de l'XP, pas de pièces", function()
@@ -209,31 +266,26 @@ suite:test("poser un bloc rapporte de l'XP, pas de pièces", function()
 	check(placed == 3, `{placed} tuiles posées`)
 	check(sim.data.blocks == 0, "blocs non dépensés")
 	check(sim.data.xp == xp + 3 * GameConfig.Rewards.XpPerTile, `{sim.data.xp} XP`)
-	local fromTree = Economy.income(sim.data) * ticks * 0.1
-	check(sim.data.coins - coins <= fromTree + 0.01, "des pièces en posant des blocs")
+	check(sim.data.coins - coins <= Economy.creatureValue(sim.data, "rainbow") * 3, "des pièces en posant des blocs")
 	check(#sim.data.tiles == sim.surface.placedCount, "sauvegarde incohérente")
 	return nil
 end)
 
-suite:test("les achats vérifient le solde et le maximum", function()
+suite:test("les améliorations vérifient le solde et le maximum", function()
 	local sim = newSim()
-	check(not sim:buy("collector"), "achat sans argent")
+	check(not sim:buy("basic"), "composteur en vente")
+	check(not sim:buy("collector"), "machine retirée en vente")
+	local machine = sim.data.machines[1]
+	check(machine.kind == "basic", "pas de composteur au départ")
+	check(not sim:upgradeMachine(machine.id), "amélioration sans argent")
 	check(hasNotice(sim:drain(), "notice.coins"), "message manquant")
-	check(not sim:buy("basic"), "composteur manuel en vente")
-	check(not sim:buy("planter"), "machine inconnue en vente")
-	sim.data.coins = 100000
+	sim.data.coins = 1e12
 	local spent = 0
-	for _ = 1, GameConfig.Machines.collector.MaxOwned do
-		local price = Economy.machinePrice(sim.data, "collector") :: number
-		check(sim:buy("collector"), "achat refusé")
-		spent += price
-	end
-	check(sim.data.coins == 100000 - spent, "montant débité")
-	check(not sim:buy("collector"), "au-delà du maximum")
-	local machine = sim.data.machines[2]
-	for level = 2, GameConfig.Machines.collector.MaxLevel do
+	for level = 2, GameConfig.Machines.basic.MaxLevel do
+		spent += Economy.upgradePrice("basic", level - 1) :: number
 		check(sim:upgradeMachine(machine.id) and machine.level == level, "amélioration")
 	end
+	check(sim.data.coins == 1e12 - spent, "montant débité")
 	check(not sim:upgradeMachine(machine.id), "niveau maximal dépassé")
 	for _ = 1, GameConfig.Bag.MaxLevel do
 		check(sim:upgradeBag(), "sac")
@@ -243,72 +295,72 @@ suite:test("les achats vérifient le solde et le maximum", function()
 	return nil
 end)
 
-suite:test("une machine se pose sur une tuile libre et proche, puis se reprend", function()
+suite:test("le composteur se reprend puis se pose sur une tuile libre et proche", function()
 	local sim = newSim()
-	sim.data.coins = 1000
-	sim:buy("collector")
-	local id = sim.data.machines[2].id
+	local id = sim.data.machines[1].id
+	check(sim:pickUpMachine(id) and sim.data.machines[1].tile == 0, "reprise")
+	check(not sim:pickUpMachine(id), "reprise deux fois")
 	local player = awayUp(sim)
 	local tile = freeTile(sim, player, 5)
-	check(not sim:placeMachine(id, sim.data.trees[1].tile, player), "posée sur l'arbre")
+	check(not sim:placeMachine(id, sim.data.trees[1].tile, player), "posé sur l'arbre")
 	local missing = next(sim.surface.frontier) :: number
-	check(not sim:placeMachine(id, missing, player), "posée dans le vide")
-	check(not sim:placeMachine(id, tile, -player), "posée de très loin")
-	check(not sim:placeMachine(id, tile, nil), "posée sans être sur la planète")
-	check(not sim:placeMachine(id, tile, sim:tileCenter(tile)), "posée sous les pieds")
+	check(not sim:placeMachine(id, missing, player), "posé dans le vide")
+	check(not sim:placeMachine(id, tile, -player), "posé de très loin")
+	check(not sim:placeMachine(id, tile, nil), "posé sans être sur la planète")
+	check(not sim:placeMachine(id, tile, sim:tileCenter(tile)), "posé sous les pieds")
 	check(not sim:placeMachine(999, tile, player), "machine inconnue")
 	check(sim:placeMachine(id, tile, player), "pose refusée")
-	check(not sim:placeMachine(id, freeTile(sim, player, 5), player), "posée deux fois")
-	check(sim:pickUpMachine(id) and sim.data.machines[2].tile == 0, "reprise")
-	check(not sim:pickUpMachine(id), "reprise deux fois")
+	check(not sim:placeMachine(id, freeTile(sim, player, 5), player), "posé deux fois")
 	return nil
 end)
 
-suite:test("le ramasseur et le poseur travaillent seuls et se passent les ressources", function()
-	local sim = newSim()
-	sim.data.coins = 1000
-	sim:buy("collector")
-	sim:buy("placer")
-	local tree = sim:tileCenter(sim.data.trees[1].tile)
-	for _, machine in sim.data.machines do
-		if machine.kind ~= "basic" then
-			local tile = freeTile(sim, tree, 5)
-			check(sim:placeMachine(machine.id, tile, sim:tileCenter(freeTile(sim, sim:tileCenter(tile), 5))), "pose")
-		end
+suite:test("le composteur transforme vite, et plus vite à chaque niveau", function()
+	local function blocksMade(level: number): number
+		local sim = newSim()
+		sim.data.machines[1].level = level
+		sim.data.hopper = 1000
+		run(sim, 10) -- joueur absent de la planète
+		return sim.data.blocks
 	end
-	local before = sim.surface.placedCount
-	sim:drain()
-	run(sim, 90) -- joueur absent de la planète
-	check(sim.surface.placedCount > before + 5, `{sim.surface.placedCount - before} tuiles posées par le poseur`)
-	check(count(sim:drain(), "leafGone") > 15, "le ramasseur ne ramasse pas")
-	check(sim.data.leaves == 0, "le ramasseur remplit le sac du joueur")
-	return nil
+	local first, fifth = blocksMade(1), blocksMade(5)
+	local cost = PlanetCatalog.get(1).LeavesPerBlock
+	check(first >= math.floor(10 * GameConfig.Machines.basic.Rate / cost) - 1, `{first} blocs en 10 s`)
+	check(fifth > first * 2, `niveau 5 : {fifth} blocs contre {first}`)
+	return `{first} blocs en 10 s au niveau 1, {fifth} au niveau 5`
 end)
 
-suite:test("la renaissance attend 100 % et remet à zéro ce qu'il faut", function()
+suite:test("le décollage attend 100 % et ne remet à zéro que les feuilles et les blocs", function()
 	local sim = newSim()
 	sim.data.coins = 5000
-	sim:buy("collector")
+	sim:upgradeMachine(sim.data.machines[1].id)
 	sim:upgradeBag()
 	sim:upgradeBag()
+	local coins = sim.data.coins
 	sim.data.xp = 500
 	sim.data.leaves = 12
-	check(not sim:rebirth(), "renaissance avant la fin")
+	check(not sim:rebirth(), "décollage avant la fin")
 	fill(sim, 1)
-	check(not sim:rebirth(), "renaissance à une tuile de la fin")
+	check(not sim:rebirth(), "décollage à une tuile de la fin")
 	sim.data.blocks = 4
 	fill(sim, 0)
 	check(sim:isComplete(), "planète incomplète")
 	local xp = sim.data.xp
 	local trees = table.clone(sim.data.trees)
+	coins = sim.data.coins
 	sim:drain()
-	check(sim:rebirth(), "renaissance refusée")
+	check(sim:rebirth(), "décollage refusé")
 	local data = sim.data
 	check(data.planet == 2 and sim:kind().Key == "rock", "pas sur la Roche")
-	check(data.coins == 0 and data.blocks == 0 and data.leaves == 0 and data.hopper == 0, "ressources conservées")
-	check(#data.machines == 1 and data.machines[1].kind == "basic", "machines conservées")
-	check(data.bagLevel == 0, "sac conservé")
-	check(Economy.bagCapacity(data) == math.floor(GameConfig.Bag.BaseCapacity * 1.25 + 0.5), "bonus de sac")
+	check(data.blocks == 0 and data.leaves == 0 and data.hopper == 0, "feuilles ou blocs conservés")
+	check(data.coins == coins, "pièces perdues")
+	check(#data.machines == 1 and data.machines[1].kind == "basic" and data.machines[1].level == 2, "composteur perdu")
+	check(data.machines[1].tile ~= 0, "composteur pas posé")
+	check(data.bagLevel == 2, "sac perdu")
+	local bag = GameConfig.Bag
+	check(
+		Economy.bagCapacity(data) == math.floor((bag.BaseCapacity + 2 * bag.CapacityPerLevel) * 1.25 + 0.5),
+		"bonus de sac"
+	)
 	check(data.xp == xp and data.crystals == 1 and data.rebirths == 1, "progression perdue")
 	check(#data.history == 1 and data.history[1].planet == 1 and #data.history[1].trees == #trees, "arbres oubliés")
 	check(#data.trees == 1, "pas d'arbre sur la nouvelle planète")
@@ -317,26 +369,39 @@ suite:test("la renaissance attend 100 % et remet à zéro ce qu'il faut", functi
 	return nil
 end)
 
-suite:test("après la dernière planète faite à la main viennent les planètes générées", function()
+suite:test("dix planètes, de plus en plus grandes, puis Nexus après la dixième", function()
+	local previous = 0
+	for index = 1, PlanetCatalog.Count do
+		local tiles = CubeSphere.tileCount(PlanetCatalog.get(index).TilesPerEdge)
+		check(tiles > previous and tiles <= 2000, `planète {index} : {tiles} tuiles`)
+		previous = tiles
+	end
 	local data = PlayerData.template()
 	PlayerData.startPlanet(data, #PlanetCatalog.Planets)
 	local sim = PlanetSim.new(data, 1)
 	fill(sim, 0)
 	sim:drain()
-	check(sim:rebirth(), "renaissance refusée")
-	check(sim.data.planet == #PlanetCatalog.Planets + 1, "planète inchangée")
-	check(sim:kind().Key == "generated", "planète non générée")
-	return nil
+	check(sim:rebirth(), "décollage refusé")
+	check(sim.data.planet == #PlanetCatalog.Planets + 1 and sim:kind().Key == "generated", "planète non générée")
+	local last = PlayerData.template()
+	PlayerData.startPlanet(last, PlanetCatalog.Count)
+	local lastSim = PlanetSim.new(last, 1)
+	fill(lastSim, 0)
+	check(lastSim:isComplete() and lastSim:rebirth(), "pas de décollage après la planète 10")
+	check(PlanetCatalog.coreLevel(lastSim.data.planet) == 1, "pas sur Nexus")
+	return `de {CubeSphere.tileCount(PlanetCatalog.get(1).TilesPerEdge)} à {previous} tuiles`
 end)
 
 suite:test("une partie sauvegardée reprend à l'identique", function()
 	local sim = newSim()
 	sim.data.coins = 800
-	sim:buy("collector")
-	sim:placeMachine(sim.data.machines[2].id, freeTile(sim, awayUp(sim), 5), awayUp(sim))
+	local composter = sim.data.machines[1]
+	sim:upgradeMachine(composter.id)
+	sim:pickUpMachine(composter.id)
+	sim:placeMachine(composter.id, freeTile(sim, awayUp(sim), 5), awayUp(sim))
 	sim.data.blocks = 7
 	run(sim, 20, composterUp(sim))
-	fill(sim, 400)
+	fill(sim, 200)
 	local saved = HttpService:JSONEncode(sim.data)
 	local restored = PlanetSim.new(HttpService:JSONDecode(saved), 1)
 	for key, value in sim.data :: any do
@@ -346,7 +411,7 @@ suite:test("une partie sauvegardée reprend à l'identique", function()
 	end
 	check(restored.surface.placedCount == sim.surface.placedCount, "tuiles différentes")
 	check(#restored.data.machines == #sim.data.machines, "machines différentes")
-	check(restored.data.machines[2].tile == sim.data.machines[2].tile, "machine déplacée")
+	check(restored.data.machines[1].tile == sim.data.machines[1].tile, "machine déplacée")
 	check(#saved < 60000, `sauvegarde de {#saved} octets`)
 	return `{#saved} octets`
 end)
@@ -389,6 +454,62 @@ suite:test("tous les textes existent en français et en anglais", function()
 		end
 	end
 	return nil
+end)
+
+suite:test("les structures des œufs et des graines ont leur place sur l'île", function()
+	local island = WorldConfig.Island
+	local others = {
+		island.SpawnPosition,
+		island.MerchantPosition,
+		island.PlanetMerchantPosition,
+		island.AltarPosition,
+		island.ObservatoryPortal,
+	}
+	for slot = 1, WorldConfig.SlotCount do
+		table.insert(others, WorldConfig.portalCFrame(slot).Position)
+	end
+	local kinds: { [string]: number } = {}
+	for index, stand in island.Stands do
+		kinds[stand.Kind] = (kinds[stand.Kind] or 0) + 1
+		local here = WorldConfig.standCFrame(index).Position
+		check(here.Magnitude + 4 < island.Radius, "hors de l'île")
+		for other = index + 1, #island.Stands do
+			check((WorldConfig.standCFrame(other).Position - here).Magnitude >= 9, "structures collées")
+		end
+		for _, place in others do
+			check((place - here).Magnitude >= 12, `structure {index} trop près d'un marchand ou d'un portail`)
+		end
+	end
+	check(kinds.egg == 4 and kinds.seed == 4 and kinds.void == 1, "structures manquantes")
+	return nil
+end)
+
+suite:test("les améliorations des créatures : plus nombreuses, plus rapides, plus rares", function()
+	local sim = newSim()
+	local data = sim.data
+	local target, delay, rare = Creatures.target(sim), Economy.spawnDelay(data), Economy.rareFactor(data)
+	check(not sim:upgradeCreature("creatureCount"), "achat sans argent")
+	data.coins = 1e9
+	local previous = 0
+	for level = 1, 10 do
+		local price = Economy.creatureUpgradePrice(data, "creatureCount") :: number
+		check(price > previous, `prix du niveau {level}`)
+		previous = price
+		check(sim:upgradeCreature("creatureCount"), `niveau {level}`)
+	end
+	check(not sim:upgradeCreature("creatureCount"), "au-delà du maximum")
+	check(Creatures.target(sim) == target + 10, `{Creatures.target(sim)} créatures`)
+	run(sim, 30) -- elles arrivent
+	check(sim.creatureCount == target + 10, "les créatures en plus n'apparaissent pas")
+	for _ = 1, 5 do
+		sim:upgradeCreature("creatureSpawn")
+		sim:upgradeCreature("creatureRare")
+	end
+	check(Economy.spawnDelay(data) < delay * 0.5, "apparition pas plus rapide")
+	check(math.abs(Economy.rareFactor(data) - rare * 2) < 1e-6, "rares pas plus fréquentes")
+	check(Economy.averageVariant(data) > Economy.averageVariant(), "revenu moyen inchangé")
+	check(not sim:upgradeCreature("inconnue"), "amélioration inconnue")
+	return `{target} → {Creatures.target(sim)} créatures, délai {delay} → {math.floor(Economy.spawnDelay(data) * 100) / 100} s`
 end)
 
 return suite

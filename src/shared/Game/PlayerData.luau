@@ -9,9 +9,15 @@ local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local Guests = require(script.Parent.Guests)
 local Resize = require(script.Parent.Resize)
 
-local VERSION = 5
+local VERSION = 6
 -- Taille des planètes des parties de la version 1, qui ne l'enregistraient pas.
 local V1_TILES_PER_EDGE = { 12, 14 }
+-- Machines retirées en version 6 (phase 7) : prix d'achat et de chaque niveau, remboursés.
+local V6_REFUNDS = {
+	composter = { buy = 220, level = 120 },
+	collector = { buy = 100, level = 90 },
+	placer = { buy = 320, level = 180 },
+}
 
 export type Machine = {
 	id: number,
@@ -79,6 +85,12 @@ export type Data = {
 	boost: number, -- secondes de boost restantes, en jeu
 	voidSeeds: number, -- graines du vide, plantables sur toutes les planètes
 	receipts: { string }, -- numéros des achats déjà donnés, pour ne jamais les donner deux fois
+	coreBest: number, -- planète 11 : plus haut niveau rempli
+	-- Rebirth (voir RebirthConfig) : retours à la planète 1, points à dépenser, autel.
+	reborn: number,
+	rebirthPoints: number,
+	altar: { [string]: number },
+	creatureUpgrades: { [string]: number }, -- améliorations des créatures, en pièces
 }
 
 local PlayerData = {
@@ -126,6 +138,11 @@ function PlayerData.template(): Data
 		boost = 0,
 		voidSeeds = 0,
 		receipts = {},
+		coreBest = 0,
+		reborn = 0,
+		rebirthPoints = 0,
+		altar = {},
+		creatureUpgrades = {},
 	}
 end
 
@@ -138,12 +155,24 @@ function PlayerData.parseAnimal(key: string): (string, number)
 	return species or key, tonumber(stars) or 0
 end
 
+-- Les graines d'une planète (tous les niveaux de la planète 11 partagent les leurs).
 function PlayerData.seedKey(planet: number, seed: string): string
-	return `{planet}:{seed}`
+	return `{PlanetCatalog.home(planet)}:{seed}`
 end
 
--- Installe le joueur au début de la planète `index` : ce qui repart à zéro à la
--- renaissance est remis ici, le reste n'est pas touché.
+-- Le début des clés de graines d'une planète.
+function PlayerData.seedPrefix(planet: number): string
+	return `{PlanetCatalog.home(planet)}:`
+end
+
+-- Vrai si un arbre rangé, venu de la planète `origin`, se replante sur la planète `planet`.
+function PlayerData.sameHome(origin: number, planet: number): boolean
+	return PlanetCatalog.home(origin) == PlanetCatalog.home(planet)
+end
+
+-- Installe le joueur au début de la planète `index` : ce qui repart à zéro au décollage
+-- (feuilles et blocs) est remis ici, le reste n'est pas touché. Le composteur suit le joueur
+-- avec son niveau ; les pièces et l'amélioration du sac aussi.
 function PlayerData.startPlanet(data: Data, index: number)
 	local kind = PlanetCatalog.get(index)
 	assert(kind, `Planète inconnue : {index}`)
@@ -151,17 +180,21 @@ function PlayerData.startPlanet(data: Data, index: number)
 
 	data.planet = index
 	data.tilesPerEdge = n
-	data.coins = 0
 	data.leaves = 0
 	data.hopper = 0
 	data.compost = 0
 	data.blocks = 0
-	data.bagLevel = 0
 
 	data.tiles = Resize.startTiles(index)
 
+	local level = 1
+	for _, machine in data.machines do
+		if machine.kind == "basic" then
+			level = math.max(level, machine.level)
+		end
+	end
 	data.machines = {
-		{ id = data.nextMachineId, kind = "basic", level = 1, tile = CubeSphere.refId(kind.Composter, n) },
+		{ id = data.nextMachineId, kind = "basic", level = level, tile = CubeSphere.refId(kind.Composter, n) },
 	}
 	data.nextMachineId += 1
 	data.trees = {
@@ -218,6 +251,43 @@ function PlayerData.migrate(data: Data)
 	data.boost = data.boost or 0
 	data.voidSeeds = data.voidSeeds or 0
 	data.receipts = data.receipts or {}
+	-- Version 5 → 6 : le composteur est la seule machine ; les autres sont remboursées.
+	local kept = {}
+	for _, machine in data.machines do
+		local refund = V6_REFUNDS[machine.kind]
+		if refund then
+			data.coins += refund.buy + refund.level * (machine.level - 1)
+		else
+			table.insert(kept, machine)
+		end
+	end
+	data.machines = kept
+	-- Version 6 : au-delà de la planète 10, la planète 11 à niveaux remplace les planètes
+	-- générées. Une partie sur la planète 14 est sur la planète 11 au niveau 4 ; les planètes
+	-- générées 11 et plus déjà terminées disparaissent, leurs arbres vont dans l'inventaire.
+	data.coreBest = data.coreBest or math.max(0, data.planet - PlanetCatalog.Count - 1)
+	data.reborn = data.reborn or 0
+	data.rebirthPoints = data.rebirthPoints or 0
+	data.altar = data.altar or {}
+	data.creatureUpgrades = data.creatureUpgrades or {}
+	local history = {}
+	for _, past in data.history do
+		if past.planet <= PlanetCatalog.Count then
+			table.insert(history, past)
+		else
+			for _, tree in past.trees do
+				if tree.kind ~= "basic" then
+					table.insert(data.storedTrees, {
+						id = tree.id,
+						kind = tree.kind,
+						planet = PlanetCatalog.Count,
+						growth = data.clock - tree.birth,
+					})
+				end
+			end
+		end
+	end
+	data.history = history
 	if data.planet == 0 then
 		PlayerData.startPlanet(data, 1)
 	end

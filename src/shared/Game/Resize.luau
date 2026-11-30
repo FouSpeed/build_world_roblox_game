@@ -86,6 +86,7 @@ local function relocator(index: number, tiles: { number }, oldN: number): (numbe
 	local used: { [number]: boolean } = {
 		[CubeSphere.refId(kind.Spawn, n)] = true,
 		[CubeSphere.refId(kind.Portal, n)] = true,
+		[CubeSphere.refId(kind.Board, n)] = true,
 	}
 	return function(oldTile: number): number?
 		local wanted = CubeSphere.center(oldTile, oldN)

@@ -103,11 +103,13 @@ suite:test("une sauvegarde de la phase 1 est reprise sans rien perdre", function
 	local sim = PlanetSim.new(reconcile(save), 1)
 	local data = sim.data
 	check(data.version == PlayerData.VERSION, "version")
-	for _, key in { "planet", "rebirths", "crystals", "xp", "coins", "leaves", "hopper", "compost", "blocks" } do
+	for _, key in { "planet", "rebirths", "crystals", "xp", "leaves", "hopper", "compost", "blocks" } do
 		check((data :: any)[key] == before[key], `{key} : {(data :: any)[key]}`)
 	end
 	check(data.bagLevel == 3 and data.tutorial == 6 and data.playTime == 3000, "progression")
-	check(#data.machines == 3 and data.machines[2].level == 4 and data.machines[3].tile == 0, "machines")
+	-- Version 6 : le ramasseur (niveau 4) et le poseur sont remboursés, le composteur reste.
+	check(#data.machines == 1 and data.machines[1].kind == "basic" and data.machines[1].level == 2, "machines")
+	check(data.coins == before.coins + (100 + 90 * 3) + 320, `{data.coins} pièces`)
 	check(#data.trees == 1 and data.trees[1].kind == "basic" and data.trees[1].id ~= nil, "arbre")
 	check(Economy.levelOf(data, data.trees[1]) == 1, "niveau d'un ancien arbre")
 	check(#data.history == 1 and #data.history[1].trees == 1, "planète terminée")
@@ -129,7 +131,7 @@ suite:test("une planète qui change de taille garde son pourcentage et ses objet
 		for _, share in { 0.15, 0.6, 0.995, 1 } do
 			local placed = math.floor(oldTotal * share)
 			local save = version1(1, oldN, placed)
-			local oldMachine, oldTree = save.machines[2].tile, save.trees[1].tile
+			local oldMachine, oldTree = save.machines[1].tile, save.trees[1].tile
 			reconcile(save)
 			save.version = PlayerData.VERSION
 			save.tilesPerEdge = oldN
@@ -150,12 +152,12 @@ suite:test("une planète qui change de taille garde son pourcentage et ses objet
 				seen[tile] = true
 			end
 			local used: { [number]: boolean } = {}
-			for _, object in { save.machines[1], save.machines[2], save.trees[1] } do
+			for _, object in { save.machines[1], save.trees[1] } do
 				check(seen[object.tile] and not used[object.tile], "objet mal replacé")
 				used[object.tile] = true
 			end
-			check(save.machines[3].tile == 0, "machine rangée posée")
-			for _, pair in { { oldMachine, save.machines[2].tile }, { oldTree, save.trees[1].tile } } do
+			check(#save.machines == 1, "machines retirées gardées")
+			for _, pair in { { oldMachine, save.machines[1].tile }, { oldTree, save.trees[1].tile } } do
 				local gap = math.deg(math.acos(math.clamp(
 					CubeSphere.center(pair[1], oldN):Dot(CubeSphere.center(pair[2], n)),
 					-1,
@@ -181,13 +183,6 @@ end)
 local function equipped(): PlanetSim.Sim
 	local sim = Helpers.newSim()
 	Helpers.fill(sim, sim.surface.totalCount - 200)
-	sim.data.coins = 1e7
-	for _, kind in { "collector", "composter", "placer" } do
-		sim:buy(kind)
-		local machine = sim.data.machines[#sim.data.machines]
-		local tile, stand = Helpers.spot(sim)
-		assert(tile and sim:placeMachine(machine.id, tile, stand), "pose")
-	end
 	for _, species in { "collector_epic", "placer_epic", "recycler_epic" } do
 		sim.data.animals[`{species}:0`] = 1
 		sim:equip(`{species}:0`)
@@ -236,11 +231,12 @@ suite:test("hors ligne : la construction s'arrête à 99 %", function()
 	return `{limit} tuiles sur {total}`
 end)
 
-suite:test("hors ligne : sans machines ni animaux, seuls les arbres produisent", function()
+suite:test("hors ligne : sans animaux, seuls les arbres produisent, et pas de pièces", function()
 	local sim = Helpers.newSim()
 	local placed = sim.surface.placedCount
 	local summary = sim:absent(3600)
-	check(summary.coins > 0 and summary.tiles == 0 and summary.leaves == 0, "production sans machine")
+	-- Les pièces viennent des créatures, que seuls les animaux ramasseurs attrapent hors ligne.
+	check(summary.coins == 0 and summary.tiles == 0 and summary.leaves == 0, "production sans animal")
 	check(sim.surface.placedCount == placed, "construction sans poseur")
 	check(sim.leafCount == Economy.groundLeafCap(1), `{sim.leafCount} feuilles au sol`)
 	local chance = LootConfig.Drop.Chance

@@ -28,7 +28,7 @@ local CHANGES = { machines = true, trees = true, inventory = true, animals = tru
 -- Les seuls événements qu'un visiteur reçoit, sur la planète en cours ou sur une planète
 -- terminée. Tout le reste (messages, œufs, reliques) ne regarde que le propriétaire.
 local GUEST_EVENTS = {
-	current = { tile = true, leaf = true, leafGone = true, animal = true },
+	current = { tile = true, leaf = true, leafGone = true, animal = true, creature = true, creatureGone = true },
 	visit = { visitAnimal = true, pile = true, pileGone = true },
 }
 
@@ -178,12 +178,25 @@ function PlayerSession.new(
 		return nearPoint("island", point, reach)
 	end
 
-	local function nearMerchant(): boolean
-		return nearIslandPoint(WorldConfig.Island.MerchantPosition, GameConfig.Reach.Merchant)
+	local function nearPlanetMerchant(): boolean
+		return nearIslandPoint(WorldConfig.Island.PlanetMerchantPosition, GameConfig.Reach.Board)
 	end
 
-	local function nearPlanetMerchant(): boolean
-		return nearIslandPoint(WorldConfig.Island.PlanetMerchantPosition, GameConfig.Reach.Merchant)
+	-- Devant une structure d'œuf ou de graine de l'île (`tier` : nil pour n'importe laquelle de
+	-- ce genre).
+	local function nearStand(kind: string, tier: string?): boolean
+		for index, stand in WorldConfig.Island.Stands do
+			if stand.Kind == kind and (tier == nil or stand.Tier == tier) then
+				if nearIslandPoint(WorldConfig.standCFrame(index).Position, GameConfig.Reach.Merchant) then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	local function nearAltar(): boolean
+		return nearIslandPoint(WorldConfig.Island.AltarPosition, GameConfig.Reach.Board)
 	end
 
 	local function economy()
@@ -260,6 +273,10 @@ function PlayerSession.new(
 			guests = data.guests,
 			passes = data.passes,
 			voidSeeds = data.voidSeeds,
+			coreBest = data.coreBest,
+			reborn = data.reborn,
+			rebirthPoints = data.rebirthPoints,
+			altar = data.altar,
 		}
 	end
 
@@ -280,6 +297,7 @@ function PlayerSession.new(
 			machines = sim.data.machines,
 			inventory = inventory(),
 			animals = sim:animalsState(),
+			creatures = sim:creaturesState(),
 			restricted = sim.restricted,
 			leaves = leaves,
 			economy = values,
@@ -335,6 +353,7 @@ function PlayerSession.new(
 			visit = visitState(),
 			leaves = leaves,
 			animals = sim:animalsState(),
+			creatures = if sim.visit then {} else sim:creaturesState(),
 			hopper = data.hopper,
 			data = publicData(),
 			observatory = if place == "observatory" then observatoryState() else nil,
@@ -434,7 +453,8 @@ function PlayerSession.new(
 			message.snapshot = snapshot()
 			local announced = {}
 			for _, event in events do
-				if event.type == "notice" or event.type == "relic" or event.type == "arrival" then
+				local kind = event.type
+				if kind == "notice" or kind == "relic" or kind == "arrival" or kind == "coreLevel" or kind == "reborn" then
 					table.insert(announced, event)
 				end
 			end
@@ -446,7 +466,14 @@ function PlayerSession.new(
 				local kind = event.type
 				if visit then
 					-- Ce qui se passe sur la planète en cours n'est pas affiché pendant la visite.
-					if kind == "tile" or kind == "leaf" or kind == "leafGone" or kind == "animal" then
+					if
+						kind == "tile"
+						or kind == "leaf"
+						or kind == "leafGone"
+						or kind == "animal"
+						or kind == "creature"
+						or kind == "creatureGone"
+					then
 						continue
 					elseif kind == "visitAnimal" then
 						kind = "animal"
@@ -602,33 +629,41 @@ function PlayerSession.new(
 			end
 		end,
 		-- Achats : chez le marchand de l'île seulement.
+		-- Le panneau du ciel : sur sa planète (il n'y a plus de marchand sur l'île).
 		buy = function(kind)
-			if isName(kind) and nearMerchant() then
+			if isName(kind) and onPlanet() then
 				sim:buy(kind)
 			end
 		end,
 		upgradeMachine = function(id)
-			if isInteger(id) and nearMerchant() then
+			if isInteger(id) and onPlanet() then
 				sim:upgradeMachine(id)
 			end
 		end,
 		upgradeBag = function()
-			if nearMerchant() then
+			if onPlanet() then
 				sim:upgradeBag()
 			end
 		end,
+		upgradeCreature = function(key)
+			if isName(key) and onPlanet() then
+				sim:upgradeCreature(key)
+			end
+		end,
+		-- Œufs et graines : devant leur structure, sur l'île (une rareté choisie : devant n'importe
+		-- laquelle du même genre).
 		buySeed = function(seed)
-			if isName(seed) and nearMerchant() then
+			if isName(seed) and (nearStand("seed", seed) or (sim.restricted and nearStand("seed"))) then
 				sim:buySeed(seed)
 			end
 		end,
 		buyEgg = function(tier)
-			if isName(tier) and nearMerchant() then
+			if isName(tier) and nearStand("egg", tier) then
 				sim:buyEgg(tier)
 			end
 		end,
 		buyAnimal = function(species)
-			if isName(species) and nearMerchant() then
+			if isName(species) and nearStand("egg") then
 				sim:buyAnimal(species)
 			end
 		end,
@@ -657,6 +692,34 @@ function PlayerSession.new(
 		fuse = function(key)
 			if isName(key) then
 				sim:fuse(key)
+			end
+		end,
+		-- Une créature touchée à l'écran : le serveur vérifie qu'elle est assez près.
+		catch = function(id)
+			if isInteger(id) and onPlanet() then
+				sim:catch(id, planetUp())
+			end
+		end,
+		-- L'autel du rebirth : sur l'île, devant lui.
+		buyAltar = function(key)
+			if isName(key) and nearAltar() then
+				sim:buyAltar(key)
+			end
+		end,
+		-- Le rebirth : de partout (le serveur vérifie que Nexus est assez remplie).
+		rebirthRun = function()
+			sim:rebirthRun()
+		end,
+		equipBest = function()
+			sim:equipBest()
+		end,
+		fuseAll = function()
+			sim:fuseAll()
+		end,
+		-- « Planter tout » : sur la planète où il se trouve, sans viser de case.
+		plantAll = function()
+			if onPlanet() then
+				sim:plantAll()
 			end
 		end,
 		-- Pose et retrait : sur sa planète.

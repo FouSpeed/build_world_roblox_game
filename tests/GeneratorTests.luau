@@ -52,7 +52,7 @@ end
 -- Une planète générée avec cet atout, et une sans.
 local function planetsFor(perk: string): (number, number)
 	local with, without = nil :: number?, nil :: number?
-	for index = FIRST, 200 do
+	for index = FIRST, PlanetCatalog.Count do
 		if PlanetCatalog.get(index).Perk == perk then
 			with = with or index
 		else
@@ -64,13 +64,14 @@ end
 
 suite:test("un numéro donne toujours la même planète", function()
 	local names: { [string]: boolean } = {}
-	for index = FIRST, 40 do
+	for index = FIRST, PlanetCatalog.Count do
 		local first, again = PlanetGenerator.traits(index), PlanetGenerator.traits(index)
 		check(first.name == again.name and first.perk == again.perk, `planète {index} : {first.name}`)
 		check(first.look.Tree == again.look.Tree and first.look.Machine == again.look.Machine, "formes")
 		check(first.colors.TileLight == again.colors.TileLight and first.colors.Leaf == again.colors.Leaf, "couleurs")
 		local kind = PlanetCatalog.get(index)
 		check(kind.Name == first.name and PlanetCatalog.get(index) == kind, "catalogue")
+		check(kind.Perk == GeneratedPlanetConfig.Perks[index - FIRST + 1], "un atout différent par planète")
 		check(not names[first.name], `nom en double : {first.name}`)
 		names[first.name] = true
 	end
@@ -82,7 +83,7 @@ suite:test("chaque planète générée est complète et différente de la préc�
 	local previousCost = PlanetCatalog.get(5).LeavesPerBlock
 	local previousColor: Color3? = nil
 	local seen: { [string]: boolean } = {}
-	for index = FIRST, 60 do
+	for index = FIRST, PlanetCatalog.Count do
 		local kind = PlanetCatalog.get(index)
 		check(kind.Key == "generated" and kind.Resource == "stardust", `planète {index}`)
 		check(CubeSphere.tileCount(kind.TilesPerEdge) <= 2000, "trop de tuiles")
@@ -152,11 +153,11 @@ suite:test("une Lave déjà à 100 % mène à la planète 6 sans rien perdre", f
 	return nil
 end)
 
-suite:test("les planètes s'enchaînent sans fin et produisent la Poussière d'étoile", function()
-	local sim = after(11)
+suite:test("les planètes s'enchaînent jusqu'à la dixième et produisent la Poussière d'étoile", function()
+	local sim = after(9)
 	local data = sim.data
-	check(data.planet == 12 and #data.history == 11, `planète {data.planet}`)
-	check(sim:kind().Name == PlanetCatalog.get(12).Name, "planète en cours")
+	check(data.planet == 10 and #data.history == 9, `planète {data.planet}`)
+	check(sim:kind().Name == PlanetCatalog.get(10).Name, "planète en cours")
 	check((data.resources.stardust or 0) == 0, "Poussière avant d'avoir produit")
 	sim:step(60, nil)
 	local stardust = 0
@@ -171,9 +172,9 @@ suite:test("les planètes s'enchaînent sans fin et produisent la Poussière d'�
 	sim:leaveVisit()
 	local saved = HttpService:JSONDecode(HttpService:JSONEncode(data)) :: any
 	local again = PlanetSim.new(saved, 1)
-	check(again.data.planet == 12 and #again.data.history == 11, "reprise")
+	check(again.data.planet == 10 and #again.data.history == 9, "reprise")
 	check(again.surface.placedCount == sim.surface.placedCount, "tuiles")
-	return `{#HttpService:JSONEncode(data)} caractères sauvegardés après 11 planètes`
+	return `{#HttpService:JSONEncode(data)} caractères sauvegardés après 9 planètes`
 end)
 
 suite:test("chaque atout ne vaut que sur sa planète", function()
@@ -183,7 +184,7 @@ suite:test("chaque atout ne vaut que sur sa planète", function()
 	local effects: { [string]: (number) -> number } = {
 		coins = function(planet)
 			data.planet = planet
-			return Economy.income(data)
+			return Economy.coinFactor(data)
 		end,
 		recycle = function(planet)
 			data.planet = planet
@@ -235,7 +236,7 @@ suite:test("la Poussière d'étoile achète sans fin, de plus en plus cher", fun
 	local sim = after(6)
 	local data = sim.data
 	data.resources.stardust = 1e12
-	local income = Economy.income(data)
+	local income = Economy.coinFactor(data)
 	local previous = 0
 	for level = 1, 40 do
 		local price = PlanetUpgrades.price(data, "stardustCoins") :: number
@@ -244,7 +245,7 @@ suite:test("la Poussière d'étoile achète sans fin, de plus en plus cher", fun
 		check(sim:buyUpgrade("stardustCoins"), `niveau {level}`)
 	end
 	check(data.upgrades.stardustCoins == 40 and PlanetUpgrades.price(data, "stardustCoins") ~= nil, "plafond")
-	check(near(Economy.income(data), income * 1.8), "+2 % par niveau")
+	check(near(Economy.coinFactor(data), income * 1.8), "+2 % par niveau")
 	check(PlanetUpgrades.price(data, "humusCoins") == PlanetUpgradeConfig.Price, "prix des autres changés")
 	check(PlanetUpgrades.price(data, "inconnue") == nil, "amélioration inconnue")
 	return `niveau 1 : {PlanetUpgradeConfig.Price}, niveau 40 : {previous}`

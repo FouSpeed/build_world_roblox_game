@@ -5,8 +5,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local GameConfig = require(Shared.Config.GameConfig)
+local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local Economy = require(Shared.Game.Economy)
+local PlayerData = require(Shared.Game.PlayerData)
 local Skills = require(Shared.Game.Skills)
 local Locale = require(Shared.Locale)
 
@@ -26,11 +27,11 @@ local function canPlantMore(): boolean
 		return false
 	end
 	for _, stored in data.storedTrees do
-		if stored.planet == data.planet then
+		if PlayerData.sameHome(stored.planet, data.planet) then
 			return true
 		end
 	end
-	local prefix = `{data.planet}:`
+	local prefix = PlayerData.seedPrefix(data.planet)
 	for key, count in data.seeds do
 		if count > 0 and string.sub(key, 1, #prefix) == prefix then
 			return true
@@ -79,18 +80,27 @@ function Tutorial.advice(): Advice
 		end
 		return advise("tutorial.build", "ghost")
 	elseif step == 4 then
-		local price = Economy.machinePrice(data, GameConfig.ShopOrder[1]) or 0
-		if onIsland then
-			if data.coins >= price then
-				return advise("tutorial.buy", "merchant")
+		-- La première amélioration du composteur, sur le panneau du ciel de la planète.
+		local level = 1
+		for _, machine in data.machines do
+			if machine.kind == "basic" then
+				level = machine.level
 			end
+		end
+		local price = Economy.upgradePrice("basic", level) or 0
+		if onIsland then
 			return advise("tutorial.home", "islandPortal")
 		end
 		if data.coins >= price then
-			return advise("tutorial.portal", "portal")
+			return advise("tutorial.buy")
 		end
-		local target = if data.blocks >= 1 then "ghost" elseif data.leaves >= 10 then "composter" else "leaf"
-		return advise("tutorial.earn", target, { coins = data.coins, price = price })
+		-- Les pièces viennent des créatures : la flèche montre la plus proche.
+		local creature = PlanetCatalog.get(data.planet).Creature
+		return advise("tutorial.earn", "creature", {
+			coins = math.floor(data.coins),
+			price = price,
+			creature = Locale.text(`creature.{creature}`),
+		})
 	end
 	if onIsland then
 		return advise("tutorial.home", "islandPortal")

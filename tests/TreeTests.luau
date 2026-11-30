@@ -8,6 +8,9 @@ local GameConfig = require(Shared.Config.GameConfig)
 local LootConfig = require(Shared.Config.LootConfig)
 local Economy = require(Shared.Game.Economy)
 local Loot = require(Shared.Game.Loot)
+local CubeSphere = require(Shared.Planet.CubeSphere)
+local PlanetSim = require(Shared.Game.PlanetSim)
+local SimCore = require(Shared.Game.SimCore)
 
 local Harness = require(script.Parent.Harness)
 local Helpers = require(script.Parent.Helpers)
@@ -47,14 +50,13 @@ suite:test("un arbre grossit aux niveaux 10, 25, 50 et 100, jusqu'à une taille 
 	return nil
 end)
 
-suite:test("la rareté et le niveau augmentent feuilles, pièces et graines", function()
-	local data = Helpers.newSim().data
-	local previousCoins, previousLeaves = Economy.treeIncome(data, "basic", 1), Economy.leafRate("basic", 1)
+suite:test("la rareté et le niveau augmentent feuilles et graines", function()
+	local previousLeaves = Economy.leafRate("basic", 1)
 	for _, kind in ORDER do
-		local coins, leaves = Economy.treeIncome(data, kind, 1), Economy.leafRate(kind, 1)
-		check(coins > previousCoins and leaves > previousLeaves, `{kind} pas meilleur`)
-		previousCoins, previousLeaves = coins, leaves
-		check(Economy.treeIncome(data, kind, 20) > coins and Economy.leafRate(kind, 20) > leaves, `{kind} : niveau`)
+		local leaves = Economy.leafRate(kind, 1)
+		check(leaves > previousLeaves, `{kind} pas meilleur`)
+		previousLeaves = leaves
+		check(Economy.leafRate(kind, 20) > leaves, `{kind} : niveau`)
 	end
 	-- Qualité moyenne de la graine tombée : le rang moyen de la graine.
 	local function quality(kind: string, level: number): number
@@ -196,7 +198,7 @@ suite:test("un joueur sans rien à planter reçoit un arbre basique gratuit", fu
 	return nil
 end)
 
-suite:test("les arbres des planètes terminées grandissent mais ne rapportent plus", function()
+suite:test("les arbres des planètes terminées grandissent", function()
 	local sim = Helpers.newSim()
 	sim.data.seeds["1:celestial"] = 1
 	Helpers.plantSeed(sim, "celestial")
@@ -205,8 +207,6 @@ suite:test("les arbres des planètes terminées grandissent mais ne rapportent p
 	local past = sim.data.history[1].trees
 	check(#past == 2, "arbres oubliés")
 	check(#sim.data.trees == 1 and sim.data.trees[1].kind == "basic", "arbre de la nouvelle planète")
-	local income = Economy.income(sim.data)
-	check(math.abs(income - Economy.treeIncome(sim.data, "basic", 1)) < 1e-6, "l'ancienne planète rapporte")
 	sim.data.clock += Economy.growthFor(30)
 	check(Economy.levelOf(sim.data, past[2]) >= 30, "l'arbre laissé ne grandit pas")
 	return nil
@@ -248,6 +248,60 @@ suite:test("chaque feuille tombée a 0,1 % de chances de donner une graine", fun
 	local ratio = seeds / leaves
 	check(math.abs(ratio - 0.05) < 0.006, `{ratio} graine par feuille`)
 	return `{seeds} graines pour {leaves} feuilles (mesure à 5 %)`
+end)
+
+suite:test("une case libre entre deux arbres, et entre un arbre et le composteur", function()
+	local sim = Helpers.newSim()
+	local kind = sim:kind()
+	local n = kind.TilesPerEdge
+	local top = CubeSphere.faceIndex("Top")
+	local tree = kind.Tree
+	local stand = sim:tileCenter(CubeSphere.refId(kind.Spawn, n))
+	sim.data.seeds["1:simple"] = 3
+	local function at(di: number, dj: number): number
+		return CubeSphere.tileId(top, tree.I + di, tree.J + dj, n)
+	end
+	check(not sim:plantSeed("simple", at(1, 0), stand), "collé à l'arbre")
+	check(not sim:plantSeed("simple", at(1, 1), stand), "en diagonale de l'arbre")
+	local events = sim:drain()
+	local warned = false
+	for _, event in events do
+		warned = warned or (event.type == "notice" and event.key == "notice.spacing")
+	end
+	check(warned, "message d'espacement manquant")
+	check(sim:plantSeed("simple", at(2, 0), stand), "refusé à deux cases")
+	local composter = sim.data.machines[1].tile
+	local face, i, j = CubeSphere.fromId(composter, n)
+	check(SimCore.crowded(n, sim.data.trees, sim.data.machines, CubeSphere.tileId(face, i, j - 1, n)), "collé au composteur")
+	return nil
+end)
+
+suite:test("« Planter tout » plante tout, espacé, jusqu'à la limite", function()
+	local sim = Helpers.newSim()
+	Helpers.fill(sim, 0)
+	local data = sim.data
+	data.seeds["1:simple"] = 4
+	data.seeds["1:stellar"] = 1
+	table.insert(data.storedTrees, { id = data.nextTreeId, kind = "epic", planet = 1, growth = 120 })
+	data.nextTreeId += 1
+	table.insert(data.storedTrees, { id = data.nextTreeId, kind = "rare", planet = 2, growth = 0 })
+	data.nextTreeId += 1
+	local before = #data.trees
+	check(sim:plantAll() == 6, `{#data.trees - before} arbres plantés`)
+	check((data.seeds["1:simple"] or 0) == 0 and (data.seeds["1:stellar"] or 0) == 0, "graines restantes")
+	check(#data.storedTrees == 1 and data.storedTrees[1].planet == 2, "arbre d'une autre planète planté")
+	local n = sim:kind().TilesPerEdge
+	for index, tree in data.trees do
+		local others = table.clone(data.trees)
+		table.remove(others, index)
+		check(not SimCore.crowded(n, others, data.machines, tree.tile), "arbres collés")
+	end
+	data.seeds["1:simple"] = 100
+	sim:plantAll()
+	check(#data.trees == Economy.treeLimit(data), `{#data.trees} arbres pour {Economy.treeLimit(data)} places`)
+	check(sim:plantAll() == 0, "au-delà de la limite")
+	check(PlanetSim.isFree(1, data.trees, data.machines, data.trees[1].tile) == false, "case occupée libre")
+	return `{#data.trees} arbres`
 end)
 
 return suite
