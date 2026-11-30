@@ -44,7 +44,11 @@ export type Panels = {
 	openSkills: (self: Panels) -> (),
 	openGuests: (self: Panels) -> (),
 	openRebirth: (self: Panels) -> (),
-	openStore: (self: Panels) -> (),
+	openStore: (self: Panels, tab: string?) -> (),
+	-- Une structure d'œufs ou de graines : achat d'une rareté choisie (joueurs concernés).
+	openStand: (self: Panels, kind: string) -> (),
+	-- Toutes les chances d'un œuf ou d'une graine, avant l'achat.
+	openOdds: (self: Panels, odds: ShopPage.Odds) -> (),
 	openPedestal: (self: Panels, planet: number) -> (),
 	refresh: (self: Panels) -> (),
 	close: (self: Panels) -> (),
@@ -57,6 +61,7 @@ function Panels.new(actions: Actions): Panels
 	local opened: string? = nil
 	local shopTab = "machines"
 	local odds: ShopPage.Odds? = nil
+	local oddsOnly = false -- chances ouvertes depuis une structure : « Retour » ferme
 	local branch = "harvest"
 	local armed: string? = nil -- compétence en attente de confirmation
 	local pedestal = 1 -- planète du socle ouvert
@@ -103,6 +108,10 @@ function Panels.new(actions: Actions): Panels
 			local detail = odds
 			if detail then
 				page = ShopPage.odds(detail, function()
+					if oddsOnly then
+						close()
+						return
+					end
 					odds = nil
 					show(true)
 				end)
@@ -142,13 +151,25 @@ function Panels.new(actions: Actions): Panels
 	local function open(name: string)
 		opened = name
 		odds = nil
+		oddsOnly = false
 		armed = nil
 		show(true)
 	end
 
 	return {
 		openShop = function(_)
+			shopTab = "machines"
 			open("shop")
+		end,
+		openStand = function(_, kind: string)
+			shopTab = if kind == "egg" then "eggs" else "seeds"
+			open("shop")
+		end,
+		openOdds = function(_, wanted: ShopPage.Odds)
+			open("shop")
+			odds = wanted
+			oddsOnly = true
+			show(true)
 		end,
 		openAltar = function(_)
 			open("altar")
@@ -187,7 +208,8 @@ function Panels.new(actions: Actions): Panels
 		openGuests = function(_)
 			open("guests")
 		end,
-		openStore = function(_)
+		openStore = function(_, tab: string?)
+			storeTab = tab or storeTab
 			open("store")
 			StorePrices.fetch(function()
 				show(false)

@@ -169,6 +169,7 @@ function TreeRules.buy(sim: Sim, seed: string): boolean
 	end
 	TreeRules.addSeeds(sim.data, sim.data.planet, seed, 1)
 	SimCore.notice(sim, "notice.seedBought", { seed = seed })
+	SimCore.emit(sim, { type = "seedBought", seed = seed }) -- la graine germe sur sa structure
 	SimCore.emit(sim, { type = "inventory" })
 	return true
 end

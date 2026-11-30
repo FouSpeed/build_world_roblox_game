@@ -23,14 +23,20 @@ Dernière mise à jour : 30 novembre 2026
     arbres plantés rangés, ressource au sol ramassée, +50 % vitesse et pièces, un point par niveau
     rempli ; cristaux remis à zéro ; décollage garde +5 niveaux de compétence et +25 % de sac. Autel sur
     l'île (−26, 0, 0) : animaux +1, arbres +2 (plafond 40 avec la compétence), vitesse +10 % sans fin.
-- Tests : 167 réussis (30/11). Joueur automatique : Terre 10 min, planètes 9 à 21 min (marges du test :
-  9-15 et 8-22 min). Étapes 2 à 5 vérifiées en jeu par Claude (Studio), sauf l'achat à l'autel ; pas
-  encore par l'utilisateur.
+  - Étape 6 : 9 structures en arc sur l'île (rayon 42, face à l'arrivée) : 4 œufs, graine du vide
+    (Robux, cachée aux joueurs concernés), 4 graines ; panneau prix, chances, garantie ; invites
+    « Ouvrir »/« Acheter » et « Chances » (F) ; l'œuf tremble puis éclate à la couleur de la rareté, la
+    graine germe ; carte « Nouvel arbre ! » dès l'épique ; serveur : achat devant la bonne structure ;
+    le marchand ne vend plus que composteur et sac.
+- Tests : 168 réussis (30/11). Joueur automatique : Terre 10 min, planètes 9 à 21 min (marges du test :
+  9-15 et 8-22 min) ; après rebirth, gain non mesurable par lui (il ne garde ni animaux ni compétences).
+  Étapes 2 à 6 vérifiées en jeu par Claude (Studio), sauf les achats devant l'autel et les structures ;
+  pas encore par l'utilisateur.
 
 ## Prochaine étape
 
-1. L'utilisateur essaie les étapes 2 à 5 (attributs de ServerStorage : `TestSeeds`, `TestPlanet` = 11
-   ou 13, `TestFill` = 1). Puis étape 6 : œufs et graines sur l'île, et réglage final du rythme.
+1. L'utilisateur essaie toute la phase 7 (attributs de ServerStorage : `TestSeeds`, `TestCoins`,
+   `TestPlanet` = 11 ou 13, `TestFill` = 1). Après son accord : fusion de `phase-7` dans `main`.
 2. Après la phase 7 : identifiants de la boutique dans `src/shared/Config/StoreConfig.luau`, puis vraie
    fenêtre d'achat de test (`TestStore` retiré).
 

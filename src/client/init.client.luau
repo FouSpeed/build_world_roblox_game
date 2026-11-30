@@ -48,6 +48,7 @@ local Models = require(script.World.Models)
 local ObservatoryView = require(script.World.ObservatoryView)
 local PlanetView = require(script.World.PlanetView)
 local RelicModels = require(script.World.RelicModels)
+local StandView = require(script.World.StandView)
 
 local MAX_FRAME_TIME = 0.1 -- au-delà, le jeu ralentit au lieu de faire un grand saut
 local INTERFACE_INTERVAL = 0.2
@@ -547,6 +548,9 @@ local function addCharacter(model: Model)
 end
 
 local islandReady = false
+-- Les structures des œufs et des graines de l'île, et la place de celle dont un menu est ouvert.
+local standView: StandView.StandView? = nil
+local shopAnchor: Vector3? = nil
 
 -- Niveau d'un arbre et texte de son panneau : ses pièces, ou, sur une planète terminée, la
 -- ressource qu'il apporte.
@@ -718,10 +722,42 @@ local function buildPlanet(snapshot: any)
 
 	if not islandReady then
 		islandReady = true
+		task.spawn(function()
+			local function standAt(kind: string, tier: string): Vector3
+				for index, stand in WorldConfig.Island.Stands do
+					if stand.Kind == kind and stand.Tier == tier then
+						return WorldConfig.standCFrame(index).Position
+					end
+				end
+				return WorldConfig.Island.MerchantPosition
+			end
+			standView = StandView.setup(function(kind, tier)
+				if ClientState.zone ~= "island" then
+					return
+				end
+				stopActions()
+				if kind == "void" then
+					panels:openStore("void")
+				elseif ClientState.restricted then
+					shopAnchor = standAt(kind, tier)
+					panels:openStand(kind)
+				else
+					ClientState.send(if kind == "egg" then "buyEgg" else "buySeed", tier)
+				end
+			end, function(kind, tier)
+				if ClientState.zone == "island" then
+					stopActions()
+					shopAnchor = standAt(kind, tier)
+					panels:openOdds({ egg = kind == "egg", tier = tier })
+				end
+			end)
+			standView:refresh()
+		end)
 		observatory:decorate(snapshot.slot)
 		task.spawn(IslandView.setup, snapshot.slot, function()
 			if ClientState.zone == "island" then
 				stopActions()
+				shopAnchor = nil
 				panels:openShop()
 			end
 		end, function()
@@ -871,6 +907,9 @@ ClientState.connect({
 		panels:refresh()
 	end,
 	inventory = function()
+		if standView then
+			standView:refresh() -- garantie des œufs, planète des graines
+		end
 		hud:refresh() -- une compétence change la capacité du sac et les points
 		panels:refresh()
 		if ClientState.zone == "observatory" then
@@ -888,7 +927,20 @@ ClientState.connect({
 		if event.type == "notice" then
 			hud:notice(noticeText(event, current))
 		elseif event.type == "hatched" then
-			showAnimal(Locale.text(if event.guaranteed then "reveal.guaranteed" else "reveal.new"), event.species, 0)
+			local title = Locale.text(if event.guaranteed then "reveal.guaranteed" else "reveal.new")
+			local stands = standView
+			if stands and event.tier then
+				-- L'œuf tremble et éclate sur sa structure, puis l'animal apparaît.
+				stands:hatch(event.tier, StandView.rarityColor(event.species), function()
+					showAnimal(title, event.species, 0)
+				end)
+			else
+				showAnimal(title, event.species, 0)
+			end
+		elseif event.type == "seedBought" then
+			if standView then
+				standView:sprout(event.seed)
+			end
 		elseif event.type == "fused" then
 			showAnimal(Locale.text("reveal.fused"), event.species, event.stars)
 		elseif event.type == "relic" then
@@ -922,6 +974,19 @@ ClientState.connect({
 			end
 		elseif event.type == "planted" then
 			hud:notice(Locale.text("notice.planted", { rarity = Locale.text(`rarity.{event.kind}`) }))
+			-- Un arbre épique ou mieux : une carte qui le montre.
+			if Loot.rank(event.kind) >= 3 or event.kind == "unique" then
+				local kind = PlanetCatalog.get(ClientState.data.planet)
+				local tree = Models.tree(CFrame.identity, kind, event.kind, 0.3)
+				tree.WorldPivot = CFrame.new((tree:GetBoundingBox()).Position)
+				card:queue({
+					title = Locale.text("reveal.tree"),
+					name = Locale.text(`tree.{event.kind}`),
+					color = LootConfig.RarityColors[event.kind] or kind.Colors.Foliage,
+					preview = tree,
+					body = Locale.text("reveal.treeBody"),
+				})
+			end
 		elseif current then
 			planetEvent(current, event)
 		end
@@ -1304,7 +1369,7 @@ local function updateInterface()
 	local opened = panels:current()
 	if opened == "shop" or opened == "planetShop" or opened == "altar" then
 		local merchant = if opened == "shop"
-			then WorldConfig.Island.MerchantPosition
+			then shopAnchor or WorldConfig.Island.MerchantPosition
 			elseif opened == "altar" then WorldConfig.Island.AltarPosition
 			else WorldConfig.Island.PlanetMerchantPosition
 		if
@@ -1319,6 +1384,9 @@ end
 
 -- Après la caméra par défaut, pour avoir le dernier mot sur la planète.
 RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, function(frameTime)
+	if standView then
+		standView:update(frameTime)
+	end
 	local current = view
 	if not current then
 		return

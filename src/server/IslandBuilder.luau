@@ -189,6 +189,86 @@ local function buildAltar(parent: Instance)
 	decoration(anchor)
 end
 
+-- Couleurs des œufs et des graines, du plus simple au plus rare.
+local TIER_COLORS = {
+	simple = { main = Color3.fromRGB(245, 242, 230), accent = Color3.fromRGB(110, 200, 90) },
+	golden = { main = Color3.fromRGB(255, 200, 50), accent = Color3.fromRGB(255, 235, 140) },
+	crystal = { main = Color3.fromRGB(110, 225, 255), accent = Color3.fromRGB(200, 245, 255) },
+	stellar = { main = Color3.fromRGB(70, 40, 140), accent = Color3.fromRGB(255, 220, 90) },
+	void = { main = Color3.fromRGB(60, 20, 90), accent = Color3.fromRGB(190, 90, 255) },
+}
+
+-- Les structures des œufs et des graines : un socle à la couleur du tirage ; au-dessus, un gros
+-- œuf qui flotte (les clients le font tourner), un pot géant avec sa graine, ou la graine du vide
+-- dans son anneau.
+local function buildStands(parent: Instance)
+	for index, stand in island.Stands do
+		local model = Instance.new("Model")
+		model.Name = `Stand{index}`
+		model:SetAttribute("Kind", stand.Kind)
+		model:SetAttribute("Tier", stand.Tier)
+		model.Parent = parent
+		local base = WorldConfig.standCFrame(index)
+		local colors = TIER_COLORS[stand.Tier]
+		local function at(x: number, y: number, z: number): CFrame
+			return base * CFrame.new(x, y, z)
+		end
+
+		part(model, Vector3.new(1, 5.5, 5.5), at(0, 0.5, 0) * CFrame.Angles(0, 0, math.pi / 2), colors.accent, Enum.PartType.Cylinder)
+		local counter = part(model, Vector3.new(2.6, 4.2, 4.2), at(0, 2.1, 0) * CFrame.Angles(0, 0, math.pi / 2), colors.main, Enum.PartType.Cylinder)
+		counter.Name = "Counter"
+
+		if stand.Kind == "egg" then
+			-- Un bloc habillé d'une sphère étirée : la forme d'un œuf.
+			local egg = part(model, Vector3.new(3.4, 4.4, 3.4), at(0, 7, 0), colors.main)
+			egg.Name = "Egg"
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = egg
+			decoration(egg)
+			-- Des taches de la couleur d'accent.
+			for spot = 1, 4 do
+				local angle = spot * math.pi / 2
+				local dot = part(
+					model,
+					Vector3.one * 0.9,
+					at(math.cos(angle) * 1.5, 7 + (spot % 2) * 0.8 - 0.4, math.sin(angle) * 1.5),
+					colors.accent,
+					Enum.PartType.Ball
+				)
+				dot.Name = "EggSpot"
+				decoration(dot)
+			end
+		else
+			-- Le pot géant (ou le socle de la graine du vide) et sa graine.
+			local pot = part(model, Vector3.new(2.6, 3.4, 3.4), at(0, 5.5, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(196, 104, 62), Enum.PartType.Cylinder)
+			decoration(pot)
+			decoration(part(model, Vector3.new(0.3, 3.1, 3.1), at(0, 6.8, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(96, 64, 40), Enum.PartType.Cylinder))
+			local seed = part(model, Vector3.new(1.4, 1.8, 1.4), at(0, 7.6, 0), colors.main)
+			seed.Name = "Seed"
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = seed
+			decoration(seed)
+			if stand.Kind == "void" then
+				pot.Color = colors.main
+				seed.Material = Enum.Material.Neon
+				seed.Color = colors.accent
+				local ring = part(model, Vector3.new(0.2, 5, 5), at(0, 7.6, 0) * CFrame.Angles(0, math.pi / 2, 0), colors.accent, Enum.PartType.Cylinder)
+				ring.Name = "Ring"
+				ring.Material = Enum.Material.Neon
+				ring.Transparency = 0.65
+				decoration(ring)
+			end
+		end
+
+		local anchor = part(model, Vector3.one, at(0, 12, 0), colors.accent)
+		anchor.Name = "Sign"
+		anchor.Transparency = 1
+		decoration(anchor)
+	end
+end
+
 local function buildPortal(parent: Instance, slot: number)
 	local model = Instance.new("Model")
 	model.Name = `Portal{slot}`
@@ -250,6 +330,7 @@ function IslandBuilder.build()
 	buildMerchant(model)
 	buildPlanetMerchant(model)
 	buildAltar(model)
+	buildStands(model)
 	for slot = 1, WorldConfig.SlotCount do
 		buildPortal(model, slot)
 	end

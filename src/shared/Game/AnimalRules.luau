@@ -244,7 +244,7 @@ function AnimalRules.buyEgg(sim: Sim, tierKey: string): boolean
 	data.eggs[tierKey] = opened + 1
 	data.eggsTotal += 1
 	add(sim, outcome.key)
-	SimCore.emit(sim, { type = "hatched", species = outcome.key, guaranteed = guaranteed })
+	SimCore.emit(sim, { type = "hatched", species = outcome.key, guaranteed = guaranteed, tier = tierKey })
 	return true
 end
 

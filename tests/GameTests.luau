@@ -9,6 +9,7 @@ local AnimalConfig = require(Shared.Config.AnimalConfig)
 local GameConfig = require(Shared.Config.GameConfig)
 local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
+local WorldConfig = require(Shared.Config.WorldConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local CreatureConfig = require(Shared.Config.CreatureConfig)
 local Creatures = require(Shared.Game.Creatures)
@@ -452,6 +453,34 @@ suite:test("tous les textes existent en français et en anglais", function()
 			check(not string.find(Locale.machineName(kind, planet.Key), "machine%."), `nom de machine {kind}`)
 		end
 	end
+	return nil
+end)
+
+suite:test("les structures des œufs et des graines ont leur place sur l'île", function()
+	local island = WorldConfig.Island
+	local others = {
+		island.SpawnPosition,
+		island.MerchantPosition,
+		island.PlanetMerchantPosition,
+		island.AltarPosition,
+		island.ObservatoryPortal,
+	}
+	for slot = 1, WorldConfig.SlotCount do
+		table.insert(others, WorldConfig.portalCFrame(slot).Position)
+	end
+	local kinds: { [string]: number } = {}
+	for index, stand in island.Stands do
+		kinds[stand.Kind] = (kinds[stand.Kind] or 0) + 1
+		local here = WorldConfig.standCFrame(index).Position
+		check(here.Magnitude + 4 < island.Radius, "hors de l'île")
+		for other = index + 1, #island.Stands do
+			check((WorldConfig.standCFrame(other).Position - here).Magnitude >= 9, "structures collées")
+		end
+		for _, place in others do
+			check((place - here).Magnitude >= 12, `structure {index} trop près d'un marchand ou d'un portail`)
+		end
+	end
+	check(kinds.egg == 4 and kinds.seed == 4 and kinds.void == 1, "structures manquantes")
 	return nil
 end)
 

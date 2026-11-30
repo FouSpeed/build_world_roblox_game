@@ -186,6 +186,19 @@ function PlayerSession.new(
 		return nearIslandPoint(WorldConfig.Island.PlanetMerchantPosition, GameConfig.Reach.Merchant)
 	end
 
+	-- Devant une structure d'œuf ou de graine de l'île (`tier` : nil pour n'importe laquelle de
+	-- ce genre).
+	local function nearStand(kind: string, tier: string?): boolean
+		for index, stand in WorldConfig.Island.Stands do
+			if stand.Kind == kind and (tier == nil or stand.Tier == tier) then
+				if nearIslandPoint(WorldConfig.standCFrame(index).Position, GameConfig.Reach.Merchant) then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
 	local function nearAltar(): boolean
 		return nearIslandPoint(WorldConfig.Island.AltarPosition, GameConfig.Reach.Merchant)
 	end
@@ -635,18 +648,20 @@ function PlayerSession.new(
 				sim:upgradeBag()
 			end
 		end,
+		-- Œufs et graines : devant leur structure, sur l'île (une rareté choisie : devant n'importe
+		-- laquelle du même genre).
 		buySeed = function(seed)
-			if isName(seed) and nearMerchant() then
+			if isName(seed) and (nearStand("seed", seed) or (sim.restricted and nearStand("seed"))) then
 				sim:buySeed(seed)
 			end
 		end,
 		buyEgg = function(tier)
-			if isName(tier) and nearMerchant() then
+			if isName(tier) and nearStand("egg", tier) then
 				sim:buyEgg(tier)
 			end
 		end,
 		buyAnimal = function(species)
-			if isName(species) and nearMerchant() then
+			if isName(species) and nearStand("egg") then
 				sim:buyAnimal(species)
 			end
 		end,

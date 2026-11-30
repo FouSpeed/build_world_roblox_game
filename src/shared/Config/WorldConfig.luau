@@ -23,6 +23,21 @@ local WorldConfig = {
 		PlanetMerchantPosition = Vector3.new(26, 0, 0),
 		-- L'autel du rebirth, en face du marchand des planètes.
 		AltarPosition = Vector3.new(-26, 0, 0),
+		-- Les structures des œufs et des graines (phase 7), en arc devant l'arrivée, de gauche à
+		-- droite vues du centre : les quatre œufs, la graine du vide, les quatre graines.
+		Stands = {
+			{ Kind = "egg", Tier = "simple" },
+			{ Kind = "egg", Tier = "golden" },
+			{ Kind = "egg", Tier = "crystal" },
+			{ Kind = "egg", Tier = "stellar" },
+			{ Kind = "void", Tier = "void" },
+			{ Kind = "seed", Tier = "simple" },
+			{ Kind = "seed", Tier = "golden" },
+			{ Kind = "seed", Tier = "crystal" },
+			{ Kind = "seed", Tier = "stellar" },
+		},
+		StandRadius = 42,
+		StandSpread = math.rad(15),
 		PortalRing = 62,
 		WallHeight = 30,
 		-- Portail de l'observatoire, près du marchand des planètes et à l'écart des arrivées.
@@ -55,6 +70,14 @@ end
 -- Position au sol du portail de l'île, tourné vers le centre.
 function WorldConfig.portalCFrame(slot: number): CFrame
 	local position = slotDirection(slot) * WorldConfig.Island.PortalRing
+	return CFrame.lookAt(position, Vector3.zero)
+end
+
+-- Une structure d'œuf ou de graine, au sol, tournée vers le centre de l'île.
+function WorldConfig.standCFrame(index: number): CFrame
+	local island = WorldConfig.Island
+	local angle = (index - (#island.Stands + 1) / 2) * island.StandSpread
+	local position = Vector3.new(math.sin(angle), 0, math.cos(angle)) * island.StandRadius
 	return CFrame.lookAt(position, Vector3.zero)
 end
 

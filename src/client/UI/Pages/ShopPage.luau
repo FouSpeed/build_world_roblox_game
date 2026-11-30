@@ -234,16 +234,13 @@ function ShopPage.page(tab: string, showOdds: (Odds) -> ()): Window.Page
 		then seeds(showOdds)
 		elseif tab == "eggs" then (if ClientState.restricted then directAnimals() else eggs(showOdds))
 		else machines()
-	return {
-		title = Locale.text("shop.title"),
-		tabs = {
-			{ key = "machines", text = Locale.text("shop.tab.machines") },
-			{ key = "seeds", text = Locale.text("shop.tab.seeds") },
-			{ key = "eggs", text = Locale.text(if ClientState.restricted then "shop.tab.animals" else "shop.tab.eggs") },
-		},
-		tab = tab,
-		rows = rows,
-	}
+	-- Le marchand ne vend plus que le composteur et le sac ; les œufs et les graines se vendent
+	-- sur leurs structures de l'île (ces pages servent aux joueurs qui choisissent leur rareté).
+	local title = if tab == "seeds"
+		then Locale.text("shop.tab.seeds")
+		elseif tab == "eggs" then Locale.text(if ClientState.restricted then "shop.tab.animals" else "shop.tab.eggs")
+		else Locale.text("shop.title")
+	return { title = title, rows = rows }
 end
 
 -- Toutes les issues d'un tirage et leurs chances, avant l'achat.
