@@ -23,7 +23,10 @@ Dernière mise à jour : 30 novembre 2026
 
 ## Prochaine étape
 
-1. Identifiants de la boutique dans `src/shared/Config/StoreConfig.luau` (l'utilisateur crée les 4 pass et
+1. **Phase 8** (`PROMPT.md` section 14, branche `phase-8`) : cahier des charges écrit, code pas commencé.
+   Commencer par l'étape 1 (créature dorée garantie dans la 1re minute, premier œuf au moins Rare,
+   créatures rares qui s'enfuient), puis comètes, bonus d'amis, classements, mesure.
+2. Identifiants de la boutique dans `src/shared/Config/StoreConfig.luau` (l'utilisateur crée les 4 pass et
    2 produits, `README.md`, « Boutique Robux »), puis vraie fenêtre d'achat de test (`TestStore` retiré).
 
 ## Problèmes ouverts
@@ -41,6 +44,11 @@ Dernière mise à jour : 30 novembre 2026
 
 ## Décisions récentes
 
+- 30/11, phase 8 (d'après `docs/conseils-youtube.md`) : bonus d'amis +10 % par ami (max +30 %) ; classement
+  top 10 mondial sur un panneau de l'île, joueurs du serveur dans la liste en haut à droite ; pluie de
+  comètes sur l'île toutes les 5-10 min, chacun ses créatures ; dorées qui s'enfuient ; dorée garantie
+  dans la 1re minute et premier œuf au moins Rare ; mesure des premières minutes. Écartés pour l'instant :
+  aide entre joueurs, consommables, simplification des monnaies, nouveau nom.
 - 30/11, phase 7 : 10 planètes puis Nexus ; rebirth = retour planète 1 ; pièces par créatures ; composteur
   seule machine ; aucun marchand à qui parler (panneaux) ; jeu non publié, conversion des sauvegardes
   simple. Choix de Claude : nom Nexus, comètes, prix de l'autel, places d'arbres de l'autel en plus de la
