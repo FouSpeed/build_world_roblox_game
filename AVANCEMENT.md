@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 30 novembre 2026
+Dernière mise à jour : 1er décembre 2026
 
 ## Où on en est
 
@@ -22,14 +22,18 @@ Dernière mise à jour : 30 novembre 2026
     dorées et arc-en-ciel s'enfuient (8 s / 12 s) en tremblant ;
   - créatures : 1 pour 40 cases posées (8 à 60), apparitions proportionnelles, réparties loin des autres ;
   - pluie de comètes sur l'île (`CometShower`) : annonce 30 s, bouton « Aller sur l'île », 10 comètes à soi ;
-  - aides Studio `TestRare`, `TestComets` ; pense-bête `COMMANDES.md`.
-- Tests : 176 réussis (01/12). Joueur automatique : Terre 9-10 min, planètes 9 à 16 min (marges du test :
+  - aides Studio `TestRare`, `TestComets` ; pense-bête `COMMANDES.md` ;
+  - compétences en un appui, barre « Aller à » (île / observatoire / planète) : validés ;
+  - étape 3, bonus d'amis (`FriendBonus`, +10 %/ami, 3 max, pas hors ligne, icône 👥) : à essayer à 2 ;
+  - étape 4, classements : liste des joueurs (Rebirths, Planète) et panneau du top 10 mondial sur l'île
+    (`Leaderboards`, magasins « _Studio » dans Studio, aide `TestBoard`) : à regarder par l'utilisateur.
+- Tests : 181 réussis (01/12). Joueur automatique : Terre 9-10 min, planètes 9 à 16 min (marges du test :
   8-15 et 8-22 min). L'utilisateur : Terre en 10-15 min (avant les créatures), panneaux jugés bien.
 
 ## Prochaine étape
 
-1. **Phase 8** : demandes du 01/12 (compétence en un seul appui, bouton de voyage rapide île /
-   observatoire / sa planète), puis étape 3 (bonus d'amis), classements, mesure.
+1. **Phase 8** : l'utilisateur essaie le bonus d'amis (2 joueurs) et le panneau du classement, puis
+   étape 5 (mesure des premières minutes), puis fusion de `phase-8` dans `main` avec son accord.
 2. Identifiants de la boutique dans `src/shared/Config/StoreConfig.luau` (l'utilisateur crée les 4 pass et
    2 produits, `README.md`, « Boutique Robux »), puis vraie fenêtre d'achat de test (`TestStore` retiré).
 
@@ -48,6 +52,7 @@ Dernière mise à jour : 30 novembre 2026
 
 ## Décisions récentes
 
+- 01/12 : la liste des joueurs de Roblox cache le haut des boutons de droite sur PC : laissé ainsi.
 - 01/12 : nombre de créatures proportionnel aux cases posées (demande de l'utilisateur) ; pluie de
   comètes ~2 500 pièces sur la Terre jugée acceptable ; double appui des compétences à supprimer.
 
