@@ -38,6 +38,8 @@ export type Creature = {
 	duration: number,
 	elapsed: number,
 	pause: number,
+	life: number?, -- secondes avant de s'enfuir (rares seulement) ; nil : elle reste
+	starter: boolean?, -- la dorée garantie de la première partie
 }
 
 -- Un sac de ressource posé sur une planète terminée.
@@ -79,6 +81,8 @@ export type Sim = {
 	nextCreatureId: number,
 	spawnTimer: number,
 	catchTimers: { [string]: number }, -- par animal ramasseur : créatures prêtes à attraper
+	starterId: number?, -- la dorée garantie, tant qu'elle est là
+	starterWait: number, -- secondes avant qu'une dorée garantie partie revienne
 	occupied: { [number]: boolean }?,
 	centers: { [number]: Vector3 },
 }

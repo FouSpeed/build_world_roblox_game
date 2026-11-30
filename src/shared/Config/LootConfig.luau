@@ -59,6 +59,8 @@ local LootConfig = {
 
 	Tiers = tiers,
 	GuaranteeEvery = 20,
+	-- Le tout premier œuf ouvert (une fois par joueur, gardé au rebirth) : au moins cette rareté.
+	FirstEggMinimum = "rare",
 
 	-- Graine tombée d'un arbre (gratuite). Plus l'arbre est rare ou de haut niveau, plus le
 	-- bonus est grand : le poids de la graine de rang r est multiplié par (1 + bonus)^(r - 1).

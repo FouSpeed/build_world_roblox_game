@@ -27,15 +27,24 @@ function Creatures.position(creature: Creature): Vector3
 	return creature.from:Lerp(creature.to, creature.elapsed / creature.duration).Unit
 end
 
-local function announce(sim: Sim, creature: Creature)
-	SimCore.emit(sim, {
-		type = "creature",
+-- Ce que le client sait d'une créature : où elle va, et dans combien de temps elle s'enfuit.
+local function describe(creature: Creature): { [string]: any }
+	return {
 		id = creature.id,
 		variant = creature.variant,
-		from = creature.from,
+		from = Creatures.position(creature),
 		to = creature.to,
 		duration = math.max(0, creature.duration - creature.elapsed),
-	})
+		life = creature.life,
+		starter = creature.starter,
+	}
+end
+
+local function announce(sim: Sim, creature: Creature)
+	local event = describe(creature)
+	event.type = "creature"
+	event.from = creature.from -- un nouveau trajet part de son début
+	SimCore.emit(sim, event)
 end
 
 local function rollVariant(sim: Sim): string
@@ -50,28 +59,80 @@ local function rollVariant(sim: Sim): string
 	return "normal"
 end
 
-local function spawn(sim: Sim)
+-- Une nouvelle créature sur la case `tile` (au hasard parmi les cases posées si absente).
+local function spawn(sim: Sim, tile: number?, starter: boolean?): Creature?
 	local tiles = sim.data.tiles
 	if #tiles == 0 then
-		return
+		return nil
 	end
-	local tile = tiles[sim.random:NextInteger(1, #tiles)]
-	local center = SimCore.tileCenter(sim, tile)
+	local chosen = tile or tiles[sim.random:NextInteger(1, #tiles)]
+	local center = SimCore.tileCenter(sim, chosen)
 	local jitter = Vector3.new(sim.random:NextNumber(-1, 1), sim.random:NextNumber(-1, 1), sim.random:NextNumber(-1, 1))
 	local up = (center + jitter * (1.5 / sim.surface.radius)).Unit
+	local variant = if starter then "golden" else rollVariant(sim)
 	local creature: Creature = {
 		id = sim.nextCreatureId,
-		variant = rollVariant(sim),
+		variant = variant,
 		from = up,
 		to = up,
 		duration = 0,
 		elapsed = 0,
 		pause = sim.random:NextNumber(CreatureConfig.PauseMin, CreatureConfig.PauseMax),
+		life = if starter then CreatureConfig.Starter.Life else CreatureConfig.Flee[variant],
+		starter = if starter then true else nil,
 	}
 	sim.nextCreatureId += 1
 	sim.creatures[creature.id] = creature
 	sim.creatureCount += 1
 	announce(sim, creature)
+	return creature
+end
+
+-- La case posée la plus proche du milieu de [MinDistance, MaxDistance] studs du joueur :
+-- assez loin pour qu'il la voie venir, assez près pour l'attraper à temps.
+local function starterTile(sim: Sim, playerUp: Vector3): number?
+	local settings = CreatureConfig.Starter
+	local ideal = (settings.MinDistance + settings.MaxDistance) / 2
+	local best, bestGap = nil :: number?, math.huge
+	for _, tile in sim.data.tiles do
+		local distance = sim.surface:distance(SimCore.tileCenter(sim, tile), playerUp)
+		local gap = math.abs(distance - ideal)
+		if distance <= CreatureConfig.TouchReach + 1 then
+			gap += 1000 -- trop près : attrapée sans la voir
+		end
+		if gap < bestGap then
+			best, bestGap = tile, gap
+		end
+	end
+	return best
+end
+
+-- La dorée garantie de la première partie, sur la Terre, tant qu'elle n'est pas attrapée.
+local function stepStarter(sim: Sim, dt: number, playerUp: Vector3?)
+	local data = sim.data
+	if data.starterGolden or sim.starterId or data.planet ~= 1 then
+		return
+	end
+	sim.starterWait = math.max(0, sim.starterWait - dt)
+	if not playerUp or sim.visit or sim.starterWait > 0 or data.playTime < CreatureConfig.Starter.Delay then
+		return
+	end
+	local tile = starterTile(sim, playerUp)
+	local creature = tile and spawn(sim, tile, true)
+	if creature then
+		sim.starterId = creature.id
+	end
+end
+
+-- La créature rare s'envole sans rien rapporter.
+local function flee(sim: Sim, creature: Creature)
+	sim.creatures[creature.id] = nil
+	sim.creatureCount -= 1
+	if creature.starter then
+		sim.starterId = nil
+		sim.starterWait = CreatureConfig.Starter.Retry
+	end
+	SimCore.emit(sim, { type = "creatureGone", id = creature.id, by = "flee", value = 0, variant = creature.variant })
 end
 
 -- Un petit trajet vers une case posée voisine ; reste sur place si elle est dans le vide.
@@ -101,6 +162,10 @@ local function caught(sim: Sim, creature: Creature, by: string, toward: Vector3?
 	sim.data.coins += value
 	sim.creatures[creature.id] = nil
 	sim.creatureCount -= 1
+	if creature.starter then
+		sim.starterId = nil
+		sim.data.starterGolden = true -- gardée dans la sauvegarde : plus jamais d'autre
+	end
 	SimCore.emit(sim, {
 		type = "creatureGone",
 		id = creature.id,
@@ -118,6 +183,8 @@ function Creatures.reset(sim: Sim)
 	sim.nextCreatureId = sim.nextCreatureId or 1
 	sim.spawnTimer = 0
 	sim.catchTimers = {}
+	sim.starterId = nil
+	sim.starterWait = 0
 	for _ = 1, Creatures.target(sim) do
 		spawn(sim)
 	end
@@ -137,6 +204,18 @@ local function nearest(sim: Sim, up: Vector3, radius: number): Creature?
 end
 
 function Creatures.step(sim: Sim, dt: number, playerUp: Vector3?)
+	-- Les rares s'enfuient au bout de leur temps.
+	for _, creature in sim.creatures do
+		local life = creature.life
+		if life then
+			creature.life = life - dt
+			if life - dt <= 0 then
+				flee(sim, creature)
+			end
+		end
+	end
+	stepStarter(sim, dt, playerUp)
+
 	-- Promenade
 	for _, creature in sim.creatures do
 		if creature.elapsed < creature.duration then
@@ -209,13 +288,7 @@ end
 function Creatures.state(sim: Sim): { { [string]: any } }
 	local list = {}
 	for _, creature in sim.creatures do
-		table.insert(list, {
-			id = creature.id,
-			variant = creature.variant,
-			from = Creatures.position(creature),
-			to = creature.to,
-			duration = math.max(0, creature.duration - creature.elapsed),
-		})
+		table.insert(list, describe(creature))
 	end
 	return list
 end

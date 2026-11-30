@@ -234,6 +234,85 @@ suite:test("les variantes rares sortent à peu près aux chances prévues", func
 	return `{counts.golden or 0} dorées et {counts.rainbow or 0} arc-en-ciel sur {total}`
 end)
 
+suite:test("la première dorée est garantie près du joueur, une seule fois", function()
+	local sim = newSim()
+	local up = composterUp(sim)
+	local settings = CreatureConfig.Starter
+	run(sim, settings.Delay - 1, up)
+	check(sim.starterId == nil, "dorée garantie trop tôt")
+	run(sim, 1.5, up)
+	local id = sim.starterId
+	local starter = id and sim.creatures[id]
+	check(starter and starter.variant == "golden" and starter.starter, "pas de dorée garantie")
+	assert(starter)
+	local distance = sim.surface:distance(Creatures.position(starter), up)
+	check(distance > CreatureConfig.TouchReach and distance < settings.MaxDistance + 3, `à {distance} studs`)
+	-- Le joueur s'éloigne : elle s'enfuit au bout de son temps, sans rien rapporter.
+	sim:drain()
+	local coins = sim.data.coins
+	run(sim, settings.Life + 0.5)
+	check(sim.creatures[starter.id] == nil and sim.starterId == nil, "elle ne s'enfuit pas")
+	check(sim.data.coins == coins and not sim.data.starterGolden, "partie mais comptée")
+	local fled = false
+	for _, event in sim:drain() do
+		fled = fled or (event.type == "creatureGone" and event.id == starter.id and event.by == "flee")
+	end
+	check(fled, "pas d'annonce de la fuite")
+	-- Elle revient, et une fois attrapée, plus jamais.
+	run(sim, settings.Retry + 0.5, up)
+	local again = sim.starterId and sim.creatures[sim.starterId]
+	assert(again, "pas revenue")
+	check(sim:catch(again.id, Creatures.position(again)), "appui refusé")
+	check(sim.data.coins - coins >= Economy.creatureValue(sim.data, "golden"), "pas payée comme une dorée")
+	check(sim.data.starterGolden and sim.starterId == nil, "pas comptée")
+	run(sim, 60, up)
+	check(sim.starterId == nil, "une deuxième dorée garantie")
+	-- Pas ailleurs que sur la Terre, et pas pour les anciennes parties déjà commencées.
+	local data = PlayerData.template()
+	data.version, data.playTime, data.starterGolden = 6, 500, false
+	PlayerData.migrate(data)
+	check(data.starterGolden and data.version == PlayerData.VERSION, "ancienne partie")
+	data.version, data.playTime, data.starterGolden = 6, 10, false
+	PlayerData.migrate(data)
+	check(not data.starterGolden, "partie toute neuve privée de sa dorée")
+	return `apparue à {math.round(distance)} studs`
+end)
+
+suite:test("les créatures rares s'enfuient, les normales restent", function()
+	local sim = newSim()
+	sim.data.starterGolden = true
+	local found: { [string]: boolean } = {}
+	for _ = 1, 400 do
+		for _, creature in sim.creatures do
+			check(creature.life == CreatureConfig.Flee[creature.variant], `{creature.variant} : {creature.life}`)
+			found[creature.variant] = true
+		end
+		if found.golden and found.rainbow then
+			break
+		end
+		Creatures.reset(sim)
+	end
+	check(found.golden and found.rainbow, "aucune rare tirée")
+	-- Une dorée et une arc-en-ciel posées à la main : elles partent à 8 s et 12 s.
+	local list = {}
+	for _, creature in sim.creatures do
+		table.insert(list, creature)
+	end
+	local golden, rainbow, normal = list[1], list[2], list[3]
+	golden.variant, golden.life = "golden", CreatureConfig.Flee.golden
+	rainbow.variant, rainbow.life = "rainbow", CreatureConfig.Flee.rainbow
+	normal.variant, normal.life = "normal", nil
+	run(sim, CreatureConfig.Flee.golden + 0.2)
+	check(sim.creatures[golden.id] == nil, "la dorée reste")
+	check(sim.creatures[rainbow.id] ~= nil, "l'arc-en-ciel part trop tôt")
+	run(sim, CreatureConfig.Flee.rainbow - CreatureConfig.Flee.golden)
+	check(sim.creatures[rainbow.id] == nil, "l'arc-en-ciel reste")
+	check(sim.creatures[normal.id] ~= nil, "une normale s'enfuit")
+	check(sim.data.coins == 0, "une fuite rapporte des pièces")
+	local state = sim:creaturesState()
+	return `{#state} créatures encore là`
+end)
+
 suite:test("les animaux ramasseurs attrapent des créatures, en jeu comme hors ligne", function()
 	local sim = newSim()
 	sim.data.animals["collector_epic:0"] = 1

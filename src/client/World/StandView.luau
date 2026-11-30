@@ -151,10 +151,12 @@ function StandView.setup(open: (kind: string, tier: string) -> (), odds: (kind: 
 					if stand.kind == "egg" then
 						local opened = data.eggs[tier.Key] or 0
 						local guaranteed = Loot.isGuaranteed(opened)
-						table.insert(lines, summary(Loot.rarityOutcomes(tier.Key, guaranteed)))
+						local first = data.eggsTotal == 0
+						table.insert(lines, summary(Loot.rarityOutcomes(tier.Key, guaranteed, first)))
 						table.insert(
 							lines,
-							if guaranteed
+							if first then Locale.text("shop.eggs.first")
+								elseif guaranteed
 								then Locale.text("shop.eggs.guaranteeNext", { rarity = Locale.text(`rarity.{tier.Guarantee}`) })
 								else Locale.text("shop.eggs.guarantee", {
 									rarity = Locale.text(`rarity.{tier.Guarantee}`),

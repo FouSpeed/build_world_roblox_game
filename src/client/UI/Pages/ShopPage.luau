@@ -194,7 +194,7 @@ local function eggs(showOdds: (Odds) -> ()): { Row }
 		table.insert(rows, {
 			title = Locale.text(`egg.{tier.Key}`),
 			-- Les chances du prochain œuf, avec la garantie.
-			detail = summary(Loot.rarityOutcomes(tier.Key, guaranteed)) .. "\n" .. guarantee,
+			detail = summary(Loot.rarityOutcomes(tier.Key, guaranteed, data.eggsTotal == 0)) .. "\n" .. guarantee,
 			tall = true,
 			buttons = {
 				priceButton(tier.EggPrice, function()

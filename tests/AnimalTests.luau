@@ -68,6 +68,10 @@ suite:test("les chances sont celles du cahier des charges et font 100 %", functi
 				for _, outcome in outcomes do
 					check(not first or string.find(outcome.key, "^collector_"), "premier œuf : un autre rôle")
 					check(
+						not first or Loot.rank(outcome.rarity) >= Loot.rank(LootConfig.FirstEggMinimum),
+						"premier œuf : rareté trop basse"
+					)
+					check(
 						not guaranteed or Loot.rank(outcome.rarity) >= Loot.rank(tier.Guarantee),
 						"œuf garanti : rareté trop basse"
 					)
@@ -113,20 +117,26 @@ suite:test("les tirages suivent les chances annoncées", function()
 	return `{draws} tirages`
 end)
 
-suite:test("le tout premier œuf donne un ramasseur, puis tous les rôles", function()
+suite:test("le tout premier œuf donne un ramasseur au moins Rare, puis tous les rôles", function()
 	local roles: { [string]: boolean } = {}
+	local common = 0
 	for seed = 1, 150 do
 		local sim = Helpers.newSim(seed)
 		sim.data.coins = 1e9
 		sim:drain()
 		check(sim:buyEgg(LootConfig.Tiers[1 + seed % 4].Key), "achat refusé")
-		check(string.find(hatched(sim)[1].species, "^collector_"), "premier œuf sans ramasseur")
+		local species = hatched(sim)[1].species
+		check(string.find(species, "^collector_"), "premier œuf sans ramasseur")
+		local _, rarity = Loot.parseSpecies(species)
+		check(Loot.rank(rarity :: string) >= Loot.rank("rare"), `premier œuf : {species}`)
 		check(#sim.data.active == 1, "le premier animal ne travaille pas")
 		check(sim:buyEgg("simple"), "achat refusé")
-		local role = Loot.parseSpecies(hatched(sim)[1].species)
+		local role, second = Loot.parseSpecies(hatched(sim)[1].species)
 		roles[role :: string] = true
+		common += if second == "common" then 1 else 0
 	end
 	check(roles.collector and roles.placer and roles.recycler, "rôles manquants après le premier œuf")
+	check(common > 0, "la garantie du premier œuf continue après lui")
 	return nil
 end)
 

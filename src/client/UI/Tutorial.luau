@@ -13,7 +13,7 @@ local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
 
--- `target` : "leaf", "composter", "ghost", "portal" sur la planète ; "islandPortal",
+-- `target` : "leaf", "composter", "ghost", "portal", "creature", "starter" sur la planète ; "islandPortal",
 -- "merchant" sur l'île. `highlight` : bouton de menu à faire clignoter.
 export type Advice = { text: string?, target: string?, highlight: string? }
 
@@ -40,7 +40,8 @@ local function canPlantMore(): boolean
 	return false
 end
 
-function Tutorial.advice(): Advice
+-- `starter` : la dorée garantie de la première partie est sur la planète, à attraper vite.
+function Tutorial.advice(starter: boolean?): Advice
 	local data = ClientState.data
 	local onIsland = ClientState.zone == "island"
 	local step = data.tutorial
@@ -53,6 +54,9 @@ function Tutorial.advice(): Advice
 		}
 	end
 
+	if starter then
+		return advise("tutorial.golden", "starter")
+	end
 	if canPlantMore() and (#data.trees == 0 or step >= 6) then
 		if onIsland then
 			return advise("tutorial.home", "islandPortal")

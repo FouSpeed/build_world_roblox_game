@@ -896,7 +896,9 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 	elseif event.type == "animal" then
 		current.animals:move(event.index, event.from, event.to, event.duration)
 	elseif event.type == "creature" then
-		current.creatures:move(event.id, event.variant, event.from, event.to, event.duration)
+		current.creatures:move(event.id, event.variant, event.from, event.to, event.duration, event.life, event.starter)
+	elseif event.type == "creatureGone" and event.by == "flee" then
+		current.creatures:flee(event.id) -- une rare partie trop tôt
 	elseif event.type == "creatureGone" then
 		-- Elle file vers le joueur qui l'a eue (ou vers l'animal), en montrant ce qu'elle rapporte.
 		local toward = if event.by == "player" then attracted(event) else nil
@@ -1292,6 +1294,9 @@ local function planetTarget(target: string, current: PlanetView.PlanetView, from
 	if target == "creature" then
 		return current.creatures:nearest(from), 4
 	end
+	if target == "starter" then
+		return current.creatures:starter(), 4
+	end
 	local best, bestDot = nil :: Vector3?, -2
 	if target == "leaf" then
 		for _, up in current.leaves do
@@ -1398,7 +1403,9 @@ local function updateInterface()
 	-- Sur une planète terminée : ni tutoriel, ni machines, ni renaissance.
 	local visiting = ClientState.visit ~= nil
 	local complete = not visiting and ClientState.placed >= current.surface.totalCount
-	advice = Tutorial.advice()
+	-- La dorée garantie de la première partie passe avant tout le reste du tutoriel.
+	local starter = not visiting and ClientState.zone == "planet" and current.creatures:starter() ~= nil
+	advice = Tutorial.advice(starter)
 	local guest = ClientState.zone == "guest"
 	if guest or ClientState.zone == "observatory" then
 		advice = { text = nil, target = nil, highlight = nil } -- ne rien mettre devant les planètes
