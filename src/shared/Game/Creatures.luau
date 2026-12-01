@@ -13,9 +13,12 @@ type Creature = SimCore.Creature
 
 local Creatures = {}
 
--- Nombre de créatures que porte le sol posé, sans les améliorations.
+-- Nombre de créatures que porte le sol posé, sans les améliorations : proportionnel à la part
+-- de la planète complétée.
 local function groundCount(sim: Sim): number
-	local count = math.round(sim.surface.placedCount / CreatureConfig.TilesPerCreature)
+	local total = sim.surface.totalCount
+	local full = math.min(CreatureConfig.MaxCount, total / CreatureConfig.TilesPerCreature)
+	local count = math.round(full * sim.surface.placedCount / math.max(total, 1))
 	return math.clamp(count, CreatureConfig.MinCount, CreatureConfig.MaxCount)
 end
 
@@ -24,9 +27,9 @@ function Creatures.target(sim: Sim): number
 	return groundCount(sim) + Economy.extraCreatures(sim.data)
 end
 
--- Secondes entre deux apparitions : plus il y a de cases posées, plus elles reviennent vite.
+-- Secondes entre deux apparitions : plus la planète est complétée, plus elles reviennent vite.
 function Creatures.spawnDelay(sim: Sim): number
-	return Economy.spawnDelay(sim.data) * CreatureConfig.MinCount / groundCount(sim)
+	return Economy.spawnDelay(sim.data) * CreatureConfig.RespawnCount / groundCount(sim)
 end
 
 -- Où se trouve une créature en ce moment.

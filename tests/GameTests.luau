@@ -199,7 +199,7 @@ suite:test("les créatures se promènent, réapparaissent et rapportent les piè
 	sim:step(0.1, Creatures.position(creature))
 	check(sim.creatures[creature.id] == nil and sim.data.coins >= value, "pas attrapée en passant")
 	check(sim.creatureCount < target, "pas retirée")
-	run(sim, CreatureConfig.RespawnSeconds * 6)
+	run(sim, Creatures.spawnDelay(sim) * 2)
 	check(sim.creatureCount == target, "pas remplacée")
 	-- Un appui de trop loin est refusé ; de près, accepté.
 	local other = sim.creatures[next(sim.creatures) :: number]
@@ -220,23 +220,32 @@ suite:test("les créatures se promènent, réapparaissent et rapportent les piè
 	return `{target} créatures, {normal} pièces chacune sur la Terre`
 end)
 
-suite:test("les créatures suivent le nombre de cases posées et se répartissent", function()
+suite:test("les créatures suivent la part de planète complétée et se répartissent", function()
 	local sim = newSim()
 	local small, delay = Creatures.target(sim), Creatures.spawnDelay(sim)
 	check(small == CreatureConfig.MinCount, `{small} créatures au départ`)
 	-- La Terre remplie : plus de créatures, qui reviennent d'autant plus vite.
 	local start = sim:tileCenter(sim.data.tiles[1])
+	local total = sim.surface.totalCount
+	local at: { [number]: number } = {}
 	while true do
 		local tile = SimCore.nearestFrontier(sim, start)
 		if not tile then
 			break
 		end
 		SimCore.placeTile(sim, tile, "test")
+		for _, percent in { 20, 60 } do
+			if not at[percent] and sim.surface.placedCount >= total * percent / 100 then
+				at[percent] = Creatures.target(sim)
+			end
+		end
 	end
 	local placed = sim.surface.placedCount
 	local big = Creatures.target(sim)
-	local expected = math.clamp(math.round(placed / CreatureConfig.TilesPerCreature), CreatureConfig.MinCount, CreatureConfig.MaxCount)
-	check(big == expected and big > small, `{big} créatures pour {placed} cases`)
+	local full = math.round(math.min(CreatureConfig.MaxCount, total / CreatureConfig.TilesPerCreature))
+	check(big == full and big > small, `{big} créatures pour {placed} cases`)
+	local ratio = at[60] / at[20]
+	check(ratio >= 2.5 and ratio <= 3.5, `{at[20]} créatures à 20 %, {at[60]} à 60 %`)
 	check(math.abs(Creatures.spawnDelay(sim) * big - delay * small) < 1e-6, "apparitions pas proportionnelles")
 	-- Réparties : des deux côtés de la planète, jamais toutes au même endroit.
 	local sides = { 0, 0 }
@@ -249,7 +258,7 @@ suite:test("les créatures suivent le nombre de cases posées et se répartissen
 		end
 	end
 	check(math.min(sides[1], sides[2]) > big * 10 * 0.3, `{sides[1]} d'un côté, {sides[2]} de l'autre`)
-	return `{small} → {big} créatures ({placed} cases), délai {delay} → {math.floor(Creatures.spawnDelay(sim) * 100) / 100} s`
+	return `{small} → {at[20]} (20 %) → {at[60]} (60 %) → {big} créatures ({placed} cases), délai {math.floor(delay * 100) / 100} → {math.floor(Creatures.spawnDelay(sim) * 100) / 100} s`
 end)
 
 suite:test("les variantes rares sortent à peu près aux chances prévues", function()
@@ -612,7 +621,7 @@ suite:test("les améliorations des créatures : plus nombreuses, plus rapides, p
 	end
 	check(not sim:upgradeCreature("creatureCount"), "au-delà du maximum")
 	check(Creatures.target(sim) == target + 10, `{Creatures.target(sim)} créatures`)
-	run(sim, 30) -- elles arrivent
+	run(sim, Creatures.spawnDelay(sim) * 13) -- elles arrivent, une à une
 	check(sim.creatureCount == target + 10, "les créatures en plus n'apparaissent pas")
 	for _ = 1, 5 do
 		sim:upgradeCreature("creatureSpawn")
