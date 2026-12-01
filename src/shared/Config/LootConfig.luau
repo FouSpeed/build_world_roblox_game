@@ -61,6 +61,11 @@ local LootConfig = {
 	GuaranteeEvery = 20,
 	-- Le tout premier œuf ouvert (une fois par joueur, gardé au rebirth) : au moins cette rareté.
 	FirstEggMinimum = "rare",
+	-- Touche R devant une structure d'œufs : autant d'œufs ouverts d'un coup (payés ensemble).
+	EggBatch = 3,
+	-- Pas d'œuf suivant avant ce délai (secondes) : le précédent doit avoir éclos. Un peu moins
+	-- que l'animation du client (~1,75 s), qui attend déjà la fin de l'éclosion.
+	HatchSeconds = 1.5,
 
 	-- Graine tombée d'un arbre (gratuite). Plus l'arbre est rare ou de haut niveau, plus le
 	-- bonus est grand : le poids de la graine de rang r est multiplié par (1 + bonus)^(r - 1).

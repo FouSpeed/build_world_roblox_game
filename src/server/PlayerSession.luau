@@ -77,13 +77,12 @@ local function isInteger(value: any): boolean
 	return type(value) == "number" and value == value and value % 1 == 0 and math.abs(value) < 1e9
 end
 
--- Les achats que « Max » peut répéter.
+-- Les achats que « Max » peut répéter (pas les œufs : un à la fois, ou 3, ou en automatique).
 local MAXABLE = {
 	upgradeMachine = true,
 	upgradeBag = true,
 	upgradeCreature = true,
 	buySeed = true,
-	buyEgg = true,
 	buyAnimal = true,
 	buyUpgrade = true,
 	buyAltar = true,
@@ -711,9 +710,10 @@ function PlayerSession.new(
 				return sim:buySeed(seed)
 			end
 		end,
-		buyEgg = function(tier)
-			if isName(tier) and nearStand("egg", tier) then
-				return sim:buyEgg(tier)
+		-- 1 œuf ou `LootConfig.EggBatch` d'un coup, pas avant que les précédents aient éclos.
+		buyEgg = function(tier, count)
+			if isName(tier) and (count == nil or isInteger(count)) and nearStand("egg", tier) then
+				return sim:openEggs(tier, count)
 			end
 		end,
 		buyAnimal = function(species)

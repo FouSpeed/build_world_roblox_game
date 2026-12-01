@@ -20,8 +20,13 @@ export type StandView = {
 	-- Remet à jour les panneaux (prix, garantie, planète, joueur concerné ou non).
 	refresh: (self: StandView) -> (),
 	update: (self: StandView, dt: number) -> (),
-	-- L'œuf de ce tirage tremble puis éclate ; `done` est appelé après l'éclat.
-	hatch: (self: StandView, tier: string, color: Color3, done: () -> ()) -> (),
+	-- L'œuf de ce tirage tremble puis éclate ; `done` est appelé après l'éclat, `finished` quand
+	-- l'œuf est revenu à sa place (on peut en ouvrir un autre).
+	hatch: (self: StandView, tier: string, color: Color3, done: () -> (), finished: (() -> ())?) -> (),
+	-- Vrai pendant qu'un œuf de cette structure éclot.
+	hatching: (self: StandView, tier: string) -> boolean,
+	-- La structure d'œufs en ouverture automatique (nil : aucune).
+	setAuto: (self: StandView, tier: string?) -> (),
 	-- La graine de ce tirage germe.
 	sprout: (self: StandView, tier: string) -> (),
 }
@@ -39,7 +44,20 @@ type Stand = {
 	primary: ProximityPrompt?,
 	odds: ProximityPrompt?,
 	max: ProximityPrompt?,
+	auto: ProximityPrompt?,
 	busy: boolean,
+}
+
+-- Ce que font les invites : `open` (E) ouvrir ou acheter ; `odds` (F) toutes les chances ;
+-- `buyMax` (R, graines) en acheter autant que possible ; `batch` (R, œufs) en ouvrir 3 ;
+-- `auto` (T, œufs) ouvrir en automatique ; `left` : le joueur s'est éloigné de la structure.
+export type Handlers = {
+	open: (kind: string, tier: string) -> (),
+	odds: (kind: string, tier: string) -> (),
+	buyMax: (kind: string, tier: string) -> (),
+	batch: (tier: string) -> (),
+	auto: (tier: string) -> (),
+	left: (kind: string, tier: string) -> (),
 }
 
 local StandView = {}
@@ -52,13 +70,19 @@ local function summary(outcomes: { Loot.Outcome }): string
 	return table.concat(parts, " · ")
 end
 
--- `open` : ouvrir ou acheter ; `odds` : montrer toutes les chances (avant l'achat) ;
--- `buyMax` : en acheter autant que possible.
-function StandView.setup(
-	open: (kind: string, tier: string) -> (),
-	odds: (kind: string, tier: string) -> (),
-	buyMax: (kind: string, tier: string) -> ()
-): StandView
+local function addPrompt(parent: Instance, key: Enum.KeyCode, pad: Enum.KeyCode, row: number): ProximityPrompt
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.MaxActivationDistance = GameConfig.Reach.Merchant
+	prompt.RequiresLineOfSight = false
+	prompt.HoldDuration = 0
+	prompt.KeyboardKeyCode = key
+	prompt.GamepadKeyCode = pad
+	prompt.UIOffset = Vector2.new(0, 70 * row)
+	prompt.Parent = parent
+	return prompt
+end
+
+function StandView.setup(handlers: Handlers): StandView
 	local island = workspace:WaitForChild("Island")
 	local stands: { Stand } = {}
 	local clock = 0
@@ -93,37 +117,40 @@ function StandView.setup(
 		primary.HoldDuration = 0
 		primary.Parent = counter
 		primary.Triggered:Connect(function()
-			open(stand.kind, stand.tier)
+			handlers.open(stand.kind, stand.tier)
+		end)
+		primary.PromptHidden:Connect(function()
+			handlers.left(stand.kind, stand.tier)
 		end)
 		stand.primary = primary
 		if config.Kind ~= "void" then
 			-- Une seconde invite, toujours là : toutes les chances avant d'acheter.
-			local more = Instance.new("ProximityPrompt")
-			more.MaxActivationDistance = GameConfig.Reach.Merchant
-			more.RequiresLineOfSight = false
-			more.HoldDuration = 0
-			more.KeyboardKeyCode = Enum.KeyCode.F
-			more.GamepadKeyCode = Enum.KeyCode.ButtonY
-			more.UIOffset = Vector2.new(0, 70)
+			local more = addPrompt(counter, Enum.KeyCode.F, Enum.KeyCode.ButtonY, 1)
 			more.ActionText = Locale.text("prompt.odds")
-			more.Parent = counter
 			more.Triggered:Connect(function()
-				odds(stand.kind, stand.tier)
+				handlers.odds(stand.kind, stand.tier)
 			end)
 			stand.odds = more
-			-- Une troisième : en acheter autant que les pièces le permettent.
-			local max = Instance.new("ProximityPrompt")
-			max.MaxActivationDistance = GameConfig.Reach.Merchant
-			max.RequiresLineOfSight = false
-			max.HoldDuration = 0
-			max.KeyboardKeyCode = Enum.KeyCode.R
-			max.GamepadKeyCode = Enum.KeyCode.ButtonX
-			max.UIOffset = Vector2.new(0, 140)
-			max.ActionText = Locale.text("prompt.buyMax")
-			max.Parent = counter
-			max.Triggered:Connect(function()
-				buyMax(stand.kind, stand.tier)
-			end)
+			-- Une troisième : graines, autant que les pièces le permettent ; œufs, 3 d'un coup.
+			local max = addPrompt(counter, Enum.KeyCode.R, Enum.KeyCode.ButtonX, 2)
+			if config.Kind == "egg" then
+				max.ActionText = Locale.text("prompt.openBatch", { n = LootConfig.EggBatch })
+				max.Triggered:Connect(function()
+					handlers.batch(stand.tier)
+				end)
+				-- Une quatrième, œufs seulement : un œuf, il éclot, le suivant... (T de nouveau : arrêt).
+				local auto = addPrompt(counter, Enum.KeyCode.T, Enum.KeyCode.ButtonL1, 3)
+				auto.ActionText = Locale.text("prompt.autoOpen")
+				auto.Triggered:Connect(function()
+					handlers.auto(stand.tier)
+				end)
+				stand.auto = auto
+			else
+				max.ActionText = Locale.text("prompt.buyMax")
+				max.Triggered:Connect(function()
+					handlers.buyMax(stand.kind, stand.tier)
+				end)
+			end
 			stand.max = max
 		end
 		table.insert(stands, stand)
@@ -196,6 +223,9 @@ function StandView.setup(
 				if stand.max then
 					stand.max.Enabled = not restricted
 				end
+				if stand.auto then
+					stand.auto.Enabled = not restricted
+				end
 				if stand.label then
 					stand.label.Text = table.concat(lines, "\n")
 				end
@@ -217,11 +247,27 @@ function StandView.setup(
 			end
 		end,
 
-		hatch = function(_, tier: string, color: Color3, done: () -> ())
+		hatching = function(_, tier: string): boolean
+			local stand = find("egg", tier)
+			return stand ~= nil and stand.busy
+		end,
+
+		setAuto = function(_, tier: string?)
+			for _, stand in stands do
+				if stand.auto then
+					stand.auto.ActionText = Locale.text(if stand.tier == tier then "prompt.autoStop" else "prompt.autoOpen")
+				end
+			end
+		end,
+
+		hatch = function(_, tier: string, color: Color3, done: () -> (), finished: (() -> ())?)
 			local stand = find("egg", tier)
 			local egg = stand and stand.egg
 			if not stand or not egg or not stand.eggBase or stand.busy then
 				done()
+				if finished then
+					task.delay(LootConfig.HatchSeconds, finished)
+				end
 				return
 			end
 			stand.busy = true
@@ -249,6 +295,9 @@ function StandView.setup(
 				egg.Transparency = 0
 				egg.CFrame = base
 				stand.busy = false
+				if finished then
+					finished()
+				end
 			end)
 		end,
 
