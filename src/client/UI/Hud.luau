@@ -43,12 +43,7 @@ export type SideButtons = {
 	highlight: string?,
 }
 
--- Le changement de page de l'observatoire ; une flèche sans fonction est grisée.
-export type Pages = { label: string, older: (() -> ())?, newer: (() -> ())? }
-
 export type Hud = {
-	-- Les deux grosses flèches et leur repère, au bas de l'écran ; nil : les cacher.
-	pages: (self: Hud, shown: Pages?) -> (),
 	refresh: (self: Hud) -> (),
 	notice: (self: Hud, text: string) -> (),
 	hint: (self: Hud, text: string?) -> (),
@@ -190,43 +185,7 @@ function Hud.new(menus: Menus): Hud
 		contextButtons[index] = button
 	end
 
-	-- Les flèches des pages : à la place des boutons contextuels, que l'observatoire n'a pas.
-	local older: (() -> ())? = nil
-	local newer: (() -> ())? = nil
-	local function arrow(text: string, offset: number, run: () -> ()): TextButton
-		local button = Kit.button(root, UDim2.fromOffset(84, 66), UDim2.new(0.5, offset, 1, -14), Kit.Colors.Blue, run)
-		button.AnchorPoint = Vector2.new(0.5, 1)
-		button.Text = text
-		button.TextSize = 44
-		button.Visible = false
-		return button
-	end
-	local olderButton = arrow("<", -176, function()
-		if older then
-			older()
-		end
-	end)
-	local newerButton = arrow(">", 176, function()
-		if newer then
-			newer()
-		end
-	end)
-	local pagePanel = Kit.frame(root, UDim2.fromOffset(248, 66), UDim2.new(0.5, 0, 1, -14), Vector2.new(0.5, 1))
-	pagePanel.Visible = false
-	local pageText = Kit.label(pagePanel, UDim2.new(1, -16, 1, -8), UDim2.fromOffset(8, 4), 22)
-
 	return {
-		pages = function(_, shown: Pages?)
-			older = shown and shown.older
-			newer = shown and shown.newer
-			pagePanel.Visible = shown ~= nil
-			pageText.Text = if shown then shown.label else ""
-			for _, entry in { { button = olderButton, run = older }, { button = newerButton, run = newer } } do
-				entry.button.Visible = shown ~= nil
-				entry.button.BackgroundColor3 = if entry.run then Kit.Colors.Blue else Kit.Colors.Grey
-			end
-		end,
-
 		refresh = function(_)
 			local data = ClientState.data
 			local kind = PlanetCatalog.get(data.planet)

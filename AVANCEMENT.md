@@ -5,19 +5,20 @@ Dernière mise à jour : 1er décembre 2026
 ## Où on en est
 
 - Phases **0 à 8**, mode Auto, aide `TestTurbo` et **retours de jeu (lot 1)** validés, dans `main`
-  (pas envoyés sur GitHub depuis `e514bab`). Sauvegarde **v10**. Tests : 210 réussis (01/12).
-- Lot 2 : chantiers 1 à 6 faits et dans `main` (voir l'historique).
+  (pas envoyés sur GitHub depuis `e514bab`). Sauvegarde **v10**. Tests : 209 réussis (01/12).
+- Lot 2 : chantiers 1 à 7 faits et dans `main` (voir l'historique).
 
 ## Prochaine étape : retours lot 2 (une branche et une session par chantier, dans cet ordre)
 
-1-6. ~~Barre de graines, structures E / R / T, œufs et graines par planète, performances,
-   animaux, plantation une par une~~ : faits. Performances pas essayées en jeu sans TestTurbo.
-7. **Observatoire** : les 11 planètes d'un coup, sans flèches.
+1-7. ~~Barre de graines, structures E / R / T, œufs et graines par planète, performances,
+   animaux, plantation une par une, observatoire~~ : faits. Performances pas essayées en jeu
+   sans TestTurbo.
 8. **Une seule ressource** commune, versée directement dans l'inventaire (plus de tas à ramasser).
 9. **Arbre de rebirth** à la place de l'autel : 1 point par rebirth, racine puis cases voisines
    (bonus de l'autel, plus d'animaux sur la planète, vitesse et portée de pose des blocs,
    composteurs en plus…). Règle aussi le premier rebirth où rien n'est achetable.
-10. Tout à la fin : réglage **qualité haute / basse** (téléphone ou ordinateur).
+10. Tout à la fin : réglage **qualité haute / basse** (téléphone ou ordinateur). Penser à
+   l'observatoire : ~14 000 pièces avec les 11 planètes.
 
 Ensuite : graphismes, puis boutique (l'utilisateur crée 4 pass et 2 produits, `README.md`).
 
@@ -57,3 +58,5 @@ Ensuite : graphismes, puis boutique (l'utilisateur crée 4 pass et 2 produits, `
   ensemble, T s'arrête sans pièces ; œufs et graines par planète, v9) ; 205 tests.
 - 01/12 : lot 2, chantiers 4 (performances), 5 (animaux, v10) et 6 (planète pleine : graines
   plantées une par une) ; 210 tests.
+- 01/12 : lot 2, chantier 7 (observatoire : toutes les planètes d'un coup sur deux arcs, plus de
+  pages) ; 209 tests.

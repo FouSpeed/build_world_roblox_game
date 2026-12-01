@@ -274,27 +274,4 @@ suite:test("six socles au plus, un par relique", function()
 	return nil
 end)
 
-suite:test("le ciel montre cinq planètes par page, en partant de la plus récente", function()
-	local history = {}
-	for planet = 1, 11 do
-		table.insert(history, { planet = planet })
-	end
-	local entries = Observatory.entries(12, history)
-	local function describe(page: number): string
-		local parts = {}
-		for _, entry in Observatory.page(entries, page) do
-			table.insert(parts, tostring(entry.planet))
-		end
-		return table.concat(parts, " ")
-	end
-	check(Observatory.pageCount(#entries) == 3, "nombre de pages")
-	check(describe(1) == "8 9 10 11 12", describe(1))
-	check(describe(2) == "3 4 5 6 7", describe(2))
-	check(describe(3) == "1 2", describe(3))
-	check(Observatory.pageCount(0) == 1 and Observatory.pageCount(5) == 1, "une seule page")
-	check(#Observatory.page({}, 1) == 0, "ciel vide")
-	check(translated("observatory.pages") and translated("observatory.page.one"), "textes")
-	return nil
-end)
-
 return suite

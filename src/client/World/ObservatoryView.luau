@@ -289,8 +289,13 @@ function ObservatoryView.new(): ObservatoryView
 			platform = WorldConfig.observatoryCenter(slot)
 			local model = Instance.new("Model")
 			model.Name = "MySky"
+			local radii = {}
 			for index, entry in planets do
-				local center = platform + Vector3.yAxis * EYE_HEIGHT + Observatory.offset(index, #planets)
+				radii[index] = PlanetCatalog.get(entry.planet).Radius
+			end
+			local places = Observatory.layout(radii)
+			for index, entry in planets do
+				local center = platform + Vector3.yAxis * EYE_HEIGHT + places[index]
 				drawPlanet(model, entry, center, clock)
 				-- Un peu plus large que la planète : plus facile à toucher du doigt.
 				spheres[index] = { center = center, radius = PlanetCatalog.get(entry.planet).Radius * 1.15 }
