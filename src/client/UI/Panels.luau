@@ -47,6 +47,7 @@ export type Panels = {
 	-- Plus de place pour les arbres : planter quand même cette graine ?
 	openPlantExtra: (self: Panels, seed: string) -> (),
 	-- L'arbre tiré est plus rare que le plus faible : les échanger ?
+	openExtraAll: (self: Panels) -> (),
 	openSwap: (self: Panels, offer: { kind: string, old: string, level: number }) -> (),
 	openRebirth: (self: Panels) -> (),
 	-- Planète (ou niveau de Nexus) terminée : le dire, et proposer de décoller.
@@ -225,6 +226,24 @@ function Panels.new(actions: Actions): Panels
 				Locale.text("button.later"),
 				function()
 					ClientState.send("plantExtra", seed)
+				end
+			)
+		end,
+		-- Planète pleine après « Planter tout » : tirer les graines qui restent une par une ?
+		openExtraAll = function(_)
+			local _, trees = ClientState.plot()
+			local weakest = TreeRules.weakestOf(trees)
+			opened = "plantExtraAll"
+			window:confirm(
+				Locale.text("extra.title"),
+				Locale.text("extraAll.body", {
+					max = Economy.treeLimit(ClientState.data),
+					weakest = if weakest then Locale.text(`tree.{weakest.kind}`) else "",
+				}),
+				Locale.text("extra.yes"),
+				Locale.text("button.later"),
+				function()
+					ClientState.send("plantExtraAll")
 				end
 			)
 		end,

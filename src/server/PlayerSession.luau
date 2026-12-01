@@ -477,7 +477,14 @@ function PlayerSession.new(
 			local announced = {}
 			for _, event in events do
 				local kind = event.type
-				if kind == "notice" or kind == "relic" or kind == "arrival" or kind == "coreLevel" or kind == "reborn" then
+				if
+					kind == "notice"
+					or kind == "relic"
+					or kind == "arrival"
+					or kind == "coreLevel"
+					or kind == "reborn"
+					or kind == "extraRun"
+				then
 					table.insert(announced, event)
 				end
 			end
@@ -823,6 +830,12 @@ function PlayerSession.new(
 		plantExtra = function(seed)
 			if isName(seed) and onPlanet() then
 				sim:plantExtra(seed)
+			end
+		end,
+		-- Planète pleine, après « Planter tout » : les graines une par une (voir TreeRules.startExtra).
+		plantExtraAll = function()
+			if onPlanet() then
+				sim:startExtra()
 			end
 		end,
 		answerSwap = function(accept)

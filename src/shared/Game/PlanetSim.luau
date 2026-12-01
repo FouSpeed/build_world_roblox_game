@@ -126,6 +126,10 @@ local function load(self: Sim)
 	self.workers = {}
 	self.visit = nil
 	self.swapOffer = nil
+	if self.extraRun then
+		SimCore.emit(self, { type = "extraRun", on = false })
+	end
+	self.extraRun = nil
 	AnimalRules.sync(self)
 	TreeRules.ensureTree(self)
 	Creatures.reset(self)
@@ -340,6 +344,7 @@ function PlanetSim.step(self: Sim, dt: number, playerUp: Vector3?)
 	data.clock += dt * Economy.growthSpeed(data)
 	Visit.produce(data, dt)
 	TreeRules.step(self, dt)
+	TreeRules.stepExtra(self, dt)
 	-- `playerUp` est sa place sur la planète où il est : visitée ou en cours.
 	if self.visit then
 		Visit.step(self, dt, playerUp)
@@ -636,6 +641,11 @@ end
 -- « Planter tout » : renvoie le nombre d'arbres plantés.
 function PlanetSim.plantAll(self: Sim): number
 	return TreeRules.plantAll(self)
+end
+
+-- Planète pleine : tirer les graines une par une (voir TreeRules.startExtra).
+function PlanetSim.startExtra(self: Sim): boolean
+	return TreeRules.startExtra(self)
 end
 
 -- Planter sans place : voir TreeRules.plantExtra.

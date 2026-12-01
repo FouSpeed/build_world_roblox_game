@@ -5,15 +5,13 @@ Dernière mise à jour : 1er décembre 2026
 ## Où on en est
 
 - Phases **0 à 8**, mode Auto, aide `TestTurbo` et **retours de jeu (lot 1)** validés, dans `main`
-  (pas envoyés sur GitHub depuis `e514bab`). Sauvegarde **v10**. Tests : 209 réussis (01/12).
-- Lot 2 : chantiers 1 à 5 faits et dans `main` (voir l'historique).
+  (pas envoyés sur GitHub depuis `e514bab`). Sauvegarde **v10**. Tests : 210 réussis (01/12).
+- Lot 2 : chantiers 1 à 6 faits et dans `main` (voir l'historique).
 
 ## Prochaine étape : retours lot 2 (une branche et une session par chantier, dans cet ordre)
 
-1-5. ~~Barre de graines, structures E / R / T, œufs et graines par planète, performances,
-   animaux~~ : faits. Performances pas encore essayées en jeu sans TestTurbo.
-6. **Planter les graines une par une** automatiquement quand la planète est pleine (avec l'échange
-   automatique s'il est activé).
+1-6. ~~Barre de graines, structures E / R / T, œufs et graines par planète, performances,
+   animaux, plantation une par une~~ : faits. Performances pas essayées en jeu sans TestTurbo.
 7. **Observatoire** : les 11 planètes d'un coup, sans flèches.
 8. **Une seule ressource** commune, versée directement dans l'inventaire (plus de tas à ramasser).
 9. **Arbre de rebirth** à la place de l'autel : 1 point par rebirth, racine puis cases voisines
@@ -31,29 +29,31 @@ Ensuite : graphismes, puis boutique (l'utilisateur crée 4 pass et 2 produits, `
 - Jamais essayés pour de vrai : classements, mesure dans le Creator Dashboard, bonus d'amis et
   visites à plus de 2, boutique (identifiants à 0), téléphone, vraie sauvegarde, manette, anglais.
 - Avec `TestStore` et l'accès de Studio aux API, les achats d'essai vont dans la vraie sauvegarde.
-  Manette : E et R utilisent le même bouton X aux structures.
+- Manette : E et R utilisent le même bouton X aux structures.
 - À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité).
 - Le ramasseur ne montre pas les feuilles qu'il porte (idée pour les graphismes).
 
 ## Décisions récentes
 
+- 01/12 : planète pleine, « Planter tout » tire une graine toutes les `Tree.ExtraDelay` (0,8 s), la
+  meilleure d'abord, sans les graines du vide. Échange auto : part tout de suite ; sinon une
+  question d'abord, et chaque échange proposé met la suite en pause. Le bouton devient « Arrêter ».
 - 01/12 : plus de recycleurs (v10 : devenus ramasseurs, même rareté et étoiles). Le ramasseur porte
   au plus `AnimalConfig.CarryLeaves` (5) feuilles puis les vide au composteur le plus proche ; il
   garde son élan sur le trajet (rendement inchangé).
 - 01/12 : une feuille peut valoir plusieurs feuilles (`value`) ; le maximum au sol, le sac et
   les ramasseurs comptent en feuilles ; le niveau des arbres n'est pas plafonné.
-- 01/12 : déblocage selon la planète la plus loin jamais atteinte (`bestPlanet`), pas la planète en
-  cours ; les graines tombées des arbres sont limitées aux types ouverts.
-- 01/12 : Rojo marche (`rojo serve`) ; tests en mode Play (en Edit, `require` garde l'ancien code).
-- 01/12 : jeu pas publié : on peut changer la sauvegarde librement.
+- 01/12 : déblocage selon `bestPlanet` (planète la plus loin atteinte) ; graines limitées aux types ouverts.
+- 01/12 : Rojo marche (`rojo serve`) ; tests en mode Play (en Edit, `require` garde l'ancien code) ;
+  jeu pas publié : on peut changer la sauvegarde librement.
 
 ## Historique
 
-- 28/11 : phases 0 à 3. 29/11 : phases 4 à 6 (sauvegardes v4, v5). 30/11 : phase 7 (v6).
-- 30/11 : récapitulatif de 20 vidéos de conseils (`docs/conseils-youtube.md`), cahier phase 8.
+- 28/11 : phases 0 à 3. 29/11 : phases 4 à 6 (v4, v5). 30/11 : phase 7 (v6), cahier phase 8,
+  récapitulatif de 20 vidéos de conseils (`docs/conseils-youtube.md`).
 - 01/12 : phase 8 (v7, mesure, amis, classements) envoyée ; mode Auto ; aide `TestTurbo` ; 196 tests.
 - 01/12 : retours lot 1 (v8 ; arbre en trop, « Max » ≤ 100, arbres rangés liés à leur planète).
 - 01/12 : lot 2, chantiers 1 à 3 (barre de graines, structures E / R / T : R ouvre 3 œufs payés
   ensemble, T s'arrête sans pièces ; œufs et graines par planète, v9) ; 205 tests.
-- 01/12 : lot 2, chantier 4 (performances : feuilles partagées entre arbres, plus grosses) ; 207 tests.
-- 01/12 : lot 2, chantier 5 (animaux : recycleurs retirés, petit sac du ramasseur, v10) ; 209 tests.
+- 01/12 : lot 2, chantiers 4 (performances), 5 (animaux, v10) et 6 (planète pleine : graines
+  plantées une par une) ; 210 tests.

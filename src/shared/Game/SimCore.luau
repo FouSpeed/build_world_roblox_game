@@ -91,6 +91,9 @@ export type Sim = {
 	centers: { [number]: Vector3 },
 	-- Arbre tiré sans place, plus rare que l'arbre `target` : en attente de la réponse du joueur.
 	swapOffer: { kind: string, target: number }?,
+	-- Planète pleine : graines plantées une par une (voir TreeRules.stepExtra). `planet` et
+	-- `visit` disent où : si le joueur change de planète, ça s'arrête.
+	extraRun: { wait: number, planet: number, visit: boolean, done: number }?,
 }
 
 local SimCore = {}

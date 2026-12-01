@@ -30,6 +30,8 @@ export type SeedBar = {
 	-- Montre ces cases ; `selected` : la clé de celle en cours de plantation.
 	set: (self: SeedBar, entries: { Entry }, selected: string?) -> (),
 	setVisible: (self: SeedBar, visible: boolean) -> (),
+	-- Graines plantées une par une (planète pleine) : « Planter tout » devient « Arrêter ».
+	setRunning: (self: SeedBar, running: boolean) -> (),
 }
 
 local SeedBar = {}
@@ -279,6 +281,10 @@ function SeedBar.new(pick: (Entry) -> (), plantAll: () -> ()): SeedBar
 		setVisible = function(_, visible: boolean)
 			shown = visible
 			refreshVisible()
+		end,
+		setRunning = function(_, running: boolean)
+			all.Text = Locale.text(if running then "button.stopExtra" else "button.plantAll")
+			all.BackgroundColor3 = if running then Kit.Colors.Red else Kit.Colors.Orange
 		end,
 	}
 end
