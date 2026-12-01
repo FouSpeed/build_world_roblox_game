@@ -318,12 +318,13 @@ local function roundPrice(price: number): number
 end
 
 -- Prix de l'achat direct d'une rareté, pour les joueurs sans tirage au sort : ce que coûte en
--- moyenne cette rareté avec le tirage le plus avantageux (prix ÷ chance).
-local function directPrice(rarity: string, priceOf: (LootConfig.Tier) -> number): number?
+-- moyenne cette rareté avec le tirage le plus avantageux (prix ÷ chance), parmi les tirages
+-- ouverts (`bestPlanet`, planète la plus loin atteinte ; tous si absent). Aucun : pas en vente.
+local function directPrice(rarity: string, priceOf: (LootConfig.Tier) -> number, bestPlanet: number?): number?
 	local best: number? = nil
 	for _, tier in LootConfig.Tiers do
 		local chance = tier.Odds[rarity]
-		if chance then
+		if chance and (not bestPlanet or bestPlanet >= tier.Planet) then
 			local expected = priceOf(tier) / (chance / 100)
 			best = if best then math.min(best, expected) else expected
 		end
@@ -331,16 +332,16 @@ local function directPrice(rarity: string, priceOf: (LootConfig.Tier) -> number)
 	return if best then roundPrice(best) else nil
 end
 
-function Economy.directAnimalPrice(rarity: string): number?
+function Economy.directAnimalPrice(rarity: string, bestPlanet: number?): number?
 	return directPrice(rarity, function(tier)
 		return tier.EggPrice
-	end)
+	end, bestPlanet)
 end
 
-function Economy.directSeedPrice(rarity: string): number?
+function Economy.directSeedPrice(rarity: string, bestPlanet: number?): number?
 	return directPrice(rarity, function(tier)
 		return tier.SeedPrice
-	end)
+	end, bestPlanet)
 end
 
 -- Sac et machines

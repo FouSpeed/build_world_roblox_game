@@ -77,10 +77,16 @@ export type Result = {
 }
 
 -- La meilleure graine ou le meilleur œuf que le joueur juge raisonnable à ce moment.
-local function chooseTier(income: number, seconds: number, price: (LootConfig.Tier) -> number): LootConfig.Tier
+-- Seulement parmi les types ouverts (planète la plus loin atteinte).
+local function chooseTier(
+	income: number,
+	seconds: number,
+	bestPlanet: number,
+	price: (LootConfig.Tier) -> number
+): LootConfig.Tier
 	local chosen = LootConfig.Tiers[1]
 	for _, tier in LootConfig.Tiers do
-		if price(tier) <= income * seconds then
+		if price(tier) <= income * seconds and bestPlanet >= tier.Planet then
 			chosen = tier
 		end
 	end
@@ -137,7 +143,7 @@ local function wish(data: PlayerData.Data, options: Options): (number?, ((Planet
 	end
 	if not options.machinesOnly then
 		local income = Economy.income(data) + Economy.creatureValue(data) / CATCH_SECONDS
-		local seed = chooseTier(income, SEED_BUDGET, function(tier)
+		local seed = chooseTier(income, SEED_BUDGET, data.bestPlanet, function(tier)
 			return tier.SeedPrice
 		end)
 		local planted = #data.trees + seedsInStock(data)
@@ -148,7 +154,7 @@ local function wish(data: PlayerData.Data, options: Options): (number?, ((Planet
 				return sim:buySeed(seed.Key)
 			end, true)
 		end
-		local egg = chooseTier(income, EGG_BUDGET, function(tier)
+		local egg = chooseTier(income, EGG_BUDGET, data.bestPlanet, function(tier)
 			return tier.EggPrice
 		end)
 		consider(egg.EggPrice, if #data.active < AnimalConfig.MaxActive then 0.6 else 1.2, function(sim)

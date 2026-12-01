@@ -148,6 +148,31 @@ local function seedCount(seed: string): number
 	return data.seeds[seed] or 0
 end
 
+-- Type d'œuf ou de graine pas encore ouvert : sa planète n'a jamais été atteinte.
+local function lockedButton(planet: number): Window.Button
+	return { text = Locale.text("stand.locked", { n = planet }), color = Kit.Colors.Grey, run = function() end }
+end
+
+-- Planète la plus loin atteinte : elle ouvre les œufs et les graines (gardée au rebirth).
+local function bestPlanet(): number
+	return ClientState.data.bestPlanet or 1
+end
+
+-- Achat direct d'une rareté : seulement si un tirage ouvert peut la donner.
+local function directButtons(price: number?, action: string, arg: any?): { Window.Button }
+	if price then
+		return buyButtons(price, action, arg)
+	end
+	local first = LootConfig.Tiers[#LootConfig.Tiers].Planet
+	for _, tier in LootConfig.Tiers do
+		local rarity = if action == "buyAnimal" then select(2, Loot.parseSpecies(arg)) else arg
+		if rarity and tier.Odds[rarity] then
+			first = math.min(first, tier.Planet)
+		end
+	end
+	return { lockedButton(first) }
+end
+
 local function detailsButton(show: () -> ()): Window.Button
 	return { text = Locale.text("button.details"), color = Kit.Colors.Blue, run = show }
 end
@@ -165,20 +190,23 @@ local function seeds(showOdds: (Odds) -> ()): { Row }
 				title = Locale.text(`seed.{rarity}`),
 				accent = LootConfig.RarityColors[rarity],
 				detail = Locale.text("shop.seeds.direct", { rarity = rarityName(rarity) }) .. "\n" .. owned(rarity),
-				buttons = buyButtons(Economy.directSeedPrice(rarity), "buySeed", rarity),
+				buttons = directButtons(Economy.directSeedPrice(rarity, bestPlanet()), "buySeed", rarity),
 			})
 		end
 		return rows
 	end
 	for _, tier in LootConfig.Tiers do
+		local locked = not Loot.unlocked(tier.Key, bestPlanet())
 		table.insert(rows, {
 			title = `{Locale.text(`seed.{tier.Key}`)} · {owned(tier.Key)}`,
 			detail = summary(Loot.rarityOutcomes(tier.Key)),
 			tall = true,
 			buttons = {
-				priceButton(tier.SeedPrice, function()
-					ClientState.send("buySeed", tier.Key)
-				end),
+				if locked
+					then lockedButton(tier.Planet)
+					else priceButton(tier.SeedPrice, function()
+						ClientState.send("buySeed", tier.Key)
+					end),
 				detailsButton(function()
 					showOdds({ egg = false, tier = tier.Key })
 				end),
@@ -209,9 +237,11 @@ local function eggs(showOdds: (Odds) -> ()): { Row }
 			detail = summary(Loot.rarityOutcomes(tier.Key, guaranteed, data.eggsTotal == 0)) .. "\n" .. guarantee,
 			tall = true,
 			buttons = {
-				priceButton(tier.EggPrice, function()
-					ClientState.send("buyEgg", tier.Key)
-				end),
+				if not Loot.unlocked(tier.Key, bestPlanet())
+					then lockedButton(tier.Planet)
+					else priceButton(tier.EggPrice, function()
+						ClientState.send("buyEgg", tier.Key)
+					end),
 				detailsButton(function()
 					showOdds({ egg = true, tier = tier.Key })
 				end),
@@ -230,7 +260,7 @@ local function directAnimals(): { Row }
 				title = `{Locale.animalName(species)} · {rarityName(rarity)}`,
 				accent = LootConfig.RarityColors[rarity],
 				detail = `{Locale.text(`role.{role}`)} · {Locale.text(`role.{role}.desc`)}`,
-				buttons = buyButtons(Economy.directAnimalPrice(rarity), "buyAnimal", species),
+				buttons = directButtons(Economy.directAnimalPrice(rarity, bestPlanet()), "buyAnimal", species),
 			})
 		end
 	end

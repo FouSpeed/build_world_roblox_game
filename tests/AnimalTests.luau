@@ -123,6 +123,7 @@ suite:test("le tout premier œuf donne un ramasseur au moins Rare, puis tous les
 	for seed = 1, 150 do
 		local sim = Helpers.newSim(seed)
 		sim.data.coins = 1e9
+		sim.data.bestPlanet = #LootConfig.Tiers -- tous les types ouverts
 		sim:drain()
 		check(sim:buyEgg(LootConfig.Tiers[1 + seed % 4].Key), "achat refusé")
 		local species = hatched(sim)[1].species
@@ -146,6 +147,7 @@ suite:test("le 20e œuf de chaque type est garanti", function()
 		for seed = 1, 25 do
 			local sim = Helpers.newSim(seed)
 			sim.data.coins = 1e12
+			sim.data.bestPlanet = #LootConfig.Tiers -- tous les types ouverts
 			sim:drain()
 			for index = 1, 60 do
 				check(sim:buyEgg(tier.Key), "achat refusé")
@@ -165,6 +167,7 @@ suite:test("le 20e œuf de chaque type est garanti", function()
 	-- Chaque type a son propre compteur.
 	local sim = Helpers.newSim(3)
 	sim.data.coins = 1e12
+	sim.data.bestPlanet = #LootConfig.Tiers
 	for _ = 1, 19 do
 		sim:buyEgg("golden")
 	end
@@ -239,6 +242,7 @@ suite:test("un joueur sans tirage au sort achète directement ce qu'il choisit",
 	local sim = Helpers.newSim()
 	sim.restricted = true
 	sim.data.coins = 1e12
+	sim.data.bestPlanet = #LootConfig.Tiers -- tous les types ouverts
 	check(not sim:buyEgg("simple"), "œuf vendu à un joueur concerné")
 	check(not sim:buySeed("simple"), "graine au hasard vendue")
 	check(sim.data.eggsTotal == 0 and next(sim.data.seeds) == nil, "achat appliqué")
@@ -396,6 +400,7 @@ suite:test("« Équiper les meilleurs », équipement automatique et « Tout fus
 	-- Un œuf qui donne mieux se met au travail tout seul.
 	data.coins = 1e9
 	data.eggsTotal = 1
+	data.bestPlanet = #LootConfig.Tiers -- tous les types ouverts
 	local before = table.clone(data.active)
 	for _ = 1, 40 do
 		sim:buyEgg("stellar")
@@ -409,6 +414,67 @@ suite:test("« Équiper les meilleurs », équipement automatique et « Tout fus
 		best = math.max(best, Economy.animalRate(key))
 	end
 	check(best > strongest, "le meilleur animal ne travaille pas")
+	return nil
+end)
+
+suite:test("œufs et graines s'ouvrent planète après planète, gardés au rebirth", function()
+	local sim = Helpers.newSim()
+	local data = sim.data
+	data.coins = 1e9
+	sim:drain()
+	check(data.planet == 1 and data.bestPlanet == 1, "départ")
+	for _, tier in LootConfig.Tiers do
+		check(tier.Planet == table.find(LootConfig.Tiers, tier), `{tier.Key} : mauvaise planète`)
+	end
+	-- Planète 1 : l'œuf et la graine simples seulement.
+	local coins = data.coins
+	check(not sim:buyEgg("golden") and not sim:buySeed("golden"), "type fermé vendu")
+	check(data.coins == coins and data.eggsTotal == 0 and (data.seeds.golden or 0) == 0, "achat appliqué")
+	local locked = 0
+	for _, event in sim:drain() do
+		if event.type == "notice" and event.key == "notice.tierLocked" and event.values.n == 2 then
+			locked += 1
+		end
+	end
+	check(locked == 2, "message de la planète à atteindre")
+	check(sim:buySeed("simple") and sim:buyEgg("simple"), "types ouverts refusés")
+	-- Planète 3 atteinte : jusqu'au cristal, et c'est gardé en revenant à la planète 1.
+	PlayerData.startPlanet(data, 3)
+	PlayerData.startPlanet(data, 1)
+	check(data.bestPlanet == 3, "planète la plus loin oubliée")
+	check(sim:buySeed("crystal") and not sim:buySeed("stellar"), "planète 3")
+	return nil
+end)
+
+suite:test("graines tombées et achats directs : seulement les types ouverts", function()
+	for best = 1, #LootConfig.Tiers do
+		local outcomes = Loot.dropOutcomes("celestial", 500, best)
+		check(#outcomes == best, `planète {best} : {#outcomes} graines possibles`)
+		check(math.abs(total(outcomes) - 100) < 1e-6, "chances ≠ 100 %")
+		for _, outcome in outcomes do
+			check((Loot.tier(outcome.key) :: LootConfig.Tier).Planet <= best, "graine fermée")
+		end
+	end
+	check(#Loot.dropOutcomes("celestial", 500) == #LootConfig.Tiers, "sans planète : tout")
+	-- Sans tirage au sort : une rareté qu'aucun tirage ouvert ne donne n'est pas en vente.
+	check(Economy.directAnimalPrice("legendary", 1) ~= nil and Economy.directAnimalPrice("mythic", 1) == nil, "planète 1")
+	check(Economy.directSeedPrice("celestial", 2) == nil and Economy.directSeedPrice("celestial", 3) ~= nil, "céleste")
+	local sim = Helpers.newSim()
+	sim.restricted = true
+	sim.data.coins = 1e12
+	check(not sim:buyAnimal("collector_mythic") and not sim:buySeed("mythic"), "rareté fermée vendue")
+	check(sim:buyAnimal("collector_legendary") and sim:buySeed("legendary"), "rareté ouverte refusée")
+	return nil
+end)
+
+suite:test("ancienne sauvegarde : œufs et graines déjà atteints restent ouverts", function()
+	local sim = Helpers.newSim()
+	local saved: any = table.clone(sim.data)
+	saved.version = 8
+	saved.bestPlanet = 0 -- ce que remplit Reconcile
+	saved.eggs = { crystal = 2 }
+	PlayerData.migrate(saved)
+	check(saved.bestPlanet == 3, `planète la plus loin : {saved.bestPlanet}`)
 	return nil
 end)
 

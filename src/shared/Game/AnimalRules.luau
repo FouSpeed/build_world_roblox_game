@@ -242,6 +242,10 @@ end
 function AnimalRules.buyEgg(sim: Sim, tierKey: string, count: number?): boolean
 	local amount = count or 1
 	local tier = Loot.tier(tierKey)
+	if tier and not Loot.unlocked(tierKey, sim.data.bestPlanet) then
+		SimCore.notice(sim, "notice.tierLocked", { n = tier.Planet })
+		return false
+	end
 	if
 		not tier
 		or sim.restricted
@@ -292,7 +296,7 @@ function AnimalRules.buyDirect(sim: Sim, species: string): boolean
 	if not rarity or not sim.restricted then
 		return false
 	end
-	local price = Economy.directAnimalPrice(rarity)
+	local price = Economy.directAnimalPrice(rarity, sim.data.bestPlanet)
 	if not price or not pay(sim, price) then
 		return false
 	end

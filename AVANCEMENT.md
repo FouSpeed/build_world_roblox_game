@@ -5,19 +5,14 @@ Dernière mise à jour : 1er décembre 2026
 ## Où on en est
 
 - Phases **0 à 8**, mode Auto, aide `TestTurbo` et **retours de jeu (lot 1)** validés, dans `main`
-  (pas envoyés sur GitHub depuis `e514bab`). Sauvegarde **v8**. Tests : 202 réussis (01/12).
-- Retours lot 1 : compétences « Max » / « Tout répartir » ; « Composteurs rapides » vide le sac
-  +25 %/niveau ; fenêtre « Planète terminée ! » ; graines plantables partout (v8) ; bouton « Max »
-  sur tous les achats (`BuyMax`, 100 au plus, touche R aux structures) ; arbres en trop
-  (`TreeRules.plantExtra` : échange avec le plus faible ou arbre perdu) ; bouton « Paramètres »
-  (visites + échange automatique `autoSwap`).
+  (pas envoyés sur GitHub depuis `e514bab`). Sauvegarde **v9**. Tests : 205 réussis (01/12).
+- Lot 1 : `BuyMax`, arbres en trop (`TreeRules.plantExtra`), « Paramètres » (`autoSwap`), graines
+  partout. Lot 2 : chantiers 1 à 3 faits (ci-dessous), dans `main`.
 
 ## Prochaine étape : retours lot 2 (une branche et une session par chantier, dans cet ordre)
 
-1. ~~Barre de graines~~ : fait (« Planter tout » fixe, cases qui défilent avec flèches ◀ ▶).
-2. ~~Structures d'œufs~~ : fait (E = 1 œuf, R = 3, T = automatique ; plus de « Max » ; attente de
-   l'éclosion, `LootConfig.HatchSeconds`).
-3. **Œufs et graines débloqués par planète** : planète 1 = 1er œuf et 1re graine, planète 2 = 2e…
+1-3. ~~Barre de graines, structures E / R / T (`LootConfig.HatchSeconds`), œufs et graines par
+   planète (`LootConfig` `Planet`, `bestPlanet`)~~ : faits ; R montre 3 animaux côte à côte.
 4. **Performances** (vues avec TestTurbo ×500, à vérifier sans) : plafonner graines tombées et
    feuilles des arbres de haut niveau (ou le niveau des arbres).
 5. **Animaux** : supprimer les recycleurs (ceux qu'on a deviennent des ramasseurs, même rareté et
@@ -41,20 +36,17 @@ Ensuite : graphismes, puis boutique (l'utilisateur crée 4 pass et 2 produits, `
 - Jamais essayés pour de vrai : classements, mesure dans le Creator Dashboard, bonus d'amis et
   visites à plus de 2, boutique (identifiants à 0), téléphone, vraie sauvegarde, manette, anglais.
 - Avec `TestStore` et l'accès de Studio aux API, les achats d'essai vont dans la vraie sauvegarde.
-- Manette : E et R utilisent le même bouton X aux structures (déjà le cas avant).
+  Manette : E et R utilisent le même bouton X aux structures.
 - À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité).
 
 ## Décisions récentes
 
-- 01/12 : Rojo marche à nouveau (`rojo serve` + Studio connecté) : les changements arrivent seuls.
+- 01/12 : déblocage selon la planète la plus loin jamais atteinte (`bestPlanet`, sauvegarde v9),
+  pas la planète en cours ; les graines tombées des arbres sont limitées aux types ouverts.
+- 01/12 : Rojo marche (`rojo serve`) ; tests en mode Play (en Edit, `require` garde l'ancien code).
 - 01/12 : R ouvre 3 œufs payés ensemble (tous ou aucun), une seule carte ; T s'arrête sans pièces,
   en s'éloignant ou sur une autre touche.
-- 01/12 : arbre en trop pas plus rare (ou échange refusé) = perdu ; l'arbre remplacé disparaît.
-- 01/12 : les arbres rangés restent liés à leur planète (seules les graines vont partout).
-- 01/12 : « Max » ne dépasse jamais 100 achats ; un seul message et un seul œuf montré.
 - 01/12 : jeu pas publié : on peut changer la sauvegarde librement (recycleurs → ramasseurs).
-- 01/12 : Auto « tout » chasse aussi les créatures ; mode Auto bloqué sans favori (prévenu des
-  règles de Roblox sur les J'aime).
 
 ## Historique
 
@@ -62,6 +54,7 @@ Ensuite : graphismes, puis boutique (l'utilisateur crée 4 pass et 2 produits, `
 - 30/11 : récapitulatif de 20 vidéos de conseils (`docs/conseils-youtube.md`), cahier phase 8.
 - 01/12 : phase 8 (v7, mesure, amis, classements) envoyée ; mode Auto ; réglages Auto et créatures
   selon l'avancement, envoyés ; aide `TestTurbo` ; 196 tests.
-- 01/12 : retours de jeu lot 1 (v8), fusionnés ; 200 tests.
-- 01/12 : lot 2, chantier 1 : barre de graines qui défile (`feature/barre-graines`).
-- 01/12 : lot 2, chantier 2 : structures d'œufs E / R / T (`feature/structures-oeufs`) ; 202 tests.
+- 01/12 : retours de jeu lot 1 (v8 ; arbre en trop perdu, « Max » ≤ 100, arbres rangés liés à leur
+  planète, Auto bloqué sans favori) ; 200 tests.
+- 01/12 : lot 2, chantiers 1 à 3 (barre de graines, structures E / R / T, œufs et graines par
+  planète avec carte R à 3 animaux) ; 205 tests.

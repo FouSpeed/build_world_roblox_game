@@ -801,25 +801,29 @@ local function showAnimal(title: string, species: string, stars: number)
 	})
 end
 
--- Un œuf ouvert, ou plusieurs d'un coup : une seule carte, le plus rare en grand, tous dessous.
+-- Un œuf ouvert, ou plusieurs d'un coup : une seule carte, les animaux côte à côte.
 local function showHatch(title: string, event: any)
 	local all: { string }? = event.all
-	if not all then
+	if not all or #all < 2 then
 		showAnimal(title, event.species, 0)
 		return
 	end
-	local _, rarity = Loot.parseSpecies(event.species)
-	local lines = {}
+	local _, best = Loot.parseSpecies(event.species)
+	local columns = {}
 	for _, species in all do
-		local _, each = Loot.parseSpecies(species)
-		table.insert(lines, `{Locale.animalName(PlayerData.animalKey(species, 0))} · {Locale.text(`rarity.{each}`)}`)
+		local role, rarity = Loot.parseSpecies(species)
+		table.insert(columns, {
+			name = Locale.animalName(PlayerData.animalKey(species, 0)),
+			color = LootConfig.RarityColors[rarity :: string],
+			body = `{Locale.text(`rarity.{rarity}`)}\n{Locale.text(`role.{role}`)}\n{Locale.text(`role.{role}.desc`)}`,
+		})
 	end
 	card:show({
 		title = Locale.text("reveal.batch", { n = #all }),
-		name = Locale.animalName(PlayerData.animalKey(event.species, 0)),
-		color = LootConfig.RarityColors[rarity :: string],
-		body = table.concat(lines, "\n"),
-		seconds = REVEAL_SECONDS,
+		color = LootConfig.RarityColors[best :: string],
+		body = "",
+		columns = columns,
+		seconds = REVEAL_SECONDS + 2, -- trois animaux à lire
 	})
 end
 
@@ -1250,8 +1254,8 @@ ClientState.connect({
 		local current = view
 		if event.type == "notice" then
 			hud:notice(noticeText(event, current))
-			if event.key == "notice.coins" and autoEgg then
-				setAutoEgg(nil) -- plus assez de pièces : l'ouverture automatique s'arrête
+			if (event.key == "notice.coins" or event.key == "notice.tierLocked") and autoEgg then
+				setAutoEgg(nil) -- plus assez de pièces (ou œuf fermé) : l'ouverture automatique s'arrête
 			end
 		elseif event.type == "hatched" then
 			local title = Locale.text(if event.guaranteed then "reveal.guaranteed" else "reveal.new")

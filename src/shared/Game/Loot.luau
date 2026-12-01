@@ -19,6 +19,12 @@ function Loot.tier(key: string): LootConfig.Tier?
 	return nil
 end
 
+-- Ce type d'œuf et de graine est-il ouvert, pour la planète la plus loin atteinte ?
+function Loot.unlocked(tierKey: string, bestPlanet: number): boolean
+	local tier = Loot.tier(tierKey)
+	return tier ~= nil and bestPlanet >= tier.Planet
+end
+
 function Loot.rank(rarity: string): number
 	return table.find(LootConfig.Rarities, rarity) or 0
 end
@@ -99,16 +105,19 @@ function Loot.pick(outcomes: { Outcome }, random: Random): Outcome
 	return outcomes[#outcomes]
 end
 
--- Quelle graine tombe d'un arbre de cette rareté et de ce niveau.
-function Loot.dropOutcomes(treeKind: string, level: number): { Outcome }
+-- Quelle graine tombe d'un arbre de cette rareté et de ce niveau : seulement les types
+-- ouverts (`bestPlanet`, planète la plus loin atteinte ; tous si absent).
+function Loot.dropOutcomes(treeKind: string, level: number, bestPlanet: number?): { Outcome }
 	local drop = LootConfig.Drop
 	local bonus = (drop.RarityBonus[treeKind] or 0) + (level - 1) / drop.LevelsPerBonus
 	local list: { Outcome } = {}
 	local total = 0
 	for index, tier in LootConfig.Tiers do
-		local weight = drop.Weights[tier.Key] * (1 + bonus) ^ (index - 1)
-		total += weight
-		table.insert(list, { key = tier.Key, rarity = "", chance = weight })
+		if not bestPlanet or bestPlanet >= tier.Planet then
+			local weight = drop.Weights[tier.Key] * (1 + bonus) ^ (index - 1)
+			total += weight
+			table.insert(list, { key = tier.Key, rarity = "", chance = weight })
+		end
 	end
 	for _, outcome in list do
 		outcome.chance = outcome.chance / total * 100
