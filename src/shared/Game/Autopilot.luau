@@ -1,9 +1,11 @@
 --!strict
 -- Le pilote automatique du mode Auto : le personnage marche tout seul, à la vitesse d'un
 -- joueur. Il pose ses blocs s'il en a, vide son sac au composteur s'il est plein (ou s'il
--- ne reste plus de feuille au sol), sinon va chercher la feuille la plus proche.
+-- ne reste plus de feuille au sol), sinon va chercher la feuille ou la créature la plus proche.
+-- Le joueur choisit ce qu'il automatise (`Autopilot.Modes`).
 -- Module pur : le client lui passe ce qu'il voit ; testable seul.
 
+local CreatureConfig = require(script.Parent.Parent.Config.CreatureConfig)
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local MovementConfig = require(script.Parent.Parent.Config.MovementConfig)
 local SphereMath = require(script.Parent.Parent.Planet.SphereMath)
@@ -18,10 +20,13 @@ export type Spot = { id: number, up: Vector3 }
 export type World = {
 	up: Vector3, -- place du joueur (direction depuis le centre)
 	radius: number, -- rayon de la planète
+	mode: string?, -- ce qu'il fait (voir Autopilot.Modes) ; nil : tout
 	leaves: { [number]: Vector3 }, -- feuilles au sol
+	creatures: { [number]: Vector3 }?, -- créatures (attrapées en passant tout près)
 	frontier: { Spot }, -- emplacements vides
 	composters: { Spot },
 	obstacles: { Obstacle }?, -- à contourner
+	forbidden: { Obstacle }?, -- à contourner toujours, sans y aller chercher quoi que ce soit (le portail)
 	bag: number, -- feuilles dans le sac
 	capacity: number,
 	blocks: number,
@@ -43,7 +48,21 @@ local Autopilot = {
 	Progress = 0.3, -- studs gagnés pour compter comme un progrès
 	Margin = 0.8, -- écart gardé autour des obstacles, en plus du rayon du personnage
 	LookAhead = 12, -- distance à laquelle il voit un obstacle sur son chemin
+	-- Ce que le joueur peut automatiser, dans l'ordre de la fenêtre de choix.
+	Modes = { "blocks", "leaves", "creatures", "all" },
 }
+
+-- Ce que fait chaque mode.
+local DOES = {
+	blocks = { blocks = true },
+	leaves = { leaves = true },
+	creatures = { creatures = true },
+	all = { blocks = true, leaves = true, creatures = true },
+}
+
+function Autopilot.isMode(mode: any): boolean
+	return type(mode) == "string" and DOES[mode] ~= nil
+end
 
 function Autopilot.new(): Pilot
 	return { key = nil, best = math.huge, stuck = 0, skip = {}, emptying = false }
@@ -53,12 +72,34 @@ local function distance(world: World, up: Vector3): number
 	return world.radius * math.acos(math.clamp(up:Dot(world.up), -1, 1))
 end
 
-local function nearest(pilot: Pilot, world: World, prefix: string, spots: { Spot }): (string?, Vector3?)
+-- L'écart à garder autour d'un obstacle : son rayon, celui du personnage et une marge.
+local function clearance(obstacle: Obstacle): number
+	return obstacle.radius + MovementConfig.FootRadius + Autopilot.Margin
+end
+
+-- Vrai si cet endroit ne s'atteint qu'en entrant dans une zone interdite (une feuille tombée
+-- dans le portail) ; `stop` : la distance d'où il agit (une case se pose de plus loin).
+local function isForbidden(world: World, up: Vector3, stop: number): boolean
+	for _, zone in world.forbidden or {} do
+		if (zone.up - up).Magnitude * world.radius < clearance(zone) - stop then
+			return true
+		end
+	end
+	return false
+end
+
+local function nearest(
+	pilot: Pilot,
+	world: World,
+	prefix: string,
+	spots: { Spot },
+	stop: number
+): (string?, Vector3?)
 	local bestKey, bestUp, bestDot = nil :: string?, nil :: Vector3?, -2
 	for _, spot in spots do
 		local key = `{prefix}{spot.id}`
 		local dot = spot.up:Dot(world.up)
-		if dot > bestDot and not pilot.skip[key] then
+		if dot > bestDot and not pilot.skip[key] and not isForbidden(world, spot.up, stop) then
 			bestKey, bestUp, bestDot = key, spot.up, dot
 		end
 	end
@@ -68,40 +109,59 @@ end
 -- Où aller maintenant ; nil : rien à faire. Un sac à vider l'est jusqu'au bout, sans repartir
 -- chercher une feuille dès la première déposée.
 function Autopilot.choose(pilot: Pilot, world: World): Target?
-	if world.bag <= 0 then
+	local does = DOES[world.mode or "all"] or DOES.all
+	local composterStop = GameConfig.Reach.Composter * 0.5
+	local buildStop = GameConfig.Reach.Build * 0.6
+	local leafStop = 1
+	local creatureStop = CreatureConfig.TouchReach * 0.5
+	if not does.leaves or world.bag <= 0 then
 		pilot.emptying = false
 	elseif world.bag >= world.capacity then
 		pilot.emptying = true
 	end
 	if pilot.emptying then
-		local key, up = nearest(pilot, world, "composter", world.composters)
+		local key, up = nearest(pilot, world, "composter", world.composters, composterStop)
 		if key and up then
-			return { key = key, up = up, stop = GameConfig.Reach.Composter * 0.5 }
+			return { key = key, up = up, stop = composterStop }
 		end
 	end
-	if world.blocks >= 1 then
-		local key, up = nearest(pilot, world, "tile", world.frontier)
+	if does.blocks and world.blocks >= 1 then
+		local key, up = nearest(pilot, world, "tile", world.frontier, buildStop)
 		if key and up then
-			return { key = key, up = up, stop = GameConfig.Reach.Build * 0.6 }
+			return { key = key, up = up, stop = buildStop }
 		end
-	end
-	local leaves: { Spot } = {}
-	for id, up in world.leaves do
-		table.insert(leaves, { id = id, up = up })
 	end
 	local leafKey, leafUp = nil :: string?, nil :: Vector3?
-	if world.bag < world.capacity then
-		leafKey, leafUp = nearest(pilot, world, "leaf", leaves)
-	end
-	if world.bag > 0 and not leafKey then
-		local key, up = nearest(pilot, world, "composter", world.composters)
-		if key and up then
-			pilot.emptying = true
-			return { key = key, up = up, stop = GameConfig.Reach.Composter * 0.5 }
+	if does.leaves then
+		local leaves: { Spot } = {}
+		for id, up in world.leaves do
+			table.insert(leaves, { id = id, up = up })
+		end
+		if world.bag < world.capacity then
+			leafKey, leafUp = nearest(pilot, world, "leaf", leaves, leafStop)
+		end
+		if world.bag > 0 and not leafKey then
+			local key, up = nearest(pilot, world, "composter", world.composters, composterStop)
+			if key and up then
+				pilot.emptying = true
+				return { key = key, up = up, stop = composterStop }
+			end
 		end
 	end
+	local creatureKey, creatureUp = nil :: string?, nil :: Vector3?
+	if does.creatures then
+		local creatures: { Spot } = {}
+		for id, up in world.creatures or {} do
+			table.insert(creatures, { id = id, up = up })
+		end
+		creatureKey, creatureUp = nearest(pilot, world, "creature", creatures, creatureStop)
+	end
+	-- Une feuille et une créature : la plus proche des deux.
+	if creatureKey and creatureUp and (not leafUp or creatureUp:Dot(world.up) > leafUp:Dot(world.up)) then
+		return { key = creatureKey, up = creatureUp, stop = creatureStop }
+	end
 	if leafKey and leafUp then
-		return { key = leafKey, up = leafUp, stop = 1 }
+		return { key = leafKey, up = leafUp, stop = leafStop }
 	end
 	return nil
 end
@@ -119,11 +179,12 @@ function Autopilot.steer(world: World, target: Vector3): Vector3
 	end
 	local direction = toTarget / length
 	local blocking, blockingDistance, blockingClear = nil :: Vector3?, math.huge, 0
-	for _, obstacle in world.obstacles or {} do
-		local clear = obstacle.radius + MovementConfig.FootRadius + Autopilot.Margin
+	local function consider(obstacle: Obstacle, always: boolean)
+		local clear = clearance(obstacle)
 		-- La cible est collée à cet obstacle (le composteur, une feuille au pied d'un arbre) :
-		-- on va droit dessus, le ramassage ou le dépôt se fait à distance.
-		if (obstacle.up - target).Magnitude * radius > clear and obstacle.up:Dot(up) > 0.5 then
+		-- on va droit dessus, le ramassage ou le dépôt se fait à distance. Jamais pour une zone
+		-- interdite.
+		if (always or (obstacle.up - target).Magnitude * radius > clear) and obstacle.up:Dot(up) > 0.5 then
 			local offset = SphereMath.tangent(obstacle.up * radius - here, up)
 			local distance = offset.Magnitude
 			local ahead = offset:Dot(direction)
@@ -137,6 +198,12 @@ function Autopilot.steer(world: World, target: Vector3): Vector3
 				blocking, blockingDistance, blockingClear = offset, distance, clear
 			end
 		end
+	end
+	for _, obstacle in world.obstacles or {} do
+		consider(obstacle, false)
+	end
+	for _, zone in world.forbidden or {} do
+		consider(zone, true)
 	end
 	if not blocking then
 		return direction
