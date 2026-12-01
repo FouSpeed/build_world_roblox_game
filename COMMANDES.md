@@ -97,8 +97,8 @@ Retirer une aide : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
 | La pluie de comètes | `TestComets` 10 sur ta planète : bandeau + bouton « Aller sur l'île », puis 10 comètes à attraper sur l'île en 30 s |
 | Une planète avancée | `TestPlanet` puis le numéro |
 | Le rebirth | `TestPlanet` 12 (niveau 1 du Nexus rempli), puis le panneau de l'autel dans le lobby |
-| Le bonus d'amis | `TestFriends` true **avant** de démarrer, puis onglet *Test* → 2 joueurs : « 👥 +10 % » à gauche, et un message quand l'autre arrive ou part |
-| À plusieurs | Onglet *Test* → 2 joueurs, « serveur et clients » → Démarrer |
+| Le bonus d'amis | `TestFriends` true **avant** de démarrer, puis 2 joueurs (ligne suivante) : « 👥 +10 % » à gauche (« +0 % » seul), et un message quand l'autre arrive ou part |
+| À plusieurs | Menu *Test* → *Commencer la session de test* ▸ → serveur et clients, 2 joueurs (pas pendant une partie) |
 
 ## 6. Touches dans le jeu
 

@@ -6,15 +6,13 @@ Dernière mise à jour : 1er décembre 2026
 
 - Phases **0 à 7** validées, dans `main` et sur GitHub (dernière fusion envoyée `7b7488e`, phase 7 :
   10 planètes puis Nexus à niveaux, créatures seule source de pièces, rebirth et autel, sauvegarde v6).
-- Phase **8** (`PROMPT.md` section 14) sur la branche **`phase-8`**, pas fusionnée, rien envoyé.
-  Sauvegarde v7 (`starterGolden`). Les 5 étapes sont codées :
-  - validés par l'utilisateur : dorée garantie à 20 s de la 1re partie, premier œuf au moins Rare,
-    rares qui s'enfuient (8 s / 12 s) ; créatures 1 pour 40 cases posées (8 à 60), réparties ; pluie de
-    comètes sur l'île (`CometShower`) ; compétences en un appui ; barre « Aller à » (île / observatoire /
-    planète) ;
-  - à essayer par l'utilisateur : bonus d'amis (`FriendBonus`, +10 %/ami, 3 max, pas hors ligne, icône 👥,
-    messages) avec 2 joueurs ; classements (liste des joueurs Rebirths / Planète, panneau du top 10
-    mondial sur l'île, `Leaderboards`, magasins « _Studio » dans Studio).
+- Phase **8** (`PROMPT.md` section 14) **validée par l'utilisateur** sur la branche **`phase-8`**, pas
+  encore fusionnée ni envoyée. Sauvegarde v7 (`starterGolden`). Contenu : dorée garantie à 20 s de la
+  1re partie, premier œuf au moins Rare, rares qui s'enfuient (8 s / 12 s) ; créatures 1 pour 40 cases
+  posées (8 à 60) ; pluie de comètes sur l'île (`CometShower`) ; compétences en un appui ; barre
+  « Aller à » ; bonus d'amis (`FriendBonus`, +10 %/ami, 3 max, pas hors ligne, badge 👥 toujours
+  affiché, « +0 % » sans ami, essayé à 2 joueurs) ; classements (liste des joueurs Rebirths / Planète,
+  top 10 mondial sur l'île, `Leaderboards`, magasins « _Studio » dans Studio).
   - étape 5, mesure (`Onboarding`) : 10 étapes de la 1re partie (une étape part quand toutes les
     précédentes sont faites), temps 30 s / 1 min / 5 min, pluie de comètes, bonus d'amis. Studio écrit
     `[Mesure] …` dans le journal (vérifié : arrivée, 30 s) ; vrais envois seulement une fois publié.
@@ -24,10 +22,8 @@ Dernière mise à jour : 1er décembre 2026
 
 ## Prochaine étape
 
-1. **L'utilisateur** essaie le bonus d'amis (`TestFriends` true, onglet *Test*, 2 joueurs) et regarde le
-   panneau du classement (`TestBoard` true, sur l'île).
-2. **Claude** : avec l'accord de l'utilisateur, fusion de `phase-8` dans `main` et envoi sur GitHub.
-3. Plus tard : identifiants de la boutique dans `StoreConfig.luau` (l'utilisateur crée 4 pass et 2
+1. **Claude** : avec l'accord de l'utilisateur, fusion de `phase-8` dans `main` et envoi sur GitHub.
+2. Plus tard : identifiants de la boutique dans `StoreConfig.luau` (l'utilisateur crée 4 pass et 2
    produits, `README.md`, « Boutique Robux »), puis vraie fenêtre d'achat (`TestStore` retiré).
 
 ## Problèmes ouverts
@@ -47,6 +43,7 @@ Dernière mise à jour : 1er décembre 2026
 
 ## Décisions récentes
 
+- 01/12 : badge d'amis toujours visible, « +0 % » sans ami (demande de l'utilisateur).
 - 01/12 : mesure arrêtée au premier décollage ou rebirth ; les cases de départ ne comptent pas comme blocs.
 - 01/12 : la liste des joueurs de Roblox cache le haut des boutons de droite sur PC : laissé ainsi.
 - 01/12 : créatures proportionnelles aux cases posées (demande de l'utilisateur) ; pluie de comètes
