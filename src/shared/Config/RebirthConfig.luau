@@ -16,7 +16,7 @@ export type Node = {
 	Effect: string,
 	Value: number,
 	Parent: string?,
-	Col: number, -- position sur la grille, de 1 à `Columns`
+	Col: number, -- position sur la grille, de 1 à `Columns` (2,5 : entre les colonnes 2 et 3)
 	Row: number, -- de 1 à `Rows`
 }
 
@@ -38,40 +38,41 @@ local RebirthConfig = {
 	-- Une fois toutes les cases prises, chaque point gardé donne cette part de vitesse.
 	SpeedPerSparePoint = 0.05,
 
-	-- Grille de l'arbre : la racine au centre, quatre branches qui tournent autour (moulinet).
-	Columns = 7,
-	Rows = 5,
+	-- Grille de l'arbre : la racine en haut, au-dessus des quatre colonnes (une par branche), qui
+	-- descendent côte à côte. Pas de forme en moulinet : elle rappelait une croix gammée.
+	Columns = 4,
+	Rows = 7,
 	Tree = {
-		{ Key = "root", Branch = "root", Effect = "speed", Value = 0.1, Col = 4, Row = 3 },
+		{ Key = "root", Branch = "root", Effect = "speed", Value = 0.1, Col = 2.5, Row = 1 },
 
-		-- Vitesse : vers le haut puis à droite.
-		{ Key = "speed1", Branch = "speed", Effect = "speed", Value = 0.1, Parent = "root", Col = 4, Row = 2 },
-		{ Key = "speed2", Branch = "speed", Effect = "speed", Value = 0.1, Parent = "speed1", Col = 4, Row = 1 },
-		{ Key = "coins1", Branch = "speed", Effect = "coins", Value = 0.25, Parent = "speed2", Col = 5, Row = 1 },
-		{ Key = "speed3", Branch = "speed", Effect = "speed", Value = 0.1, Parent = "coins1", Col = 6, Row = 1 },
-		{ Key = "coins2", Branch = "speed", Effect = "coins", Value = 0.25, Parent = "speed3", Col = 7, Row = 1 },
+		-- Vitesse : première colonne.
+		{ Key = "speed1", Branch = "speed", Effect = "speed", Value = 0.1, Parent = "root", Col = 1, Row = 2 },
+		{ Key = "speed2", Branch = "speed", Effect = "speed", Value = 0.1, Parent = "speed1", Col = 1, Row = 3 },
+		{ Key = "coins1", Branch = "speed", Effect = "coins", Value = 0.25, Parent = "speed2", Col = 1, Row = 4 },
+		{ Key = "speed3", Branch = "speed", Effect = "speed", Value = 0.1, Parent = "coins1", Col = 1, Row = 5 },
+		{ Key = "coins2", Branch = "speed", Effect = "coins", Value = 0.25, Parent = "speed3", Col = 1, Row = 6 },
 
-		-- Animaux : vers la droite puis en bas.
-		{ Key = "animals1", Branch = "animals", Effect = "animals", Value = 1, Parent = "root", Col = 5, Row = 3 },
-		{ Key = "animals2", Branch = "animals", Effect = "animals", Value = 1, Parent = "animals1", Col = 6, Row = 3 },
-		{ Key = "animals3", Branch = "animals", Effect = "animals", Value = 1, Parent = "animals2", Col = 7, Row = 3 },
-		{ Key = "animals4", Branch = "animals", Effect = "animals", Value = 1, Parent = "animals3", Col = 7, Row = 4 },
-		{ Key = "animals5", Branch = "animals", Effect = "animals", Value = 1, Parent = "animals4", Col = 7, Row = 5 },
+		-- Animaux : deuxième colonne.
+		{ Key = "animals1", Branch = "animals", Effect = "animals", Value = 1, Parent = "root", Col = 2, Row = 2 },
+		{ Key = "animals2", Branch = "animals", Effect = "animals", Value = 1, Parent = "animals1", Col = 2, Row = 3 },
+		{ Key = "animals3", Branch = "animals", Effect = "animals", Value = 1, Parent = "animals2", Col = 2, Row = 4 },
+		{ Key = "animals4", Branch = "animals", Effect = "animals", Value = 1, Parent = "animals3", Col = 2, Row = 5 },
+		{ Key = "animals5", Branch = "animals", Effect = "animals", Value = 1, Parent = "animals4", Col = 2, Row = 6 },
 
-		-- Construction : vers le bas puis à gauche.
-		{ Key = "build1", Branch = "build", Effect = "buildSpeed", Value = 0.2, Parent = "root", Col = 4, Row = 4 },
-		{ Key = "build2", Branch = "build", Effect = "buildSpeed", Value = 0.2, Parent = "build1", Col = 4, Row = 5 },
-		{ Key = "reach1", Branch = "build", Effect = "buildReach", Value = 2, Parent = "build2", Col = 3, Row = 5 },
-		{ Key = "build3", Branch = "build", Effect = "buildSpeed", Value = 0.2, Parent = "reach1", Col = 2, Row = 5 },
-		{ Key = "reach2", Branch = "build", Effect = "buildReach", Value = 2, Parent = "build3", Col = 1, Row = 5 },
+		-- Construction : troisième colonne.
+		{ Key = "build1", Branch = "build", Effect = "buildSpeed", Value = 0.2, Parent = "root", Col = 3, Row = 2 },
+		{ Key = "build2", Branch = "build", Effect = "buildSpeed", Value = 0.2, Parent = "build1", Col = 3, Row = 3 },
+		{ Key = "reach1", Branch = "build", Effect = "buildReach", Value = 2, Parent = "build2", Col = 3, Row = 4 },
+		{ Key = "build3", Branch = "build", Effect = "buildSpeed", Value = 0.2, Parent = "reach1", Col = 3, Row = 5 },
+		{ Key = "reach2", Branch = "build", Effect = "buildReach", Value = 2, Parent = "build3", Col = 3, Row = 6 },
 
-		-- Planète : vers la gauche puis en haut.
-		{ Key = "trees1", Branch = "planet", Effect = "trees", Value = 2, Parent = "root", Col = 3, Row = 3 },
-		{ Key = "trees2", Branch = "planet", Effect = "trees", Value = 2, Parent = "trees1", Col = 2, Row = 3 },
-		{ Key = "trees3", Branch = "planet", Effect = "trees", Value = 2, Parent = "trees2", Col = 1, Row = 3 },
-		{ Key = "composter1", Branch = "planet", Effect = "composters", Value = 1, Parent = "trees3", Col = 1, Row = 2 },
-		{ Key = "trees4", Branch = "planet", Effect = "trees", Value = 2, Parent = "composter1", Col = 1, Row = 1 },
-		{ Key = "composter2", Branch = "planet", Effect = "composters", Value = 1, Parent = "trees4", Col = 2, Row = 1 },
+		-- Planète : quatrième colonne.
+		{ Key = "trees1", Branch = "planet", Effect = "trees", Value = 2, Parent = "root", Col = 4, Row = 2 },
+		{ Key = "trees2", Branch = "planet", Effect = "trees", Value = 2, Parent = "trees1", Col = 4, Row = 3 },
+		{ Key = "trees3", Branch = "planet", Effect = "trees", Value = 2, Parent = "trees2", Col = 4, Row = 4 },
+		{ Key = "composter1", Branch = "planet", Effect = "composters", Value = 1, Parent = "trees3", Col = 4, Row = 5 },
+		{ Key = "trees4", Branch = "planet", Effect = "trees", Value = 2, Parent = "composter1", Col = 4, Row = 6 },
+		{ Key = "composter2", Branch = "planet", Effect = "composters", Value = 1, Parent = "trees4", Col = 4, Row = 7 },
 	} :: { Node },
 }
 

@@ -496,6 +496,9 @@ StudioTools.watch(function(name: string, value: number)
 			session:visit(value)
 		elseif name == "TestPlanet" then
 			StudioTools.advance(session.sim, value)
+		elseif name == "TestRebirthPoints" then
+			session.sim.data.rebirthPoints += value
+			session:resend()
 		elseif name == "TestUnique" then
 			StudioTools.giveUniqueTrees(session.sim, value)
 		elseif name == "TestSeeds" then

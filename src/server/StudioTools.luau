@@ -11,6 +11,7 @@
 --   game.ServerStorage:SetAttribute("TestResource", 50000)   Poussière d'étoile donnée
 --   game.ServerStorage:SetAttribute("TestRelics", 3)         reliques données au hasard
 --   game.ServerStorage:SetAttribute("TestPlanet", 12)        renaissances jusqu'à la planète 12
+--   game.ServerStorage:SetAttribute("TestRebirthPoints", 10) points de l'arbre de rebirth donnés
 --   game.ServerStorage:SetAttribute("TestFriends", true)     tous les joueurs sont amis
 --   game.ServerStorage:SetAttribute("TestStore", true)       boutique d'essai, sans Robux
 --   game.ServerStorage:SetAttribute("TestPasses", "all")     pass possédés ("coins,offline")
@@ -278,6 +279,7 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 		"TestResource",
 		"TestRelics",
 		"TestPlanet",
+		"TestRebirthPoints",
 		"TestUnique",
 		"TestSeeds",
 		"TestRare",
@@ -294,6 +296,7 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 					name == "TestVisit"
 					or name == "TestRelics"
 					or name == "TestPlanet"
+					or name == "TestRebirthPoints"
 					or name == "TestUnique"
 					or name == "TestSeeds"
 					or name == "TestRare"

@@ -6,8 +6,8 @@ Dernière mise à jour : 1er décembre 2026
 
 - Phases **0 à 8**, mode Auto, aide `TestTurbo` et **retours de jeu (lot 1)** validés, dans `main`
   (pas envoyés sur GitHub depuis `e514bab`). Tests : 212 réussis (01/12).
-- Lot 2 : chantiers 1 à 9 dans `main` (sauvegarde **v12**). L'arbre de rebirth est fusionné sans
-  avoir été essayé en jeu : à essayer.
+- Lot 2 : chantiers 1 à 9 dans `main` (sauvegarde **v12**). Arbre de rebirth essayé en jeu, forme
+  refaite en quatre colonnes et validée.
 
 ## Prochaine étape : retours lot 2 (une branche et une session par chantier, dans cet ordre)
 
@@ -15,9 +15,9 @@ Dernière mise à jour : 1er décembre 2026
    animaux, plantation une par une, observatoire~~ : faits. Performances pas essayées en jeu
    sans TestTurbo.
 8. ~~Une seule ressource~~ : faite.
-9. ~~Arbre de rebirth~~ : fait, à essayer (panneau du lobby, achat des cases, composteur en plus
-   à poser depuis « Machines »). Dessin du panneau jamais vu en jeu.
-10. Tout à la fin : réglage **qualité haute / basse** (téléphone ou ordinateur). Penser à
+9. ~~Arbre de rebirth~~ : fait et validé (racine en haut, 4 colonnes ; `TestRebirthPoints`).
+10. **Pose automatique des machines** (idée du 01/12) : à préciser avec l'utilisateur.
+11. Tout à la fin : réglage **qualité haute / basse** (téléphone ou ordinateur). Penser à
    l'observatoire : ~14 000 pièces avec les 11 planètes.
 
 Ensuite : graphismes, puis boutique (l'utilisateur crée 4 pass et 2 produits, `README.md`).
@@ -36,6 +36,8 @@ Ensuite : graphismes, puis boutique (l'utilisateur crée 4 pass et 2 produits, `
 - La Poussière d'étoile ne se voit qu'au marchand et en visite : pas de compteur à l'écran sinon.
 
 ## Décisions récentes
+- 01/12 : l'arbre de rebirth n'a plus la forme en moulinet (elle rappelait une croix gammée).
+  Sans `rojo serve` connecté, Studio garde un code à moitié à jour : on tombe dans le vide.
 - 01/12 : **arbre de rebirth** (v12) sur le panneau de l'ancien autel : 1 point par rebirth, 22 cases
   à 1 point (racine +10 % vitesse, branches Vitesse, Animaux, Construction, Planète, en moulinet).
   Arbre complet : +5 % de vitesse par point gardé. Les achats de l'autel sont rendus en points.
