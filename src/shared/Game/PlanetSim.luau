@@ -540,6 +540,17 @@ end
 
 -- Une relique donnée d'un coup (aide de test).
 -- Choisit qui peut venir en visite (voir Guests). Faux si rien n'a changé.
+-- Débloque le mode Auto (une seule fois ; gardé au rebirth). Le client a vérifié le favori
+-- avec Roblox : le serveur, lui, ne peut pas le savoir.
+function PlanetSim.unlockAuto(self: Sim): boolean
+	if self.data.autoUnlocked then
+		return false
+	end
+	self.data.autoUnlocked = true
+	SimCore.emit(self, { type = "inventory" })
+	return true
+end
+
 function PlanetSim.setGuests(self: Sim, setting: string): boolean
 	if not Guests.isSetting(setting) or self.data.guests == setting then
 		return false

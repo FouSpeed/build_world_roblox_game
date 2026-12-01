@@ -29,6 +29,7 @@ export type Menus = {
 	reborn: () -> (), -- le rebirth (retour à la planète 1)
 	guests: () -> (),
 	store: () -> (),
+	auto: () -> (), -- le mode Auto : la fenêtre qui le débloque, puis marche / arrêt
 }
 
 -- Quels boutons de menu montrer, et lequel faire clignoter ("machines", "trees" ou "skills").
@@ -56,6 +57,8 @@ export type Hud = {
 	sideButtons: (self: Hud, shown: SideButtons) -> (),
 	-- Le texte du bouton de décollage (« Niveau suivant » sur la planète 11).
 	rebirthLabel: (self: Hud, text: string) -> (),
+	-- Le bouton Auto : "locked", "off" ou "on" ; nil le cache.
+	auto: (self: Hud, state: string?) -> (),
 }
 
 local Hud = {}
@@ -88,9 +91,13 @@ function Hud.new(menus: Menus): Hud
 	local blocks = resourceRow(3, Kit.Colors.Blocks, "hud.blocks")
 
 	-- La boutique Robux, sous les ressources, et le temps de boost qui reste.
-	local store = Kit.button(root, UDim2.fromOffset(190, 46), UDim2.fromOffset(10, 172), Color3.fromRGB(225, 160, 30), menus.store)
+	-- La boutique Robux, sous les ressources, et à côté le bouton du mode Auto.
+	local store = Kit.button(root, UDim2.fromOffset(104, 46), UDim2.fromOffset(10, 172), Color3.fromRGB(225, 160, 30), menus.store)
 	store.Text = Locale.text("store.button")
-	store.TextSize = 22
+	store.TextSize = 20
+	local autoButton = Kit.button(root, UDim2.fromOffset(80, 46), UDim2.fromOffset(120, 172), Kit.Colors.Grey, menus.auto)
+	autoButton.TextSize = 19
+	autoButton.Text = Locale.text("auto.locked")
 	local boostPanel = Kit.frame(root, UDim2.fromOffset(190, 36), UDim2.fromOffset(10, 224))
 	boostPanel.Visible = false
 	local boostText = Kit.label(boostPanel, UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), 22)
@@ -324,6 +331,16 @@ function Hud.new(menus: Menus): Hud
 
 		rebirthLabel = function(_, text: string)
 			sideButtonList.rebirth.Text = text
+		end,
+
+		auto = function(_, state: string?)
+			autoButton.Visible = state ~= nil
+			if state then
+				autoButton.Text = Locale.text(`auto.{state}`)
+				autoButton.BackgroundColor3 = if state == "on" then Kit.Colors.Green
+					elseif state == "off" then Kit.Colors.Blue
+					else Kit.Colors.Grey
+			end
 		end,
 
 		sideButtons = function(_, shown: SideButtons)

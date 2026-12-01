@@ -94,6 +94,8 @@ export type Data = {
 	-- Phase 8 : la dorée garantie de la première partie est déjà attrapée (gardée au rebirth).
 	-- Le premier œuf au moins Rare se repère avec `eggsTotal == 0`.
 	starterGolden: boolean,
+	-- Le mode Auto (pilote automatique), débloqué en aimant le jeu et en le mettant en favori.
+	autoUnlocked: boolean,
 }
 
 local PlayerData = {
@@ -147,6 +149,7 @@ function PlayerData.template(): Data
 		altar = {},
 		creatureUpgrades = {},
 		starterGolden = false,
+		autoUnlocked = false,
 	}
 end
 
@@ -279,6 +282,7 @@ function PlayerData.migrate(data: Data)
 	if loaded < 7 then
 		data.starterGolden = data.playTime > 60
 	end
+	data.autoUnlocked = data.autoUnlocked or false
 	local history = {}
 	for _, past in data.history do
 		if past.planet <= PlanetCatalog.Count then
