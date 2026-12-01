@@ -107,7 +107,7 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `TestAbsence` | secondes | Simule une absence et affiche le bilan (pendant la partie) |
 | `TestTrees` | nombre | Plante des arbres au hasard, au-delà de la limite (fluidité : 40) |
 | `TestFill` | de 0 à 1 | Remplit la planète (`1` : terminée) ; pour le refaire sur la suivante, retirer d'abord l'attribut |
-| `TestResource` | nombre | Donne des ressources de planète (toutes) |
+| `TestResource` | nombre | Donne de la Poussière d'étoile |
 | `TestVisit` | numéro | Retour direct sur une planète terminée (`1` : la Terre), sans passer par l'observatoire ; son portail y ramène |
 | `TestRelics` | nombre | Donne des reliques au hasard (un doublon fait monter la relique) |
 | `TestPlanet` | numéro | Termine les planètes et renaît jusqu'à celle-ci (`12` : trois pages à l'observatoire) |

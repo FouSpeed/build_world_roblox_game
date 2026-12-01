@@ -88,7 +88,7 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `"TestFill", 1` | Remplit la planète (`0.5` : à moitié) ; retirer l'attribut avant de recommencer |
 | `"TestPlanet", 5` | Termine les planètes jusqu'à la planète 5 (`11` : le Nexus niveau 1, `12` : niveau 2) |
 | `"TestVisit", 1` | Retour direct sur une planète terminée (`1` : la Terre) |
-| `"TestResource", 50000` | Donne des ressources de planète |
+| `"TestResource", 50000` | Donne de la Poussière d'étoile |
 | `"TestRelics", 3` | Donne 3 reliques au hasard |
 | `"TestUnique", 1` | Met un arbre unique dans le sac |
 | `"TestRare", 1` | Une dorée à quelques pas de toi (`2` : une arc-en-ciel) ; à refaire autant qu'on veut |

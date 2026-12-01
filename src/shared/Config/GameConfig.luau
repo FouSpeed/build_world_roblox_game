@@ -87,12 +87,6 @@ local GameConfig = {
 		LeavesPerSecond = 3,
 	},
 
-	-- Planètes terminées : leurs arbres produisent la ressource de la planète
-	-- (`ResourcePerSecond`), qui attend au sol, en sacs, que le joueur vienne la ramasser.
-	Resource = {
-		MaxPiles = 60, -- sacs affichés au plus ; au-delà, ils grossissent (rien n'est perdu)
-	},
-
 	-- Bonus d'amis (phase 8) : par ami Roblox présent sur le serveur, vitesse et pièces, en jeu
 	-- seulement ; `Max` amis comptent au plus.
 	Friends = {

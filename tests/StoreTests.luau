@@ -286,19 +286,6 @@ suite:test("ramassage automatique : feuilles trois fois plus loin, sac limité",
 	check(reached(true, false), "à portée avec le pass")
 	check(not reached(true, true), "sac plein : la feuille reste")
 	near(Store.pickupReach(PlayerData.template()) * 3, GameConfig.Reach.Pickup * 3, "rayon de base")
-
-	local function pile(pass: boolean): boolean
-		local sim = secondPlanet()
-		sim.data.passes.pickup = pass or nil
-		sim.data.history[1].waiting = 1
-		check(sim:enterVisit(1), "visite")
-		local visit = sim.visit :: any
-		local id, found = next(visit.piles)
-		check(id, "un sac")
-		sim:step(0.1, away(found.up, 8, visit.surface.radius))
-		return visit.piles[id] == nil
-	end
-	check(not pile(false) and pile(true), "sac de ressource")
 	return nil
 end)
 
@@ -390,7 +377,7 @@ suite:test("ancienne sauvegarde : champs ajoutés, rien d'effacé", function()
 	saved.passes, saved.boost, saved.voidSeeds, saved.receipts = nil, nil, nil, nil
 	local before: any = copy(saved)
 	PlayerData.migrate(saved)
-	check(saved.version == PlayerData.VERSION and PlayerData.VERSION == 10, "version")
+	check(saved.version == PlayerData.VERSION and PlayerData.VERSION == 11, "version")
 	check(count(saved.passes) == 0 and saved.boost == 0 and saved.voidSeeds == 0 and #saved.receipts == 0, "champs")
 	check(saved.coins == before.coins and saved.crystals == 2 and saved.planet == before.planet, "valeurs")
 	check(#saved.trees == #before.trees and #saved.tiles == #before.tiles, "arbres et tuiles")

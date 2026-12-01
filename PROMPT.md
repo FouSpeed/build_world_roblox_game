@@ -64,7 +64,7 @@ Le joueur se trouve sur une petite planète presque vide : quelques tuiles de te
 | Pièces | Arbres, chaque seconde | Achats sur l'île commune |
 | XP | Pose et recyclage | Niveaux et points de compétence |
 | Cristaux de renaissance | Renaissance | Plus de pièces et production plus rapide, en permanence |
-| Ressource de planète | Retour sur une planète terminée | Améliorations permanentes liées à cette planète |
+| Poussière d'étoile | Planètes terminées et niveaux de Nexus, versée directement | Améliorations du marchand des planètes |
 
 ## 6. Progression
 
@@ -173,18 +173,18 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 - Possible quand la planète est complétée à **100 %**.
 - **Remis à zéro** pour la nouvelle planète : feuilles, blocs, pièces, machines.
 - Les **arbres restent sur l'ancienne planète** ; la nouvelle planète commence avec un arbre basique.
-- **Conservé** : XP et compétences, animaux, reliques, cristaux de renaissance, ressources de planète et leurs améliorations, arbres et graines rangés dans l'inventaire, achats Robux.
+- **Conservé** : XP et compétences, animaux, reliques, cristaux de renaissance, Poussière d'étoile et améliorations du marchand, arbres et graines rangés dans l'inventaire, achats Robux.
 - L'amélioration du sac est **remise à zéro**, mais chaque renaissance augmente la capacité des sacs de **25 %**.
 
 ### Liste des planètes
-| N° | Planète | Ressource de planète |
+| N° | Planète | Onglet du marchand |
 |---|---|---|
-| 1 | Terre (terre et herbe) | Humus |
-| 2 | Roche | Quartz |
-| 3 | Désert | Ambre |
-| 4 | Océan et glace | Perle |
-| 5 | Lave | Obsidienne |
-| 6+ | Planètes générées sans fin | Poussière d'étoile |
+| 1 | Terre (terre et herbe) | Terre |
+| 2 | Roche | Roche |
+| 3 | Désert | Désert |
+| 4 | Océan et glace | Océan |
+| 5 | Lave | Lave |
+| 6+ | Planètes générées sans fin | Lointaines (Nexus : Nexus) |
 
 - Chaque nouvelle planète apporte de nouveaux matériaux, chacun avec sa **propre machine de recyclage**.
 - La planète **Roche** se construit uniquement avec des blocs de roche ; la machine offerte au départ y transforme les feuilles de ses arbres en blocs de roche.
@@ -234,7 +234,7 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 - **Ciel** : le ciel de nuit, quelques étoiles filantes et une poussière scintillante près de la plateforme. Ni nouveau son ni téléchargement.
 - **Planètes** : en arc et dans l'ordre, avec leurs vraies tuiles et leurs arbres (rendu allégé). On touche une planète pour ouvrir sa fiche.
 - **Pages de 5** : au-delà de cinq planètes, deux grosses flèches à l'écran changent de groupe, avec un repère (« Planètes 3 à 7 »). Les groupes se comptent depuis la plus récente ; on arrive sur les 5 dernières.
-- **Fiche** : planète terminée : nom, ressource, production par heure, quantité en attente, « Y aller ». Planète en cours : nom et pourcentage construit, sans bouton.
+- **Fiche** : planète terminée : nom, Poussière d'étoile produite par heure, « Y aller ». Planète en cours : nom et pourcentage construit, sans bouton.
 - Le portail d'une planète visitée **ramène à l'observatoire**.
 
 ### Reliques
@@ -247,7 +247,7 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 | Engrenage doré | vitesse de recyclage (composteurs et animaux) |
 | Truelle étoilée | vitesse de pose (poseurs et animaux) |
 | Livre magique | XP |
-| Goutte de planète | ressource de planète |
+| Goutte de planète | Poussière d'étoile |
 
 - **Une seule de chaque** : +10 % au niveau 1, puis +5 % par doublon, jusqu'au **niveau 5** (+30 %). Une relique au niveau 5 ne tombe plus ; quand les six y sont, plus rien ne tombe.
 - **Chute** : 1 chance sur 1 000 par bloc recyclé (composteurs et animaux), **en jeu seulement** (rien hors ligne). Les blocs offerts par « Blocs en bonus » ne comptent pas.
@@ -259,37 +259,38 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 
 ### Retour sur une planète terminée
 - Elle garde son apparence et ses arbres. Pas de machines ni de construction, mais le joueur peut toujours y enlever des arbres et en planter.
-- Sa ressource **dépend de ses arbres** : plus il y a d'arbres, et plus ils sont **rares et de haut niveau**, plus elle en produit.
-- Elle **continue de produire quand le joueur n'y est pas**. Quand il est déconnecté, comme le reste : à **50 %** pendant **4 heures** au maximum.
-- Sa ressource **apparaît peu à peu à la surface** et se ramasse en marchant, avec l'aide des animaux.
-- Les animaux **ramasseurs** actifs **suivent le joueur** sur la planète terminée ; les poseurs et les recycleurs continuent sur la planète en cours.
-- Elle s'accumule **sans plafond** tant qu'elle n'est pas ramassée.
+- **Une seule ressource**, la **Poussière d'étoile**, commune à toutes les planètes (lot 2, chantier 8).
+  Elle **dépend des arbres** : plus il y a d'arbres, et plus ils sont **rares et de haut niveau**, plus
+  la planète en produit.
+- Elle est **versée directement** au joueur, où qu'il soit : rien à ramasser, pas de sacs. Quand il est
+  déconnecté, comme le reste : à **50 %** pendant **4 heures** au maximum.
+- Les animaux restent tous au travail sur la planète en cours pendant une visite.
 - Quand le joueur est sur place, les arbres peuvent **faire tomber des graines** de cette planète (mêmes chances qu'ailleurs). Ces graines **ne s'achètent pas**.
 - La planète en cours **continue de produire** pendant ce temps.
-- Chaque ressource achète des améliorations permanentes liées à sa planète, chez un **marchand des planètes** sur l'île commune.
+- La Poussière d'étoile achète des améliorations permanentes chez un **marchand des planètes** sur l'île commune, rangées en onglets par planète.
 
 ### Marchand des planètes
 - Sur l'île commune, à l'écart du marchand habituel : un stand violet et bleu nuit tenu par un petit astronaute, avec des planètes miniatures.
-- Chaque amélioration a **10 niveaux** de **+5 %** (+50 % au maximum) ; chaque niveau coûte **1,5 fois** le précédent, à partir de **90** (environ 41 000 pour les quatre de l'Humus, soit 3 à 4 jours).
-- Rien n'est vendu avant d'avoir terminé la planète de la ressource.
+- Chaque amélioration a **10 niveaux** de **+5 %** (+50 % au maximum) ; chaque niveau coûte **1,5 fois** le précédent, à partir de **90** (environ 41 000 pour les quatre d'un onglet).
+- Les améliorations d'un onglet ne sont vendues qu'une fois une planète de l'onglet terminée (Nexus : un niveau rempli).
 
-| Amélioration (Humus) | Effet par niveau | Portée |
+| Amélioration (onglet Terre) | Effet par niveau | Portée |
 |---|---|---|
 | Terreau doré | +5 % de pièces des arbres | partout |
 | Feuillage touffu | +5 % de feuilles des arbres | partout |
 | Pluie de graines | +5 % de chances qu'une graine tombe (raretés inchangées) | partout |
-| Terre fertile | +5 % d'Humus produit | la Terre |
+| Terre fertile | +5 % de Poussière d'étoile produite | la Terre |
 
-Chaque ressource suivante vend aussi **quatre améliorations**, aux mêmes niveaux et aux mêmes prix, dont une pour sa propre production. Elles s'additionnent avec les compétences et entre elles.
+Chaque onglet suivant vend aussi **quatre améliorations**, aux mêmes niveaux et aux mêmes prix, dont une pour la production de ses planètes. Elles s'additionnent avec les compétences et entre elles.
 
-| Ressource | Améliorations (effet par niveau) |
+| Onglet | Améliorations (effet par niveau) |
 |---|---|
-| Quartz (l'atelier) | recyclage +5 %, pose +5 %, capacité du sac +5 %, Quartz produit +5 % |
-| Ambre (l'aventure) | XP +5 %, ramassage des ramasseurs et animaux +5 %, blocs en bonus +1 %, Ambre produit +5 % |
-| Perle (le repos) | production hors ligne +2 % (de 50 à 70 %), pousse des arbres +5 %, vitesse de marche +1 %, Perle produite +5 % |
-| Obsidienne (la puissance) | pièces des arbres +5 %, recyclage +5 %, pose +5 %, Obsidienne produite +5 % |
+| Roche (l'atelier) | recyclage +5 %, pose +5 %, capacité du sac +5 %, production de la Roche +5 % |
+| Désert (l'aventure) | XP +5 %, ramassage des ramasseurs et animaux +5 %, blocs en bonus +1 %, production du Désert +5 % |
+| Océan (le repos) | production hors ligne +2 % (de 50 à 70 %), pousse des arbres +5 %, vitesse de marche +1 %, production de l'Océan +5 % |
+| Lave (la puissance) | pièces des arbres +5 %, recyclage +5 %, pose +5 %, production de la Lave +5 % |
 
-La **Poussière d'étoile** vend quatre améliorations **sans niveau maximal**, à +2 % par niveau : pièces des arbres, feuilles des arbres, recyclage et Poussière d'étoile produite. Le premier niveau coûte 90, chaque suivant **20 % de plus**.
+L'onglet **Lointaines** (planètes générées) vend quatre améliorations **sans niveau maximal**, à +2 % par niveau : pièces des arbres, feuilles des arbres, recyclage et production des planètes générées. Le premier niveau coûte 90, chaque suivant **20 % de plus**.
 
 ## 8. Multijoueur
 
@@ -320,8 +321,8 @@ La **Poussière d'étoile** vend quatre améliorations **sans niveau maximal**, 
 - Boosts temporaires (produits développeur) : production ×2 pendant 30 minutes.
 - **Graine du vide** (produit développeur) : graine spéciale vendue uniquement dans la boutique (section 6, « Arbres »).
 - **Hors ligne 12 heures** : la durée vaut pour toute la production hors ligne **et la montée de niveau des arbres** hors connexion (4 heures sans le pass).
-- **Ramassage automatique** : le joueur attire les feuilles, les graines et les ressources de planète dans un rayon environ **trois fois plus grand** ; le sac garde sa limite.
-- **Boost ×2** : double les feuilles, les pièces, la vitesse des machines et des animaux et les ressources de planète. Il **ne change ni les niveaux ni les chances** (plus de feuilles fait tout de même tomber plus de graines). Son temps ne s'écoule qu'en jeu, et chaque achat l'ajoute au temps restant.
+- **Ramassage automatique** : le joueur attire les feuilles et les graines dans un rayon environ **trois fois plus grand** ; le sac garde sa limite.
+- **Boost ×2** : double les feuilles, les pièces, la vitesse des machines et des animaux et la Poussière d'étoile. Il **ne change ni les niveaux ni les chances** (plus de feuilles fait tout de même tomber plus de graines). Son temps ne s'écoule qu'en jeu, et chaque achat l'ajoute au temps restant.
 - Le pass « pièces ×2 » et le boost **se multiplient** (pièces ×4).
 - Prix prévus en Robux : pièces ×2 **199**, 2 animaux de plus **149**, ramassage automatique **99**, hors ligne 12 heures **99**, boost **49**, graine du vide **79**. La boutique affiche les prix réglés sur Roblox.
 - Le jeu doit être **entièrement finissable sans payer**.
@@ -410,10 +411,10 @@ sont laissés à ton choix (à dire dans le compte rendu de l'étape).
   3 000 tuiles). Ensuite, chaque niveau coûte plus de feuilles par bloc.
 - **Ses blocs deviennent de plus en plus beaux** avec le niveau : couleurs plus riches, puis motifs,
   reflets, lueur et petites particules aux paliers hauts.
-- Chaque niveau rempli rapporte des **Éclats de noyau**, d'autant plus que le niveau est haut.
-- Les Éclats achètent chez le marchand des planètes des améliorations **sans niveau maximal** (+2 % par
+- Chaque niveau rempli rapporte de la **Poussière d'étoile**, d'autant plus que le niveau est haut.
+- L'onglet Nexus du marchand des planètes vend des améliorations **sans niveau maximal** (+2 % par
   niveau, chaque niveau 20 % plus cher) : vitesse de recyclage, feuilles des arbres, capacité du sac,
-  pièces des créatures. Ils sont gardés au rebirth.
+  pièces des créatures. Elles sont gardées au rebirth.
 
 ### Rebirth
 - **Condition** : rebirth 1 = remplir le niveau 1 de la planète 11 ; rebirth n (n ≥ 2) = remplir le niveau
@@ -423,7 +424,7 @@ sont laissés à ton choix (à dire dans le compte rendu de l'étape).
   blocs, composteurs, amélioration du sac. Les arbres posés issus de graines vont dans l'inventaire avec
   leur niveau ; les arbres basiques disparaissent.
 - **Gardé** : animaux, compétences et XP, reliques et socles ouverts, graines et arbres de l'inventaire,
-  ressources de planète et améliorations du marchand, Éclats, achats Robux.
+  Poussière d'étoile et améliorations du marchand, achats Robux.
 - **Rapporte** :
   - un **bonus permanent** : +50 % de vitesse (feuilles, recyclage, animaux) et +50 % de pièces par
     rebirth ;
@@ -431,8 +432,8 @@ sont laissés à ton choix (à dire dans le compte rendu de l'étape).
 - Les **cristaux** restent le bonus de chaque décollage, pour une partie : ils repartent à zéro au
   rebirth. Le décollage continue d'ajouter **5 niveaux** au maximum des compétences et **+25 %** au sac,
   sans remise à zéro (choix de la phase 7 : sinon la première partie ralentirait trop).
-- Une planète vidée par le rebirth ne produit plus sa ressource avant d'être terminée à nouveau ; la
-  ressource qui attendait au sol est ramassée. Les socles des reliques restent ouverts, et chaque planète
+- Une planète vidée par le rebirth ne produit plus de Poussière d'étoile avant d'être terminée à
+  nouveau. Les socles des reliques restent ouverts, et chaque planète
   refaite redonne sa relique garantie.
 
 ### Autel du rebirth (île commune)
@@ -446,7 +447,7 @@ sont laissés à ton choix (à dire dans le compte rendu de l'étape).
 
 ### Créatures et pièces
 - Les **pièces viennent seulement des créatures**. Les arbres donnent les feuilles, les graines et la
-  ressource de planète, plus de pièces.
+  Poussière d'étoile, plus de pièces.
 - **Une créature par planète** : papillons (Terre), lucioles (Roche), scarabées (Désert), petits poissons
   volants (Océan et glace), salamandres (Lave), lucioles cosmiques (planètes générées) ; planète 11 à
   proposer.

@@ -31,7 +31,7 @@ local CHANGES = { machines = true, trees = true, inventory = true, animals = tru
 -- terminée. Tout le reste (messages, œufs, reliques) ne regarde que le propriétaire.
 local GUEST_EVENTS = {
 	current = { tile = true, leaf = true, leafGone = true, animal = true, creature = true, creatureGone = true },
-	visit = { visitAnimal = true, pile = true, pileGone = true },
+	visit = {},
 }
 
 export type Session = {
@@ -233,19 +233,15 @@ function PlayerSession.new(
 			planet = data.planet,
 			placed = sim.surface.placedCount,
 			clock = data.clock,
-			resources = data.resources,
+			stardust = math.floor(data.stardust),
 			boost = math.ceil(data.boost),
 		}
 	end
 
 	-- L'horloge des arbres n'y figure pas : le client la fait avancer lui-même.
 	local function economySignature(values: any): string
-		local resources = ""
-		for _, resource in PlanetCatalog.Resources do
-			resources ..= `/{values.resources[resource] or 0}`
-		end
 		return `{values.coins}/{values.blocks}/{values.leaves}/{values.hopper}/{values.xp}/{values.bagLevel}/`
-			.. `{values.crystals}/{values.tutorial}/{values.planet}/{values.placed}/{values.boost}{resources}`
+			.. `{values.crystals}/{values.tutorial}/{values.planet}/{values.placed}/{values.boost}/{values.stardust}`
 	end
 
 	-- La planète terminée visitée, telle que le client doit la dessiner.
@@ -254,18 +250,14 @@ function PlayerSession.new(
 		if not visit then
 			return nil
 		end
-		local piles = {}
-		for _, pile in visit.piles do
-			table.insert(piles, { id = pile.id, up = pile.up, amount = pile.amount })
-		end
-		return { planet = visit.past.planet, trees = visit.past.trees, piles = piles }
+		return { planet = visit.past.planet, trees = visit.past.trees }
 	end
 
-	-- Les planètes terminées telles que l'observatoire les montre : arbres et ressource au sol.
+	-- Les planètes terminées telles que l'observatoire les montre : leurs arbres.
 	local function observatoryState()
 		local planets = {}
 		for _, past in sim.data.history do
-			table.insert(planets, { planet = past.planet, trees = past.trees, waiting = past.waiting })
+			table.insert(planets, { planet = past.planet, trees = past.trees })
 		end
 		return planets
 	end
@@ -402,9 +394,6 @@ function PlayerSession.new(
 				continue
 			end
 			local copy = table.clone(event)
-			if kind == "visitAnimal" then
-				copy.type = "animal"
-			end
 			if not (changed.animals and copy.type == "animal") then
 				table.insert(sent, copy)
 			end
@@ -505,9 +494,6 @@ function PlayerSession.new(
 						or kind == "creatureGone"
 					then
 						continue
-					elseif kind == "visitAnimal" then
-						kind = "animal"
-						event.type = kind
 					end
 				end
 				-- La liste complète des animaux remplace leurs déplacements en attente.

@@ -24,7 +24,7 @@ export type Summary = {
 	leaves: number,
 	blocks: number,
 	tiles: number,
-	resources: { [string]: number }, -- ressource arrivée sur les planètes terminées
+	stardust: number, -- Poussière d'étoile versée par les planètes terminées
 }
 
 local Offline = {}
@@ -79,16 +79,14 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 
 	-- Arbres : les niveaux montent pendant l'absence, donc on avance par tranches.
 	local coins, leaves = 0, 0
-	local resources: { [string]: number } = {}
+	local stardust = 0
 	local chunks = math.max(1, math.ceil(duration / rules.ChunkSeconds))
 	local step = duration / chunks
 	for index = 1, chunks do
 		local clock = data.clock + (index - 0.5) * step * growth
 		-- Les pièces : les créatures que les animaux ramasseurs attrapent.
 		coins += Economy.income(data) * step * efficiency
-		for key, amount in Visit.produce(data, step * efficiency, clock) do
-			resources[key] = (resources[key] or 0) + amount
-		end
+		stardust += Visit.produce(data, step * efficiency, clock)
 		for _, tree in data.trees do
 			local rate = Economy.leafRate(tree.kind, Economy.levelOf(data, tree, clock))
 			leaves += rate * leafSpeed * step * efficiency
@@ -128,9 +126,6 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 		end
 	end
 
-	for key, amount in resources do
-		resources[key] = math.floor(amount)
-	end
 	data.boost = boost
 	FriendBonus.set(data, friends)
 	return {
@@ -141,7 +136,7 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 		leaves = collected,
 		blocks = blocks,
 		tiles = tiles,
-		resources = resources,
+		stardust = math.floor(stardust),
 	}
 end
 

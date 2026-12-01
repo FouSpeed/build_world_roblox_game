@@ -5,7 +5,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LootConfig = require(Shared.Config.LootConfig)
-local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local StoreConfig = require(Shared.Config.StoreConfig)
 local Economy = require(Shared.Game.Economy)
 local Loot = require(Shared.Game.Loot)
@@ -153,12 +152,11 @@ function TreePage.page(actions: Actions): Window.Page
 			local level = Economy.treeLevel(tree.growth)
 			local detail
 			if ClientState.visit then
-				-- Sur une planète terminée, un arbre apporte sa ressource et pas de pièces.
+				-- Sur une planète terminée, un arbre apporte de la Poussière d'étoile.
 				local planted = { id = tree.id, tile = 0, kind = tree.kind, birth = -tree.growth }
 				detail = Locale.text("trees.stored.desc.resource", {
 					level = level,
 					n = Locale.decimal(Economy.resourceRate(data, planet, { planted }, 0) * 60),
-					resource = Locale.text(`resource.{PlanetCatalog.get(planet).Resource}`),
 				})
 			else
 				detail = Locale.text("trees.stored.desc", {

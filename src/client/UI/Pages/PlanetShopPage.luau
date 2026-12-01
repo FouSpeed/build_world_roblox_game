@@ -1,6 +1,6 @@
 --!strict
--- « Marchand des planètes » : les améliorations permanentes payées avec les ressources des
--- planètes terminées. Le serveur vérifie et décide.
+-- « Marchand des planètes » : les améliorations permanentes payées en Poussière d'étoile, un
+-- onglet par famille de planètes terminée. Le serveur vérifie et décide.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -16,37 +16,32 @@ local Window = require(script.Parent.Parent.Window)
 
 local PlanetShopPage = {}
 
--- `tab` : la ressource montrée (un onglet par ressource connue) ; nil : la première.
+-- `tab` : la famille montrée (un onglet par famille ouverte) ; nil : la première.
 function PlanetShopPage.page(tab: string?): Window.Page
 	local data = ClientState.data
+	local balance = data.stardust
 	local rows: { Window.Row } = {}
-	local listed: { [string]: boolean } = {}
 	local tabs: { Window.Tab } = {}
 	local shown: string? = nil
-	for _, resource in PlanetCatalog.Resources do
-		if PlanetUpgrades.unlocked(data, resource) then
-			table.insert(tabs, { key = resource, text = Locale.text(`resource.{resource}`) })
-			if not shown or resource == tab then
-				shown = resource
+	for _, family in PlanetCatalog.Families do
+		if PlanetUpgrades.unlocked(data, family) then
+			table.insert(tabs, { key = family, text = Locale.text(`family.{family}`) })
+			if not shown or family == tab then
+				shown = family
 			end
 		end
 	end
+	-- En tête, ce que le joueur possède.
+	if shown then
+		table.insert(rows, {
+			title = Locale.text("planetShop.balance", { n = Locale.number(balance) }),
+		})
+	end
 
 	for _, upgrade in PlanetUpgradeConfig.Upgrades do
-		local resource = upgrade.Resource
-		if resource ~= shown then
+		if upgrade.Family ~= shown then
 			continue
 		end
-		local name = Locale.text(`resource.{resource}`)
-		local balance = data.resources[resource] or 0
-		-- Un intertitre par ressource, avec ce que le joueur en possède.
-		if not listed[resource] then
-			listed[resource] = true
-			table.insert(rows, {
-				title = Locale.text("planetShop.balance", { resource = name, n = Locale.number(balance) }),
-			})
-		end
-
 		local key = upgrade.Key
 		local level = PlanetUpgrades.level(data, key)
 		local price = PlanetUpgrades.price(data, key)
@@ -55,7 +50,7 @@ function PlanetShopPage.page(tab: string?): Window.Page
 			local color = if balance >= price then Kit.Colors.Green else Kit.Colors.Grey
 			buttons = {
 				{
-					text = Locale.text("price.resource", { n = Locale.number(price), resource = name }),
+					text = Locale.text("price.stardust", { n = Locale.number(price) }),
 					color = color,
 					run = function()
 						ClientState.send("buyUpgrade", key)
@@ -86,7 +81,7 @@ function PlanetShopPage.page(tab: string?): Window.Page
 
 	table.insert(rows, {
 		title = "",
-		detail = Locale.text(if next(listed) then "planetShop.forever" else "planetShop.empty"),
+		detail = Locale.text(if shown then "planetShop.forever" else "planetShop.empty"),
 	})
 	return { title = Locale.text("planetShop.title"), tabs = tabs, tab = shown, rows = rows }
 end

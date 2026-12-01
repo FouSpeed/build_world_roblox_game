@@ -240,7 +240,7 @@ suite:test("« Y aller » n'emmène que sur une planète terminée, depuis sa pl
 		end
 	end
 	check(payload ~= nil and #payload == 1 and payload[1].planet == 1, "planètes terminées non envoyées")
-	check(payload[1].trees ~= nil and payload[1].waiting ~= nil, "arbres ou ressource manquants")
+	check(payload[1].trees ~= nil, "arbres manquants")
 
 	game.move(WorldConfig.observatoryCenter(SLOT + 1) + STANDING)
 	game.act("visit", 1)

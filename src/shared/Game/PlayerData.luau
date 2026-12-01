@@ -10,7 +10,7 @@ local LootConfig = require(script.Parent.Parent.Config.LootConfig)
 local Guests = require(script.Parent.Guests)
 local Resize = require(script.Parent.Resize)
 
-local VERSION = 10
+local VERSION = 11
 -- Taille des planètes des parties de la version 1, qui ne l'enregistraient pas.
 local V1_TILES_PER_EDGE = { 12, 14 }
 -- Machines retirées en version 6 (phase 7) : prix d'achat et de chaque niveau, remboursés.
@@ -42,7 +42,6 @@ export type PastPlanet = {
 	planet: number,
 	tilesPerEdge: number,
 	trees: { Tree },
-	waiting: number, -- ressource au sol, pas encore ramassée (sans plafond)
 }
 
 export type Data = {
@@ -75,7 +74,9 @@ export type Data = {
 	clock: number, -- secondes comptées pour la pousse des arbres
 	lastSeen: number, -- date (os.time) de la dernière présence ; 0 : jamais
 	history: { PastPlanet }, -- planètes terminées et leurs arbres
-	resources: { [string]: number }, -- ressources de planète ramassées
+	-- Poussière d'étoile : la seule ressource, versée par les planètes terminées et par Nexus.
+	-- Elle arrive par petits bouts (nombre à virgule) ; on montre la partie entière.
+	stardust: number,
 	relics: { [string]: number }, -- relique → niveau
 	pedestals: { [string]: string }, -- planète (en texte) → relique posée sur son socle
 	relicGifts: { [string]: boolean }, -- planète (en texte) → relique garantie déjà donnée
@@ -136,7 +137,7 @@ function PlayerData.template(): Data
 		clock = 0,
 		lastSeen = 0,
 		history = {},
-		resources = {},
+		stardust = 0,
 		relics = {},
 		pedestals = {},
 		relicGifts = {},
@@ -268,10 +269,23 @@ function PlayerData.migrate(data: Data)
 	data.version = math.max(data.version, VERSION)
 	data.skills = data.skills or {}
 	data.upgrades = data.upgrades or {}
-	-- Version 2 → 3 : les planètes terminées produisent une ressource.
-	data.resources = data.resources or {}
-	for _, past in data.history do
-		past.waiting = past.waiting or 0
+	-- Version 10 → 11 : une seule ressource. Les anciennes (Humus, Quartz… Éclats de noyau) et
+	-- celle qui attendait au sol des planètes terminées deviennent de la Poussière d'étoile.
+	local old = data :: any
+	if loaded < 11 then
+		local total = 0
+		for _, amount in old.resources or {} do
+			total += amount
+		end
+		for _, past in old.history do
+			total += math.floor(past.waiting or 0)
+		end
+		data.stardust = total
+	end
+	data.stardust = data.stardust or 0
+	old.resources = nil
+	for _, past in old.history do
+		past.waiting = nil
 	end
 	-- Version 3 → 4 : les reliques. Les planètes déjà terminées donneront la leur à
 	-- l'ouverture de la partie (voir PlanetSim).
