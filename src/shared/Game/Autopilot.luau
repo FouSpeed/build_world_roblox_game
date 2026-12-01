@@ -5,7 +5,11 @@
 -- Module pur : le client lui passe ce qu'il voit ; testable seul.
 
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
+local MovementConfig = require(script.Parent.Parent.Config.MovementConfig)
 local SphereMath = require(script.Parent.Parent.Planet.SphereMath)
+
+-- Un arbre, une machine ou le panneau : un cercle que le personnage ne traverse pas.
+export type Obstacle = { up: Vector3, radius: number }
 
 -- Un endroit où aller : une feuille, un emplacement vide ou un composteur.
 export type Spot = { id: number, up: Vector3 }
@@ -17,6 +21,7 @@ export type World = {
 	leaves: { [number]: Vector3 }, -- feuilles au sol
 	frontier: { Spot }, -- emplacements vides
 	composters: { Spot },
+	obstacles: { Obstacle }?, -- à contourner
 	bag: number, -- feuilles dans le sac
 	capacity: number,
 	blocks: number,
@@ -29,16 +34,19 @@ export type Pilot = {
 	best: number, -- sa plus petite distance atteinte
 	stuck: number, -- secondes sans s'en rapprocher
 	skip: { [string]: number }, -- cibles laissées de côté (bloquées) → secondes restantes
+	emptying: boolean, -- il vide son sac : il reste au composteur jusqu'au bout
 }
 
 local Autopilot = {
 	StuckSeconds = 2, -- sans progrès pendant ce temps : on essaie une autre cible
 	SkipSeconds = 8,
 	Progress = 0.3, -- studs gagnés pour compter comme un progrès
+	Margin = 0.8, -- écart gardé autour des obstacles, en plus du rayon du personnage
+	LookAhead = 12, -- distance à laquelle il voit un obstacle sur son chemin
 }
 
 function Autopilot.new(): Pilot
-	return { key = nil, best = math.huge, stuck = 0, skip = {} }
+	return { key = nil, best = math.huge, stuck = 0, skip = {}, emptying = false }
 end
 
 local function distance(world: World, up: Vector3): number
@@ -57,8 +65,20 @@ local function nearest(pilot: Pilot, world: World, prefix: string, spots: { Spot
 	return bestKey, bestUp
 end
 
--- Où aller maintenant ; nil : rien à faire.
+-- Où aller maintenant ; nil : rien à faire. Un sac à vider l'est jusqu'au bout, sans repartir
+-- chercher une feuille dès la première déposée.
 function Autopilot.choose(pilot: Pilot, world: World): Target?
+	if world.bag <= 0 then
+		pilot.emptying = false
+	elseif world.bag >= world.capacity then
+		pilot.emptying = true
+	end
+	if pilot.emptying then
+		local key, up = nearest(pilot, world, "composter", world.composters)
+		if key and up then
+			return { key = key, up = up, stop = GameConfig.Reach.Composter * 0.5 }
+		end
+	end
 	if world.blocks >= 1 then
 		local key, up = nearest(pilot, world, "tile", world.frontier)
 		if key and up then
@@ -76,6 +96,7 @@ function Autopilot.choose(pilot: Pilot, world: World): Target?
 	if world.bag > 0 and not leafKey then
 		local key, up = nearest(pilot, world, "composter", world.composters)
 		if key and up then
+			pilot.emptying = true
 			return { key = key, up = up, stop = GameConfig.Reach.Composter * 0.5 }
 		end
 	end
@@ -83,6 +104,48 @@ function Autopilot.choose(pilot: Pilot, world: World): Target?
 		return { key = leafKey, up = leafUp, stop = 1 }
 	end
 	return nil
+end
+
+-- La direction vers `target`, déviée pour passer à côté de l'obstacle le plus proche qui
+-- barre le chemin (vers le côté où il dépasse le moins).
+function Autopilot.steer(world: World, target: Vector3): Vector3
+	local up = world.up
+	local radius = world.radius
+	local here = up * radius
+	local toTarget = SphereMath.tangent(target * radius - here, up)
+	local length = toTarget.Magnitude
+	if length < 1e-4 then
+		return Vector3.zero
+	end
+	local direction = toTarget / length
+	local blocking, blockingDistance, blockingClear = nil :: Vector3?, math.huge, 0
+	for _, obstacle in world.obstacles or {} do
+		local clear = obstacle.radius + MovementConfig.FootRadius + Autopilot.Margin
+		-- La cible est collée à cet obstacle (le composteur, une feuille au pied d'un arbre) :
+		-- on va droit dessus, le ramassage ou le dépôt se fait à distance.
+		if (obstacle.up - target).Magnitude * radius > clear and obstacle.up:Dot(up) > 0.5 then
+			local offset = SphereMath.tangent(obstacle.up * radius - here, up)
+			local distance = offset.Magnitude
+			local ahead = offset:Dot(direction)
+			local side = (offset - direction * ahead).Magnitude
+			if
+				ahead > 0
+				and distance < math.min(length, Autopilot.LookAhead)
+				and side < clear
+				and distance < blockingDistance
+			then
+				blocking, blockingDistance, blockingClear = offset, distance, clear
+			end
+		end
+	end
+	if not blocking then
+		return direction
+	end
+	-- Vers le bord du cercle à éviter, du côté où l'obstacle laisse le plus de place.
+	local angle = SphereMath.signedAngle(direction, blocking, up)
+	local spread = math.asin(math.min(1, blockingClear / math.max(blockingDistance, 1e-3)))
+	local turn = if angle >= 0 then angle - spread else angle + spread
+	return SphereMath.tangentUnit(SphereMath.rotateAround(direction, up, turn), up)
 end
 
 -- La direction où marcher (tangente à la planète, longueur 0 ou 1) et la cible choisie.
@@ -113,7 +176,7 @@ function Autopilot.step(pilot: Pilot, world: World, dt: number): (Vector3, Targe
 			pilot.key = nil
 		end
 	end
-	return SphereMath.tangentUnit(target.up - world.up, world.up), target
+	return Autopilot.steer(world, target.up), target
 end
 
 return Autopilot

@@ -10,6 +10,7 @@ local Economy = require(Shared.Game.Economy)
 local PlayerData = require(Shared.Game.PlayerData)
 local SimCore = require(Shared.Game.SimCore)
 local PlanetMotor = require(Shared.Movement.PlanetMotor)
+local PlanetSim = require(Shared.Game.PlanetSim)
 
 local Harness = require(script.Parent.Harness)
 local Helpers = require(script.Parent.Helpers)
@@ -82,6 +83,36 @@ suite:test("il marche vers sa cible, s'arrête à côté et change de cible s'il
 	return nil
 end)
 
+suite:test("il contourne un arbre sur son chemin, pas la cible elle-même", function()
+	local tree = { up = at(0.1), radius = 1.2 }
+	local here = world({ obstacles = { tree } })
+	local straight = Autopilot.steer(world({}), at(0.3))
+	local around = Autopilot.steer(here, at(0.3))
+	local angle = math.deg(math.acos(math.clamp(straight:Dot(around), -1, 1)))
+	check(angle > 15, `il fonce dans l'arbre (écart {math.floor(angle)}°)`)
+	check(math.abs(around.Magnitude - 1) < 1e-6 and math.abs(around:Dot(here.up)) < 1e-6, "direction invalide")
+	-- L'arbre est loin sur le côté : il va tout droit.
+	local aside = Autopilot.steer(world({ obstacles = { { up = Vector3.new(0, math.cos(0.1), math.sin(0.1)), radius = 1.2 } } }), at(0.3))
+	check(aside:Dot(straight) > 0.999, "détour inutile")
+	-- Le composteur visé est un obstacle : il va droit dessus.
+	local composter = Autopilot.steer(world({ obstacles = { { up = at(0.3), radius = 1.8 } } }), at(0.3))
+	check(composter:Dot(straight) > 0.999, "détour autour de sa propre cible")
+	return `écart {math.floor(angle)}°`
+end)
+
+suite:test("au composteur, il vide tout son sac avant de repartir", function()
+	local pilot = Autopilot.new()
+	local leaves = { [1] = at(0.1) }
+	local target = Autopilot.choose(pilot, world({ leaves = leaves, bag = 10 }))
+	check(target ~= nil and target.key == "composter1", "sac plein : pas au composteur")
+	-- Une partie déposée : il reste, même avec une feuille au sol.
+	target = Autopilot.choose(pilot, world({ leaves = leaves, bag = 4 }))
+	check(target ~= nil and target.key == "composter1", `repart trop tôt : {target and target.key}`)
+	target = Autopilot.choose(pilot, world({ leaves = leaves, bag = 0 }))
+	check(target ~= nil and target.key == "leaf1", `sac vide : {target and target.key}`)
+	return nil
+end)
+
 suite:test("seul sur la Terre, il ramasse, recycle et construit", function()
 	local sim = Helpers.newSim(3)
 	local data = sim.data
@@ -89,6 +120,9 @@ suite:test("seul sur la Terre, il ramasse, recycle et construit", function()
 	local state = PlanetMotor.new(start, start:Cross(Vector3.xAxis))
 	local pilot = Autopilot.new()
 	local placed = sim.surface.placedCount
+	-- Le joueur bute sur l'arbre, le composteur et le panneau, comme dans le jeu.
+	sim.surface.obstacles = PlanetSim.obstacles(data.planet, data.trees, data.machines)
+	local skipped = 0
 	local dt = 0.1
 	local seconds = 600
 	for index = 1, math.round(seconds / dt) do
@@ -112,10 +146,16 @@ suite:test("seul sur la Terre, il ramasse, recycle et construit", function()
 			leaves = leaves,
 			frontier = frontier,
 			composters = composters,
+			obstacles = sim.surface.obstacles,
 			bag = data.leaves,
 			capacity = Economy.bagCapacity(data),
 			blocks = data.blocks,
 		}, dt)
+		for _, left in pilot.skip do
+			if left == Autopilot.SkipSeconds then
+				skipped += 1
+			end
+		end
 		PlanetMotor.step(state, { move = move, jumpHeld = false, jumpPressed = false }, dt, sim.surface, MovementConfig)
 		sim:step(dt, state.up)
 		if index % 500 == 0 then
@@ -126,7 +166,8 @@ suite:test("seul sur la Terre, il ramasse, recycle et construit", function()
 	local built = sim.surface.placedCount - placed
 	check(built >= 25, `seulement {built} cases posées en 10 min`)
 	check(data.xp > 0, "aucune XP gagnée")
-	return `{built} cases posées en 10 min, {math.floor(data.coins)} pièces`
+	check(skipped <= 10, `bloqué {skipped} fois`)
+	return `{built} cases posées en 10 min, bloqué {skipped} fois, {math.floor(data.coins)} pièces`
 end)
 
 suite:test("le déblocage est gardé dans la sauvegarde", function()

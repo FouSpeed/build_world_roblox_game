@@ -224,6 +224,7 @@ local function autoWorld(floor: PlanetView.PlanetView, up: Vector3): Autopilot.W
 		leaves = floor.leaves,
 		frontier = frontier,
 		composters = composters,
+		obstacles = floor.surface.obstacles,
 		bag = data.leaves,
 		capacity = Economy.bagCapacity(data),
 		blocks = data.blocks,
