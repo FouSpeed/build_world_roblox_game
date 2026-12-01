@@ -1,6 +1,7 @@
 --!strict
 -- Point d'entrée du serveur : monde commun, arrivée et départ des joueurs, boucle du jeu.
 
+local AnalyticsService = game:GetService("AnalyticsService")
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
@@ -28,6 +29,7 @@ local GuestHub = require(script.GuestHub)
 local IslandBuilder = require(script.IslandBuilder)
 local Leaderboards = require(script.Leaderboards)
 local ObservatoryBuilder = require(script.ObservatoryBuilder)
+local Onboarding = require(script.Onboarding)
 local Passes = require(script.Passes)
 local PlayerSession = require(script.PlayerSession)
 local Policy = require(script.Policy)
@@ -90,8 +92,48 @@ local function areFriends(first: Player, second: Player): boolean
 	return friends(first, second)
 end
 
+-- Mesure des premières minutes : vers les statistiques de Roblox dans un jeu publié ; Studio ne
+-- peut rien envoyer, il écrit donc chaque envoi dans le journal pour vérifier qu'il part.
+local onboarding = Onboarding.new({
+	funnel = function(player: Player, step: number, name: string)
+		if RunService:IsStudio() then
+			print(`[Mesure] {player.Name} : étape {step} {name}`)
+			return
+		end
+		local ok, problem = pcall(function()
+			AnalyticsService:LogOnboardingFunnelStepEvent(player, step, name)
+		end)
+		if not ok then
+			warn(`Mesure : {problem}`)
+		end
+	end,
+	custom = function(player: Player, name: string, value: number)
+		if RunService:IsStudio() then
+			print(`[Mesure] {player.Name} : {name} ({value})`)
+			return
+		end
+		local ok, problem = pcall(function()
+			AnalyticsService:LogCustomEvent(player, name, value)
+		end)
+		if not ok then
+			warn(`Mesure : {problem}`)
+		end
+	end,
+})
+
+-- Numéro de la pluie en cours sur ce serveur, pour ne compter qu'une fois chaque participation.
+local showerCount, showerPhase = 0, "idle"
+local shower: CometShower.Shower
+
+local function noteShower()
+	if shower.phase == "shower" and showerPhase ~= "shower" then
+		showerCount += 1
+	end
+	showerPhase = shower.phase
+end
+
 -- La pluie de comètes de ce serveur, sur l'île commune (une seule pour tous).
-local shower = CometShower.new({
+shower = CometShower.new({
 	position = function(session: PlayerSession.Session): Vector3?
 		return session:position()
 	end,
@@ -100,6 +142,8 @@ local shower = CometShower.new({
 	end,
 	paid = function(session: PlayerSession.Session)
 		session:flush()
+		noteShower()
+		onboarding:comet(session.player, showerCount)
 	end,
 })
 local hub = GuestHub.new(areFriends)
@@ -175,6 +219,7 @@ local function reviewFriends()
 		table.sort(names)
 		local data = session.sim.data
 		FriendBonus.set(data, #names)
+		onboarding:friends(player, #names)
 		local before = shownFriends[player]
 		if before and table.concat(before, "\n") == table.concat(names, "\n") then
 			continue
@@ -321,6 +366,7 @@ local function release(player: Player)
 		hub:remove(session) -- ses visiteurs rentrent sur l'île
 		shower:forget(session)
 		shownFriends[player] = nil
+		onboarding:forget(player)
 	end
 	for slot, owner in taken do
 		if owner == player then
@@ -410,6 +456,7 @@ local function onPlayerAdded(player: Player)
 	sessions[player] = session
 	addStats(player)
 	updateStats(player, session)
+	pcall(onboarding.track, onboarding, player, session.sim) -- arrivée
 	slots[slot]:SetAttribute("Owner", player.UserId)
 	slots[slot]:SetAttribute("OwnerName", player.DisplayName)
 	publish(session)
@@ -538,6 +585,7 @@ RunService.Heartbeat:Connect(function(frameTime)
 		end
 		if refreshBoard then
 			pcall(updateStats, session.player, session)
+			pcall(onboarding.track, onboarding, session.player, session.sim)
 		end
 	end
 	local members = {}
@@ -546,6 +594,7 @@ RunService.Heartbeat:Connect(function(frameTime)
 	end
 	local ok, problem = pcall(function()
 		shower:step(dt, members)
+		noteShower()
 	end)
 	if not ok then
 		warn(`Erreur de la pluie de comètes : {problem}`)
