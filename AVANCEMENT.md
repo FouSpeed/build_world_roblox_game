@@ -6,8 +6,8 @@ Dernière mise à jour : 1er décembre 2026
 
 - Phases **0 à 8**, mode Auto, aide `TestTurbo` et **retours de jeu (lot 1)** validés, dans `main`
   (pas envoyés sur GitHub depuis `e514bab`). Tests : 212 réussis (01/12).
-- Lot 2 : chantiers 1 à 8 dans `main`. Chantier 9 (arbre de rebirth) fait sur
-  `feature/arbre-rebirth` (sauvegarde **v12**), **à essayer par l'utilisateur** avant la fusion.
+- Lot 2 : chantiers 1 à 9 dans `main` (sauvegarde **v12**). L'arbre de rebirth est fusionné sans
+  avoir été essayé en jeu : à essayer.
 
 ## Prochaine étape : retours lot 2 (une branche et une session par chantier, dans cet ordre)
 
