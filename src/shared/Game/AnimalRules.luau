@@ -8,6 +8,7 @@ local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local PlanetSurface = require(script.Parent.Parent.Planet.PlanetSurface)
 local Economy = require(script.Parent.Economy)
+local LootConfig = require(script.Parent.Parent.Config.LootConfig)
 local Loot = require(script.Parent.Loot)
 local PlayerData = require(script.Parent.PlayerData)
 local SimCore = require(script.Parent.SimCore)
@@ -231,20 +232,57 @@ local function pay(sim: Sim, price: number): boolean
 	return true
 end
 
--- Ouvre un œuf. Refusé aux joueurs sans tirage au sort.
-function AnimalRules.buyEgg(sim: Sim, tierKey: string): boolean
+local function speciesRank(species: string): number
+	local _, rarity = Loot.parseSpecies(species)
+	return if rarity then Loot.rank(rarity) else 0
+end
+
+-- Ouvre `count` œufs (1 ou `LootConfig.EggBatch`), payés ensemble : tous ou aucun. Refusé aux
+-- joueurs sans tirage au sort. Un seul événement : `species` est le plus rare, `all` la liste.
+function AnimalRules.buyEgg(sim: Sim, tierKey: string, count: number?): boolean
+	local amount = count or 1
 	local tier = Loot.tier(tierKey)
-	if not tier or sim.restricted or not pay(sim, tier.EggPrice) then
+	if
+		not tier
+		or sim.restricted
+		or (amount ~= 1 and amount ~= LootConfig.EggBatch)
+		or not pay(sim, tier.EggPrice * amount)
+	then
 		return false
 	end
 	local data = sim.data
-	local opened = data.eggs[tierKey] or 0
-	local guaranteed = Loot.isGuaranteed(opened)
-	local outcome = Loot.pick(Loot.eggOutcomes(tierKey, guaranteed, data.eggsTotal == 0), sim.random)
-	data.eggs[tierKey] = opened + 1
-	data.eggsTotal += 1
-	add(sim, outcome.key)
-	SimCore.emit(sim, { type = "hatched", species = outcome.key, guaranteed = guaranteed, tier = tierKey })
+	local all: { string } = {}
+	local best: string? = nil
+	local anyGuaranteed = false
+	for _ = 1, amount do
+		local opened = data.eggs[tierKey] or 0
+		local guaranteed = Loot.isGuaranteed(opened)
+		local outcome = Loot.pick(Loot.eggOutcomes(tierKey, guaranteed, data.eggsTotal == 0), sim.random)
+		data.eggs[tierKey] = opened + 1
+		data.eggsTotal += 1
+		add(sim, outcome.key)
+		table.insert(all, outcome.key)
+		anyGuaranteed = anyGuaranteed or guaranteed
+		if not best or speciesRank(outcome.key) > speciesRank(best) then
+			best = outcome.key
+		end
+	end
+	SimCore.emit(sim, {
+		type = "hatched",
+		species = best,
+		all = if amount > 1 then all else nil,
+		guaranteed = anyGuaranteed,
+		tier = tierKey,
+	})
+	return true
+end
+
+-- Ouverture demandée par le joueur : refusée tant que les œufs précédents n'ont pas éclos.
+function AnimalRules.openEggs(sim: Sim, tierKey: string, count: number?): boolean
+	if sim.eggCooldown > 0 or not AnimalRules.buyEgg(sim, tierKey, count) then
+		return false
+	end
+	sim.eggCooldown = LootConfig.HatchSeconds
 	return true
 end
 
@@ -488,6 +526,7 @@ end
 
 -- Les animaux de la planète en cours.
 function AnimalRules.step(sim: Sim, dt: number)
+	sim.eggCooldown = math.max(0, sim.eggCooldown - dt)
 	AnimalRules.advance(sim, sim.workers, dt, {
 		find = function(index, worker)
 			return findWork(sim, index, worker)

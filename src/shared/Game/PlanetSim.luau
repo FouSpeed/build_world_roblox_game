@@ -139,6 +139,7 @@ function PlanetSim.new(data: PlayerData.Data, seed: number?): Sim
 		random = if seed then Random.new(seed) else Random.new(),
 		nextLeafId = 1,
 		bagNoticeCooldown = 0,
+		eggCooldown = 0,
 	} :: any, PlanetSim)
 	load(self)
 	return self
@@ -661,8 +662,12 @@ end
 
 -- Animaux (voir AnimalRules)
 
-function PlanetSim.buyEgg(self: Sim, tier: string): boolean
-	return AnimalRules.buyEgg(self, tier)
+function PlanetSim.buyEgg(self: Sim, tier: string, count: number?): boolean
+	return AnimalRules.buyEgg(self, tier, count)
+end
+
+function PlanetSim.openEggs(self: Sim, tier: string, count: number?): boolean
+	return AnimalRules.openEggs(self, tier, count)
 end
 
 function PlanetSim.buyAnimal(self: Sim, species: string): boolean

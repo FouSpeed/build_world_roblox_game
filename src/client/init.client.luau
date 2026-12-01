@@ -693,6 +693,15 @@ local islandReady = false
 -- Les structures des œufs et des graines de l'île, et la place de celle dont un menu est ouvert.
 local standView: StandView.StandView? = nil
 local shopAnchor: Vector3? = nil
+-- Structure d'œufs en ouverture automatique (touche T) : un œuf, il éclot, le suivant...
+local autoEgg: string? = nil
+
+local function setAutoEgg(tier: string?)
+	autoEgg = tier
+	if standView then
+		standView:setAuto(tier)
+	end
+end
 -- Les panneaux : marchand des planètes et autel au lobby, améliorations dans le ciel.
 local upgradeBoard: BoardView.BoardView? = nil
 local altarBoard: BoardView.BoardView? = nil
@@ -788,6 +797,28 @@ local function showAnimal(title: string, species: string, stars: number)
 		name = Locale.animalName(PlayerData.animalKey(species, stars)),
 		color = LootConfig.RarityColors[rarity :: string],
 		body = `{Locale.text(`rarity.{rarity}`)} · {Locale.text(`role.{role}`)}\n{Locale.text(`role.{role}.desc`)}`,
+		seconds = REVEAL_SECONDS,
+	})
+end
+
+-- Un œuf ouvert, ou plusieurs d'un coup : une seule carte, le plus rare en grand, tous dessous.
+local function showHatch(title: string, event: any)
+	local all: { string }? = event.all
+	if not all then
+		showAnimal(title, event.species, 0)
+		return
+	end
+	local _, rarity = Loot.parseSpecies(event.species)
+	local lines = {}
+	for _, species in all do
+		local _, each = Loot.parseSpecies(species)
+		table.insert(lines, `{Locale.animalName(PlayerData.animalKey(species, 0))} · {Locale.text(`rarity.{each}`)}`)
+	end
+	card:show({
+		title = Locale.text("reveal.batch", { n = #all }),
+		name = Locale.animalName(PlayerData.animalKey(event.species, 0)),
+		color = LootConfig.RarityColors[rarity :: string],
+		body = table.concat(lines, "\n"),
 		seconds = REVEAL_SECONDS,
 	})
 end
@@ -948,31 +979,68 @@ local function buildPlanet(snapshot: any)
 				end
 				return WorldConfig.Island.MerchantPosition
 			end
-			standView = StandView.setup(function(kind, tier)
-				if ClientState.zone ~= "island" then
-					return
+			-- Œufs : pas d'ouverture tant que le précédent éclot.
+			local function openEggs(tier: string, count: number): boolean
+				if ClientState.zone ~= "island" or ClientState.restricted then
+					return false
 				end
-				stopActions()
-				if kind == "void" then
-					panels:openStore("void")
-				elseif ClientState.restricted then
-					shopAnchor = standAt(kind, tier)
-					panels:openStand(kind)
-				else
-					ClientState.send(if kind == "egg" then "buyEgg" else "buySeed", tier)
+				if standView and standView:hatching(tier) then
+					return false
 				end
-			end, function(kind, tier)
-				if ClientState.zone == "island" then
+				ClientState.send("buyEgg", tier, count)
+				return true
+			end
+			standView = StandView.setup({
+				open = function(kind, tier)
+					if ClientState.zone ~= "island" then
+						return
+					end
 					stopActions()
-					shopAnchor = standAt(kind, tier)
-					panels:openOdds({ egg = kind == "egg", tier = tier })
-				end
-			end, function(kind, tier)
-				if ClientState.zone == "island" and not ClientState.restricted and kind ~= "void" then
+					if kind == "void" then
+						panels:openStore("void")
+					elseif ClientState.restricted then
+						shopAnchor = standAt(kind, tier)
+						panels:openStand(kind)
+					elseif kind == "egg" then
+						setAutoEgg(nil)
+						openEggs(tier, 1)
+					else
+						ClientState.send("buySeed", tier)
+					end
+				end,
+				odds = function(kind, tier)
+					if ClientState.zone == "island" then
+						stopActions()
+						shopAnchor = standAt(kind, tier)
+						panels:openOdds({ egg = kind == "egg", tier = tier })
+					end
+				end,
+				buyMax = function(kind, tier)
+					if ClientState.zone == "island" and not ClientState.restricted and kind == "seed" then
+						stopActions()
+						ClientState.send("buyMax", "buySeed", tier)
+					end
+				end,
+				batch = function(tier)
 					stopActions()
-					ClientState.send("buyMax", if kind == "egg" then "buyEgg" else "buySeed", tier)
-				end
-			end)
+					setAutoEgg(nil)
+					openEggs(tier, LootConfig.EggBatch)
+				end,
+				auto = function(tier)
+					stopActions()
+					if autoEgg == tier then
+						setAutoEgg(nil)
+					elseif ClientState.zone == "island" and not ClientState.restricted then
+						setAutoEgg(tier)
+						openEggs(tier, 1) -- s'il éclot déjà, la suite part à la fin de l'éclosion
+					end
+				end,
+				left = function(kind, tier)
+					if kind == "egg" and autoEgg == tier then
+						setAutoEgg(nil)
+					end
+				end,
+			})
 			standView:refresh()
 		end)
 		observatory:decorate(snapshot.slot)
@@ -1182,13 +1250,26 @@ ClientState.connect({
 		local current = view
 		if event.type == "notice" then
 			hud:notice(noticeText(event, current))
+			if event.key == "notice.coins" and autoEgg then
+				setAutoEgg(nil) -- plus assez de pièces : l'ouverture automatique s'arrête
+			end
 		elseif event.type == "hatched" then
 			local title = Locale.text(if event.guaranteed then "reveal.guaranteed" else "reveal.new")
 			local stands = standView
 			if stands and event.tier then
-				-- L'œuf tremble et éclate sur sa structure, puis l'animal apparaît.
-				stands:hatch(event.tier, StandView.rarityColor(event.species), function()
-					showAnimal(title, event.species, 0)
+				-- L'œuf tremble et éclate sur sa structure, puis l'animal apparaît ; en automatique,
+				-- le suivant part quand l'œuf est revenu.
+				local tier: string = event.tier
+				stands:hatch(tier, StandView.rarityColor(event.species), function()
+					showHatch(title, event)
+				end, function()
+					if autoEgg == tier then
+						if ClientState.zone == "island" and not ClientState.restricted then
+							ClientState.send("buyEgg", tier, 1)
+						else
+							setAutoEgg(nil)
+						end
+					end
 				end)
 			else
 				showAnimal(title, event.species, 0)

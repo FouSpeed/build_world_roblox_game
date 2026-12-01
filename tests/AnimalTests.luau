@@ -187,6 +187,54 @@ suite:test("un œuf coûte son prix, sans argent rien ne se passe", function()
 	return nil
 end)
 
+suite:test("R ouvre 3 œufs payés ensemble, un seul événement avec le plus rare", function()
+	local sim = Helpers.newSim(7)
+	local price = LootConfig.Tiers[1].EggPrice
+	local batch = LootConfig.EggBatch
+	sim.data.coins = price * batch - 1
+	check(not sim:buyEgg("simple", batch), "3 œufs sans assez de pièces")
+	check(sim.data.eggsTotal == 0 and sim.data.coins == price * batch - 1, "achat partiel")
+	check(not sim:buyEgg("simple", 2) and not sim:buyEgg("simple", 0), "nombre d'œufs libre")
+	sim:drain()
+	sim.data.coins = price * batch
+	check(sim:buyEgg("simple", batch), "3 œufs refusés")
+	check(sim.data.coins == 0 and sim.data.eggsTotal == batch and sim.data.eggs.simple == batch, "compte")
+	local events = hatched(sim)
+	check(#events == 1 and events[1].all and #events[1].all == batch, "un événement pour 3 œufs")
+	local function rank(species: string): number
+		local _, rarity = Loot.parseSpecies(species)
+		return Loot.rank(rarity :: string)
+	end
+	for _, species in events[1].all do
+		check(rank(events[1].species) >= rank(species), "le plus rare n'est pas montré")
+	end
+	-- Le tout premier œuf garde sa rareté minimale, même dans un lot.
+	check(rank(events[1].all[1]) >= Loot.rank(LootConfig.FirstEggMinimum), "premier œuf du lot")
+	return nil
+end)
+
+suite:test("pas d'œuf suivant avant que le précédent ait éclos", function()
+	local sim = Helpers.newSim(8)
+	sim.data.coins = 1e9
+	check(sim:openEggs("simple"), "premier œuf refusé")
+	check(not sim:openEggs("simple") and not sim:openEggs("golden", LootConfig.EggBatch), "œuf pendant l'éclosion")
+	check(sim.data.eggsTotal == 1, "œufs comptés pendant l'éclosion")
+	sim:step(LootConfig.HatchSeconds / 2)
+	check(not sim:openEggs("simple"), "éclosion trop courte")
+	sim:step(LootConfig.HatchSeconds / 2 + 0.01)
+	check(sim:openEggs("simple", LootConfig.EggBatch), "œuf refusé après l'éclosion")
+	check(sim.data.eggsTotal == 1 + LootConfig.EggBatch, "total")
+	-- Sans pièces : refusé, et pas de délai pour rien.
+	sim.data.coins = 0
+	sim:step(LootConfig.HatchSeconds + 0.01)
+	check(not sim:openEggs("simple") and sim.eggCooldown == 0, "délai sans achat")
+	-- Les graines, elles, s'achètent vite.
+	sim.data.coins = 1e9
+	check(sim:openEggs("simple"), "œuf")
+	check(sim:buySeed("simple") and sim:buySeed("simple"), "graines bloquées par l'œuf")
+	return nil
+end)
+
 suite:test("un joueur sans tirage au sort achète directement ce qu'il choisit", function()
 	local sim = Helpers.newSim()
 	sim.restricted = true

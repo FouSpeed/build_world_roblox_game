@@ -75,6 +75,7 @@ export type Sim = {
 	depositBudget: number,
 	buildCooldown: number,
 	bagNoticeCooldown: number,
+	eggCooldown: number, -- secondes avant de pouvoir ouvrir d'autres œufs (éclosion en cours)
 	reach: { [number]: { number } }, -- tuiles à portée de chaque tuile d'arbre
 	creatures: { [number]: Creature },
 	creatureCount: number,
