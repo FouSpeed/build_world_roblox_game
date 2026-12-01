@@ -11,9 +11,7 @@ Dernière mise à jour : 2 décembre 2026
 
 ## Prochaine étape : préparer la sortie (une branche et une session par chantier, dans cet ordre)
 
-1. ~~Qualité haute / basse~~ : fait. Mesure sur téléphone à faire après la publication.
-2. ~~Simplifier ce qu'on voit~~ : fait (systèmes qui apparaissent au bon moment, chiffres abrégés,
-   cristaux cachés, 41 bonus au lieu de 68).
+1-2. ~~Qualité haute / basse~~, ~~simplifier ce qu'on voit~~ : faits (téléphone à mesurer plus tard).
 3. **Graphismes et sons** ensemble (sons gratuits de Roblox), animations aux moments forts.
 4. **Créatures au centre** : plus de variété, petits combos, chasse à la rare.
 5. **Revenir chaque jour** : cadeau quotidien, série de connexions, badges ; carnet de collection
@@ -36,9 +34,8 @@ Dernière mise à jour : 2 décembre 2026
   nommer le jeu **Build a Planet** (sans « Incremental ») à la publication.
 - Le ramasseur ne montre pas les feuilles qu'il porte (pour les graphismes).
 - La Poussière d'étoile ne se voit qu'au marchand et en visite : pas de compteur à l'écran sinon.
-- Prix des œufs fixes tout le jeu (150 à 90 000) : les chiffres ne grossissent pas assez (à régler
-  avec l'économie, plus tard). Le portail de l'observatoire reste ouvert dès le début (seul le
-  bouton 🔭 est caché).
+- Prix des œufs fixes (150 à 90 000) : les chiffres grossissent peu. Portail de l'observatoire
+  ouvert dès le début (seul le bouton 🔭 est caché).
 
 ## Décisions récentes
 - 02/12 : **v13, moins de bonus mais plus forts** : compétences 9 → 5 (+10 %, sac +15 %, une
@@ -50,7 +47,6 @@ Dernière mise à jour : 2 décembre 2026
   décollage, arbre de rebirth à Nexus, compétences au niveau 2, animaux au premier œuf ; panneaux
   fermés avec une ligne 🔒. Chiffres abrégés dès 10 000 (« 12,3 K »), cristaux cachés.
 - 02/12 : **qualité basse** = une pièce par tuile et sans motifs ; basse par défaut sur tactile.
-- 01/12 : arbre de rebirth (v12) et une seule ressource, la Poussière d'étoile (v11).
 
 ## Historique
 
