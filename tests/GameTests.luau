@@ -634,4 +634,28 @@ suite:test("les améliorations des créatures : plus nombreuses, plus rapides, p
 	return `{target} → {Creatures.target(sim)} créatures, délai {delay} → {math.floor(Economy.spawnDelay(data) * 100) / 100} s`
 end)
 
+suite:test("le mode turbo (aide de test) accélère tout, la marche un peu moins", function()
+	local Turbo = require(Shared.Game.Turbo)
+	local Skills = require(Shared.Game.Skills)
+	local data = newSim().data
+	local speed, coins, growth = Economy.speed(data), Economy.coinFactor(data), Economy.growthSpeed(data)
+	local spawn, walk, xp = Economy.spawnDelay(data), Economy.walkFactor(data), data.xp
+	Turbo.set(10)
+	local ok, problem = pcall(function()
+		check(math.abs(Economy.speed(data) - speed * 10) < 1e-9, "vitesse")
+		check(math.abs(Economy.coinFactor(data) - coins * 10) < 1e-9, "pièces")
+		check(math.abs(Economy.growthSpeed(data) - growth * 10) < 1e-9, "pousse des arbres")
+		check(math.abs(Economy.spawnDelay(data) - spawn / 10) < 1e-9, "retour des créatures")
+		check(math.abs(Economy.walkFactor(data) - walk * Turbo.MaxWalk) < 1e-9, "marche")
+		Skills.addXp(data, 2)
+		check(data.xp - xp >= 20, `XP : {data.xp - xp}`)
+	end)
+	Turbo.set(nil)
+	check(ok, tostring(problem))
+	check(Turbo.value == 1 and Economy.speed(data) == speed, "turbo pas coupé")
+	Turbo.set(0.5)
+	check(Turbo.value == 1, "turbo plus lent que la normale")
+	return nil
+end)
+
 return suite

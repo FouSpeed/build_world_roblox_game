@@ -31,8 +31,18 @@ local PlayerData = require(Shared.Game.PlayerData)
 local RelicConfig = require(Shared.Config.RelicConfig)
 local Relics = require(Shared.Game.Relics)
 local Locale = require(Shared.Locale)
+local Turbo = require(Shared.Game.Turbo)
 
 Locale.setLanguage(LocalizationService.RobloxLocaleId)
+
+-- Aide de test : le mode turbo réglé par le serveur (Studio seulement, voir Turbo).
+if RunService:IsStudio() then
+	local function applyTurbo()
+		Turbo.set(ReplicatedStorage:GetAttribute("TestTurbo"))
+	end
+	ReplicatedStorage:GetAttributeChangedSignal("TestTurbo"):Connect(applyTurbo)
+	applyTurbo()
+end
 
 local CameraInput = require(script.CameraInput)
 local ClientState = require(script.ClientState)

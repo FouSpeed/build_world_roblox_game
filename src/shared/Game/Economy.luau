@@ -17,6 +17,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Relics = require(script.Parent.Relics)
 local Skills = require(script.Parent.Skills)
 local Store = require(script.Parent.Store)
+local Turbo = require(script.Parent.Turbo)
 
 local Economy = {}
 
@@ -29,6 +30,7 @@ function Economy.speed(data: PlayerData.Data): number
 		* (1 + Altar.bonus(data, "speed"))
 		* Store.boostFactor(data)
 		* FriendBonus.factor(data)
+		* Turbo.factor()
 end
 
 function Economy.coinMultiplier(data: PlayerData.Data): number
@@ -37,12 +39,12 @@ end
 
 -- Vitesse de marche du joueur : compétence « Bottes » et amélioration.
 function Economy.walkFactor(data: PlayerData.Data): number
-	return Skills.factor(data, "boots") * PlanetUpgrades.factor(data, "walk")
+	return Skills.factor(data, "boots") * PlanetUpgrades.factor(data, "walk") * Turbo.walk()
 end
 
 -- Secondes de pousse que gagnent les arbres en une seconde.
 function Economy.growthSpeed(data: PlayerData.Data): number
-	return PlanetUpgrades.factor(data, "growth")
+	return PlanetUpgrades.factor(data, "growth") * Turbo.factor()
 end
 
 -- Part de la production normale gardée pendant une absence.
@@ -102,6 +104,7 @@ function Economy.coinFactor(data: PlayerData.Data): number
 		* Store.coinFactor(data)
 		* Store.boostFactor(data)
 		* FriendBonus.factor(data)
+		* Turbo.factor()
 end
 
 -- Par quoi une variante multiplie la valeur d'une créature (« golden », « rainbow »).
@@ -157,7 +160,7 @@ end
 -- Délai avant qu'une nouvelle créature apparaisse.
 function Economy.spawnDelay(data: PlayerData.Data): number
 	local level, per = creatureEffect(data, "spawn")
-	return CreatureConfig.RespawnSeconds * per ^ level
+	return CreatureConfig.RespawnSeconds * per ^ level / Turbo.factor()
 end
 
 -- Par quoi multiplier les chances des créatures rares.

@@ -58,12 +58,29 @@ end
 
 On les tape dans la barre de commandes, avant Play ou pendant la partie (côté serveur).
 
+### Tout le jeu en accéléré (mode turbo)
+
+```lua
+game.ServerStorage:SetAttribute("TestTurbo", 10)
+```
+
+Tout va 10 fois plus vite : machines, animaux, chute des feuilles, ressources, pièces, XP, pousse des
+arbres et retour des créatures. La marche va 3 fois plus vite au plus (sinon on ne contrôle plus le
+personnage). Marche avant Play ou pendant la partie ; `20` ou `50` pour aller encore plus vite.
+Arrêter : `game.ServerStorage:SetAttribute("TestTurbo", nil)`. Les tests le coupent pendant qu'ils
+tournent.
+
+Pour enchaîner une partie entière sans rien faire : `TestTurbo` 10, puis le bouton **Auto** → ✨ Tout.
+
+### Les autres aides
+
 ```lua
 game.ServerStorage:SetAttribute("TestCoins", 1000000)
 ```
 
 | Je tape `SetAttribute(…)` | Effet |
 |---|---|
+| `"TestTurbo", 10` | Tout le jeu 10 fois plus vite (voir ci-dessus) |
 | `"TestCoins", 1000000` | Donne des pièces |
 | `"TestXp", 5000` | Donne de l'XP, donc des points de compétence |
 | `"TestSeeds", 10` | Donne 10 graines Simples de la planète en cours |

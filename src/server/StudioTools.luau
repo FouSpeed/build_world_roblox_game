@@ -19,6 +19,7 @@
 --   game.ServerStorage:SetAttribute("TestRare", 1)           dorée près du joueur (2 : arc-en-ciel)
 --   game.ServerStorage:SetAttribute("TestComets", 5)         pluie de comètes dans 5 secondes
 --   game.ServerStorage:SetAttribute("TestBoard", true)       faux classement sur le panneau de l'île
+--   game.ServerStorage:SetAttribute("TestTurbo", 10)         tout va 10 fois plus vite (voir Turbo)
 
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -31,8 +32,23 @@ local StoreConfig = require(Shared.Config.StoreConfig)
 local AnimalRules = require(Shared.Game.AnimalRules)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local SimCore = require(Shared.Game.SimCore)
+local Turbo = require(Shared.Game.Turbo)
 
 local StudioTools = {}
+
+-- Le mode turbo : réglé tout de suite puis à chaque changement de l'attribut, et recopié dans
+-- ReplicatedStorage pour que le client marche plus vite et affiche les mêmes vitesses.
+function StudioTools.watchTurbo()
+	if not RunService:IsStudio() then
+		return
+	end
+	local function apply()
+		Turbo.set(ServerStorage:GetAttribute("TestTurbo"))
+		ReplicatedStorage:SetAttribute("TestTurbo", if Turbo.value > 1 then Turbo.value else nil)
+	end
+	ServerStorage:GetAttributeChangedSignal("TestTurbo"):Connect(apply)
+	apply()
+end
 
 local function number(name: string): number
 	local value = ServerStorage:GetAttribute(name)

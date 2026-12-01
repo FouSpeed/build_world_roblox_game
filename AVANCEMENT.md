@@ -4,25 +4,28 @@ Dernière mise à jour : 1er décembre 2026
 
 ## Où on en est
 
-- Phases **0 à 8** et **mode Auto** validés, dans `main` et sur GitHub (dernier envoi `976a9ed`).
+- Phases **0 à 8**, **mode Auto** et ses réglages validés, dans `main` et sur GitHub (`e514bab`).
   Phase 7 : 10 planètes puis Nexus à niveaux, créatures seule source de pièces, rebirth et autel.
   Phase 8 (`PROMPT.md` section 14), sauvegarde v7 : dorée garantie, rares qui s'enfuient, comètes,
   amis, classements, mesure des premières minutes. Aides Studio : pense-bête `COMMANDES.md`.
 - Mode Auto : déblocage par 👍 + ⭐ favori (`AutoUnlock`, gardé dans `autoUnlocked`), pilote
   automatique (`Autopilot`, module pur) qui contourne arbres, machines et panneau.
-- Branche **`feature/auto-reglages`**, validée par l'utilisateur en jouant, **pas encore fusionnée** :
+- Réglages Auto (fusionnés) :
   - le pilote n'entre jamais dans le portail (`PlanetSim.autoForbidden`, zone réservée au pilote) ;
   - le bouton Auto ouvre une fenêtre de choix (`AutoMenu`) : 🧱 blocs, 🍂 feuilles et composteur,
     🦋 créatures, ✨ tout (qui chasse aussi les créatures), ⏹ arrêter ; choix gardé le temps de la partie ;
   - créatures proportionnelles à la part de planète complétée (`Creatures.luau`, `CreatureConfig`) :
     au moins 3, 1 pour 25 cases à 100 %, au plus 60. Terre : 3 → 4 (20 %) → 12 (60 %) → 19.
-- Tests : 195 réussis (01/12). Auto « tout » 10 min sur la Terre : 240 cases, jamais bloqué, jamais
+- Branche **`feature/test-rapide`**, pas encore fusionnée : aide Studio **`TestTurbo`** (module
+  `Turbo`) : tout ×N (machines, animaux, feuilles, ressources, pièces, XP, arbres, créatures), marche
+  ×3 au plus ; coupée pendant les tests (`RunAll`). Vérifiée en partie (marche 16 → 48).
+- Tests : 196 réussis (01/12). Auto « tout » 10 min sur la Terre : 240 cases, jamais bloqué, jamais
   dans le portail. Joueur automatique : Terre 10,6 à 11,5 min, planètes 9 à 18,5 min.
 
 ## Prochaine étape
 
-1. **L'utilisateur** dit oui à la fusion de `feature/auto-reglages` dans `main` ; **Claude** la fait
-   (`git merge --no-ff`), puis supprime la branche. Envoi sur GitHub seulement s'il le demande.
+1. **L'utilisateur** essaie `TestTurbo` en jouant (`COMMANDES.md`), puis dit oui à la fusion de
+   `feature/test-rapide` ; **Claude** la fait (`git merge --no-ff`) et supprime la branche.
 2. **Graphismes** à améliorer : à préciser avec l'utilisateur (nouvelle branche `feature/graphismes`).
 3. Ensuite seulement, boutique : **l'utilisateur** crée 4 pass et 2 produits (`README.md`, « Boutique
    Robux ») ; **Claude** met leurs identifiants dans `StoreConfig.luau`, vraie fenêtre d'achat
@@ -64,4 +67,5 @@ Dernière mise à jour : 1er décembre 2026
 - 30/11 : récapitulatif de 20 vidéos de conseils (`docs/conseils-youtube.md`), cahier de la phase 8.
 - 01/12 : phase 8 (sauvegarde v7, mesure, amis, classements) validée, fusionnée et envoyée ; 186 tests.
 - 01/12 : mode Auto (J'aime + favori, pilote automatique), validé ; 192 tests.
-- 01/12 : réglages Auto (sans portail, au choix) et créatures selon l'avancement, validés ; 195 tests.
+- 01/12 : réglages Auto (sans portail, au choix) et créatures selon l'avancement, validés, fusionnés
+  et envoyés ; 195 tests. Puis aide `TestTurbo` (branche `feature/test-rapide`) ; 196 tests.

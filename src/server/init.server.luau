@@ -473,6 +473,7 @@ local function onPlayerRemoving(player: Player)
 	end
 end
 
+StudioTools.watchTurbo()
 StudioTools.watch(function(name: string, value: number)
 	for _, session in sessions do
 		if name == "TestCoins" then

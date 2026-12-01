@@ -7,6 +7,19 @@
 local RunAll = {}
 
 function RunAll.run(): string
+	-- Le mode turbo (aide de test) fausserait les mesures : coupé le temps des tests.
+	local Turbo = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Game.Turbo) :: any
+	local turbo = Turbo.value
+	Turbo.value = 1
+	local ok, result = pcall(RunAll.runAll)
+	Turbo.value = turbo
+	if not ok then
+		error(result, 0)
+	end
+	return result
+end
+
+function RunAll.runAll(): string
 	local reports, failed = {}, 0
 	local suites = {
 		"PlanetTests",
