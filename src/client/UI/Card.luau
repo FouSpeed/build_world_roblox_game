@@ -10,6 +10,9 @@ local Locale = require(Shared.Locale)
 
 local Kit = require(script.Parent.Kit)
 
+-- Un animal parmi plusieurs montrés côte à côte (œufs ouverts ensemble).
+export type Column = { name: string, color: Color3?, body: string }
+
 export type Content = {
 	title: string,
 	name: string?,
@@ -20,6 +23,7 @@ export type Content = {
 	action: { text: string, run: () -> () }?,
 	tag: string?, -- pour refermer cette sorte de carte quand elle n'a plus lieu d'être
 	preview: Model?, -- objet construit autour de l'origine, montré dans la carte
+	columns: { Column }?, -- plusieurs animaux côte à côte, à la place de `name` et `body`
 }
 
 export type Card = {
@@ -65,6 +69,47 @@ function Card.new(): Card
 	lens.CFrame = CFrame.lookAt(Vector3.new(0, 0.8, 9), Vector3.zero)
 	lens.Parent = viewport
 	viewport.CurrentCamera = lens
+
+	-- Les animaux côte à côte : une case par animal, créées au besoin et gardées.
+	local COLUMN_WIDTH, COLUMN_GAP = 200, 12
+	local row = Instance.new("Frame")
+	row.BackgroundTransparency = 1
+	row.Position = UDim2.fromOffset(16, 64)
+	row.Size = UDim2.new(1, -32, 0, 178)
+	row.Visible = false
+	row.Parent = panel
+	local rowLayout = Instance.new("UIListLayout")
+	rowLayout.FillDirection = Enum.FillDirection.Horizontal
+	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	rowLayout.Padding = UDim.new(0, COLUMN_GAP)
+	rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	rowLayout.Parent = row
+	type Cell = { frame: Frame, stroke: UIStroke, scale: UIScale, name: TextLabel, body: TextLabel }
+	local cells: { Cell } = {}
+	local function cell(index: number): Cell
+		local existing = cells[index]
+		if existing then
+			return existing
+		end
+		local frame = Kit.frame(row, UDim2.new(0, COLUMN_WIDTH, 1, 0), UDim2.new())
+		frame.BackgroundColor3 = Kit.Colors.PanelLight
+		frame.LayoutOrder = index
+		local cellStroke = Instance.new("UIStroke")
+		cellStroke.Thickness = 3
+		cellStroke.Parent = frame
+		local scale = Instance.new("UIScale")
+		scale.Parent = frame
+		local made: Cell = {
+			frame = frame,
+			stroke = cellStroke,
+			scale = scale,
+			name = Kit.label(frame, UDim2.new(1, -16, 0, 62), UDim2.fromOffset(8, 8), 24),
+			body = Kit.label(frame, UDim2.new(1, -16, 1, -76), UDim2.fromOffset(8, 70), 17),
+		}
+		made.body.TextYAlignment = Enum.TextYAlignment.Top
+		cells[index] = made
+		return made
+	end
 
 	local token = 0
 	local current: Content? = nil
@@ -124,6 +169,34 @@ function Card.new(): Card
 		panel.Size = UDim2.fromOffset(420, if preview then 420 else 300)
 		body.Position = UDim2.fromOffset(16, top)
 		body.Size = UDim2.new(1, -32, 0, height)
+		local columns = content.columns
+		row.Visible = columns ~= nil
+		for _, each in cells do
+			each.frame.Visible = false
+		end
+		if columns then
+			-- Plus large : les animaux côte à côte, apparus l'un après l'autre.
+			name.Visible = false
+			body.Visible = false
+			local count = #columns
+			panel.Size = UDim2.fromOffset(math.max(420, count * (COLUMN_WIDTH + COLUMN_GAP) - COLUMN_GAP + 32), 340)
+			for index, column in columns do
+				local c = cell(index)
+				c.frame.Visible = true
+				c.name.Text = column.name
+				c.name.TextColor3 = column.color or Kit.Colors.Text
+				c.stroke.Color = column.color or Kit.Colors.Soft
+				c.body.Text = column.body
+				c.scale.Scale = 0
+				TweenService:Create(
+					c.scale,
+					TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.15 + 0.2 * (index - 1)),
+					{ Scale = 1 }
+				):Play()
+			end
+		else
+			body.Visible = true
+		end
 		stroke.Color = content.color or Kit.Colors.Orange
 		panel.Visible = true
 		pop.Scale = 0.6
