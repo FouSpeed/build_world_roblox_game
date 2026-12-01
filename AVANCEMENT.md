@@ -16,18 +16,16 @@ Dernière mise à jour : 1er décembre 2026
     🦋 créatures, ✨ tout (qui chasse aussi les créatures), ⏹ arrêter ; choix gardé le temps de la partie ;
   - créatures proportionnelles à la part de planète complétée (`Creatures.luau`, `CreatureConfig`) :
     au moins 3, 1 pour 25 cases à 100 %, au plus 60. Terre : 3 → 4 (20 %) → 12 (60 %) → 19.
-- Branche **`feature/test-rapide`**, pas encore fusionnée : aide Studio **`TestTurbo`** (module
-  `Turbo`) : tout ×N (machines, animaux, feuilles, ressources, pièces, XP, arbres, créatures), marche
-  ×3 au plus ; coupée pendant les tests (`RunAll`). Vérifiée en partie (marche 16 → 48).
+- Aide Studio **`TestTurbo`** (module `Turbo`, validée, dans `main`, pas envoyée) : tout ×N (machines,
+  animaux, feuilles, ressources, pièces, XP, arbres, créatures), marche ×3 au plus ; coupée pendant
+  les tests (`RunAll`). Vérifiée en partie (marche 16 → 48).
 - Tests : 196 réussis (01/12). Auto « tout » 10 min sur la Terre : 240 cases, jamais bloqué, jamais
   dans le portail. Joueur automatique : Terre 10,6 à 11,5 min, planètes 9 à 18,5 min.
 
 ## Prochaine étape
 
-1. **L'utilisateur** essaie `TestTurbo` en jouant (`COMMANDES.md`), puis dit oui à la fusion de
-   `feature/test-rapide` ; **Claude** la fait (`git merge --no-ff`) et supprime la branche.
-2. **Graphismes** à améliorer : à préciser avec l'utilisateur (nouvelle branche `feature/graphismes`).
-3. Ensuite seulement, boutique : **l'utilisateur** crée 4 pass et 2 produits (`README.md`, « Boutique
+1. **Graphismes** à améliorer : à préciser avec l'utilisateur (nouvelle branche `feature/graphismes`).
+2. Ensuite seulement, boutique : **l'utilisateur** crée 4 pass et 2 produits (`README.md`, « Boutique
    Robux ») ; **Claude** met leurs identifiants dans `StoreConfig.luau`, vraie fenêtre d'achat
    (`TestStore` retiré).
 
@@ -67,4 +65,4 @@ Dernière mise à jour : 1er décembre 2026
 - 01/12 : phase 8 (sauvegarde v7, mesure, amis, classements) validée, fusionnée et envoyée ; 186 tests.
 - 01/12 : mode Auto (J'aime + favori, pilote automatique), validé ; 192 tests.
 - 01/12 : réglages Auto (sans portail, au choix) et créatures selon l'avancement, validés, fusionnés
-  et envoyés ; 195 tests. Puis aide `TestTurbo` (branche `feature/test-rapide`) ; 196 tests.
+  et envoyés ; 195 tests. Puis aide `TestTurbo`, validée et fusionnée ; 196 tests.
