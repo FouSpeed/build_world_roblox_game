@@ -7,6 +7,7 @@ local SkillConfig = require(script.Parent.Parent.Config.SkillConfig)
 local PlanetUpgrades = require(script.Parent.PlanetUpgrades)
 local PlayerData = require(script.Parent.PlayerData)
 local Relics = require(script.Parent.Relics)
+local Turbo = require(script.Parent.Turbo)
 
 local Skills = {}
 
@@ -76,6 +77,7 @@ function Skills.addXp(data: PlayerData.Data, amount: number)
 		* Skills.factor(data, "knowledge")
 		* Relics.factor(data, "xp")
 		* PlanetUpgrades.factor(data, "xp")
+		* Turbo.factor()
 end
 
 -- Blocs offerts pour `blocks` blocs recyclés : chacun a la chance d'en donner un de plus
