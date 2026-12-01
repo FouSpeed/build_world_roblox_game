@@ -56,7 +56,6 @@ Dernière mise à jour : 1er décembre 2026
   Le choix du mode n'est pas sauvegardé (« tout » à chaque partie).
 - 01/12 : créatures selon la part de planète complétée (minimum 3) ; vitesse d'apparition pareil,
   même délai par créature qu'avant (2,5 s pour 8).
-- 01/12 : graphismes et réglages du mode Auto avant les objets payants.
 - 01/12 : Auto bloqué tant que le favori n'est pas accepté (demande de l'utilisateur, prévenu que les
   règles de Roblox interdisent de gonfler artificiellement les J'aime). Auto = pilote automatique
   (vitesse normale), pas un ramassage à distance. Pas de rejoindre la communauté.
