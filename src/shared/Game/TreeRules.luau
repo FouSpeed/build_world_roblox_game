@@ -94,7 +94,7 @@ function TreeRules.rollSeed(sim: Sim, tree: PlayerData.Tree, planet: number)
 		return
 	end
 	local level = Economy.levelOf(sim.data, tree)
-	local seed = Loot.pick(Loot.dropOutcomes(tree.kind, level), sim.random).key
+	local seed = Loot.pick(Loot.dropOutcomes(tree.kind, level, sim.data.bestPlanet), sim.random).key
 	TreeRules.addSeeds(sim.data, seed, 1)
 	SimCore.emit(sim, { type = "seed", seed = seed, tile = tree.tile, visit = planet ~= sim.data.planet })
 	SimCore.emit(sim, { type = "inventory" })
@@ -157,9 +157,13 @@ end
 function TreeRules.buy(sim: Sim, seed: string): boolean
 	local price: number? = nil
 	if sim.restricted then
-		price = if Loot.rank(seed) > 0 then Economy.directSeedPrice(seed) else nil
+		price = if Loot.rank(seed) > 0 then Economy.directSeedPrice(seed, sim.data.bestPlanet) else nil
 	else
 		local tier = Loot.tier(seed)
+		if tier and not Loot.unlocked(seed, sim.data.bestPlanet) then
+			SimCore.notice(sim, "notice.tierLocked", { n = tier.Planet })
+			return false
+		end
 		price = if tier then tier.SeedPrice else nil
 	end
 	if not price or not pay(sim, price) then

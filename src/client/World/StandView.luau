@@ -177,6 +177,8 @@ function StandView.setup(handlers: Handlers): StandView
 				local lines: { string } = {}
 				local tier = if stand.kind ~= "void" then Loot.tier(stand.tier) else nil
 				local prompt = stand.primary :: ProximityPrompt
+				-- Fermée tant que sa planète n'a pas été atteinte (gardé au rebirth).
+				local locked = tier ~= nil and not Loot.unlocked(tier.Key, data.bestPlanet or 1)
 				if stand.kind == "void" then
 					-- Cachée pour les joueurs concernés par les règles sur l'aléatoire payant.
 					stand.model.Parent = if restricted then nil else island
@@ -190,6 +192,13 @@ function StandView.setup(handlers: Handlers): StandView
 					table.insert(lines, Locale.text(key))
 					prompt.ObjectText = Locale.text(key)
 					prompt.ActionText = Locale.text("prompt.choose")
+				elseif tier and locked then
+					local name = Locale.text(if stand.kind == "egg" then `egg.{tier.Key}` else `seed.{tier.Key}`)
+					table.insert(lines, name)
+					table.insert(lines, Locale.text("stand.locked", { n = tier.Planet }))
+					table.insert(lines, Locale.text("stand.lockedHint", { n = tier.Planet }))
+					prompt.ObjectText = `{name} · {Locale.text("stand.locked", { n = tier.Planet })}`
+					prompt.ActionText = Locale.text(if stand.kind == "egg" then "prompt.open" else "button.buy")
 				elseif tier then
 					local name = Locale.text(if stand.kind == "egg" then `egg.{tier.Key}` else `seed.{tier.Key}`)
 					local price = if stand.kind == "egg" then tier.EggPrice else tier.SeedPrice
@@ -221,10 +230,10 @@ function StandView.setup(handlers: Handlers): StandView
 					stand.odds.Enabled = not restricted
 				end
 				if stand.max then
-					stand.max.Enabled = not restricted
+					stand.max.Enabled = not restricted and not locked
 				end
 				if stand.auto then
-					stand.auto.Enabled = not restricted
+					stand.auto.Enabled = not restricted and not locked
 				end
 				if stand.label then
 					stand.label.Text = table.concat(lines, "\n")

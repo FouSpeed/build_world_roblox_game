@@ -293,6 +293,7 @@ function PlayerSession.new(
 			passes = data.passes,
 			voidSeeds = data.voidSeeds,
 			coreBest = data.coreBest,
+			bestPlanet = data.bestPlanet,
 			reborn = data.reborn,
 			rebirthPoints = data.rebirthPoints,
 			altar = data.altar,

@@ -1250,8 +1250,8 @@ ClientState.connect({
 		local current = view
 		if event.type == "notice" then
 			hud:notice(noticeText(event, current))
-			if event.key == "notice.coins" and autoEgg then
-				setAutoEgg(nil) -- plus assez de pièces : l'ouverture automatique s'arrête
+			if (event.key == "notice.coins" or event.key == "notice.tierLocked") and autoEgg then
+				setAutoEgg(nil) -- plus assez de pièces (ou œuf fermé) : l'ouverture automatique s'arrête
 			end
 		elseif event.type == "hatched" then
 			local title = Locale.text(if event.guaranteed then "reveal.guaranteed" else "reveal.new")

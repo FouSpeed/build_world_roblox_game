@@ -9,6 +9,8 @@ export type Tier = {
 	SeedPrice: number,
 	Odds: { [string]: number },
 	Guarantee: string, -- rareté minimale du 20e, 40e… œuf de ce type
+	-- Planète à atteindre une fois (gardée au rebirth) pour ouvrir cet œuf et cette graine.
+	Planet: number,
 }
 
 local tiers: { Tier } = {
@@ -18,6 +20,7 @@ local tiers: { Tier } = {
 		SeedPrice = 120,
 		Odds = { common = 70, rare = 22, epic = 7, legendary = 1 },
 		Guarantee = "rare",
+		Planet = 1,
 	},
 	{
 		Key = "golden",
@@ -25,6 +28,7 @@ local tiers: { Tier } = {
 		SeedPrice = 1200,
 		Odds = { common = 40, rare = 40, epic = 16, legendary = 3.5, mythic = 0.5 },
 		Guarantee = "epic",
+		Planet = 2,
 	},
 	{
 		Key = "crystal",
@@ -32,6 +36,7 @@ local tiers: { Tier } = {
 		SeedPrice = 10000,
 		Odds = { rare = 50, epic = 33, legendary = 14, mythic = 2.7, celestial = 0.3 },
 		Guarantee = "legendary",
+		Planet = 3,
 	},
 	{
 		Key = "stellar",
@@ -39,6 +44,7 @@ local tiers: { Tier } = {
 		SeedPrice = 75000,
 		Odds = { epic = 55, legendary = 33, mythic = 10, celestial = 2 },
 		Guarantee = "mythic",
+		Planet = 4,
 	},
 }
 

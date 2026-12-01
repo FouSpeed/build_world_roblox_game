@@ -6,10 +6,11 @@
 
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
+local LootConfig = require(script.Parent.Parent.Config.LootConfig)
 local Guests = require(script.Parent.Guests)
 local Resize = require(script.Parent.Resize)
 
-local VERSION = 8
+local VERSION = 9
 -- Taille des planètes des parties de la version 1, qui ne l'enregistraient pas.
 local V1_TILES_PER_EDGE = { 12, 14 }
 -- Machines retirées en version 6 (phase 7) : prix d'achat et de chaque niveau, remboursés.
@@ -47,6 +48,7 @@ export type PastPlanet = {
 export type Data = {
 	version: number,
 	planet: number, -- numéro dans PlanetCatalog ; 0 tant que rien n'est commencé
+	bestPlanet: number, -- planète la plus loin atteinte, gardée au rebirth (ouvre œufs et graines)
 	tilesPerEdge: number, -- taille de la planète quand les tuiles ont été enregistrées
 	rebirths: number,
 	crystals: number,
@@ -107,6 +109,7 @@ function PlayerData.template(): Data
 	return {
 		version = VERSION,
 		planet = 0,
+		bestPlanet = 0,
 		tilesPerEdge = 0,
 		rebirths = 0,
 		crystals = 0,
@@ -189,6 +192,7 @@ function PlayerData.startPlanet(data: Data, index: number)
 	local n = kind.TilesPerEdge
 
 	data.planet = index
+	data.bestPlanet = math.max(data.bestPlanet or 0, index)
 	data.tilesPerEdge = n
 	data.leaves = 0
 	data.hopper = 0
@@ -306,6 +310,20 @@ function PlayerData.migrate(data: Data)
 		end
 	end
 	data.history = history
+	-- Version 8 → 9 : œufs et graines ouverts planète après planète. Une partie garde ceux
+	-- qu'elle a déjà pu atteindre (planète en cours, terminées, œufs déjà ouverts).
+	if loaded < 9 then
+		local best = math.max(data.planet, data.bestPlanet or 0)
+		for _, past in data.history do
+			best = math.max(best, past.planet)
+		end
+		for _, tier in LootConfig.Tiers do
+			if (data.eggs[tier.Key] or 0) > 0 then
+				best = math.max(best, tier.Planet)
+			end
+		end
+		data.bestPlanet = best
+	end
 	if data.planet == 0 then
 		PlayerData.startPlanet(data, 1)
 	end
