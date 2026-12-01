@@ -89,6 +89,28 @@ function Shapes.triangle(
 	decorate(second, color, parent)
 end
 
+-- Une tuile de sphère en une seule pièce (qualité basse, observatoire) : un bloc posé à plat,
+-- le dessus au milieu des quatre coins `a`, `b`, `c`, `d` (relatifs au centre de la planète,
+-- `origin`). `overlap` l'agrandit un peu pour ne pas laisser de jour entre deux tuiles.
+function Shapes.tileBlock(
+	parent: Instance,
+	origin: Vector3,
+	corners: { Vector3 },
+	thickness: number,
+	overlap: number,
+	color: Color3
+): Part
+	local a, b, c, d = corners[1], corners[2], corners[3], corners[4]
+	local middle = (a + b + c + d) / 4
+	local up = middle.Unit
+	local along = b - a
+	local right = (along - up * along:Dot(up)).Unit
+	local width = math.max((b - a).Magnitude, (c - d).Magnitude) * overlap
+	local depth = math.max((d - a).Magnitude, (c - b).Magnitude) * overlap
+	local position = origin + middle - up * (thickness / 2)
+	return Shapes.block(parent, Vector3.new(width, thickness, depth), CFrame.fromMatrix(position, right, up), color)
+end
+
 -- Petit panneau de texte qui fait toujours face à la caméra.
 function Shapes.sign(adornee: BasePart, text: string, studsWidth: number, maxDistance: number): TextLabel
 	local board = Instance.new("BillboardGui")

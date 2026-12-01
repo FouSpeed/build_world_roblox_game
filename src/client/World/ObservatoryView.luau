@@ -16,9 +16,11 @@ local SphereMath = require(Shared.Planet.SphereMath)
 local Economy = require(Shared.Game.Economy)
 local Observatory = require(Shared.Game.Observatory)
 local PlayerData = require(Shared.Game.PlayerData)
+local Quality = require(Shared.Game.Quality)
 local Relics = require(Shared.Game.Relics)
 local Locale = require(Shared.Locale)
 
+local GraphicsQuality = require(script.Parent.Parent.GraphicsQuality)
 local Models = require(script.Parent.Models)
 local PlanetStyle = require(script.Parent.PlanetStyle)
 local RelicModels = require(script.Parent.RelicModels)
@@ -80,23 +82,23 @@ local function leaning(toViewer: Vector3): CFrame
 	return CFrame.fromAxisAngle(Vector3.yAxis:Cross(target).Unit, math.acos(Vector3.yAxis:Dot(target)))
 end
 
--- Une tuile en une seule pièce : un bloc posé à plat sur la sphère.
-local function drawTile(parent: Instance, kind: PlanetCatalog.PlanetKind, center: Vector3, lean: CFrame, tile: number)
-	local n = kind.TilesPerEdge
+-- Une tuile en une seule pièce : un bloc posé à plat sur la sphère. `n` : tuiles par arête de
+-- face (moins que la planète pour une planète terminée en qualité basse).
+local function drawTile(
+	parent: Instance,
+	kind: PlanetCatalog.PlanetKind,
+	center: Vector3,
+	lean: CFrame,
+	tile: number,
+	n: number
+)
 	local faceIndex, i, j = CubeSphere.fromId(tile, n)
 	local function corner(x: number, y: number): Vector3
 		return lean * (CubeSphere.direction(faceIndex, x, y, n) * kind.Radius)
 	end
-	local a, b, c, d = corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1)
-	local middle = (a + b + c + d) / 4
-	local up = middle.Unit
-	local right = SphereMath.tangentUnit(b - a, up)
-	local width = math.max((b - a).Magnitude, (c - d).Magnitude) * TILE_OVERLAP
-	local depth = math.max((d - a).Magnitude, (c - b).Magnitude) * TILE_OVERLAP
-	local thickness = PlanetCatalog.CliffDepth
-	local position = center + middle - up * (thickness / 2)
+	local corners = { corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1) }
 	local color = PlanetStyle.tileColor(kind, tile, n)
-	Shapes.block(parent, Vector3.new(width, thickness, depth), CFrame.fromMatrix(position, right, up), color)
+	Shapes.tileBlock(parent, center, corners, PlanetCatalog.CliffDepth, TILE_OVERLAP, color)
 end
 
 -- Un arbre vu de loin : tronc et feuillage, à la couleur de sa rareté.
@@ -198,11 +200,13 @@ function ObservatoryView.new(): ObservatoryView
 		tiles.Parent = model
 		if entry.tiles then
 			for _, tile in entry.tiles do
-				drawTile(tiles, kind, center, lean, tile)
+				drawTile(tiles, kind, center, lean, tile, kind.TilesPerEdge)
 			end
 		else
-			for tile = 1, CubeSphere.tileCount(kind.TilesPerEdge) do
-				drawTile(tiles, kind, center, lean, tile)
+			-- Qualité basse : de plus grandes tuiles, bien moins nombreuses.
+			local n = Quality.observatoryEdge(kind.TilesPerEdge, GraphicsQuality.low())
+			for tile = 1, CubeSphere.tileCount(n) do
+				drawTile(tiles, kind, center, lean, tile, n)
 			end
 		end
 		for _, tree in entry.trees do
@@ -367,7 +371,8 @@ function ObservatoryView.new(): ObservatoryView
 		addTile = function(_, planet: number, tile: number)
 			local drawn = folders[planet]
 			if drawn then
-				drawTile(drawn.folder, PlanetCatalog.get(planet), drawn.center, drawn.lean, tile)
+				local kind = PlanetCatalog.get(planet)
+				drawTile(drawn.folder, kind, drawn.center, drawn.lean, tile, kind.TilesPerEdge)
 			end
 		end,
 
