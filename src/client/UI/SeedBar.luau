@@ -35,6 +35,10 @@ export type SeedBar = {
 local SeedBar = {}
 
 local BUTTON_WIDTH = 112
+local BAR_WIDTH = 560
+local ARROW_WIDTH = 32
+local GAP = 6
+local PAD = 4
 
 -- Ce que le joueur peut planter sur la planète où il se trouve, le meilleur d'abord.
 function SeedBar.entries(): { Entry }
@@ -111,29 +115,84 @@ function SeedBar.new(pick: (Entry) -> (), plantAll: () -> ()): SeedBar
 	local root = Kit.root(gui)
 
 	-- Au-dessus des boutons du bas (planter, annuler), entre le joystick et le saut.
-	local bar = Instance.new("ScrollingFrame")
-	bar.Size = UDim2.fromOffset(560, 70)
+	-- « Planter tout » reste fixe à gauche ; les cases défilent à côté, avec des flèches quand
+	-- elles ne tiennent pas toutes (une liste centrée qui déborde cacherait ses premières cases).
+	local bar = Instance.new("Frame")
+	bar.Size = UDim2.fromOffset(BAR_WIDTH, 74)
 	bar.Position = UDim2.new(0.5, 0, 1, -92)
 	bar.AnchorPoint = Vector2.new(0.5, 1)
 	bar.BackgroundTransparency = 1
-	bar.BorderSizePixel = 0
-	bar.ScrollingDirection = Enum.ScrollingDirection.X
-	bar.ScrollBarThickness = 4
-	bar.CanvasSize = UDim2.new()
-	bar.AutomaticCanvasSize = Enum.AutomaticSize.X
 	bar.Visible = false
 	bar.Parent = root
-	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.Padding = UDim.new(0, 6)
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = bar
+	local barLayout = Instance.new("UIListLayout")
+	barLayout.FillDirection = Enum.FillDirection.Horizontal
+	barLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	barLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	barLayout.Padding = UDim.new(0, GAP)
+	barLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	barLayout.Parent = bar
 
 	local all = Kit.button(bar, UDim2.fromOffset(BUTTON_WIDTH, 62), UDim2.new(), Kit.Colors.Orange, plantAll)
 	all.LayoutOrder = 0
 	all.Text = Locale.text("button.plantAll")
 	all.TextSize = 19
+
+	local list = Instance.new("ScrollingFrame")
+	list.LayoutOrder = 2
+	list.Size = UDim2.fromOffset(0, 74)
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.ScrollingDirection = Enum.ScrollingDirection.X
+	list.ScrollBarThickness = 6
+	list.CanvasSize = UDim2.new()
+	list.AutomaticCanvasSize = Enum.AutomaticSize.X
+	list.Parent = bar
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	layout.VerticalAlignment = Enum.VerticalAlignment.Top
+	layout.Padding = UDim.new(0, GAP)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = list
+	-- Marge pour que la bordure des cases ne soit pas coupée par le bord.
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, PAD)
+	padding.PaddingRight = UDim.new(0, PAD)
+	padding.PaddingTop = UDim.new(0, PAD)
+	padding.Parent = list
+
+	local windowWidth = 0
+	local contentWidth = 0
+
+	local function maxScroll(): number
+		return math.max(0, contentWidth - windowWidth)
+	end
+
+	local function scrollTo(x: number)
+		list.CanvasPosition = Vector2.new(math.clamp(x, 0, maxScroll()), 0)
+	end
+
+	local function arrow(text: string, order: number, direction: number): TextButton
+		local button = Kit.button(bar, UDim2.fromOffset(ARROW_WIDTH, 62), UDim2.new(), Kit.Colors.Panel, function()
+			-- Une page à la fois, en gardant une case de repère.
+			scrollTo(list.CanvasPosition.X + direction * math.max(BUTTON_WIDTH, windowWidth - BUTTON_WIDTH))
+		end)
+		button.LayoutOrder = order
+		button.Text = text
+		button.TextSize = 22
+		button.Visible = false
+		return button
+	end
+	local left = arrow("◀", 1, -1)
+	local right = arrow("▶", 3, 1)
+
+	-- Les flèches s'éteignent au bout de la liste.
+	local function refreshArrows()
+		local x = list.CanvasPosition.X
+		left.TextTransparency = if x > 1 then 0 else 0.7
+		right.TextTransparency = if x < maxScroll() - 1 then 0 else 0.7
+	end
+	list:GetPropertyChangedSignal("CanvasPosition"):Connect(refreshArrows)
 
 	local buttons: { TextButton } = {}
 	local current: { Entry } = {}
@@ -143,6 +202,30 @@ function SeedBar.new(pick: (Entry) -> (), plantAll: () -> ()): SeedBar
 
 	local function refreshVisible()
 		bar.Visible = shown and hasEntries
+	end
+
+	-- Largeur de la zone des cases, flèches ou non selon ce qui déborde.
+	local function resizeList(count: number, selectedIndex: number?)
+		contentWidth = count * BUTTON_WIDTH + math.max(0, count - 1) * GAP + 2 * PAD
+		local room = BAR_WIDTH - BUTTON_WIDTH - GAP
+		local overflow = contentWidth > room
+		if overflow then
+			room -= 2 * (ARROW_WIDTH + GAP)
+		end
+		windowWidth = math.min(contentWidth, room)
+		list.Size = UDim2.fromOffset(windowWidth, 74)
+		left.Visible = overflow
+		right.Visible = overflow
+		if selectedIndex then
+			-- La case choisie reste en vue.
+			local start = PAD + (selectedIndex - 1) * (BUTTON_WIDTH + GAP)
+			local x = list.CanvasPosition.X
+			if start < x or start + BUTTON_WIDTH > x + windowWidth then
+				scrollTo(start - PAD)
+			end
+		end
+		scrollTo(list.CanvasPosition.X)
+		refreshArrows()
 	end
 
 	return {
@@ -158,11 +241,15 @@ function SeedBar.new(pick: (Entry) -> (), plantAll: () -> ()): SeedBar
 			signature = next
 			current = entries
 			hasEntries = #entries > 0
+			local selectedIndex: number? = nil
 			for index, entry in entries do
+				if entry.key == selected then
+					selectedIndex = index
+				end
 				local button = buttons[index]
 				if not button then
 					local position = index
-					button = Kit.button(bar, UDim2.fromOffset(BUTTON_WIDTH, 62), UDim2.new(), Kit.Colors.Green, function()
+					button = Kit.button(list,UDim2.fromOffset(BUTTON_WIDTH, 62), UDim2.new(), Kit.Colors.Green, function()
 						local chosen = current[position]
 						if chosen then
 							pick(chosen)
@@ -185,6 +272,7 @@ function SeedBar.new(pick: (Entry) -> (), plantAll: () -> ()): SeedBar
 			for index = #entries + 1, #buttons do
 				buttons[index].Visible = false
 			end
+			resizeList(#entries, selectedIndex)
 			refreshVisible()
 		end,
 

@@ -14,8 +14,7 @@ Dernière mise à jour : 1er décembre 2026
 
 ## Prochaine étape : retours lot 2 (une branche et une session par chantier, dans cet ordre)
 
-1. **Barre de graines** après un rebirth : trop d'arbres rangés, certains et « Planter tout »
-   inaccessibles (défilement ou regroupement).
+1. ~~Barre de graines~~ : fait (« Planter tout » fixe, cases qui défilent avec flèches ◀ ▶).
 2. **Structures d'œufs** : E = 1 œuf, R = 3, T = automatique (un œuf, il éclot, le suivant… jusqu'à
    ne plus avoir de pièces) ; pas de « Max » pour les œufs ; pas d'achat d'œuf tant que le
    précédent n'a pas éclos (les graines, elles, peuvent s'acheter vite).
@@ -43,11 +42,11 @@ Ensuite : graphismes, puis boutique (l'utilisateur crée 4 pass et 2 produits, `
 - Jamais essayés pour de vrai : classements, mesure dans le Creator Dashboard, bonus d'amis et
   visites à plus de 2, boutique (identifiants à 0), téléphone, vraie sauvegarde, manette, anglais.
 - Avec `TestStore` et l'accès de Studio aux API, les achats d'essai vont dans la vraie sauvegarde.
-- Studio n'affiche plus le bouton Rojo : `rojo build` puis rouvrir (ou corriger un module
-  directement dans Studio par `execute_luau` pour une petite retouche).
 - À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité).
 
 ## Décisions récentes
+
+- 01/12 : Rojo marche à nouveau (`rojo serve` + Studio connecté) : les changements arrivent seuls.
 
 - 01/12 : arbre en trop pas plus rare (ou échange refusé) = perdu ; l'arbre remplacé disparaît.
 - 01/12 : les arbres rangés restent liés à leur planète (seules les graines vont partout).
@@ -63,3 +62,4 @@ Ensuite : graphismes, puis boutique (l'utilisateur crée 4 pass et 2 produits, `
 - 01/12 : phase 8 (v7, mesure, amis, classements) envoyée ; mode Auto ; réglages Auto et créatures
   selon l'avancement, envoyés ; aide `TestTurbo` ; 196 tests.
 - 01/12 : retours de jeu lot 1 (v8), fusionnés ; 200 tests.
+- 01/12 : lot 2, chantier 1 : barre de graines qui défile (`feature/barre-graines`).
