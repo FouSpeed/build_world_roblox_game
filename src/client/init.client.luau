@@ -39,6 +39,7 @@ local ClientState = require(script.ClientState)
 local MoveInput = require(script.MoveInput)
 local PlanetCamera = require(script.PlanetCamera)
 local PlanetCharacter = require(script.PlanetCharacter)
+local AutoMenu = require(script.UI.AutoMenu)
 local AutoUnlock = require(script.UI.AutoUnlock)
 local Card = require(script.UI.Card)
 local FriendBadge = require(script.UI.FriendBadge)
@@ -177,11 +178,14 @@ end)
 -- Mode Auto : le personnage marche tout seul (voir Autopilot). Il se débloque une fois pour
 -- toutes en aimant le jeu et en le mettant en favori (voir AutoUnlock).
 local autoOn = false
+local autoMode = "all" -- ce qu'il fait (voir Autopilot.Modes), choisi dans la fenêtre du mode Auto
+local autoMenu: AutoMenu.AutoMenu
 local autoSent = false -- débloqué ici, en attendant que le serveur l'enregistre
 local pilot = Autopilot.new()
 local autoCenters: { [number]: Vector3 } = {}
 local autoCentersOf: PlanetView.PlanetView? = nil
 local autoForbidden: { Autopilot.Obstacle } = {}
+local autoCreatures: { [number]: Vector3 } = {}
 
 local function autoUnlocked(): boolean
 	return autoSent or ClientState.data.autoUnlocked == true
@@ -219,11 +223,14 @@ local function autoWorld(floor: PlanetView.PlanetView, up: Vector3): Autopilot.W
 			table.insert(composters, { id = machine.id, up = center(machine.tile) })
 		end
 	end
+	floor.creatures:positions(autoCreatures)
 	local data = ClientState.data
 	return {
 		up = up,
 		radius = floor.surface.radius,
+		mode = autoMode,
 		leaves = floor.leaves,
+		creatures = autoCreatures,
 		frontier = frontier,
 		composters = composters,
 		obstacles = floor.surface.obstacles,
@@ -273,12 +280,22 @@ hud = Hud.new({
 			autoUnlock:open()
 			return
 		end
-		autoOn = not autoOn
-		pilot = Autopilot.new()
-		hud:notice(Locale.text(if autoOn then "auto.notice.on" else "auto.notice.off"))
-		hud:auto(if autoOn then "on" else "off")
+		autoMenu:open(if autoOn then autoMode else nil)
 	end,
 })
+
+-- Un mode choisi dans la fenêtre du mode Auto, ou nil : arrêté.
+autoMenu = AutoMenu.new(function(mode: string?)
+	pilot = Autopilot.new()
+	autoOn = mode ~= nil
+	if mode then
+		autoMode = mode
+		hud:notice(Locale.text("auto.notice.mode", { mode = Locale.text(`auto.mode.{mode}`) }))
+	else
+		hud:notice(Locale.text("auto.notice.off"))
+	end
+	hud:auto(if autoOn then "on" else "off")
+end)
 
 -- La compétence Bottes et son amélioration accélèrent la marche, sur la planète comme sur l'île.
 local function walkFactor(): number

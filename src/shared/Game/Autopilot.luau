@@ -1,9 +1,11 @@
 --!strict
 -- Le pilote automatique du mode Auto : le personnage marche tout seul, à la vitesse d'un
 -- joueur. Il pose ses blocs s'il en a, vide son sac au composteur s'il est plein (ou s'il
--- ne reste plus de feuille au sol), sinon va chercher la feuille la plus proche.
+-- ne reste plus de feuille au sol), sinon va chercher la feuille ou la créature la plus proche.
+-- Le joueur choisit ce qu'il automatise (`Autopilot.Modes`).
 -- Module pur : le client lui passe ce qu'il voit ; testable seul.
 
+local CreatureConfig = require(script.Parent.Parent.Config.CreatureConfig)
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local MovementConfig = require(script.Parent.Parent.Config.MovementConfig)
 local SphereMath = require(script.Parent.Parent.Planet.SphereMath)
@@ -18,7 +20,9 @@ export type Spot = { id: number, up: Vector3 }
 export type World = {
 	up: Vector3, -- place du joueur (direction depuis le centre)
 	radius: number, -- rayon de la planète
+	mode: string?, -- ce qu'il fait (voir Autopilot.Modes) ; nil : tout
 	leaves: { [number]: Vector3 }, -- feuilles au sol
+	creatures: { [number]: Vector3 }?, -- créatures (attrapées en passant tout près)
 	frontier: { Spot }, -- emplacements vides
 	composters: { Spot },
 	obstacles: { Obstacle }?, -- à contourner
@@ -44,7 +48,21 @@ local Autopilot = {
 	Progress = 0.3, -- studs gagnés pour compter comme un progrès
 	Margin = 0.8, -- écart gardé autour des obstacles, en plus du rayon du personnage
 	LookAhead = 12, -- distance à laquelle il voit un obstacle sur son chemin
+	-- Ce que le joueur peut automatiser, dans l'ordre de la fenêtre de choix.
+	Modes = { "blocks", "leaves", "creatures", "all" },
 }
+
+-- Ce que fait chaque mode.
+local DOES = {
+	blocks = { blocks = true },
+	leaves = { leaves = true },
+	creatures = { creatures = true },
+	all = { blocks = true, leaves = true, creatures = true },
+}
+
+function Autopilot.isMode(mode: any): boolean
+	return type(mode) == "string" and DOES[mode] ~= nil
+end
 
 function Autopilot.new(): Pilot
 	return { key = nil, best = math.huge, stuck = 0, skip = {}, emptying = false }
@@ -91,10 +109,12 @@ end
 -- Où aller maintenant ; nil : rien à faire. Un sac à vider l'est jusqu'au bout, sans repartir
 -- chercher une feuille dès la première déposée.
 function Autopilot.choose(pilot: Pilot, world: World): Target?
+	local does = DOES[world.mode or "all"] or DOES.all
 	local composterStop = GameConfig.Reach.Composter * 0.5
 	local buildStop = GameConfig.Reach.Build * 0.6
 	local leafStop = 1
-	if world.bag <= 0 then
+	local creatureStop = CreatureConfig.TouchReach * 0.5
+	if not does.leaves or world.bag <= 0 then
 		pilot.emptying = false
 	elseif world.bag >= world.capacity then
 		pilot.emptying = true
@@ -105,26 +125,40 @@ function Autopilot.choose(pilot: Pilot, world: World): Target?
 			return { key = key, up = up, stop = composterStop }
 		end
 	end
-	if world.blocks >= 1 then
+	if does.blocks and world.blocks >= 1 then
 		local key, up = nearest(pilot, world, "tile", world.frontier, buildStop)
 		if key and up then
 			return { key = key, up = up, stop = buildStop }
 		end
 	end
-	local leaves: { Spot } = {}
-	for id, up in world.leaves do
-		table.insert(leaves, { id = id, up = up })
-	end
 	local leafKey, leafUp = nil :: string?, nil :: Vector3?
-	if world.bag < world.capacity then
-		leafKey, leafUp = nearest(pilot, world, "leaf", leaves, leafStop)
-	end
-	if world.bag > 0 and not leafKey then
-		local key, up = nearest(pilot, world, "composter", world.composters, composterStop)
-		if key and up then
-			pilot.emptying = true
-			return { key = key, up = up, stop = composterStop }
+	if does.leaves then
+		local leaves: { Spot } = {}
+		for id, up in world.leaves do
+			table.insert(leaves, { id = id, up = up })
 		end
+		if world.bag < world.capacity then
+			leafKey, leafUp = nearest(pilot, world, "leaf", leaves, leafStop)
+		end
+		if world.bag > 0 and not leafKey then
+			local key, up = nearest(pilot, world, "composter", world.composters, composterStop)
+			if key and up then
+				pilot.emptying = true
+				return { key = key, up = up, stop = composterStop }
+			end
+		end
+	end
+	local creatureKey, creatureUp = nil :: string?, nil :: Vector3?
+	if does.creatures then
+		local creatures: { Spot } = {}
+		for id, up in world.creatures or {} do
+			table.insert(creatures, { id = id, up = up })
+		end
+		creatureKey, creatureUp = nearest(pilot, world, "creature", creatures, creatureStop)
+	end
+	-- Une feuille et une créature : la plus proche des deux.
+	if creatureKey and creatureUp and (not leafUp or creatureUp:Dot(world.up) > leafUp:Dot(world.up)) then
+		return { key = creatureKey, up = creatureUp, stop = creatureStop }
 	end
 	if leafKey and leafUp then
 		return { key = leafKey, up = leafUp, stop = leafStop }

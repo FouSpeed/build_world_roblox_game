@@ -44,6 +44,8 @@ export type CreatureView = {
 	-- Une rare s'envole dans un petit nuage, sans rien rapporter.
 	flee: (self: CreatureView, id: number) -> (),
 	update: (self: CreatureView, dt: number) -> (),
+	-- Où est chaque créature maintenant (id → direction), dans `into` vidée d'abord (mode Auto).
+	positions: (self: CreatureView, into: { [number]: Vector3 }) -> (),
 	-- La direction de la créature la plus proche de `from` (flèche du tutoriel).
 	nearest: (self: CreatureView, from: Vector3) -> Vector3?,
 	-- La direction de la dorée garantie, si elle est là (flèche du tutoriel).
@@ -283,6 +285,14 @@ function CreatureView.new(
 					end
 				end
 				pose(mover)
+			end
+		end,
+
+		positions = function(_, into: { [number]: Vector3 })
+			table.clear(into)
+			for id, mover in movers do
+				local alpha = if mover.duration > 0 then math.min(1, mover.elapsed / mover.duration) else 1
+				into[id] = mover.from:Lerp(mover.to, alpha).Unit
 			end
 		end,
 

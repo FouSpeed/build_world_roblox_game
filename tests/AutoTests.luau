@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MovementConfig = require(Shared.Config.MovementConfig)
 local Autopilot = require(Shared.Game.Autopilot)
+local Creatures = require(Shared.Game.Creatures)
 local Economy = require(Shared.Game.Economy)
 local PlayerData = require(Shared.Game.PlayerData)
 local SimCore = require(Shared.Game.SimCore)
@@ -119,6 +120,34 @@ suite:test("il n'entre jamais dans le portail, même pour une feuille tombée de
 	return `écart {math.floor(angle)}°`
 end)
 
+suite:test("il ne fait que ce que le joueur a choisi", function()
+	local leaves = { [7] = at(0.3) }
+	local frontier = { { id = 50, up = at(0.4) } }
+	local creatures = { [3] = at(0.2) }
+	local function choose(mode: string, overrides: { [string]: any }?): string?
+		local base: { [string]: any } =
+			{ mode = mode, leaves = leaves, frontier = frontier, creatures = creatures, blocks = 2, bag = 3 }
+		for key, value in overrides or {} do
+			base[key] = value
+		end
+		local target = Autopilot.choose(Autopilot.new(), world(base))
+		return target and target.key
+	end
+	check(choose("blocks") == "tile50", `blocs : {choose("blocks")}`)
+	check(choose("blocks", { blocks = 0 }) == nil, `blocs, sans bloc : {choose("blocks", { blocks = 0 })}`)
+	check(choose("blocks", { bag = 10 }) == "tile50", "blocs, sac plein : il ne devrait pas aller au composteur")
+	check(choose("leaves") == "leaf7", `feuilles : {choose("leaves")}`)
+	check(choose("leaves", { bag = 10 }) == "composter1", `feuilles, sac plein : {choose("leaves", { bag = 10 })}`)
+	check(choose("creatures") == "creature3", `créatures : {choose("creatures")}`)
+	check(choose("creatures", { creatures = {} }) == nil, "créatures, aucune : il ne devrait pas bouger")
+	-- Tout : les blocs d'abord, puis la plus proche entre feuille et créature.
+	check(choose("all") == "tile50", `tout : {choose("all")}`)
+	check(choose("all", { blocks = 0 }) == "creature3", `tout, sans bloc : {choose("all", { blocks = 0 })}`)
+	check(choose("all", { blocks = 0, creatures = { [3] = at(0.5) } }) == "leaf7", "tout : feuille plus proche oubliée")
+	check(Autopilot.isMode("leaves") and not Autopilot.isMode("fly"), "liste des modes")
+	return nil
+end)
+
 suite:test("au composteur, il vide tout son sac avant de repartir", function()
 	local pilot = Autopilot.new()
 	local leaves = { [1] = at(0.1) }
@@ -132,9 +161,13 @@ suite:test("au composteur, il vide tout son sac avant de repartir", function()
 	return nil
 end)
 
-suite:test("seul sur la Terre, il ramasse, recycle et construit", function()
+type Played = { built: number, skipped: number, portalEntries: number, coins: number, xp: number }
+
+-- Le pilote seul sur la Terre pendant `seconds`, dans le mode voulu, comme dans le jeu.
+local function play(mode: string, seconds: number): Played
 	local sim = Helpers.newSim(3)
 	local data = sim.data
+	local coins = data.coins
 	local _, start = Helpers.spot(sim)
 	local state = PlanetMotor.new(start, start:Cross(Vector3.xAxis))
 	local pilot = Autopilot.new()
@@ -147,11 +180,14 @@ suite:test("seul sur la Terre, il ramasse, recycle et construit", function()
 	local portalEntries = 0
 	local skipped = 0
 	local dt = 0.1
-	local seconds = 600
 	for index = 1, math.round(seconds / dt) do
 		local leaves: { [number]: Vector3 } = {}
 		for id, leaf in sim.leaves do
 			leaves[id] = leaf.up
+		end
+		local creatures: { [number]: Vector3 } = {}
+		for id, creature in sim.creatures do
+			creatures[id] = Creatures.position(creature)
 		end
 		local frontier: { Autopilot.Spot } = {}
 		for tile in sim.surface.frontier do
@@ -166,7 +202,9 @@ suite:test("seul sur la Terre, il ramasse, recycle et construit", function()
 		local move = Autopilot.step(pilot, {
 			up = state.up,
 			radius = sim.surface.radius,
+			mode = mode,
 			leaves = leaves,
+			creatures = creatures,
 			frontier = frontier,
 			composters = composters,
 			obstacles = sim.surface.obstacles,
@@ -195,12 +233,33 @@ suite:test("seul sur la Terre, il ramasse, recycle et construit", function()
 			task.wait()
 		end
 	end
-	local built = sim.surface.placedCount - placed
-	check(built >= 25, `seulement {built} cases posées en 10 min`)
-	check(data.xp > 0, "aucune XP gagnée")
-	check(skipped <= 10, `bloqué {skipped} fois`)
-	check(portalEntries == 0, `entré {portalEntries} fois dans le portail`)
-	return `{built} cases posées en 10 min, bloqué {skipped} fois, {math.floor(data.coins)} pièces`
+	return {
+		built = sim.surface.placedCount - placed,
+		skipped = skipped,
+		portalEntries = portalEntries,
+		coins = data.coins - coins,
+		xp = data.xp,
+	}
+end
+
+suite:test("seul sur la Terre, il ramasse, recycle, construit et attrape", function()
+	local played = play("all", 600)
+	check(played.built >= 25, `seulement {played.built} cases posées en 10 min`)
+	check(played.xp > 0, "aucune XP gagnée")
+	check(played.coins > 0, "aucune créature attrapée")
+	check(played.skipped <= 10, `bloqué {played.skipped} fois`)
+	check(played.portalEntries == 0, `entré {played.portalEntries} fois dans le portail`)
+	return `{played.built} cases posées en 10 min, bloqué {played.skipped} fois, {math.floor(played.coins)} pièces`
+end)
+
+-- Les cases posées en passant (on remplit un emplacement en s'en approchant avec des blocs)
+-- ne comptent pas : le test des modes vérifie qu'il ne vise que ce qui est choisi.
+suite:test("en mode créatures, il gagne plus de pièces qu'en mode feuilles", function()
+	local creatures = play("creatures", 120)
+	local leaves = play("leaves", 120)
+	check(creatures.portalEntries == 0 and leaves.portalEntries == 0, "entré dans le portail")
+	check(creatures.coins > leaves.coins, `pas plus de pièces : {creatures.coins} contre {leaves.coins} (feuilles)`)
+	return `2 min : {math.floor(creatures.coins)} pièces (créatures), {math.floor(leaves.coins)} (feuilles)`
 end)
 
 suite:test("le déblocage est gardé dans la sauvegarde", function()
