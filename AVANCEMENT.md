@@ -4,10 +4,9 @@ Dernière mise à jour : 1er décembre 2026
 
 ## Où on en est
 
-- Phases **0 à 7** validées, dans `main` et sur GitHub (dernière fusion envoyée `7b7488e`, phase 7 :
-  10 planètes puis Nexus à niveaux, créatures seule source de pièces, rebirth et autel, sauvegarde v6).
-- Phase **8** (`PROMPT.md` section 14) **validée par l'utilisateur** sur la branche **`phase-8`**, pas
-  encore fusionnée ni envoyée. Sauvegarde v7 (`starterGolden`). Contenu : dorée garantie à 20 s de la
+- Phases **0 à 8** validées, dans `main` et sur GitHub (dernière fusion envoyée `484ed57`, phase 8).
+  Phase 7 : 10 planètes puis Nexus à niveaux, créatures seule source de pièces, rebirth et autel.
+- Phase **8** (`PROMPT.md` section 14), sauvegarde v7 (`starterGolden`). Contenu : dorée garantie à 20 s de la
   1re partie, premier œuf au moins Rare, rares qui s'enfuient (8 s / 12 s) ; créatures 1 pour 40 cases
   posées (8 à 60) ; pluie de comètes sur l'île (`CometShower`) ; compétences en un appui ; barre
   « Aller à » ; bonus d'amis (`FriendBonus`, +10 %/ami, 3 max, pas hors ligne, badge 👥 toujours
@@ -22,9 +21,8 @@ Dernière mise à jour : 1er décembre 2026
 
 ## Prochaine étape
 
-1. **Claude** : avec l'accord de l'utilisateur, fusion de `phase-8` dans `main` et envoi sur GitHub.
-2. Plus tard : identifiants de la boutique dans `StoreConfig.luau` (l'utilisateur crée 4 pass et 2
-   produits, `README.md`, « Boutique Robux »), puis vraie fenêtre d'achat (`TestStore` retiré).
+1. **L'utilisateur** crée 4 pass et 2 produits sur Roblox (`README.md`, « Boutique Robux ») ; **Claude**
+   met leurs identifiants dans `StoreConfig.luau`, puis vraie fenêtre d'achat (`TestStore` retiré).
 
 ## Problèmes ouverts
 
@@ -58,3 +56,4 @@ Dernière mise à jour : 1er décembre 2026
 - 30/11 : récapitulatif de 20 vidéos de conseils (`docs/conseils-youtube.md`), cahier de la phase 8.
 - 01/12 : phase 8, étapes 1 à 4 (sauvegarde v7), voyage rapide, `COMMANDES.md` ; 181 tests.
 - 01/12 : phase 8, étape 5 (mesure des premières minutes) ; 186 tests.
+- 01/12 : badge d'amis « +0 % », phase 8 validée, fusionnée et envoyée.
