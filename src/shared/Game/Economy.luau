@@ -228,7 +228,7 @@ function Economy.leafSpeed(data: PlayerData.Data): number
 	return Economy.speed(data) * PlanetUpgrades.factor(data, "leaves") * Relics.factor(data, "leaves")
 end
 
--- Ressource produite chaque seconde par les arbres de la planète terminée `planet`.
+-- Poussière d'étoile produite chaque seconde par les arbres de la planète terminée `planet`.
 function Economy.resourceRate(
 	data: PlayerData.Data,
 	planet: number,
@@ -240,10 +240,9 @@ function Economy.resourceRate(
 		local level = Economy.levelOf(data, tree, clock)
 		total += GameConfig.Tree.Kinds[tree.kind].ResourcePerSecond * Economy.treeBonus(level)
 	end
-	local resource = PlanetCatalog.get(planet).Resource
 	return total
 		* Economy.speed(data)
-		* PlanetUpgrades.factor(data, "resource", resource)
+		* PlanetUpgrades.factor(data, "resource", PlanetCatalog.get(planet).Family)
 		* Relics.factor(data, "resource")
 		* PlanetCatalog.boost(planet, "resource")
 end

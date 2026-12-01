@@ -8,7 +8,7 @@
 --   game.ServerStorage:SetAttribute("TestTrees", 40)         arbres plantés d'un coup
 --   game.ServerStorage:SetAttribute("TestFill", 1)           planète remplie (0,5 : à moitié)
 --   game.ServerStorage:SetAttribute("TestVisit", 1)          retour sur la planète terminée 1
---   game.ServerStorage:SetAttribute("TestResource", 50000)   ressources de planète données
+--   game.ServerStorage:SetAttribute("TestResource", 50000)   Poussière d'étoile donnée
 --   game.ServerStorage:SetAttribute("TestRelics", 3)         reliques données au hasard
 --   game.ServerStorage:SetAttribute("TestPlanet", 12)        renaissances jusqu'à la planète 12
 --   game.ServerStorage:SetAttribute("TestFriends", true)     tous les joueurs sont amis
@@ -27,7 +27,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LootConfig = require(Shared.Config.LootConfig)
-local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local StoreConfig = require(Shared.Config.StoreConfig)
 local AnimalRules = require(Shared.Game.AnimalRules)
 local PlanetSim = require(Shared.Game.PlanetSim)
@@ -175,13 +174,10 @@ function StudioTools.plantTrees(sim: PlanetSim.Sim, count: number)
 	SimCore.emit(sim, { type = "trees" })
 end
 
--- Donne `amount` de chaque ressource de planète.
+-- Donne `amount` de Poussière d'étoile.
 function StudioTools.giveResources(sim: PlanetSim.Sim, amount: number)
-	if amount <= 0 then
-		return
-	end
-	for _, resource in PlanetCatalog.Resources do
-		sim.data.resources[resource] = (sim.data.resources[resource] or 0) + amount
+	if amount > 0 then
+		sim.data.stardust += amount
 	end
 end
 

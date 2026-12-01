@@ -79,8 +79,6 @@ export type PlanetView = {
 	-- `toward` : la feuille ou le sac glisse jusqu'à ce point (ramassage automatique).
 	removeLeaf: (self: PlanetView, id: number, toward: Vector3?) -> (),
 	-- Un sac de ressource (planète terminée) : nouveau, ou dont le contenu a changé.
-	setPile: (self: PlanetView, id: number, up: Vector3, amount: number) -> (),
-	removePile: (self: PlanetView, id: number, toward: Vector3?) -> (),
 	setPreview: (self: PlanetView, tile: number?, valid: boolean?) -> (),
 	-- Allume ces cases (vide : n'en allume aucune).
 	setHighlights: (self: PlanetView, tiles: { number }) -> (),
@@ -125,8 +123,6 @@ function PlanetView.new(
 	local leafFolder = folder("Leaves")
 	local animalFolder = folder("Animals")
 	local creatureFolder = folder("Creatures")
-	local pileFolder = folder("Piles")
-	local piles: { [number]: { model: Model, up: Vector3, size: number } } = {}
 
 	local ghosts: { [number]: Part } = {}
 	local leafParts: { [number]: Part } = {}
@@ -461,44 +457,6 @@ function PlanetView.new(
 				end)
 				tween:Play()
 			end
-		end,
-
-		setPile = function(_, id: number, up: Vector3, amount: number)
-			-- Le sac grossit avec son contenu, par crans pour ne pas le refaire sans cesse.
-			local size = math.min(1.8, 0.8 + 0.25 * math.floor(math.log10(math.max(1, amount)) * 2))
-			local old = piles[id]
-			if old and old.size == size then
-				return
-			end
-			if old then
-				old.model:Destroy()
-			end
-			local base = frame(up) * CFrame.Angles(0, (id * 2.4) % 6.28, 0)
-			local sack = Models.sack(base, kind.Colors.Resource, size)
-			sack.Parent = pileFolder
-			piles[id] = { model = sack, up = up, size = size }
-		end,
-
-		removePile = function(_, id: number, toward: Vector3?)
-			local pile = piles[id]
-			if not pile then
-				return
-			end
-			piles[id] = nil
-			for _, part in pile.model:GetChildren() do
-				if part:IsA("BasePart") then
-					local info = if toward
-						then TweenInfo.new(GLIDE, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-						else TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-					TweenService:Create(part, info, {
-						CFrame = if toward then part.CFrame.Rotation + toward else part.CFrame + pile.up * 3,
-						Size = Vector3.one * (if toward then 0.3 else 0.1),
-					}):Play()
-				end
-			end
-			task.delay(GLIDE + 0.05, function()
-				pile.model:Destroy()
-			end)
 		end,
 
 		setHighlights = function(_, tiles: { number })

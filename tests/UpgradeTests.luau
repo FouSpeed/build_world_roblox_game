@@ -28,7 +28,7 @@ local function reborn(): PlanetSim.Sim
 end
 
 local function buyAll(sim: PlanetSim.Sim, key: string)
-	sim.data.resources.humus = 1e6
+	sim.data.stardust = 1e6
 	while sim:buyUpgrade(key) do
 	end
 end
@@ -39,22 +39,22 @@ end
 
 suite:test("rien n'est vendu avant d'avoir terminé la planète", function()
 	local sim = Helpers.newSim()
-	sim.data.resources.humus = 1e6
+	sim.data.stardust = 1e6
 	for _, upgrade in PlanetUpgradeConfig.Upgrades do
 		check(sim:buyUpgrade(upgrade.Key) == false, upgrade.Key)
 	end
-	check(sim.data.resources.humus == 1e6 and next(sim.data.upgrades) == nil, "achat enregistré")
+	check(sim.data.stardust == 1e6 and next(sim.data.upgrades) == nil, "achat enregistré")
 	check(reborn():buyUpgrade("inconnue") == false, "amélioration inconnue")
 	return nil
 end)
 
-suite:test("dix niveaux de plus en plus chers, payés seulement avec assez de ressource", function()
+suite:test("dix niveaux de plus en plus chers, payés seulement avec assez de Poussière d'étoile", function()
 	local sim = reborn()
 	local data = sim.data
-	data.resources.humus = PlanetUpgradeConfig.Price - 1
+	data.stardust = PlanetUpgradeConfig.Price - 1
 	check(sim:buyUpgrade("humusCoins") == false, "achat à crédit")
-	check(data.resources.humus == PlanetUpgradeConfig.Price - 1, "ressource prélevée")
-	data.resources.humus = 1e6
+	check(data.stardust == PlanetUpgradeConfig.Price - 1, "Poussière d'étoile prélevée")
+	data.stardust = 1e6
 	local previous, spent = 0, 0
 	for level = 1, PlanetUpgradeConfig.MaxLevel do
 		local price = PlanetUpgrades.price(data, "humusCoins") :: number
@@ -65,8 +65,8 @@ suite:test("dix niveaux de plus en plus chers, payés seulement avec assez de re
 	end
 	check(PlanetUpgrades.price(data, "humusCoins") == nil, "prix au-delà du maximum")
 	check(sim:buyUpgrade("humusCoins") == false, "niveau en trop")
-	check(data.resources.humus == 1e6 - spent, "solde")
-	local total = spent * 4 -- les quatre améliorations d'une ressource
+	check(data.stardust == 1e6 - spent, "solde")
+	local total = spent * 4 -- les quatre améliorations d'une famille
 	check(total > 35000 and total < 47000, `total : {total}`)
 	return `{spent} par amélioration, {total} par ressource, premier niveau {PlanetUpgradeConfig.Price}`
 end)
@@ -139,16 +139,16 @@ end)
 
 suite:test("les achats sont gardés, et une ancienne sauvegarde est reprise", function()
 	local sim = reborn()
-	sim.data.resources.humus = 500
+	sim.data.stardust = 500
 	check(sim:buyUpgrade("humusCoins"), "achat")
 	local saved = HttpService:JSONDecode(HttpService:JSONEncode(sim.data)) :: any
 	local again = PlanetSim.new(saved, 1)
 	check(again.data.upgrades.humusCoins == 1, "niveau perdu")
-	check(again.data.resources.humus == 500 - PlanetUpgradeConfig.Price, "solde perdu")
+	check(again.data.stardust == 500 - PlanetUpgradeConfig.Price, "solde perdu")
 	local old = HttpService:JSONDecode(HttpService:JSONEncode(sim.data)) :: any
 	old.upgrades = nil
 	local migrated = PlanetSim.new(old, 1)
-	check(next(migrated.data.upgrades) == nil and migrated.data.resources.humus == 500 - PlanetUpgradeConfig.Price, "reprise")
+	check(next(migrated.data.upgrades) == nil and migrated.data.stardust == 500 - PlanetUpgradeConfig.Price, "reprise")
 	-- Une renaissance garde les améliorations.
 	Helpers.fill(again, 0)
 	again:rebirth()

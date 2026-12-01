@@ -155,7 +155,7 @@ suite:test("socles : planètes terminées, relique possédée, un seul exemplair
 	check(sim:placeRelic(1, "xp") and Relics.on(data, 1) == "xp", "remplacement")
 	check(Relics.placedOn(data, "coins") == nil and data.relics.coins == 1, "ancienne relique perdue")
 	-- Un second socle : la relique déplacée quitte le premier.
-	table.insert(data.history, { planet = 2, tilesPerEdge = 18, trees = {}, waiting = 0 })
+	table.insert(data.history, { planet = 2, tilesPerEdge = 18, trees = {} })
 	check(sim:placeRelic(2, "xp"), "second socle")
 	check(Relics.on(data, 1) == nil and Relics.on(data, 2) == "xp", "relique sur deux socles")
 	check(sim:removeRelic(2) and Relics.on(data, 2) == nil and not sim:removeRelic(2), "retrait")
@@ -215,7 +215,7 @@ suite:test("la renaissance garde les reliques et les socles", function()
 	local data = sim.data
 	-- Un socle déjà occupé au moment de renaître.
 	data.relics.coins = 2
-	data.history = { { planet = 2, tilesPerEdge = 18, trees = {}, waiting = 0 } }
+	data.history = { { planet = 2, tilesPerEdge = 18, trees = {} } }
 	data.relicGifts["2"] = true
 	assert(sim:placeRelic(2, "coins"), "pose")
 	Helpers.fill(sim, 0)
@@ -238,7 +238,7 @@ suite:test("une ancienne partie reçoit une relique par planète terminée, sans
 	local loaded = PlanetSim.new(old, 2)
 	local data = loaded.data
 	check(data.version == PlayerData.VERSION, "version")
-	check(data.coins == before.coins and data.history[1].waiting == 55, "progression")
+	check(data.coins == before.coins and data.stardust == 55, "progression")
 	check(#data.tiles == #before.tiles and #data.history[1].trees == #before.history[1].trees, "planètes")
 	loaded:step(0.1)
 	local events = relicEvents(loaded:drain())

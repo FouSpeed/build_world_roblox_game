@@ -29,7 +29,6 @@ local function onNexus(level: number): PlanetSim.Sim
 			planet = 1,
 			tilesPerEdge = PlanetCatalog.get(1).TilesPerEdge,
 			trees = { { id = 900, tile = 3, kind = "rare", birth = 0 }, { id = 901, tile = 9, kind = "basic", birth = 0 } },
-			waiting = 42,
 		},
 	}
 	PlayerData.startPlanet(data, PlanetCatalog.Count + level)
@@ -56,7 +55,7 @@ suite:test("le rebirth remet à zéro ce qu'il faut et garde le reste", function
 	table.insert(data.trees, { id = 950, tile = data.tiles[2], kind = "legendary", birth = 0 })
 	data.animals["collector_epic:0"] = 1
 	data.relics.coins = 2
-	data.resources.humus, data.resources.shards = 10, 77
+	data.stardust = 87
 	data.upgrades.humusLeaves = 3
 	data.skills.bigBag = 2
 	data.passes.coins = true
@@ -78,7 +77,7 @@ suite:test("le rebirth remet à zéro ce qu'il faut et garde le reste", function
 	check(data.reborn == 1 and data.rebirthPoints == 2, `{data.rebirthPoints} points`)
 	check(data.xp == 900 and data.skills.bigBag == 2 and data.relics.coins == 2, "progression perdue")
 	check(data.animals["collector_epic:0"] == 1 and data.seeds.epic == 1, "animaux ou graines perdus")
-	check(data.resources.humus == 52 and data.resources.shards == 77, "ressources perdues (ou au sol oubliée)")
+	check(data.stardust == 87, "Poussière d'étoile perdue")
 	check(data.upgrades.humusLeaves == 3 and data.passes.coins, "améliorations ou pass perdus")
 	check(Economy.speed(data) > speedBefore * 1.4, "pas de bonus de vitesse")
 	check(Relics.hasPedestal(data, 1) and Relics.hasPedestal(data, 6), "socles fermés")

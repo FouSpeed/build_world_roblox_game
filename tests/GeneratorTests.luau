@@ -85,7 +85,7 @@ suite:test("chaque planète générée est complète et différente de la préc�
 	local seen: { [string]: boolean } = {}
 	for index = FIRST, PlanetCatalog.Count do
 		local kind = PlanetCatalog.get(index)
-		check(kind.Key == "generated" and kind.Resource == "stardust", `planète {index}`)
+		check(kind.Key == "generated" and kind.Family == "stardust", `planète {index}`)
 		check(CubeSphere.tileCount(kind.TilesPerEdge) <= 2000, "trop de tuiles")
 		check(string.sub(kind.Name :: string, -#tostring(index)) == tostring(index), `nom sans numéro : {kind.Name}`)
 		check(table.find(GeneratedPlanetConfig.Perks, kind.Perk :: string), "atout inconnu")
@@ -125,7 +125,7 @@ suite:test("une Lave déjà à 100 % mène à la planète 6 sans rien perdre", f
 	local data = sim.data
 	data.skills.boots = 3
 	data.upgrades.pearlWalk = 2
-	data.resources.pearl = 777
+	data.stardust = 777
 	data.seeds.golden = 2
 	data.animals["placer_epic:1"] = 1
 	Helpers.fill(sim, 0)
@@ -142,7 +142,7 @@ suite:test("une Lave déjà à 100 % mène à la planète 6 sans rien perdre", f
 	check(again:rebirth(), "renaissance refusée")
 	check(loaded.planet == 6 and #loaded.history == 5 and #loaded.tiles > 0, "pas sur la planète 6")
 	check(loaded.skills.boots == 3 and loaded.upgrades.pearlWalk == 2, "compétences ou améliorations")
-	check(loaded.resources.pearl >= 777 and loaded.seeds.golden == 2, "ressources ou graines")
+	check(loaded.stardust >= 777 and loaded.seeds.golden == 2, "Poussière d'étoile ou graines")
 	check(loaded.animals["placer_epic:1"] == 1 and loaded.pedestals["2"] == "coins", "animaux ou socles")
 	check(#loaded.history[5].trees == #before.trees, "arbres de la Lave")
 	local arrivals = 0
@@ -158,15 +158,16 @@ suite:test("les planètes s'enchaînent jusqu'à la dixième et produisent la Po
 	local data = sim.data
 	check(data.planet == 10 and #data.history == 9, `planète {data.planet}`)
 	check(sim:kind().Name == PlanetCatalog.get(10).Name, "planète en cours")
-	check((data.resources.stardust or 0) == 0, "Poussière avant d'avoir produit")
-	sim:step(60, nil)
-	local stardust = 0
+	local generated = 0
 	for _, past in data.history do
 		if past.planet >= FIRST then
-			stardust += past.waiting
+			generated += Economy.resourceRate(data, past.planet, past.trees)
 		end
 	end
-	check(stardust > 0 and PlanetUpgrades.unlocked(data, "stardust"), "pas de Poussière")
+	local before = data.stardust
+	sim:step(60, nil)
+	check(generated > 0 and data.stardust > before, "pas de Poussière")
+	check(PlanetUpgrades.unlocked(data, "stardust"), "améliorations des planètes générées fermées")
 	check(sim:enterVisit(7), "retour sur la planète 7")
 	sim:step(1, nil)
 	sim:leaveVisit()
@@ -231,11 +232,11 @@ end)
 
 suite:test("la Poussière d'étoile achète sans fin, de plus en plus cher", function()
 	local early = after(5)
-	early.data.resources.stardust = 1e6
+	early.data.stardust = 1e6
 	check(not early:buyUpgrade("stardustCoins"), "vendu avant d'avoir terminé la planète 6")
 	local sim = after(6)
 	local data = sim.data
-	data.resources.stardust = 1e12
+	data.stardust = 1e12
 	local income = Economy.coinFactor(data)
 	local previous = 0
 	for level = 1, 40 do

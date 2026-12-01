@@ -46,12 +46,12 @@ end
 suite:test("cinq planètes bien réglées, nommées en français et en anglais", function()
 	check(#PlanetCatalog.Planets == 5, `{#PlanetCatalog.Planets} planètes`)
 	local keys = { "earth", "rock", "desert", "ocean", "lava" }
-	local resources: { [string]: boolean } = {}
+	local families: { [string]: boolean } = {}
 	local previous = 0
 	for index, kind in PlanetCatalog.Planets do
 		check(kind.Key == keys[index], `planète {index} : {kind.Key}`)
-		check(not resources[kind.Resource], `ressource en double : {kind.Resource}`)
-		resources[kind.Resource] = true
+		check(not families[kind.Family], `famille en double : {kind.Family}`)
+		families[kind.Family] = true
 		local count = CubeSphere.tileCount(kind.TilesPerEdge)
 		check(count <= 2000, `{kind.Key} : {count} tuiles`)
 		check(kind.LeavesPerBlock >= previous, `{kind.Key} coûte moins que la précédente`)
@@ -67,7 +67,7 @@ suite:test("cinq planètes bien réglées, nommées en français et en anglais",
 			check(start[tile] and not used[tile], `{kind.Key} : départ mal rangé`)
 			used[tile] = true
 		end
-		for _, key in { `planet.{kind.Key}`, `resource.{kind.Resource}` } do
+		for _, key in { `planet.{kind.Key}`, `family.{kind.Family}` } do
 			check(translated(key), key)
 		end
 		for _, machine in { "basic" } do
@@ -77,12 +77,13 @@ suite:test("cinq planètes bien réglées, nommées en français et en anglais",
 	return nil
 end)
 
-suite:test("chaque ressource vend quatre améliorations, traduites, dont sa production", function()
+suite:test("chaque famille vend quatre améliorations, traduites, dont sa production", function()
 	local seen: { [string]: boolean } = {}
-	for _, resource in PlanetCatalog.Resources do
+	for _, family in PlanetCatalog.Families do
+		check(translated(`family.{family}`), `onglet {family}`)
 		local count, production = 0, 0
 		for _, upgrade in PlanetUpgradeConfig.Upgrades do
-			if upgrade.Resource == resource then
+			if upgrade.Family == family then
 				count += 1
 				production += if upgrade.Effect == "resource" then 1 else 0
 				check(not seen[upgrade.Key], `clé en double : {upgrade.Key}`)
@@ -91,9 +92,9 @@ suite:test("chaque ressource vend quatre améliorations, traduites, dont sa prod
 				check(translated(`upgrade.{upgrade.Key}.desc`), `{upgrade.Key}.desc`)
 			end
 		end
-		-- Les Éclats de noyau viennent des niveaux de Nexus, pas des arbres : rien pour leur production.
-		local expected = if resource == "shards" then 0 else 1
-		check(count == 4 and production == expected, `{resource} : {count} améliorations`)
+		-- Nexus donne sa poussière par niveaux, pas par ses arbres : rien pour sa production.
+		local expected = if family == "shards" then 0 else 1
+		check(count == 4 and production == expected, `{family} : {count} améliorations`)
 	end
 	return nil
 end)
@@ -125,7 +126,7 @@ suite:test("une Roche déjà à 100 % mène au Désert sans rien perdre", functi
 	data.skills.boots = 2
 	data.xp = 5000
 	data.upgrades.humusCoins = 4
-	data.resources.humus = 1234
+	data.stardust = 1234
 	table.insert(data.storedTrees, { id = 900, kind = "rare", planet = 2, growth = 300 })
 	check(Helpers.plantSeed(sim, "golden"), "plantation sur la Roche")
 	Helpers.fill(sim, 0)
@@ -144,16 +145,18 @@ suite:test("une Roche déjà à 100 % mène au Désert sans rien perdre", functi
 	check(#loaded.history[1].trees == #before.history[1].trees, "arbres de la Terre")
 	check(#loaded.history[2].trees == #before.trees, "arbres de la Roche")
 	check(loaded.xp == before.xp and loaded.skills.boots == 2, "niveau et compétences")
-	check(loaded.upgrades.humusCoins == 4 and loaded.resources.humus >= 1234, "améliorations et ressources")
+	check(loaded.upgrades.humusCoins == 4 and loaded.stardust >= 1234, "améliorations et Poussière d'étoile")
 	check(loaded.animals["collector_epic:1"] == 1, "animaux")
 	check(loaded.seeds.golden == before.seeds.golden, "graines")
 	check(#loaded.storedTrees == #before.storedTrees, "inventaire d'arbres")
 	for key, level in before.relics do
 		check(loaded.relics[key] == level, `relique {key}`)
 	end
-	-- Le Quartz commence à pousser sur la Roche quittée.
+	-- La Roche quittée donne aussi de la Poussière d'étoile.
+	local dust = loaded.stardust
+	local fromEarth = Economy.resourceRate(loaded, 1, loaded.history[1].trees) * 60
 	again:step(60, nil)
-	check(loaded.history[2].waiting > 0, "pas de Quartz")
+	check(loaded.stardust - dust > fromEarth, "rien de la Roche")
 	check(PlanetUpgrades.unlocked(loaded, "quartz"), "Quartz fermé")
 	check(not PlanetUpgrades.unlocked(loaded, "amber"), "Ambre ouvert trop tôt")
 	return nil
@@ -219,16 +222,16 @@ suite:test("les nouvelles améliorations ont leur effet au niveau maximal", func
 	local bonus = Skills.bonusBlocks(data, 1000, Random.new(1))
 	check(bonus >= 100 and bonus <= 101, `blocs en bonus : {bonus}`)
 
-	-- Chaque ressource n'augmente que sa production.
+	-- Chaque famille n'augmente que la production de ses planètes.
 	table.clear(data.upgrades)
 	local trees = data.history[1].trees
 	for planet, kind in PlanetCatalog.Planets do
 		local rate = Economy.resourceRate(data, planet, trees)
-		data.upgrades[`{kind.Resource}Resource`] = PlanetUpgradeConfig.MaxLevel
-		check(near(Economy.resourceRate(data, planet, trees), rate * 1.5), kind.Resource)
+		data.upgrades[`{kind.Family}Resource`] = PlanetUpgradeConfig.MaxLevel
+		check(near(Economy.resourceRate(data, planet, trees), rate * 1.5), kind.Family)
 		local other = PlanetCatalog.Planets[planet % #PlanetCatalog.Planets + 1]
 		local unchanged = Economy.resourceRate(data, planet % #PlanetCatalog.Planets + 1, trees)
-		check(near(unchanged, rate), `{other.Resource} modifié`)
+		check(near(unchanged, rate), `{other.Family} modifié`)
 		table.clear(data.upgrades)
 	end
 	return nil
@@ -250,12 +253,12 @@ suite:test("la pousse plus rapide et les gains hors ligne s'appliquent en jeu", 
 	return nil
 end)
 
-suite:test("rien n'est vendu avant d'avoir terminé la planète de la ressource", function()
+suite:test("rien n'est vendu avant d'avoir terminé une planète de la famille", function()
 	for count = 1, 4 do
 		local sim = after(count)
 		for index, kind in PlanetCatalog.Planets do
-			sim.data.resources[kind.Resource] = 1000
-			check(PlanetUpgrades.unlocked(sim.data, kind.Resource) == (index <= count), `{kind.Resource} après {count}`)
+			sim.data.stardust = 1000
+			check(PlanetUpgrades.unlocked(sim.data, kind.Family) == (index <= count), `{kind.Family} après {count}`)
 		end
 		check(sim:buyUpgrade("pearlWalk") == (count >= 4), "achat de Perle")
 	end
@@ -265,12 +268,12 @@ end)
 suite:test("les nouvelles planètes sont sauvegardées et reprises", function()
 	local sim = after(3)
 	sim.data.blocks = 12
-	sim.data.resources.amber = 321
+	sim.data.stardust = 321
 	local saved = HttpService:JSONDecode(HttpService:JSONEncode(sim.data)) :: any
 	check(saved.version == PlayerData.VERSION, "version")
 	local again = PlanetSim.new(saved, 1)
 	check(again.data.planet == 4 and again.data.blocks == 12, "planète en cours")
-	check(again.data.resources.amber == 321 and #again.data.history == 3, "ressources ou histoire")
+	check(again.data.stardust == 321 and #again.data.history == 3, "Poussière d'étoile ou histoire")
 	check(again.surface.placedCount == sim.surface.placedCount, "tuiles")
 	return nil
 end)

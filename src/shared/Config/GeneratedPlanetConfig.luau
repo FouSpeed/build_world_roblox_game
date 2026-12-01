@@ -4,7 +4,7 @@
 
 local GeneratedPlanetConfig = {
 	First = 6, -- numéro de la première planète générée
-	Resource = "stardust",
+	Family = "stardust",
 
 	-- Durée de construction visée, en minutes : elle monte à chaque planète puis ne bouge plus.
 	FirstMinutes = 85,
@@ -31,7 +31,6 @@ local GeneratedPlanetConfig = {
 	-- Teintes féériques (de 0 à 1) : violet, turquoise, rose, vert menthe, bleu, or. Le sol les
 	-- parcourt dans cet ordre, pour que deux planètes qui se suivent diffèrent.
 	Hues = { 0.76, 0.5, 0.92, 0.41, 0.6, 0.12 },
-	ResourceColor = Color3.fromRGB(255, 232, 130), -- sacs de Poussière d'étoile
 
 	-- Le nom : un début, une fin et le numéro (« Zorvia 6 »), le même dans toutes les langues.
 	NameStarts = {

@@ -217,12 +217,10 @@ function Hud.new(menus: Menus): Hud
 				})
 				setProgress(ratio)
 			elseif visit then
-				-- Sur une planète terminée : sa ressource ramassée à la place de la progression.
-				local visited = PlanetCatalog.get(visit.planet)
+				-- Sur une planète terminée : la Poussière d'étoile à la place de la progression.
 				progressText.Text = Locale.text("hud.visit", {
 					planet = Locale.planetName(visit.planet),
-					resource = Locale.text(`resource.{visited.Resource}`),
-					n = Locale.number(data.resources[visited.Resource] or 0),
+					n = Locale.number(data.stardust),
 				})
 				setProgress(1)
 			else

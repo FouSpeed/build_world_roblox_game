@@ -23,7 +23,7 @@ export type Guest = {
 	data: PlayerData.Data,
 	visit: { planet: number, trees: { PlayerData.Tree } }?,
 	placed: number,
-	observatory: { { planet: number, trees: { PlayerData.Tree }, waiting: number } },
+	observatory: { { planet: number, trees: { PlayerData.Tree } } },
 	observatoryAt: number,
 	clockAt: number, -- heure (os.clock) de la dernière horloge reçue
 }
@@ -55,7 +55,7 @@ local ClientState = {
 	-- La planète terminée où se trouve le joueur, nil sinon.
 	visit = nil :: { planet: number, trees: { PlayerData.Tree } }?,
 	-- Les planètes terminées vues de l'observatoire, et l'heure (os.clock) de leur réception.
-	observatory = {} :: { { planet: number, trees: { PlayerData.Tree }, waiting: number } },
+	observatory = {} :: { { planet: number, trees: { PlayerData.Tree } } },
 	observatoryAt = 0,
 	guest = nil :: Guest?, -- nil quand le joueur n'est en visite chez personne
 }

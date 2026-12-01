@@ -23,8 +23,8 @@ export type Worker = {
 	to: Vector3,
 	duration: number,
 	elapsed: number,
-	task: string, -- "idle", "leaf", "tile", "deliver", "pile" ou "wander"
-	target: number?, -- feuille, tuile, composteur ou sac visé
+	task: string, -- "idle", "leaf", "tile", "deliver" ou "wander"
+	target: number?, -- feuille, tuile ou composteur visé
 	charge: number, -- actions prêtes
 	load: number, -- feuilles portées par un ramasseur, vidées au composteur
 	pause: number,
@@ -44,19 +44,11 @@ export type Creature = {
 	starter: boolean?, -- la dorée garantie de la première partie
 }
 
--- Un sac de ressource posé sur une planète terminée.
-export type Pile = { id: number, up: Vector3, amount: number }
-
 -- La planète terminée sur laquelle se trouve le joueur (voir Visit).
 export type Visit = {
 	past: PlayerData.PastPlanet,
 	surface: PlanetSurface.Surface,
 	tiles: { number },
-	piles: { [number]: Pile },
-	pileCount: number,
-	shown: number, -- ressource répartie dans les sacs
-	nextPileId: number,
-	workers: { Worker }, -- les ramasseurs qui accompagnent le joueur
 	treeTimers: { [number]: number },
 }
 

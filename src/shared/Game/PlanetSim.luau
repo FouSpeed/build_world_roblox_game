@@ -5,7 +5,6 @@
 -- planète (nil s'il n'y est pas).
 
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
-local CoreConfig = require(script.Parent.Parent.Config.CoreConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local SkillConfig = require(script.Parent.Parent.Config.SkillConfig)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
@@ -345,9 +344,9 @@ function PlanetSim.step(self: Sim, dt: number, playerUp: Vector3?)
 	Visit.produce(data, dt)
 	TreeRules.step(self, dt)
 	TreeRules.stepExtra(self, dt)
-	-- `playerUp` est sa place sur la planète où il est : visitée ou en cours.
+	-- `playerUp` est sa place sur la planète en cours (rien à ramasser sur une planète terminée).
 	if self.visit then
-		Visit.step(self, dt, playerUp)
+		Visit.step(self, dt)
 	elseif playerUp then
 		stepPlayer(self, dt, playerUp)
 	end
@@ -556,24 +555,23 @@ function PlanetSim.learnAll(self: Sim): number
 	return spent
 end
 
--- Amélioration de planète, payée avec la ressource d'une planète terminée. Le serveur vérifie
--- avant que le joueur est chez le marchand des planètes.
+-- Amélioration de planète, payée en Poussière d'étoile. Le serveur vérifie avant que le joueur
+-- est chez le marchand des planètes.
 function PlanetSim.buyUpgrade(self: Sim, key: string): boolean
 	local data = self.data
 	local upgrade = PlanetUpgrades.get(key)
-	if not upgrade or not PlanetUpgrades.unlocked(data, upgrade.Resource) then
+	if not upgrade or not PlanetUpgrades.unlocked(data, upgrade.Family) then
 		return false
 	end
 	local price = PlanetUpgrades.price(data, key)
 	if not price then
 		return false
 	end
-	local balance = data.resources[upgrade.Resource] or 0
-	if balance < price then
-		notice(self, "notice.resource", { resource = upgrade.Resource })
+	if data.stardust < price then
+		notice(self, "notice.stardust")
 		return false
 	end
-	data.resources[upgrade.Resource] = balance - price
+	data.stardust -= price
 	data.upgrades[key] = PlanetUpgrades.level(data, key) + 1
 	SimCore.emit(self, { type = "inventory" })
 	notice(self, "notice.upgraded")
@@ -720,13 +718,13 @@ end
 
 -- Planète 11 : le niveau monte. Elle grandit et repart presque vide : seuls restent le départ
 -- et les cases sous les arbres et le composteur, posés sur la case la plus proche. Le niveau
--- rempli rapporte des Éclats de noyau.
+-- rempli rapporte de la Poussière d'étoile.
 local function levelUp(self: Sim): boolean
 	local data = self.data
 	local level = PlanetCatalog.coreLevel(data.planet) :: number
 	rewardPlanets(self)
 	local shards = Economy.shardsFor(level)
-	data.resources[CoreConfig.Resource] = (data.resources[CoreConfig.Resource] or 0) + shards
+	data.stardust += shards
 	data.coreBest = math.max(data.coreBest, level)
 
 	local oldN = data.tilesPerEdge
@@ -800,7 +798,7 @@ end
 
 -- Le rebirth : retour à la planète 1. Les planètes 1 à 10 sont à refaire et Nexus repart du
 -- niveau 1 ; pièces, composteur, sac et cristaux repartent à zéro. Les arbres posés issus de
--- graines vont dans l'inventaire avec leur niveau ; la ressource au sol est ramassée. Le joueur
+-- graines vont dans l'inventaire avec leur niveau. Le joueur
 -- garde le reste et gagne un point par niveau de Nexus rempli.
 function PlanetSim.rebirthRun(self: Sim): boolean
 	if not PlanetSim.canRebirthRun(self) then
@@ -823,8 +821,6 @@ function PlanetSim.rebirthRun(self: Sim): boolean
 	store(data.trees, data.planet)
 	for _, past in data.history do
 		store(past.trees, past.planet)
-		local resource = PlanetCatalog.get(past.planet).Resource
-		data.resources[resource] = (data.resources[resource] or 0) + math.floor(past.waiting)
 	end
 	data.history = {}
 	data.relicGifts = {} -- chaque planète refaite redonne sa relique
@@ -882,7 +878,6 @@ function PlanetSim.rebirth(self: Sim): boolean
 		planet = data.planet,
 		tilesPerEdge = data.tilesPerEdge,
 		trees = trees,
-		waiting = 0,
 	})
 	data.rebirths += 1
 	data.crystals += GameConfig.Rebirth.Crystals

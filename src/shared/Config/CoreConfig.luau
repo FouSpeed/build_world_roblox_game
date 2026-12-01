@@ -7,7 +7,7 @@
 -- est la planète 11, le niveau 2 la planète 12, etc. (voir PlanetCatalog.coreLevel).
 
 local CoreConfig = {
-	Resource = "shards", -- les Éclats de noyau
+	Family = "shards", -- famille du marchand ouverte par Nexus
 
 	-- Taille : un cran de plus à chaque niveau, jusqu'au maximum (à mesurer sur téléphone).
 	FirstTilesPerEdge = 19, -- 2 166 tuiles au niveau 1

@@ -83,7 +83,7 @@ suite:test("monter de niveau : plus grande, presque vide, objets gardés, Éclat
 	end
 	check(sim.surface.placed[data.machines[1].tile], "composteur dans le vide")
 	check(data.blocks == 7 and data.leaves == 5, "blocs ou feuilles perdus")
-	check(data.resources.shards == Economy.shardsFor(1) and data.coreBest == 1, "Éclats")
+	check(data.stardust == Economy.shardsFor(1) and data.coreBest == 1, "Poussière d'étoile du niveau")
 	check(#data.history == 0 and data.crystals == 0, "compté comme un décollage")
 	local events = sim:drain()
 	local announced = false
@@ -97,15 +97,15 @@ suite:test("monter de niveau : plus grande, presque vide, objets gardés, Éclat
 	-- Et la partie se recharge à l'identique.
 	local again = PlanetSim.new(HttpService:JSONDecode(HttpService:JSONEncode(data)), 1)
 	check(again.surface.placedCount == sim.surface.placedCount and again.data.planet == data.planet, "reprise")
-	return `{Economy.shardsFor(1)} Éclats au niveau 1, {Economy.shardsFor(10)} au niveau 10`
+	return `{Economy.shardsFor(1)} Poussière d'étoile au niveau 1, {Economy.shardsFor(10)} au niveau 10`
 end)
 
-suite:test("les Éclats achètent des améliorations sans fin", function()
+suite:test("Nexus ouvre des améliorations sans fin", function()
 	local sim = onCore()
 	local data = sim.data
 	check(not PlanetUpgrades.unlocked(data, "shards"), "vendues avant un niveau rempli")
 	data.coreBest = 1
-	data.resources.shards = 1e9
+	data.stardust = 1e9
 	local recycle, coins = Economy.recycleFactor(data), Economy.coinFactor(data)
 	for _ = 1, 30 do
 		check(sim:buyUpgrade("shardsRecycle") and sim:buyUpgrade("shardsCoins"), "achat refusé")
@@ -125,8 +125,8 @@ suite:test("une ancienne partie sur la planète 14 passe sur Nexus, niveau 4", f
 	local data = PlayerData.template()
 	PlayerData.startPlanet(data, 10)
 	data.history = {
-		{ planet = 10, tilesPerEdge = 18, trees = {}, waiting = 0 },
-		{ planet = 12, tilesPerEdge = 18, trees = { { id = 90, tile = 5, kind = "epic", birth = 0 } }, waiting = 3 },
+		{ planet = 10, tilesPerEdge = 18, trees = {} },
+		{ planet = 12, tilesPerEdge = 18, trees = { { id = 90, tile = 5, kind = "epic", birth = 0 } } },
 	}
 	data.planet = 14
 	data.tilesPerEdge = 18

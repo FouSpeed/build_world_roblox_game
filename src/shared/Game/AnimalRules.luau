@@ -1,7 +1,7 @@
 --!strict
 -- Les animaux : œufs, achat direct, animaux actifs, fusion, et leur travail sur la planète.
--- Ils choisissent seuls leur tâche et s'y rendent à pied. Quand le joueur visite une planète
--- terminée, les ramasseurs l'accompagnent (voir Visit), les autres continuent leur travail.
+-- Ils choisissent seuls leur tâche et s'y rendent à pied. Ils restent sur la planète en cours,
+-- même quand le joueur visite une planète terminée.
 
 local AnimalConfig = require(script.Parent.Parent.Config.AnimalConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
@@ -42,11 +42,14 @@ local function owned(data: PlayerData.Data, key: string): number
 	return data.animals[key] or 0
 end
 
--- Ce que le client doit savoir pour montrer les animaux de la planète où est le joueur.
+-- Ce que le client doit savoir pour montrer les animaux de la planète où est le joueur (aucun
+-- sur une planète terminée).
 function AnimalRules.state(sim: Sim): { { [string]: any } }
 	local list = {}
-	local workers = if sim.visit then sim.visit.workers else sim.workers
-	for _, worker in workers do
+	if sim.visit then
+		return list
+	end
+	for _, worker in sim.workers do
 		table.insert(list, {
 			key = worker.key,
 			from = worker.up,
@@ -66,14 +69,8 @@ local function home(planet: number, radius: number, index: number): Vector3
 	return (up + turn * (4 / radius)).Unit
 end
 
--- Les animaux actifs d'une planète, en gardant les positions de ceux qui y étaient déjà.
-local function crew(
-	sim: Sim,
-	current: { Worker },
-	planet: number,
-	radius: number,
-	comes: (role: string) -> boolean
-): { Worker }
+-- Les animaux actifs, en gardant les positions de ceux qui étaient déjà au travail.
+local function crew(sim: Sim, current: { Worker }, planet: number, radius: number): { Worker }
 	local previous = table.clone(current)
 	local workers: { Worker } = {}
 	local places = Store.maxActive(sim.data)
@@ -84,7 +81,7 @@ local function crew(
 		end
 		local species = PlayerData.parseAnimal(key)
 		local role = Loot.parseSpecies(species)
-		if not role or not comes(role) then
+		if not role then
 			continue
 		end
 		local kept: Worker? = nil
@@ -122,15 +119,7 @@ end
 
 -- Aligne les animaux au travail sur la liste des animaux actifs.
 function AnimalRules.sync(sim: Sim)
-	local visit = sim.visit
-	sim.workers = crew(sim, sim.workers, sim.data.planet, sim.surface.radius, function(role)
-		return not (visit and role == "collector")
-	end)
-	if visit then
-		visit.workers = crew(sim, visit.workers, visit.past.planet, visit.surface.radius, function(role)
-			return role == "collector"
-		end)
-	end
+	sim.workers = crew(sim, sim.workers, sim.data.planet, sim.surface.radius)
 	SimCore.emit(sim, { type = "animals" })
 end
 
@@ -361,8 +350,7 @@ function AnimalRules.fuse(sim: Sim, key: string): boolean
 	return true
 end
 
--- Envoie un animal vers `to` et prévient le client (`event` : "animal" sur la planète en
--- cours, "visitAnimal" sur la planète visitée).
+-- Envoie un animal vers `to` et prévient le client par l'événement `event`.
 function AnimalRules.walk(
 	sim: Sim,
 	surface: PlanetSurface.Surface,

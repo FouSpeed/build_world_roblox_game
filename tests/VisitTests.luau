@@ -1,6 +1,6 @@
 --!strict
--- Retour sur une planète terminée : production de sa ressource, sacs à ramasser, animaux,
--- arbres, graines, absence et anciennes sauvegardes.
+-- Retour sur une planète terminée : Poussière d'étoile versée tout de suite, animaux, arbres,
+-- graines, absence et anciennes sauvegardes.
 
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,14 +28,6 @@ local function reborn(seed: number?): PlanetSim.Sim
 	assert(sim:rebirth(), "renaissance")
 	sim:drain()
 	return sim
-end
-
-local function inPiles(sim: PlanetSim.Sim): number
-	local total = 0
-	for _, pile in (sim.visit :: SimCore.Visit).piles do
-		total += pile.amount
-	end
-	return total
 end
 
 -- Une tuile libre de la planète visitée et un endroit proche où se tenir.
@@ -67,56 +59,38 @@ suite:test("une planète terminée produit selon la rareté et le niveau de ses 
 	end
 	check(rate("basic", 20) > rate("basic", 1), "le niveau ne compte pas")
 	local past = data.history[1]
+	local before = data.stardust
 	local low = Economy.resourceRate(data, 1, past.trees) * 100
 	Helpers.run(sim, 100)
 	local high = Economy.resourceRate(data, 1, past.trees) * 100
-	check(past.waiting >= low - 0.01 and past.waiting <= high + 0.01, `{past.waiting} entre {low} et {high}`)
-	check((data.resources.humus or 0) == 0, "ramassée sans y aller")
-	return string.format("%.1f Humus par minute avec 2 arbres", past.waiting * 0.6)
+	local gained = data.stardust - before
+	check(gained >= low - 0.01 and gained <= high + 0.01, `{gained} entre {low} et {high}`)
+	return string.format("%.1f Poussière d'étoile par minute avec 2 arbres", gained * 0.6)
 end)
 
-suite:test("la ressource attend en sacs, sans plafond", function()
+suite:test("la Poussière d'étoile arrive directement, sur place ou non, sans sacs", function()
 	local sim = reborn()
-	local past = sim.data.history[1]
-	past.waiting = 5000
+	local data = sim.data
+	local past = data.history[1]
+	local before = data.stardust
+	Helpers.run(sim, 30)
+	check(data.stardust > before, "rien reçu sans y aller")
 	check(sim:enterVisit(1), "visite refusée")
-	local visit = sim.visit :: SimCore.Visit
-	check(visit.pileCount == GameConfig.Resource.MaxPiles, `{visit.pileCount} sacs`)
-	check(inPiles(sim) == 5000, `{inPiles(sim)} dans les sacs`)
-	Helpers.run(sim, 60)
-	check(visit.pileCount == GameConfig.Resource.MaxPiles, "trop de sacs")
-	check(inPiles(sim) == math.floor(past.waiting + 1e-6), "ressource hors des sacs")
+	local visit = sim.visit :: any
+	check(visit.piles == nil and visit.workers == nil, "sacs ou ramasseurs sur la planète terminée")
+	local inside = data.stardust
+	local expected = Economy.resourceRate(data, 1, past.trees) * 30
+	Helpers.run(sim, 30)
+	check(math.abs(data.stardust - inside - expected) < expected * 0.05 + 0.01, "production pendant la visite")
+	for _, event in sim:drain() do
+		check(event.type ~= "pile" and event.type ~= "pileGone", "sac envoyé au client")
+	end
 	check(sim:leaveVisit() and sim.visit == nil, "retour impossible")
-	check(past.waiting >= 5000, "ressource perdue en partant")
 	check(sim:enterVisit(2) == false, "visite d'une planète non terminée")
 	return nil
 end)
 
-suite:test("marcher sur un sac le ramasse, sans rien créer ni perdre", function()
-	local sim = reborn()
-	local data = sim.data
-	local past = data.history[1]
-	past.waiting = 30
-	sim:enterVisit(1)
-	local visit = sim.visit :: SimCore.Visit
-	local before = past.waiting
-	for _ = 1, 60 do
-		local pile = select(2, next(visit.piles))
-		if not pile then
-			break
-		end
-		sim:step(0.1, pile.up)
-	end
-	local gathered = data.resources.humus or 0
-	check(gathered >= 30, `{gathered} ramassé`)
-	local produced = gathered + past.waiting - before
-	local expected = Economy.resourceRate(data, 1, past.trees) * 6
-	check(produced >= 0 and produced <= expected + 0.01, `{produced} créé pour {expected}`)
-	check(inPiles(sim) <= past.waiting + 1e-6, "sacs en trop")
-	return nil
-end)
-
-suite:test("les ramasseurs suivent le joueur, les autres restent au travail", function()
+suite:test("les animaux restent au travail sur la planète en cours pendant la visite", function()
 	local sim = reborn()
 	local data = sim.data
 	for _, species in { "collector_common", "placer_common", "placer_rare" } do
@@ -125,21 +99,13 @@ suite:test("les ramasseurs suivent le joueur, les autres restent au travail", fu
 		check(sim:equip(key), species)
 	end
 	check(#sim.workers == 3, "animaux au départ")
-	data.history[1].waiting = 8
 	sim:enterVisit(1)
-	local visit = sim.visit :: SimCore.Visit
-	check(#visit.workers == 1 and visit.workers[1].role == "collector", "ramasseur absent")
-	check(#sim.workers == 2, "animaux restés")
-	for _, worker in sim.workers do
-		check(worker.role ~= "collector", "ramasseur aux deux endroits")
-	end
-	check(#sim:animalsState() == 1, "animaux affichés")
-	Helpers.run(sim, 90)
-	local gathered = data.resources.humus or 0
-	check(gathered > 0, "le ramasseur ne ramasse rien")
+	check(#sim.workers == 3, "animaux partis")
+	check(#sim:animalsState() == 0, "animaux affichés sur la planète terminée")
+	Helpers.run(sim, 30)
 	sim:leaveVisit()
 	check(#sim.workers == 3 and #sim:animalsState() == 3, "retour des animaux")
-	return `{gathered} ramassé par un animal commun en 90 s`
+	return nil
 end)
 
 suite:test("on plante et on enlève des arbres sur une planète terminée, sans machines", function()
@@ -210,33 +176,43 @@ suite:test("la planète en cours continue de produire pendant la visite", functi
 	return nil
 end)
 
-suite:test("hors ligne, la ressource arrive à 50 % pendant 4 h au plus", function()
+suite:test("hors ligne, la Poussière d'étoile arrive à 50 % pendant 4 h au plus", function()
 	local sim = reborn()
 	local data = sim.data
 	local past = data.history[1]
+	local before = data.stardust
 	local counted = GameConfig.Offline.MaxSeconds * GameConfig.Offline.Efficiency
 	local low = Economy.resourceRate(data, 1, past.trees) * counted
 	local summary = sim:absent(10 * 3600)
 	local high = Economy.resourceRate(data, 1, past.trees) * counted
-	check(past.waiting > low and past.waiting < high, `{past.waiting} entre {low} et {high}`)
-	check(summary.resources.humus == math.floor(past.waiting), "bilan")
-	return `{summary.resources.humus} Humus au retour avec 2 arbres`
+	local gained = data.stardust - before
+	check(gained > low and gained < high, `{gained} entre {low} et {high}`)
+	check(summary.stardust == math.floor(gained), "bilan")
+	return `{summary.stardust} Poussière d'étoile au retour avec 2 arbres`
 end)
 
-suite:test("une sauvegarde de la phase 3 reçoit la ressource sans rien perdre", function()
+suite:test("une sauvegarde de la version 10 garde ses ressources, en Poussière d'étoile", function()
 	local old = HttpService:JSONDecode(HttpService:JSONEncode(reborn().data)) :: any
-	old.version = 2
-	old.resources = nil
-	old.history[1].waiting = nil
+	old.version = 10
+	old.stardust = nil
+	old.resources = { humus = 10, quartz = 5, shards = 7 }
+	old.history[1].waiting = 3.7
 	local trees = #old.history[1].trees
 	local sim = PlanetSim.new(old, 1)
-	check(sim.data.version == PlayerData.VERSION, "version")
-	check(sim.data.history[1].waiting == 0 and next(sim.data.resources) == nil, "ressource inventée")
-	check(#sim.data.history[1].trees == trees, "arbres perdus")
-	sim.data.resources.humus = 12
-	sim.data.history[1].waiting = 3.5
-	local again = PlanetSim.new(HttpService:JSONDecode(HttpService:JSONEncode(sim.data)), 1)
-	check(again.data.resources.humus == 12 and again.data.history[1].waiting == 3.5, "ressource non gardée")
+	local data = sim.data :: any
+	check(data.version == PlayerData.VERSION, "version")
+	check(data.stardust == 25, `{data.stardust} au lieu de 25`)
+	check(data.resources == nil and data.history[1].waiting == nil, "anciens champs gardés")
+	check(#data.history[1].trees == trees, "arbres perdus")
+	data.stardust = 12.5
+	local again = PlanetSim.new(HttpService:JSONDecode(HttpService:JSONEncode(data)), 1)
+	check(again.data.stardust == 12.5, "Poussière d'étoile non gardée")
+	-- Une partie de la phase 3, sans ressource du tout.
+	local older = HttpService:JSONDecode(HttpService:JSONEncode(reborn().data)) :: any
+	older.version = 2
+	older.stardust = nil
+	older.history[1].waiting = nil
+	check(PlanetSim.new(older, 1).data.stardust == 0, "ressource inventée")
 	return nil
 end)
 

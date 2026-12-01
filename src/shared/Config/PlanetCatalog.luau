@@ -20,7 +20,6 @@ export type Colors = {
 	Trunk: Color3,
 	Foliage: Color3,
 	Leaf: Color3,
-	Resource: Color3, -- sacs de la ressource, sur la planète terminée
 	Detail: Color3?, -- petits motifs plats posés sur certaines tuiles
 	DetailAlt: Color3?,
 }
@@ -32,7 +31,7 @@ export type PlanetKind = {
 	Name: string?, -- nom inventé d'une planète générée
 	Perk: string?, -- atout d'une planète générée (voir `boost`)
 	Look: Look, -- formes des arbres, du sol, de la machine offerte et des particules
-	Resource: string, -- ressource produite une fois la planète terminée
+	Family: string, -- famille du marchand des planètes ouverte en la terminant
 	Creature: string, -- la créature à attraper (voir CreatureConfig)
 	TileReflectance: number?, -- planète 11 : reflets des cases
 	GlowTiles: boolean?, -- planète 11 : une case sur deux lumineuse
@@ -76,11 +75,11 @@ local function shaped(kind: PlanetKind, n: number): PlanetKind
 	return kind
 end
 
-local function made(key: string, resource: string, colors: Colors): PlanetKind
+local function made(key: string, family: string, colors: Colors): PlanetKind
 	return {
 		Key = key,
 		Look = { Tree = key, Ground = key, Machine = key, Air = key },
-		Resource = resource,
+		Family = family,
 		Creature = CreatureConfig.Generated,
 		Colors = colors,
 	} :: any
@@ -95,7 +94,7 @@ local function core(level: number): PlanetKind
 	local hue = (0.72 + 0.045 * (level - 1)) % 1 -- violet d'abord, puis tout le cercle des couleurs
 	local rich = level >= tiers.Rich
 	local saturation = if rich then 0.85 else 0.55
-	local kind = made("core", CoreConfig.Resource, {
+	local kind = made("core", CoreConfig.Family, {
 		TileLight = Color3.fromHSV(hue, saturation, if rich then 0.95 else 0.85),
 		TileDark = Color3.fromHSV(hue, saturation, if rich then 0.66 else 0.6),
 		Side = Color3.fromHSV(hue, 0.5, 0.35),
@@ -103,7 +102,6 @@ local function core(level: number): PlanetKind
 		Trunk = Color3.fromRGB(60, 50, 90),
 		Foliage = Color3.fromHSV((hue + 0.15) % 1, 0.6, 1),
 		Leaf = Color3.fromHSV((hue + 0.1) % 1, 0.7, 1),
-		Resource = Color3.fromRGB(150, 230, 255),
 		Detail = Color3.fromHSV((hue + 0.5) % 1, 0.6, 1),
 		DetailAlt = Color3.fromRGB(255, 255, 255),
 	})
@@ -129,7 +127,6 @@ local planets: { PlanetKind } = {
 		Trunk = Color3.fromRGB(133, 88, 52),
 		Foliage = Color3.fromRGB(58, 160, 70),
 		Leaf = Color3.fromRGB(255, 176, 46),
-		Resource = Color3.fromRGB(166, 104, 54),
 	}),
 	made("rock", "quartz", {
 		TileLight = Color3.fromRGB(163, 166, 178),
@@ -139,7 +136,6 @@ local planets: { PlanetKind } = {
 		Trunk = Color3.fromRGB(94, 84, 104),
 		Foliage = Color3.fromRGB(122, 170, 232),
 		Leaf = Color3.fromRGB(140, 226, 255),
-		Resource = Color3.fromRGB(226, 214, 255),
 	}),
 	made("desert", "amber", {
 		TileLight = Color3.fromRGB(240, 200, 110),
@@ -149,7 +145,6 @@ local planets: { PlanetKind } = {
 		Trunk = Color3.fromRGB(120, 88, 52),
 		Foliage = Color3.fromRGB(74, 150, 78),
 		Leaf = Color3.fromRGB(240, 86, 146),
-		Resource = Color3.fromRGB(255, 140, 10),
 		Detail = Color3.fromRGB(150, 108, 72),
 		DetailAlt = Color3.fromRGB(250, 222, 150),
 	}),
@@ -161,7 +156,6 @@ local planets: { PlanetKind } = {
 		Trunk = Color3.fromRGB(112, 80, 60),
 		Foliage = Color3.fromRGB(42, 112, 98),
 		Leaf = Color3.fromRGB(255, 118, 92),
-		Resource = Color3.fromRGB(255, 214, 236),
 		Detail = Color3.fromRGB(214, 250, 255),
 		DetailAlt = Color3.fromRGB(132, 190, 244),
 	}),
@@ -173,7 +167,6 @@ local planets: { PlanetKind } = {
 		Trunk = Color3.fromRGB(24, 14, 14),
 		Foliage = Color3.fromRGB(255, 108, 28),
 		Leaf = Color3.fromRGB(255, 184, 46),
-		Resource = Color3.fromRGB(146, 88, 214),
 		Detail = Color3.fromRGB(255, 112, 18),
 		DetailAlt = Color3.fromRGB(255, 190, 40),
 	}),
@@ -187,8 +180,8 @@ end
 local PlanetCatalog = {
 	Planets = planets, -- celles faites à la main
 	Count = COUNT, -- planètes à construire avant la planète 11
-	-- Toutes les ressources de planète, dans l'ordre.
-	Resources = { "humus", "quartz", "amber", "pearl", "obsidian", GeneratedPlanetConfig.Resource, CoreConfig.Resource },
+	-- Les familles de planètes du marchand (une par onglet), dans l'ordre.
+	Families = { "humus", "quartz", "amber", "pearl", "obsidian", GeneratedPlanetConfig.Family, CoreConfig.Family },
 	-- Formes communes à toutes les planètes.
 	TileThickness = 0.4,
 	CliffDepth = 2,
@@ -227,7 +220,7 @@ function PlanetCatalog.get(index: number): PlanetKind
 		return kind
 	end
 	local traits = PlanetGenerator.traits(index)
-	local kind = made("generated", GeneratedPlanetConfig.Resource, (traits.colors :: any) :: Colors)
+	local kind = made("generated", GeneratedPlanetConfig.Family, (traits.colors :: any) :: Colors)
 	kind.Name = traits.name
 	-- Planètes 6 à 10 : chacune un atout différent, dans l'ordre de la liste.
 	kind.Perk = GeneratedPlanetConfig.Perks[index - GeneratedPlanetConfig.First + 1] or traits.perk

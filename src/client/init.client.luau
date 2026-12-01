@@ -389,7 +389,7 @@ type Sky = {
 	own: boolean,
 	slot: number,
 	data: PlayerData.Data,
-	planets: { { planet: number, trees: { PlayerData.Tree }, waiting: number } },
+	planets: { { planet: number, trees: { PlayerData.Tree } } },
 	receivedAt: number,
 	clock: () -> number,
 	current: PlanetView.PlanetView, -- sa planète en cours, pour ses tuiles et ses arbres
@@ -562,11 +562,8 @@ local function showPlanetCard(planet: number)
 	for _, past in shown.planets do
 		if past.planet == planet then
 			local perHour = Observatory.perHour(data, planet, past.trees, shown.clock())
-			local waiting = past.waiting + perHour / 3600 * (os.clock() - shown.receivedAt)
 			local lines = {
-				Locale.text("observatory.resource", { resource = Locale.text(`resource.{kind.Resource}`) }),
 				Locale.text("observatory.rate", { n = Locale.number(math.floor(perHour + 0.5)) }),
-				Locale.text("observatory.waiting", { n = Locale.number(math.floor(waiting)) }),
 			}
 			-- Seules les premières planètes ont un socle.
 			if Relics.hasPedestal(data, planet) then
@@ -703,8 +700,8 @@ local function refreshBoards()
 	end
 end
 
--- Niveau d'un arbre et texte de son panneau : ses pièces, ou, sur une planète terminée, la
--- ressource qu'il apporte.
+-- Niveau d'un arbre et texte de son panneau : ses feuilles, ou, sur une planète terminée, la
+-- Poussière d'étoile qu'il apporte.
 local function describeTree(
 	data: PlayerData.Data,
 	visit: { planet: number }?,
@@ -717,7 +714,6 @@ local function describeTree(
 			Locale.text("tree.sign.resource", {
 				level = level,
 				n = Locale.decimal(Economy.resourceRate(data, visit.planet, { tree }, clock) * 60),
-				resource = Locale.text(`resource.{PlanetCatalog.get(visit.planet).Resource}`),
 			})
 	end
 	return level,
@@ -745,16 +741,8 @@ local function showOffline(offline: any)
 			table.insert(lines, Locale.text(`offline.{key}`, { n = Locale.number(offline[key]) }))
 		end
 	end
-	for resource, amount in offline.resources do
-		if amount > 0 then
-			table.insert(
-				lines,
-				Locale.text("offline.resource", {
-					resource = Locale.text(`resource.{resource}`),
-					n = Locale.number(amount),
-				})
-			)
-		end
+	if offline.stardust > 0 then
+		table.insert(lines, Locale.text("offline.stardust", { n = Locale.number(offline.stardust) }))
 	end
 	card:show({ title = Locale.text("offline.title"), body = table.concat(lines, "\n") })
 end
@@ -864,11 +852,7 @@ local function drawPlanet(
 		info,
 		portalKey
 	)
-	if visit then
-		for _, pile in visit.piles do
-			created:setPile(pile.id, pile.up, pile.amount)
-		end
-	else
+	if not visit then
 		for _, leaf in shown.leaves do
 			created:addLeaf(leaf.id, leaf.up, leaf.value)
 		end
@@ -1046,8 +1030,6 @@ local function noticeText(event: any, current: PlanetView.PlanetView?): string
 		values = { name = Locale.machineName(values.machine, current.kind.Key) }
 	elseif values and values.seed then
 		values = { seed = Locale.text(`seed.{values.seed}`) }
-	elseif values and values.resource then
-		values = { resource = Locale.text(`resource.{values.resource}`) }
 	elseif values and values.pass then
 		values = { name = Locale.text(`store.{values.pass}.name`) }
 	elseif values and values.kind then
@@ -1099,10 +1081,6 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 			toward = (current:frame(event.toward) * CFrame.new(0, 1.5, 0)).Position
 		end
 		current.creatures:remove(event.id, toward, event.value, event.variant)
-	elseif event.type == "pile" then
-		current:setPile(event.id, event.up, event.amount)
-	elseif event.type == "pileGone" then
-		current:removePile(event.id, attracted(event))
 	end
 end
 
@@ -1281,10 +1259,7 @@ ClientState.connect({
 				title = Locale.text("core.levelTitle", { level = event.level }),
 				name = Locale.planetName(ClientState.data.planet),
 				color = kind.Colors.TileLight,
-				body = Locale.text("core.levelBody", {
-					n = Locale.number(event.shards),
-					resource = Locale.text("resource.shards"),
-				}),
+				body = Locale.text("core.levelBody", { n = Locale.number(event.shards) }),
 			})
 		elseif event.type == "seed" then
 			-- Une pluie de graines ne cache pas les autres messages : une annonce par moment.

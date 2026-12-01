@@ -53,7 +53,6 @@ local function palette(index: number, random: Random): { [string]: Color3 }
 		Trunk = color(first, 0.5, 0.35, 0.34),
 		Foliage = color(second, 0, 0.68, 0.84),
 		Leaf = color(third, 0, 0.78, 1),
-		Resource = Config.ResourceColor,
 		Detail = color(second, 0, 0.18, 1),
 		DetailAlt = color(third, 0, 0.5, 1),
 	}
