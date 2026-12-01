@@ -216,6 +216,14 @@ local function skipTutorialTo(self: Sim, step: number)
 	self.data.tutorial = math.max(self.data.tutorial, step)
 end
 
+local function setMachineTile(self: Sim, machine: PlayerData.Machine, tile: number)
+	machine.tile = tile
+	machinesChanged(self)
+	if machine.kind ~= "basic" then
+		skipTutorialTo(self, 6)
+	end
+end
+
 -- Feuilles versées au composteur par seconde : plus vite avec « Composteurs rapides ».
 function PlanetSim.depositRate(data: PlayerData.Data): number
 	return GameConfig.DepositPerSecond * (1 + GameConfig.DepositPerSkillLevel * Skills.level(data, "fastComposters"))
@@ -483,12 +491,69 @@ function PlanetSim.placeMachine(self: Sim, id: number, tile: number, playerUp: V
 	if not SimCore.canPlaceAt(self, tile, GameConfig.Machines[machine.kind].Obstacle, playerUp) then
 		return false
 	end
-	machine.tile = tile
-	machinesChanged(self)
-	if machine.kind ~= "basic" then
-		skipTutorialTo(self, 6)
-	end
+	setMachineTile(self, machine, tile)
 	return true
+end
+
+-- Les tuiles libres de la planète, les plus proches d'un arbre d'abord (à égalité : du milieu
+-- des arbres). Sans arbre : les plus proches du départ.
+function PlanetSim.tilesNearTrees(self: Sim): { number }
+	local n = self.surface.tilesPerEdge
+	local occupied = SimCore.occupied(self)
+	local spots: { Vector3 } = {}
+	local middle = Vector3.zero
+	for _, tree in self.data.trees do
+		local center = CubeSphere.center(tree.tile, n)
+		table.insert(spots, center)
+		middle += center
+	end
+	if #spots == 0 then
+		local start = CubeSphere.center(CubeSphere.refId(PlanetCatalog.get(self.data.planet).Spawn, n), n)
+		table.insert(spots, start)
+		middle = start
+	end
+	local list, nearest, central = {}, {}, {}
+	for tile in self.surface.placed do
+		if not occupied[tile] then
+			local center = CubeSphere.center(tile, n)
+			local best = -2
+			for _, spot in spots do
+				best = math.max(best, center:Dot(spot))
+			end
+			table.insert(list, tile)
+			nearest[tile] = best
+			central[tile] = center:Dot(middle)
+		end
+	end
+	table.sort(list, function(a, b)
+		if nearest[a] ~= nearest[b] then
+			return nearest[a] > nearest[b]
+		end
+		return if central[a] ~= central[b] then central[a] > central[b] else a < b
+	end)
+	return list
+end
+
+-- « Poser auto » : pose une machine du sac sur la tuile libre la plus proche des arbres, avec
+-- la case libre obligatoire autour, jamais sous les pieds du joueur. Renvoie la tuile choisie.
+function PlanetSim.autoPlaceMachine(self: Sim, id: number, playerUp: Vector3?): number?
+	local machine = PlanetSim.machine(self, id)
+	if self.visit or not machine or machine.tile ~= 0 then
+		return nil
+	end
+	local radius = GameConfig.Machines[machine.kind].Obstacle
+	local n = self.surface.tilesPerEdge
+	for _, tile in PlanetSim.tilesNearTrees(self) do
+		if
+			not SimCore.crowded(n, self.data.trees, self.data.machines, tile)
+			and not SimCore.underFeet(self, tile, radius, playerUp)
+		then
+			setMachineTile(self, machine, tile)
+			return tile
+		end
+	end
+	notice(self, "notice.noRoom")
+	return nil
 end
 
 -- Reprendre une machine pour la déplacer : possible depuis n'importe où sur sa planète.

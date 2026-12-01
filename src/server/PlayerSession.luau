@@ -791,6 +791,12 @@ function PlayerSession.new(
 				sim:placeMachine(id, tile, planetUp())
 			end
 		end,
+		-- « Poser auto » : le serveur choisit la tuile, près des arbres.
+		autoPlaceMachine = function(id)
+			if isInteger(id) and onPlanet() then
+				sim:autoPlaceMachine(id, planetUp())
+			end
+		end,
 		pickUpMachine = function(id)
 			if isInteger(id) and onPlanet() then
 				sim:pickUpMachine(id)

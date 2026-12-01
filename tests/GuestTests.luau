@@ -375,6 +375,7 @@ suite:test("un visiteur ne peut rien modifier, ni chez l'autre ni par erreur che
 		{ "placeMachine", machine, tile },
 		{ "pickUpMachine", machine },
 		{ "pickUpMachine", visitor.session.sim.data.machines[1].id },
+		{ "autoPlaceMachine", machine },
 		{ "plantSeed", "simple", tile },
 		{ "plantTree", tree, tile },
 		{ "removeTree", tree },

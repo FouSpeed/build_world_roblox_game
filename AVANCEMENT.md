@@ -16,7 +16,9 @@ Dernière mise à jour : 1er décembre 2026
    sans TestTurbo.
 8. ~~Une seule ressource~~ : faite.
 9. ~~Arbre de rebirth~~ : fait et validé (racine en haut, 4 colonnes ; `TestRebirthPoints`).
-10. **Pose automatique des machines** (idée du 01/12) : à préciser avec l'utilisateur.
+10. **Pose automatique des machines** : bouton « Poser auto » dans « Mes machines » (tuile libre la
+   plus proche des arbres, jamais sous les pieds) ; branche `feature/pose-auto-machines`,
+   213 tests ; **à essayer en jeu** avant la fusion.
 11. Tout à la fin : réglage **qualité haute / basse** (téléphone ou ordinateur). Penser à
    l'observatoire : ~14 000 pièces avec les 11 planètes.
 

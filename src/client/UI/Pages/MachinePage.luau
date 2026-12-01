@@ -23,23 +23,34 @@ function MachinePage.page(place: (id: number) -> ()): Window.Page
 		if inBag then
 			stored += 1
 		end
+		local buttons: { Window.Button } = {
+			{
+				text = Locale.text(if inBag then "button.put" else "button.pickup"),
+				color = if inBag then Kit.Colors.Green else Kit.Colors.Blue,
+				run = function()
+					if inBag then
+						place(id)
+					else
+						ClientState.send("pickUpMachine", id)
+					end
+				end,
+			},
+		}
+		if inBag then
+			-- Le serveur choisit la tuile, près des arbres ; le menu reste ouvert.
+			table.insert(buttons, {
+				text = Locale.text("button.autoPut"),
+				color = Kit.Colors.Orange,
+				run = function()
+					ClientState.send("autoPlaceMachine", id)
+				end,
+			})
+		end
 		table.insert(rows, {
 			key = tostring(id),
 			title = `{Locale.machineName(machine.kind, planetKey)} · {Locale.text("machine.level", { n = machine.level })}`,
 			detail = Locale.text(if inBag then "menu.stored" else "menu.placed"),
-			buttons = {
-				{
-					text = Locale.text(if inBag then "button.put" else "button.pickup"),
-					color = if inBag then Kit.Colors.Green else Kit.Colors.Blue,
-					run = function()
-						if inBag then
-							place(id)
-						else
-							ClientState.send("pickUpMachine", id)
-						end
-					end,
-				},
-			},
+			buttons = buttons,
 		})
 	end
 	if stored == 0 and #ClientState.data.machines <= 1 then

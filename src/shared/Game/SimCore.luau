@@ -171,6 +171,16 @@ function SimCore.crowded(
 	return false
 end
 
+-- Vrai si le joueur se tient là où irait un objet de rayon `radius` posé sur `tile`.
+function SimCore.underFeet(sim: Sim, tile: number, radius: number, playerUp: Vector3?): boolean
+	if not playerUp then
+		return false
+	end
+	local surface = if sim.visit then sim.visit.surface else sim.surface
+	local center = CubeSphere.center(tile, surface.tilesPerEdge)
+	return surface:distance(center, playerUp) < radius + MovementConfig.FootRadius - 0.6
+end
+
 -- Vrai si le joueur peut poser sur `tile` un objet de rayon `radius`, sur la planète où il
 -- se trouve ; sinon explique pourquoi. `anywhere` : sans regarder où est le joueur (« Planter
 -- tout », décidé par le serveur).
@@ -193,12 +203,11 @@ function SimCore.canPlaceAt(sim: Sim, tile: number, radius: number, playerUp: Ve
 	if anywhere then
 		return true
 	end
-	local center = CubeSphere.center(tile, surface.tilesPerEdge)
-	local clearance = radius + MovementConfig.FootRadius
-	if playerUp and surface:distance(center, playerUp) < clearance - 0.6 then
+	if SimCore.underFeet(sim, tile, radius, playerUp) then
 		SimCore.notice(sim, "notice.tile") -- le joueur se tient dessus
 		return false
 	end
+	local center = CubeSphere.center(tile, surface.tilesPerEdge)
 	if not playerUp or surface:distance(center, playerUp) > GameConfig.Reach.Machine + GameConfig.Reach.Tolerance then
 		SimCore.notice(sim, "notice.far")
 		return false

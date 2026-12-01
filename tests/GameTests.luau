@@ -438,6 +438,39 @@ suite:test("le composteur se reprend puis se pose sur une tuile libre et proche"
 	return nil
 end)
 
+suite:test("« Poser auto » met la machine sur une tuile libre, près des arbres", function()
+	local sim = newSim()
+	local machine = sim.data.machines[1]
+	local id = machine.id
+	check(sim:autoPlaceMachine(id, nil) == nil, "machine déjà posée reposée")
+	sim:pickUpMachine(id)
+	check(sim:autoPlaceMachine(999, nil) == nil, "machine inconnue")
+	local n = sim.surface.tilesPerEdge
+	local tree = CubeSphere.center(sim.data.trees[1].tile, n)
+	-- Le joueur se tient sur la meilleure tuile possible : elle doit être évitée.
+	local best: number? = nil
+	for _, tile in sim:tilesNearTrees() do
+		if not SimCore.crowded(n, sim.data.trees, sim.data.machines, tile) then
+			best = tile
+			break
+		end
+	end
+	check(best ~= nil, "aucune tuile libre")
+	local player = sim:tileCenter(best :: number)
+	local tile = sim:autoPlaceMachine(id, player)
+	check(tile ~= nil and machine.tile == tile, "pose refusée")
+	check(tile ~= best, "posé sous les pieds")
+	check(not SimCore.crowded(n, sim.data.trees, {}, tile :: number), "posé contre un arbre")
+	-- Près des arbres : pas plus loin que la tuile libre la plus éloignée de l'arbre.
+	local far = math.huge
+	for other in sim.surface.placed do
+		far = math.min(far, CubeSphere.center(other, n):Dot(tree))
+	end
+	check(CubeSphere.center(tile :: number, n):Dot(tree) > (far + 1) / 2, "posé loin des arbres")
+	check(sim:autoPlaceMachine(id, player) == nil, "posé deux fois")
+	return nil
+end)
+
 suite:test("le composteur transforme vite, et plus vite à chaque niveau", function()
 	local function blocksMade(level: number): number
 		local sim = newSim()
