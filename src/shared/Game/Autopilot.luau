@@ -22,6 +22,7 @@ export type World = {
 	frontier: { Spot }, -- emplacements vides
 	composters: { Spot },
 	obstacles: { Obstacle }?, -- à contourner
+	forbidden: { Obstacle }?, -- à contourner toujours, sans y aller chercher quoi que ce soit (le portail)
 	bag: number, -- feuilles dans le sac
 	capacity: number,
 	blocks: number,
@@ -53,12 +54,34 @@ local function distance(world: World, up: Vector3): number
 	return world.radius * math.acos(math.clamp(up:Dot(world.up), -1, 1))
 end
 
-local function nearest(pilot: Pilot, world: World, prefix: string, spots: { Spot }): (string?, Vector3?)
+-- L'écart à garder autour d'un obstacle : son rayon, celui du personnage et une marge.
+local function clearance(obstacle: Obstacle): number
+	return obstacle.radius + MovementConfig.FootRadius + Autopilot.Margin
+end
+
+-- Vrai si cet endroit ne s'atteint qu'en entrant dans une zone interdite (une feuille tombée
+-- dans le portail) ; `stop` : la distance d'où il agit (une case se pose de plus loin).
+local function isForbidden(world: World, up: Vector3, stop: number): boolean
+	for _, zone in world.forbidden or {} do
+		if (zone.up - up).Magnitude * world.radius < clearance(zone) - stop then
+			return true
+		end
+	end
+	return false
+end
+
+local function nearest(
+	pilot: Pilot,
+	world: World,
+	prefix: string,
+	spots: { Spot },
+	stop: number
+): (string?, Vector3?)
 	local bestKey, bestUp, bestDot = nil :: string?, nil :: Vector3?, -2
 	for _, spot in spots do
 		local key = `{prefix}{spot.id}`
 		local dot = spot.up:Dot(world.up)
-		if dot > bestDot and not pilot.skip[key] then
+		if dot > bestDot and not pilot.skip[key] and not isForbidden(world, spot.up, stop) then
 			bestKey, bestUp, bestDot = key, spot.up, dot
 		end
 	end
@@ -68,21 +91,24 @@ end
 -- Où aller maintenant ; nil : rien à faire. Un sac à vider l'est jusqu'au bout, sans repartir
 -- chercher une feuille dès la première déposée.
 function Autopilot.choose(pilot: Pilot, world: World): Target?
+	local composterStop = GameConfig.Reach.Composter * 0.5
+	local buildStop = GameConfig.Reach.Build * 0.6
+	local leafStop = 1
 	if world.bag <= 0 then
 		pilot.emptying = false
 	elseif world.bag >= world.capacity then
 		pilot.emptying = true
 	end
 	if pilot.emptying then
-		local key, up = nearest(pilot, world, "composter", world.composters)
+		local key, up = nearest(pilot, world, "composter", world.composters, composterStop)
 		if key and up then
-			return { key = key, up = up, stop = GameConfig.Reach.Composter * 0.5 }
+			return { key = key, up = up, stop = composterStop }
 		end
 	end
 	if world.blocks >= 1 then
-		local key, up = nearest(pilot, world, "tile", world.frontier)
+		local key, up = nearest(pilot, world, "tile", world.frontier, buildStop)
 		if key and up then
-			return { key = key, up = up, stop = GameConfig.Reach.Build * 0.6 }
+			return { key = key, up = up, stop = buildStop }
 		end
 	end
 	local leaves: { Spot } = {}
@@ -91,17 +117,17 @@ function Autopilot.choose(pilot: Pilot, world: World): Target?
 	end
 	local leafKey, leafUp = nil :: string?, nil :: Vector3?
 	if world.bag < world.capacity then
-		leafKey, leafUp = nearest(pilot, world, "leaf", leaves)
+		leafKey, leafUp = nearest(pilot, world, "leaf", leaves, leafStop)
 	end
 	if world.bag > 0 and not leafKey then
-		local key, up = nearest(pilot, world, "composter", world.composters)
+		local key, up = nearest(pilot, world, "composter", world.composters, composterStop)
 		if key and up then
 			pilot.emptying = true
-			return { key = key, up = up, stop = GameConfig.Reach.Composter * 0.5 }
+			return { key = key, up = up, stop = composterStop }
 		end
 	end
 	if leafKey and leafUp then
-		return { key = leafKey, up = leafUp, stop = 1 }
+		return { key = leafKey, up = leafUp, stop = leafStop }
 	end
 	return nil
 end
@@ -119,11 +145,12 @@ function Autopilot.steer(world: World, target: Vector3): Vector3
 	end
 	local direction = toTarget / length
 	local blocking, blockingDistance, blockingClear = nil :: Vector3?, math.huge, 0
-	for _, obstacle in world.obstacles or {} do
-		local clear = obstacle.radius + MovementConfig.FootRadius + Autopilot.Margin
+	local function consider(obstacle: Obstacle, always: boolean)
+		local clear = clearance(obstacle)
 		-- La cible est collée à cet obstacle (le composteur, une feuille au pied d'un arbre) :
-		-- on va droit dessus, le ramassage ou le dépôt se fait à distance.
-		if (obstacle.up - target).Magnitude * radius > clear and obstacle.up:Dot(up) > 0.5 then
+		-- on va droit dessus, le ramassage ou le dépôt se fait à distance. Jamais pour une zone
+		-- interdite.
+		if (always or (obstacle.up - target).Magnitude * radius > clear) and obstacle.up:Dot(up) > 0.5 then
 			local offset = SphereMath.tangent(obstacle.up * radius - here, up)
 			local distance = offset.Magnitude
 			local ahead = offset:Dot(direction)
@@ -137,6 +164,12 @@ function Autopilot.steer(world: World, target: Vector3): Vector3
 				blocking, blockingDistance, blockingClear = offset, distance, clear
 			end
 		end
+	end
+	for _, obstacle in world.obstacles or {} do
+		consider(obstacle, false)
+	end
+	for _, zone in world.forbidden or {} do
+		consider(zone, true)
 	end
 	if not blocking then
 		return direction

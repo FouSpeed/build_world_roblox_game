@@ -100,6 +100,25 @@ suite:test("il contourne un arbre sur son chemin, pas la cible elle-même", func
 	return `écart {math.floor(angle)}°`
 end)
 
+suite:test("il n'entre jamais dans le portail, même pour une feuille tombée dedans", function()
+	local portal = { up = at(0.1), radius = 3.2 }
+	local straight = Autopilot.steer(world({}), at(0.3))
+	-- Le portail sur son chemin : il le contourne.
+	local around = Autopilot.steer(world({ forbidden = { portal } }), at(0.3))
+	local angle = math.deg(math.acos(math.clamp(straight:Dot(around), -1, 1)))
+	check(angle > 15, `il fonce dans le portail (écart {math.floor(angle)}°)`)
+	-- Une cible juste derrière le portail : il le contourne quand même (pas comme un composteur).
+	local behind = Autopilot.steer(world({ forbidden = { portal } }), at(0.12))
+	check(behind:Dot(Autopilot.steer(world({}), at(0.12))) < 0.97, "il traverse le portail pour sa cible")
+	-- Une feuille dans le portail est ignorée ; une case voisine se pose encore de l'extérieur.
+	local pilot = Autopilot.new()
+	local target = Autopilot.choose(pilot, world({ forbidden = { portal }, leaves = { [1] = at(0.1), [2] = at(0.4) } }))
+	check(target ~= nil and target.key == "leaf2", `feuille dans le portail visée : {target and target.key}`)
+	target = Autopilot.choose(pilot, world({ forbidden = { portal }, blocks = 1, frontier = { { id = 9, up = at(0.1 + 3 / 40) } } }))
+	check(target ~= nil and target.key == "tile9", `case voisine du portail oubliée : {target and target.key}`)
+	return `écart {math.floor(angle)}°`
+end)
+
 suite:test("au composteur, il vide tout son sac avant de repartir", function()
 	local pilot = Autopilot.new()
 	local leaves = { [1] = at(0.1) }
@@ -122,6 +141,10 @@ suite:test("seul sur la Terre, il ramasse, recycle et construit", function()
 	local placed = sim.surface.placedCount
 	-- Le joueur bute sur l'arbre, le composteur et le panneau, comme dans le jeu.
 	sim.surface.obstacles = PlanetSim.obstacles(data.planet, data.trees, data.machines)
+	local forbidden = PlanetSim.autoForbidden(data.planet)
+	local portal = forbidden[1]
+	local inPortal = sim.surface:distance(state.up, portal.up) <= portal.radius + 1.5 -- comme le jeu, qui réarme à 1,5 de plus
+	local portalEntries = 0
 	local skipped = 0
 	local dt = 0.1
 	local seconds = 600
@@ -147,6 +170,7 @@ suite:test("seul sur la Terre, il ramasse, recycle et construit", function()
 			frontier = frontier,
 			composters = composters,
 			obstacles = sim.surface.obstacles,
+			forbidden = forbidden,
 			bag = data.leaves,
 			capacity = Economy.bagCapacity(data),
 			blocks = data.blocks,
@@ -158,6 +182,14 @@ suite:test("seul sur la Terre, il ramasse, recycle et construit", function()
 		end
 		PlanetMotor.step(state, { move = move, jumpHeld = false, jumpPressed = false }, dt, sim.surface, MovementConfig)
 		sim:step(dt, state.up)
+		-- Le jeu fait changer de planète à cette distance du portail.
+		local gap = sim.surface:distance(state.up, portal.up)
+		if gap <= portal.radius and not inPortal then
+			portalEntries += 1
+			inPortal = true
+		elseif gap > portal.radius + 1.5 then
+			inPortal = false
+		end
 		if index % 500 == 0 then
 			sim:drain()
 			task.wait()
@@ -167,6 +199,7 @@ suite:test("seul sur la Terre, il ramasse, recycle et construit", function()
 	check(built >= 25, `seulement {built} cases posées en 10 min`)
 	check(data.xp > 0, "aucune XP gagnée")
 	check(skipped <= 10, `bloqué {skipped} fois`)
+	check(portalEntries == 0, `entré {portalEntries} fois dans le portail`)
 	return `{built} cases posées en 10 min, bloqué {skipped} fois, {math.floor(data.coins)} pièces`
 end)
 

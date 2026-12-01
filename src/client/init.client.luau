@@ -181,6 +181,7 @@ local autoSent = false -- débloqué ici, en attendant que le serveur l'enregist
 local pilot = Autopilot.new()
 local autoCenters: { [number]: Vector3 } = {}
 local autoCentersOf: PlanetView.PlanetView? = nil
+local autoForbidden: { Autopilot.Obstacle } = {}
 
 local function autoUnlocked(): boolean
 	return autoSent or ClientState.data.autoUnlocked == true
@@ -197,6 +198,7 @@ local function autoWorld(floor: PlanetView.PlanetView, up: Vector3): Autopilot.W
 	if autoCentersOf ~= floor then
 		autoCentersOf = floor
 		table.clear(autoCenters)
+		autoForbidden = PlanetSim.autoForbidden(floor.index)
 	end
 	local n = floor.surface.tilesPerEdge
 	local function center(tile: number): Vector3
@@ -225,6 +227,7 @@ local function autoWorld(floor: PlanetView.PlanetView, up: Vector3): Autopilot.W
 		frontier = frontier,
 		composters = composters,
 		obstacles = floor.surface.obstacles,
+		forbidden = autoForbidden,
 		bag = data.leaves,
 		capacity = Economy.bagCapacity(data),
 		blocks = data.blocks,

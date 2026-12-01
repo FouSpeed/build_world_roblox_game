@@ -57,6 +57,14 @@ function PlanetSim.obstacles(
 	return list
 end
 
+-- Les zones où le mode Auto n'entre jamais : le portail (il ferait changer de planète). Le
+-- joueur, lui, peut y entrer : ce ne sont pas des obstacles.
+function PlanetSim.autoForbidden(planet: number): { PlanetSurface.Obstacle }
+	local kind = PlanetCatalog.get(planet)
+	local n = kind.TilesPerEdge
+	return { { up = CubeSphere.center(CubeSphere.refId(kind.Portal, n), n), radius = GameConfig.Reach.Portal } }
+end
+
 -- Vrai si rien ne peut être posé sur cette tuile (arbre, machine, départ ou portail).
 function PlanetSim.isOccupied(
 	planet: number,
