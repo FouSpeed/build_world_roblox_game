@@ -9,7 +9,7 @@ local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local Guests = require(script.Parent.Guests)
 local Resize = require(script.Parent.Resize)
 
-local VERSION = 7
+local VERSION = 8
 -- Taille des planètes des parties de la version 1, qui ne l'enregistraient pas.
 local V1_TILES_PER_EDGE = { 12, 14 }
 -- Machines retirées en version 6 (phase 7) : prix d'achat et de chaque niveau, remboursés.
@@ -63,7 +63,7 @@ export type Data = {
 	trees: { Tree },
 	nextTreeId: number,
 	storedTrees: { StoredTree },
-	seeds: { [string]: number }, -- "planète:graine" → quantité
+	seeds: { [string]: number }, -- graine → quantité, plantable sur toutes les planètes
 	animals: { [string]: number }, -- "espèce:étoiles" → quantité
 	active: { string }, -- animaux au travail, mêmes clés que `animals`
 	eggs: { [string]: number }, -- type d'œuf → œufs ouverts, pour la garantie
@@ -162,14 +162,15 @@ function PlayerData.parseAnimal(key: string): (string, number)
 	return species or key, tonumber(stars) or 0
 end
 
--- Les graines d'une planète (tous les niveaux de la planète 11 partagent les leurs).
-function PlayerData.seedKey(planet: number, seed: string): string
-	return `{PlanetCatalog.home(planet)}:{seed}`
-end
-
--- Le début des clés de graines d'une planète.
-function PlayerData.seedPrefix(planet: number): string
-	return `{PlanetCatalog.home(planet)}:`
+-- Version 7 → 8 : les graines ne sont plus liées à une planète. "planète:graine" devient
+-- "graine", et les graines d'une même sorte venues de plusieurs planètes s'additionnent.
+local function mergeSeeds(data: Data)
+	local merged: { [string]: number } = {}
+	for key, count in data.seeds do
+		local seed = string.match(key, "^%d+:(.+)$") or key
+		merged[seed] = (merged[seed] or 0) + count
+	end
+	data.seeds = merged
 end
 
 -- Vrai si un arbre rangé, venu de la planète `origin`, se replante sur la planète `planet`.
@@ -283,6 +284,7 @@ function PlayerData.migrate(data: Data)
 		data.starterGolden = data.playTime > 60
 	end
 	data.autoUnlocked = data.autoUnlocked or false
+	mergeSeeds(data) -- sans effet sur une partie déjà convertie
 	local history = {}
 	for _, past in data.history do
 		if past.planet <= PlanetCatalog.Count then

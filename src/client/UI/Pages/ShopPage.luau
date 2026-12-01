@@ -11,7 +11,6 @@ local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local Economy = require(Shared.Game.Economy)
 local Loot = require(Shared.Game.Loot)
-local PlayerData = require(Shared.Game.PlayerData)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.Parent.ClientState)
@@ -129,7 +128,7 @@ end
 
 local function seedCount(seed: string): number
 	local data = ClientState.data
-	return data.seeds[PlayerData.seedKey(data.planet, seed)] or 0
+	return data.seeds[seed] or 0
 end
 
 local function detailsButton(show: () -> ()): Window.Button
@@ -138,7 +137,7 @@ end
 
 local function seeds(showOdds: (Odds) -> ()): { Row }
 	local rows: { Row } = {
-		{ title = Locale.text("shop.seeds.note", { planet = Locale.planetName(ClientState.data.planet) }) },
+		{ title = Locale.text("shop.seeds.note") },
 	}
 	local function owned(seed: string): string
 		return Locale.text("shop.seeds.owned", { n = seedCount(seed) })

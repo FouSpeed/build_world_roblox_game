@@ -1374,8 +1374,7 @@ local function placesLeft(): number
 	if current.item == "void" or current.key == "void" then
 		return data.voidSeeds
 	end
-	local planet = if ClientState.visit then ClientState.visit.planet else data.planet
-	return data.seeds[PlayerData.seedKey(planet, current.item)] or 0
+	return data.seeds[current.item] or 0
 end
 
 UserInputService.InputBegan:Connect(function(input, processed)

@@ -65,12 +65,10 @@ function SeedBar.entries(): { Entry }
 	table.sort(list, function(a, b)
 		return Loot.rank(a.kind :: string) > Loot.rank(b.kind :: string)
 	end)
-	-- Graines de cette planète : tirages (Simple à Stellaire) ou raretés choisies.
-	local prefix = PlayerData.seedPrefix(planet)
+	-- Graines, plantables partout : tirages (Simple à Stellaire) ou raretés choisies.
 	local seeds: { Entry } = {}
-	for key, count in data.seeds do
-		if count > 0 and string.sub(key, 1, #prefix) == prefix then
-			local seed = string.sub(key, #prefix + 1)
+	for seed, count in data.seeds do
+		if count > 0 then
 			local tier = Loot.tier(seed)
 			table.insert(seeds, {
 				key = `seed:{seed}`,

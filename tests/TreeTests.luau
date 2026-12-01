@@ -10,6 +10,7 @@ local Economy = require(Shared.Game.Economy)
 local Loot = require(Shared.Game.Loot)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local PlanetSim = require(Shared.Game.PlanetSim)
+local PlayerData = require(Shared.Game.PlayerData)
 local SimCore = require(Shared.Game.SimCore)
 
 local Harness = require(script.Parent.Harness)
@@ -107,7 +108,7 @@ end)
 
 suite:test("on plante sur une tuile posée, libre et proche", function()
 	local sim = Helpers.newSim()
-	sim.data.seeds["1:simple"] = 3
+	sim.data.seeds.simple = 3
 	local tile, stand = Helpers.spot(sim)
 	assert(tile)
 	check(not sim:plantSeed("simple", sim.data.trees[1].tile, stand), "sur un arbre")
@@ -117,16 +118,16 @@ suite:test("on plante sur une tuile posée, libre et proche", function()
 	check(not sim:plantSeed("simple", tile, sim:tileCenter(tile)), "sous les pieds")
 	check(not sim:plantSeed("golden", tile, stand), "sans cette graine")
 	check(not sim:plantSeed("inconnue", tile, stand), "graine inconnue")
-	check(sim.data.seeds["1:simple"] == 3, "graines consommées")
+	check(sim.data.seeds.simple == 3, "graines consommées")
 	check(sim:plantSeed("simple", tile, stand), "plantation refusée")
-	check(#sim.surface.obstacles == 0 and sim.data.seeds["1:simple"] == 2, "compte des graines")
+	check(#sim.surface.obstacles == 0 and sim.data.seeds.simple == 2, "compte des graines")
 	return nil
 end)
 
 suite:test("15 arbres au maximum par planète", function()
 	local sim = Helpers.newSim()
 	Helpers.fill(sim, 400)
-	sim.data.seeds["1:simple"] = 30
+	sim.data.seeds.simple = 30
 	for _ = 2, GameConfig.Tree.Limit do
 		check(Helpers.plantSeed(sim, "simple"), "plantation refusée")
 	end
@@ -134,29 +135,39 @@ suite:test("15 arbres au maximum par planète", function()
 	check(not Helpers.plantSeed(sim, "simple"), "seizième arbre")
 	table.insert(sim.data.storedTrees, { id = 999, kind = "rare", planet = 1, growth = 0 })
 	check(not Helpers.plantStored(sim, 999), "seizième arbre depuis l'inventaire")
-	check(sim.data.seeds["1:simple"] == 30 - 14, "graine perdue")
+	check(sim.data.seeds.simple == 30 - 14, "graine perdue")
 	return nil
 end)
 
-suite:test("les graines et les arbres rangés restent liés à leur planète", function()
+suite:test("les graines se plantent partout, les arbres rangés restent liés à leur planète", function()
 	local sim = Helpers.newSim()
-	sim.data.seeds["2:simple"] = 1
 	table.insert(sim.data.storedTrees, { id = 999, kind = "rare", planet = 2, growth = 0 })
-	check(not Helpers.plantSeed(sim, "simple"), "graine d'une autre planète")
 	check(not Helpers.plantStored(sim, 999), "arbre d'une autre planète")
-	sim.data.seeds["1:golden"] = 2
+	sim.data.seeds.golden = 2
+	check(Helpers.plantSeed(sim, "golden"), "graine sur la Terre")
 	Helpers.fill(sim, 0)
 	check(sim:rebirth(), "renaissance")
-	check(sim.data.seeds["1:golden"] == 2, "graines perdues à la renaissance")
-	check(not Helpers.plantSeed(sim, "golden"), "graine de la Terre plantée sur la Roche")
-	check(Helpers.plantSeed(sim, "simple"), "graine de la Roche")
+	check(sim.data.seeds.golden == 1, "graines perdues à la renaissance")
+	check(Helpers.plantSeed(sim, "golden"), "graine achetée sur la Terre refusée sur la Roche")
+	check(sim.data.seeds.golden == nil, "graine non consommée")
 	check(Helpers.plantStored(sim, 999), "arbre de la Roche")
+	-- Une ancienne partie (graines rangées par planète) : les graines s'additionnent.
+	local old = PlayerData.template()
+	old.version = 7
+	old.seeds = { ["1:simple"] = 2, ["2:simple"] = 3, ["11:golden"] = 1 }
+	PlayerData.migrate(old)
+	check(old.seeds.simple == 5 and old.seeds.golden == 1, "graines mal converties")
+	local count = 0
+	for _ in old.seeds do
+		count += 1
+	end
+	check(count == 2, "anciennes clés gardées")
 	return nil
 end)
 
 suite:test("un arbre enlevé garde son niveau, un arbre basique est détruit", function()
 	local sim = Helpers.newSim()
-	sim.data.seeds["1:rare"] = 1
+	sim.data.seeds.rare = 1
 	check(Helpers.plantSeed(sim, "rare"), "plantation")
 	local tree = sim.data.trees[2]
 	sim.data.clock += Economy.growthFor(12) + 1
@@ -181,26 +192,25 @@ suite:test("un joueur sans rien à planter reçoit un arbre basique gratuit", fu
 	check(#sim.data.storedTrees == 1 and sim.data.storedTrees[1].kind == "basic", "pas d'arbre offert")
 	check(Helpers.plantStored(sim, sim.data.storedTrees[1].id), "plantation de l'arbre offert")
 	-- Rien d'offert s'il reste une graine ou un arbre rangé pour cette planète.
-	sim.data.seeds["1:simple"] = 1
+	sim.data.seeds.simple = 1
 	sim:removeTree(sim.data.trees[1].id)
 	check(#sim.data.storedTrees == 0, "arbre offert malgré une graine")
-	sim.data.seeds = { ["2:simple"] = 4 }
-	check(Helpers.plantSeed(sim, "simple") == false, "graine d'ailleurs")
+	sim.data.seeds = {}
 	table.insert(sim.data.storedTrees, { id = 500, kind = "epic", planet = 1, growth = 0 })
 	check(Helpers.plantStored(sim, 500), "plantation")
 	sim:removeTree(500)
 	check(#sim.data.storedTrees == 1 and sim.data.storedTrees[1].id == 500, "arbre offert en trop")
-	-- Une graine d'une autre planète ou un arbre d'ailleurs ne compte pas.
+	-- Un arbre rangé d'une autre planète ne compte pas.
 	local other = Helpers.newSim()
-	other.data.seeds["2:simple"] = 1
+	table.insert(other.data.storedTrees, { id = 501, kind = "epic", planet = 2, growth = 0 })
 	other:removeTree(other.data.trees[1].id)
-	check(#other.data.storedTrees == 1 and other.data.storedTrees[1].kind == "basic", "arbre non offert")
+	check(#other.data.storedTrees == 2 and other.data.storedTrees[2].kind == "basic", "arbre non offert")
 	return nil
 end)
 
 suite:test("les arbres des planètes terminées grandissent", function()
 	local sim = Helpers.newSim()
-	sim.data.seeds["1:celestial"] = 1
+	sim.data.seeds.celestial = 1
 	Helpers.plantSeed(sim, "celestial")
 	Helpers.fill(sim, 0)
 	check(sim:rebirth(), "renaissance")
@@ -241,7 +251,7 @@ suite:test("chaque feuille tombée a 0,1 % de chances de donner une graine", fun
 	check(ok, tostring(problem))
 	local total = 0
 	for key, count in sim.data.seeds do
-		check(string.sub(key, 1, 2) == "1:", "graine d'une autre planète")
+		check(not string.find(key, ":", 1, true), "graine rangée par planète")
 		total += count
 	end
 	check(total == seeds, "graines hors inventaire")
@@ -257,7 +267,7 @@ suite:test("une case libre entre deux arbres, et entre un arbre et le composteur
 	local top = CubeSphere.faceIndex("Top")
 	local tree = kind.Tree
 	local stand = sim:tileCenter(CubeSphere.refId(kind.Spawn, n))
-	sim.data.seeds["1:simple"] = 3
+	sim.data.seeds.simple = 3
 	local function at(di: number, dj: number): number
 		return CubeSphere.tileId(top, tree.I + di, tree.J + dj, n)
 	end
@@ -280,15 +290,15 @@ suite:test("« Planter tout » plante tout, espacé, jusqu'à la limite", functi
 	local sim = Helpers.newSim()
 	Helpers.fill(sim, 0)
 	local data = sim.data
-	data.seeds["1:simple"] = 4
-	data.seeds["1:stellar"] = 1
+	data.seeds.simple = 4
+	data.seeds.stellar = 1
 	table.insert(data.storedTrees, { id = data.nextTreeId, kind = "epic", planet = 1, growth = 120 })
 	data.nextTreeId += 1
 	table.insert(data.storedTrees, { id = data.nextTreeId, kind = "rare", planet = 2, growth = 0 })
 	data.nextTreeId += 1
 	local before = #data.trees
 	check(sim:plantAll() == 6, `{#data.trees - before} arbres plantés`)
-	check((data.seeds["1:simple"] or 0) == 0 and (data.seeds["1:stellar"] or 0) == 0, "graines restantes")
+	check((data.seeds.simple or 0) == 0 and (data.seeds.stellar or 0) == 0, "graines restantes")
 	check(#data.storedTrees == 1 and data.storedTrees[1].planet == 2, "arbre d'une autre planète planté")
 	local n = sim:kind().TilesPerEdge
 	for index, tree in data.trees do
@@ -296,7 +306,7 @@ suite:test("« Planter tout » plante tout, espacé, jusqu'à la limite", functi
 		table.remove(others, index)
 		check(not SimCore.crowded(n, others, data.machines, tree.tile), "arbres collés")
 	end
-	data.seeds["1:simple"] = 100
+	data.seeds.simple = 100
 	sim:plantAll()
 	check(#data.trees == Economy.treeLimit(data), `{#data.trees} arbres pour {Economy.treeLimit(data)} places`)
 	check(sim:plantAll() == 0, "au-delà de la limite")

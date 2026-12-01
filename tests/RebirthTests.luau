@@ -52,7 +52,7 @@ suite:test("le rebirth remet à zéro ce qu'il faut et garde le reste", function
 	local data = sim.data
 	data.coins, data.bagLevel, data.crystals, data.xp = 5000, 4, 10, 900
 	data.machines[1].level = 12
-	data.seeds["11:epic"] = 1
+	data.seeds.epic = 1
 	table.insert(data.trees, { id = 950, tile = data.tiles[2], kind = "legendary", birth = 0 })
 	data.animals["collector_epic:0"] = 1
 	data.relics.coins = 2
@@ -77,7 +77,7 @@ suite:test("le rebirth remet à zéro ce qu'il faut et garde le reste", function
 	check(stored[900] and stored[950] and not stored[901], "arbres plantés pas rangés (ou arbre basique gardé)")
 	check(data.reborn == 1 and data.rebirthPoints == 2, `{data.rebirthPoints} points`)
 	check(data.xp == 900 and data.skills.bigBag == 2 and data.relics.coins == 2, "progression perdue")
-	check(data.animals["collector_epic:0"] == 1 and data.seeds["11:epic"] == 1, "animaux ou graines perdus")
+	check(data.animals["collector_epic:0"] == 1 and data.seeds.epic == 1, "animaux ou graines perdus")
 	check(data.resources.humus == 52 and data.resources.shards == 77, "ressources perdues (ou au sol oubliée)")
 	check(data.upgrades.humusLeaves == 3 and data.passes.coins, "améliorations ou pass perdus")
 	check(Economy.speed(data) > speedBefore * 1.4, "pas de bonus de vitesse")

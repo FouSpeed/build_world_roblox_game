@@ -499,10 +499,9 @@ StudioTools.watch(function(name: string, value: number)
 		elseif name == "TestUnique" then
 			StudioTools.giveUniqueTrees(session.sim, value)
 		elseif name == "TestSeeds" then
-			-- Des graines Simples de la planète en cours, pour essayer la barre de graines.
+			-- Des graines Simples, pour essayer la barre de graines.
 			local data = session.sim.data
-			local key = `{data.planet}:simple`
-			data.seeds[key] = (data.seeds[key] or 0) + value
+			data.seeds.simple = (data.seeds.simple or 0) + value
 			session:resend()
 		elseif name == "TestComets" then
 			shower:start(value) -- une fois pour tout le serveur, pas par joueur

@@ -31,9 +31,8 @@ local function canPlantMore(): boolean
 			return true
 		end
 	end
-	local prefix = PlayerData.seedPrefix(data.planet)
-	for key, count in data.seeds do
-		if count > 0 and string.sub(key, 1, #prefix) == prefix then
+	for _, count in data.seeds do
+		if count > 0 then
 			return true
 		end
 	end

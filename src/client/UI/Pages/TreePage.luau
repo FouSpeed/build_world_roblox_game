@@ -63,11 +63,7 @@ function TreePage.page(actions: Actions): Window.Page
 		})
 	end
 
-	table.insert(rows, {
-		title = Locale.text("trees.seeds", {
-			planet = Locale.planetName(planet),
-		}),
-	})
+	table.insert(rows, { title = Locale.text("trees.seeds") })
 	local seeds = 0
 	-- La graine du vide se plante sur toutes les planètes.
 	if data.voidSeeds > 0 then
@@ -93,7 +89,7 @@ function TreePage.page(actions: Actions): Window.Page
 		})
 	end
 	for _, seed in seedKinds() do
-		local count = data.seeds[PlayerData.seedKey(planet, seed)] or 0
+		local count = data.seeds[seed] or 0
 		if count > 0 then
 			seeds += 1
 			local fixed = Loot.rank(seed) > 0
@@ -173,17 +169,10 @@ function TreePage.page(actions: Actions): Window.Page
 		end
 	end
 
-	local otherSeeds = 0
-	local prefix = PlayerData.seedPrefix(planet)
-	for key, count in data.seeds do
-		if string.sub(key, 1, #prefix) ~= prefix then
-			otherSeeds += count
-		end
-	end
-	if otherSeeds > 0 or elsewhere > 0 then
+	if elsewhere > 0 then
 		table.insert(rows, {
 			title = "",
-			detail = Locale.text("trees.elsewhere", { seeds = otherSeeds, trees = elsewhere }),
+			detail = Locale.text("trees.elsewhere", { trees = elsewhere }),
 		})
 	end
 

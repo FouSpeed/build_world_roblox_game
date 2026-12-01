@@ -90,7 +90,7 @@ end
 local function seedsInStock(data: PlayerData.Data): number
 	local total = 0
 	for _, tier in LootConfig.Tiers do
-		total += data.seeds[PlayerData.seedKey(data.planet, tier.Key)] or 0
+		total += data.seeds[tier.Key] or 0
 	end
 	return total
 end
@@ -190,7 +190,7 @@ local function arrange(sim: PlanetSim.Sim)
 		end
 	end
 	for _, tier in LootConfig.Tiers do
-		while (data.seeds[PlayerData.seedKey(data.planet, tier.Key)] or 0) > 0 do
+		while (data.seeds[tier.Key] or 0) > 0 do
 			if #data.trees >= Economy.treeLimit(data) then
 				local weakest = weakestTree(data)
 				local worth = tier ~= LootConfig.Tiers[1]

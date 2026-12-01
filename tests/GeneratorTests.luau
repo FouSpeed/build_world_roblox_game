@@ -126,7 +126,7 @@ suite:test("une Lave déjà à 100 % mène à la planète 6 sans rien perdre", f
 	data.skills.boots = 3
 	data.upgrades.pearlWalk = 2
 	data.resources.pearl = 777
-	data.seeds["5:golden"] = 2
+	data.seeds.golden = 2
 	data.animals["placer_epic:1"] = 1
 	Helpers.fill(sim, 0)
 	sim:step(0.1, nil)
@@ -142,7 +142,7 @@ suite:test("une Lave déjà à 100 % mène à la planète 6 sans rien perdre", f
 	check(again:rebirth(), "renaissance refusée")
 	check(loaded.planet == 6 and #loaded.history == 5 and #loaded.tiles > 0, "pas sur la planète 6")
 	check(loaded.skills.boots == 3 and loaded.upgrades.pearlWalk == 2, "compétences ou améliorations")
-	check(loaded.resources.pearl >= 777 and loaded.seeds["5:golden"] == 2, "ressources ou graines")
+	check(loaded.resources.pearl >= 777 and loaded.seeds.golden == 2, "ressources ou graines")
 	check(loaded.animals["placer_epic:1"] == 1 and loaded.pedestals["2"] == "coins", "animaux ou socles")
 	check(#loaded.history[5].trees == #before.trees, "arbres de la Lave")
 	local arrivals = 0

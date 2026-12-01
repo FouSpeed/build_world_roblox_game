@@ -206,7 +206,7 @@ suite:test("un joueur sans tirage au sort achète directement ce qu'il choisit",
 		check(before - sim.data.coins == animal, "prix direct")
 		check(sim.data.animals[`{species}:0`] == 1, "pas l'animal choisi")
 		check(sim:buySeed(rarity), "graine directe refusée")
-		check(sim.data.seeds[`1:{rarity}`] == 1, "graine absente")
+		check(sim.data.seeds[rarity] == 1, "graine absente")
 	end
 	check(not sim:buyAnimal("planter_common"), "espèce inconnue")
 	check(Helpers.plantSeed(sim, "mythic"), "plantation refusée")

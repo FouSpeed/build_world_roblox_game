@@ -119,8 +119,8 @@ end)
 suite:test("une Roche déjà à 100 % mène au Désert sans rien perdre", function()
 	local sim = after(1)
 	local data = sim.data
-	data.seeds["2:epic"] = 2
-	data.seeds["2:golden"] = 3
+	data.seeds.epic = 2
+	data.seeds.golden = 3
 	data.animals["collector_epic:1"] = 1
 	data.skills.boots = 2
 	data.xp = 5000
@@ -146,7 +146,7 @@ suite:test("une Roche déjà à 100 % mène au Désert sans rien perdre", functi
 	check(loaded.xp == before.xp and loaded.skills.boots == 2, "niveau et compétences")
 	check(loaded.upgrades.humusCoins == 4 and loaded.resources.humus >= 1234, "améliorations et ressources")
 	check(loaded.animals["collector_epic:1"] == 1, "animaux")
-	check(loaded.seeds["2:golden"] == before.seeds["2:golden"], "graines")
+	check(loaded.seeds.golden == before.seeds.golden, "graines")
 	check(#loaded.storedTrees == #before.storedTrees, "inventaire d'arbres")
 	for key, level in before.relics do
 		check(loaded.relics[key] == level, `relique {key}`)

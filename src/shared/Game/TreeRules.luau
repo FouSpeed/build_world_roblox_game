@@ -75,18 +75,17 @@ function TreeRules.dropLeaf(sim: Sim, tree: PlayerData.Tree): boolean
 	return true
 end
 
-function TreeRules.addSeeds(data: PlayerData.Data, planet: number, seed: string, count: number)
-	local key = PlayerData.seedKey(planet, seed)
-	local total = (data.seeds[key] or 0) + count
-	data.seeds[key] = if total > 0 then total else nil
+-- Les graines ne sont liées à aucune planète : on les plante où l'on veut.
+function TreeRules.addSeeds(data: PlayerData.Data, seed: string, count: number)
+	local total = (data.seeds[seed] or 0) + count
+	data.seeds[seed] = if total > 0 then total else nil
 end
 
-function TreeRules.seedCount(data: PlayerData.Data, planet: number, seed: string): number
-	return data.seeds[PlayerData.seedKey(planet, seed)] or 0
+function TreeRules.seedCount(data: PlayerData.Data, seed: string): number
+	return data.seeds[seed] or 0
 end
 
--- Chaque feuille tombée peut faire tomber une graine de la planète de l'arbre, qui va dans
--- l'inventaire.
+-- Chaque feuille tombée peut faire tomber une graine, qui va dans l'inventaire.
 function TreeRules.rollSeed(sim: Sim, tree: PlayerData.Tree, planet: number)
 	local chance = LootConfig.Drop.Chance
 		* PlanetUpgrades.factor(sim.data, "seeds")
@@ -96,7 +95,7 @@ function TreeRules.rollSeed(sim: Sim, tree: PlayerData.Tree, planet: number)
 	end
 	local level = Economy.levelOf(sim.data, tree)
 	local seed = Loot.pick(Loot.dropOutcomes(tree.kind, level), sim.random).key
-	TreeRules.addSeeds(sim.data, planet, seed, 1)
+	TreeRules.addSeeds(sim.data, seed, 1)
 	SimCore.emit(sim, { type = "seed", seed = seed, tile = tree.tile, visit = planet ~= sim.data.planet })
 	SimCore.emit(sim, { type = "inventory" })
 end
@@ -133,9 +132,8 @@ function TreeRules.ensureTree(sim: Sim)
 	if data.voidSeeds > 0 and not sim.restricted then
 		return
 	end
-	local prefix = PlayerData.seedPrefix(data.planet)
-	for key, count in data.seeds do
-		if count > 0 and string.sub(key, 1, #prefix) == prefix then
+	for _, count in data.seeds do
+		if count > 0 then
 			return
 		end
 	end
@@ -154,7 +152,7 @@ local function pay(sim: Sim, price: number): boolean
 	return true
 end
 
--- Achat d'une graine pour la planète en cours : au hasard (`seed` est un type de graine), ou,
+-- Achat d'une graine, plantable partout : au hasard (`seed` est un type de graine), ou,
 -- pour les joueurs sans tirage au sort, d'une rareté choisie (`seed` est une rareté).
 function TreeRules.buy(sim: Sim, seed: string): boolean
 	local price: number? = nil
@@ -167,7 +165,7 @@ function TreeRules.buy(sim: Sim, seed: string): boolean
 	if not price or not pay(sim, price) then
 		return false
 	end
-	TreeRules.addSeeds(sim.data, sim.data.planet, seed, 1)
+	TreeRules.addSeeds(sim.data, seed, 1)
 	SimCore.notice(sim, "notice.seedBought", { seed = seed })
 	SimCore.emit(sim, { type = "seedBought", seed = seed }) -- la graine germe sur sa structure
 	SimCore.emit(sim, { type = "inventory" })
@@ -189,17 +187,16 @@ local function plant(sim: Sim, id: number, tile: number, kind: string, growth: n
 	changed(sim)
 end
 
--- Plante une graine de la planète où est le joueur, ou une graine du vide : c'est ici que se
+-- Plante une graine (sur n'importe quelle planète), ou une graine du vide : c'est ici que se
 -- décide la rareté de l'arbre.
 function TreeRules.plantSeed(sim: Sim, seed: string, tile: number, playerUp: Vector3?, anywhere: boolean?): boolean
 	local data = sim.data
-	local planet = plot(sim)
 	local void = seed == StoreConfig.VoidSeed.Key
 	if void and sim.restricted then
 		SimCore.notice(sim, "notice.voidBlocked") -- gardée, mais pas plantable
 		return false
 	end
-	local count = if void then data.voidSeeds else TreeRules.seedCount(data, planet, seed)
+	local count = if void then data.voidSeeds else TreeRules.seedCount(data, seed)
 	if count < 1 or limitReached(sim) then
 		return false
 	end
@@ -218,7 +215,7 @@ function TreeRules.plantSeed(sim: Sim, seed: string, tile: number, playerUp: Vec
 		if not fixed then
 			kind = Loot.pick(Loot.rarityOutcomes(seed), sim.random).key
 		end
-		TreeRules.addSeeds(data, planet, seed, -1)
+		TreeRules.addSeeds(data, seed, -1)
 	end
 	local id = data.nextTreeId
 	data.nextTreeId += 1
@@ -296,10 +293,9 @@ local function toPlant(sim: Sim): { { stored: number?, seed: string? } }
 		table.insert(list, { stored = tree.id })
 	end
 	local seeds = {}
-	local prefix = PlayerData.seedPrefix(planet)
-	for key, count in data.seeds do
-		if count > 0 and string.sub(key, 1, #prefix) == prefix then
-			table.insert(seeds, string.sub(key, #prefix + 1))
+	for seed, count in data.seeds do
+		if count > 0 then
+			table.insert(seeds, seed)
 		end
 	end
 	local function quality(seed: string): number
@@ -314,7 +310,7 @@ local function toPlant(sim: Sim): { { stored: number?, seed: string? } }
 		return quality(a) > quality(b)
 	end)
 	for _, seed in seeds do
-		for _ = 1, TreeRules.seedCount(data, planet, seed) do
+		for _ = 1, TreeRules.seedCount(data, seed) do
 			table.insert(list, { seed = seed })
 		end
 	end
