@@ -5,8 +5,8 @@ Dernière mise à jour : 1er décembre 2026
 ## Où on en est
 
 - Phases **0 à 8**, mode Auto, aide `TestTurbo` et **retours de jeu (lot 1)** validés, dans `main`
-  (pas envoyés sur GitHub depuis `e514bab`). Tests : 212 réussis (01/12).
-- Lot 2 : chantiers 1 à 9 dans `main` (sauvegarde **v12**). Arbre de rebirth essayé en jeu, forme
+  (pas envoyés sur GitHub depuis `e514bab`). Tests : 213 réussis (01/12).
+- Lot 2 : chantiers 1 à 10 dans `main` (sauvegarde **v12**). Arbre de rebirth essayé en jeu, forme
   refaite en quatre colonnes et validée.
 
 ## Prochaine étape : retours lot 2 (une branche et une session par chantier, dans cet ordre)
@@ -16,9 +16,7 @@ Dernière mise à jour : 1er décembre 2026
    sans TestTurbo.
 8. ~~Une seule ressource~~ : faite.
 9. ~~Arbre de rebirth~~ : fait et validé (racine en haut, 4 colonnes ; `TestRebirthPoints`).
-10. **Pose automatique des machines** : bouton « Poser auto » dans « Mes machines » (tuile libre la
-   plus proche des arbres, jamais sous les pieds) ; branche `feature/pose-auto-machines`,
-   213 tests ; **à essayer en jeu** avant la fusion.
+10. ~~Pose automatique des machines~~ : faite et validée (bouton « Poser auto », près des arbres).
 11. Tout à la fin : réglage **qualité haute / basse** (téléphone ou ordinateur). Penser à
    l'observatoire : ~14 000 pièces avec les 11 planètes.
 
@@ -61,3 +59,4 @@ Ensuite : graphismes, puis boutique (l'utilisateur crée 4 pass et 2 produits, `
 - 01/12 : lot 2, chantiers 1 à 7 (barre de graines, structures E / R / T, œufs et graines par
   planète v9, performances, animaux v10, plantation une par une, observatoire sans pages) ; 209 tests.
 - 01/12 : lot 2, chantiers 8 (une seule ressource, v11) et 9 (arbre de rebirth, v12) ; 212 tests.
+- 01/12 : lot 2, chantier 10 (bouton « Poser auto » des machines) ; 213 tests.
