@@ -36,6 +36,31 @@ local function priceButton(price: number?, action: () -> ()): Window.Button
 	}
 end
 
+-- Le prix (un achat) et « Max » (autant que les pièces le permettent) ; « Maximum » grisé
+-- quand tout est acheté.
+local function buyButtons(price: number?, action: string, arg: any?): { Window.Button }
+	if not price then
+		return { { text = Locale.text("button.max"), color = Kit.Colors.Grey, run = function() end } }
+	end
+	local color = if ClientState.data.coins >= price then Kit.Colors.Green else Kit.Colors.Grey
+	return {
+		{
+			text = Locale.text("price", { n = Locale.number(price) }),
+			color = color,
+			run = function()
+				ClientState.send(action, arg)
+			end,
+		},
+		{
+			text = Locale.text("button.buyMax"),
+			color = color,
+			run = function()
+				ClientState.send("buyMax", action, arg)
+			end,
+		},
+	}
+end
+
 local function planetKey(): string
 	return PlanetCatalog.get(ClientState.data.planet).Key
 end
@@ -75,11 +100,7 @@ local function machines(): { Row }
 				next = Economy.bagCapacityAt(data, data.bagLevel + 1),
 			})
 			else Locale.text("shop.bag.max", { now = capacity }),
-		buttons = {
-			priceButton(bagPrice, function()
-				ClientState.send("upgradeBag")
-			end),
-		},
+		buttons = buyButtons(bagPrice, "upgradeBag"),
 	})
 
 	if #GameConfig.ShopOrder > 0 then
@@ -116,11 +137,7 @@ local function machines(): { Row }
 				then "  ⇒  " .. rateText(machine.kind, machine.level + 1)
 				else ""),
 			tall = true,
-			buttons = {
-				priceButton(Economy.upgradePrice(machine.kind, machine.level), function()
-					ClientState.send("upgradeMachine", id)
-				end),
-			},
+			buttons = buyButtons(Economy.upgradePrice(machine.kind, machine.level), "upgradeMachine", id),
 		})
 	end
 	return rows
@@ -148,11 +165,7 @@ local function seeds(showOdds: (Odds) -> ()): { Row }
 				title = Locale.text(`seed.{rarity}`),
 				accent = LootConfig.RarityColors[rarity],
 				detail = Locale.text("shop.seeds.direct", { rarity = rarityName(rarity) }) .. "\n" .. owned(rarity),
-				buttons = {
-					priceButton(Economy.directSeedPrice(rarity), function()
-						ClientState.send("buySeed", rarity)
-					end),
-				},
+				buttons = buyButtons(Economy.directSeedPrice(rarity), "buySeed", rarity),
 			})
 		end
 		return rows
@@ -217,11 +230,7 @@ local function directAnimals(): { Row }
 				title = `{Locale.animalName(species)} · {rarityName(rarity)}`,
 				accent = LootConfig.RarityColors[rarity],
 				detail = `{Locale.text(`role.{role}`)} · {Locale.text(`role.{role}.desc`)}`,
-				buttons = {
-					priceButton(Economy.directAnimalPrice(rarity), function()
-						ClientState.send("buyAnimal", species)
-					end),
-				},
+				buttons = buyButtons(Economy.directAnimalPrice(rarity), "buyAnimal", species),
 			})
 		end
 	end

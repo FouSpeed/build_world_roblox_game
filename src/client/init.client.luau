@@ -952,6 +952,11 @@ local function buildPlanet(snapshot: any)
 					shopAnchor = standAt(kind, tier)
 					panels:openOdds({ egg = kind == "egg", tier = tier })
 				end
+			end, function(kind, tier)
+				if ClientState.zone == "island" and not ClientState.restricted and kind ~= "void" then
+					stopActions()
+					ClientState.send("buyMax", if kind == "egg" then "buyEgg" else "buySeed", tier)
+				end
 			end)
 			standView:refresh()
 		end)

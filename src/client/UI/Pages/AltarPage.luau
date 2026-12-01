@@ -38,17 +38,27 @@ function AltarPage.page(): Window.Page
 	for _, upgrade in RebirthConfig.Altar do
 		local key = upgrade.Key
 		local price = Altar.price(data, key)
-		local button: Window.Button
+		local buttons: { Window.Button }
 		if price then
-			button = {
-				text = Locale.text("altar.price", { n = price }),
-				color = if data.rebirthPoints >= price then Kit.Colors.Green else Kit.Colors.Grey,
-				run = function()
-					ClientState.send("buyAltar", key)
-				end,
+			local color = if data.rebirthPoints >= price then Kit.Colors.Green else Kit.Colors.Grey
+			buttons = {
+				{
+					text = Locale.text("altar.price", { n = price }),
+					color = color,
+					run = function()
+						ClientState.send("buyAltar", key)
+					end,
+				},
+				{
+					text = Locale.text("button.buyMax"),
+					color = color,
+					run = function()
+						ClientState.send("buyMax", "buyAltar", key)
+					end,
+				},
 			}
 		else
-			button = { text = Locale.text("button.max"), color = Kit.Colors.Grey, run = function() end }
+			buttons = { { text = Locale.text("button.max"), color = Kit.Colors.Grey, run = function() end } }
 		end
 		local current = Altar.level(data, key)
 		local progress = if upgrade.MaxLevel then `{current}/{upgrade.MaxLevel}` else Locale.text("planetShop.level", { n = current })
@@ -60,7 +70,7 @@ function AltarPage.page(): Window.Page
 					then math.floor(Altar.bonus(data, "speed") * 100 + 0.5)
 					else Altar.bonus(data, upgrade.Effect),
 			}),
-			buttons = { button },
+			buttons = buttons,
 		})
 	end
 	return { title = Locale.text("altar.title"), rows = rows }

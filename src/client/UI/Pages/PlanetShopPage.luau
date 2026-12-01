@@ -50,17 +50,27 @@ function PlanetShopPage.page(tab: string?): Window.Page
 		local key = upgrade.Key
 		local level = PlanetUpgrades.level(data, key)
 		local price = PlanetUpgrades.price(data, key)
-		local button: Window.Button
+		local buttons: { Window.Button }
 		if price then
-			button = {
-				text = Locale.text("price.resource", { n = Locale.number(price), resource = name }),
-				color = if balance >= price then Kit.Colors.Green else Kit.Colors.Grey,
-				run = function()
-					ClientState.send("buyUpgrade", key)
-				end,
+			local color = if balance >= price then Kit.Colors.Green else Kit.Colors.Grey
+			buttons = {
+				{
+					text = Locale.text("price.resource", { n = Locale.number(price), resource = name }),
+					color = color,
+					run = function()
+						ClientState.send("buyUpgrade", key)
+					end,
+				},
+				{
+					text = Locale.text("button.buyMax"),
+					color = color,
+					run = function()
+						ClientState.send("buyMax", "buyUpgrade", key)
+					end,
+				},
 			}
 		else
-			button = { text = Locale.text("button.max"), color = Kit.Colors.Grey, run = function() end }
+			buttons = { { text = Locale.text("button.max"), color = Kit.Colors.Grey, run = function() end } }
 		end
 		local now = Locale.text("planetShop.now", { n = math.floor(level * upgrade.PerLevel * 100 + 0.5) })
 		local progress = if upgrade.Endless
@@ -70,7 +80,7 @@ function PlanetShopPage.page(tab: string?): Window.Page
 			key = key,
 			title = `{Locale.text(`upgrade.{key}`)} · {progress}`,
 			detail = `{Locale.text(`upgrade.{key}.desc`)}\n{now}`,
-			buttons = { button },
+			buttons = buttons,
 		})
 	end
 

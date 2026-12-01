@@ -12,6 +12,7 @@ local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local CreatureConfig = require(Shared.Config.CreatureConfig)
+local BuyMax = require(Shared.Game.BuyMax)
 local Creatures = require(Shared.Game.Creatures)
 local Economy = require(Shared.Game.Economy)
 local PlanetSim = require(Shared.Game.PlanetSim)
@@ -20,6 +21,7 @@ local SimCore = require(Shared.Game.SimCore)
 local Locale = require(Shared.Locale)
 
 local Harness = require(script.Parent.Harness)
+local Helpers = require(script.Parent.Helpers)
 local check = Harness.check
 
 local suite = Harness.suite("Règles du jeu")
@@ -655,6 +657,62 @@ suite:test("le mode turbo (aide de test) accélère tout, la marche un peu moins
 	check(Turbo.value == 1 and Economy.speed(data) == speed, "turbo pas coupé")
 	Turbo.set(0.5)
 	check(Turbo.value == 1, "turbo plus lent que la normale")
+	return nil
+end)
+
+suite:test("« Max » achète tant que possible, avec un seul message", function()
+	local sim = Helpers.newSim()
+	local data = sim.data
+	local function notices(key: string): number
+		local n = 0
+		for _, event: any in sim:drain() do
+			if event.type == "notice" and event.key == key then
+				n += 1
+			end
+		end
+		return n
+	end
+	-- Sans pièces : rien, et le message habituel.
+	data.coins = 0
+	sim:drain()
+	check(BuyMax.run(sim, function()
+		return sim:upgradeBag()
+	end) == 0, "achat sans pièces")
+	check(notices("notice.coins") == 1, "message des pièces manquantes")
+	-- Trois niveaux de sac payables, pas un de plus.
+	local total, level = 0, data.bagLevel
+	for _ = 1, 3 do
+		total += assert(Economy.bagPrice(data))
+		data.bagLevel += 1
+	end
+	data.bagLevel, data.coins = level, total
+	check(BuyMax.run(sim, function()
+		return sim:upgradeBag()
+	end) == 3 and data.bagLevel == level + 3 and data.coins == 0, "trois niveaux")
+	local events = sim:drain()
+	local coins, many = 0, 0
+	for _, event: any in events do
+		coins += if event.type == "notice" and event.key == "notice.coins" then 1 else 0
+		many += if event.type == "notice" and event.key == "notice.boughtMany" then 1 else 0
+	end
+	check(coins == 0 and many == 1, "messages non regroupés")
+	-- Des œufs : un seul éclate à l'écran, le plus rare.
+	local tier = LootConfig.Tiers[1]
+	data.coins = tier.EggPrice * 5
+	check(BuyMax.run(sim, function()
+		return sim:buyEgg(tier.Key)
+	end) == 5 and data.eggsTotal == 5, "cinq œufs")
+	local hatched = 0
+	for _, event: any in sim:drain() do
+		hatched += if event.type == "hatched" then 1 else 0
+	end
+	check(hatched == 1, `{hatched} œufs qui éclatent`)
+	-- Jamais plus de `Limit` achats d'un coup.
+	local calls = 0
+	check(BuyMax.run(sim, function()
+		calls += 1
+		return true
+	end) == BuyMax.Limit and calls == BuyMax.Limit, "limite")
 	return nil
 end)
 
