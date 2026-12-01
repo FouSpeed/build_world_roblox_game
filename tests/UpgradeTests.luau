@@ -5,12 +5,11 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local LootConfig = require(Shared.Config.LootConfig)
 local PlanetUpgradeConfig = require(Shared.Config.PlanetUpgradeConfig)
 local Economy = require(Shared.Game.Economy)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlanetUpgrades = require(Shared.Game.PlanetUpgrades)
-local TreeRules = require(Shared.Game.TreeRules)
+local PlayerData = require(Shared.Game.PlayerData)
 
 local Harness = require(script.Parent.Harness)
 local Helpers = require(script.Parent.Helpers)
@@ -66,74 +65,39 @@ suite:test("dix niveaux de plus en plus chers, payés seulement avec assez de Po
 	check(PlanetUpgrades.price(data, "humusCoins") == nil, "prix au-delà du maximum")
 	check(sim:buyUpgrade("humusCoins") == false, "niveau en trop")
 	check(data.stardust == 1e6 - spent, "solde")
-	local total = spent * 4 -- les quatre améliorations d'une famille
-	check(total > 35000 and total < 47000, `total : {total}`)
-	return `{spent} par amélioration, {total} par ressource, premier niveau {PlanetUpgradeConfig.Price}`
+	check(spent > 9000 and spent < 11500, `total : {spent}`)
+	return `{spent} par amélioration, premier niveau {PlanetUpgradeConfig.Price}`
 end)
 
-suite:test("pièces et feuilles augmentent de 50 % au niveau maximal, partout", function()
+suite:test("les pièces triplent au niveau maximal", function()
 	local sim = reborn()
 	local data = sim.data
-	local income, leaves = Economy.coinFactor(data), Economy.leafSpeed(data)
+	local income = Economy.coinFactor(data)
 	buyAll(sim, "humusCoins")
-	check(near(Economy.coinFactor(data), income * 1.5), "pièces")
-	check(near(Economy.leafSpeed(data), leaves), "feuilles avant l'achat")
-	buyAll(sim, "humusLeaves")
-	check(near(Economy.leafSpeed(data), leaves * 1.5), "feuilles")
-	local tree = data.trees[1]
-	sim.treeTimers[tree.id] = 0
-	sim:step(0.1, nil)
-	-- Le compteur avance en feuilles tombées, chacune valant `pieceValue` feuilles.
-	local rate = leaves * 1.5 * Economy.leafRate(tree.kind, 1)
-	local expected = 0.1 * rate / TreeRules.pieceValue(rate)
-	check(near(sim.treeTimers[tree.id], expected), "les arbres n'en profitent pas")
+	check(near(Economy.coinFactor(data), income * 3), "pièces")
 	return nil
 end)
 
-suite:test("l'Humus produit augmente, pas les autres ressources", function()
+suite:test("Cœur de volcan : plus de Poussière d'étoile, sur toutes les planètes", function()
 	local sim = reborn()
 	local data = sim.data
 	local trees = data.history[1].trees
-	local humus, other = Economy.resourceRate(data, 1, trees), Economy.resourceRate(data, 2, trees)
-	buyAll(sim, "humusResource")
-	check(near(Economy.resourceRate(data, 1, trees), humus * 1.5), "Humus")
-	check(near(Economy.resourceRate(data, 2, trees), other), "Quartz modifié")
+	local earth, rock = Economy.resourceRate(data, 1, trees), Economy.resourceRate(data, 2, trees)
+	data.upgrades.obsidianResource = PlanetUpgradeConfig.MaxLevel
+	check(near(Economy.resourceRate(data, 1, trees), earth * 3), "Terre")
+	check(near(Economy.resourceRate(data, 2, trees), rock * 3), "Roche")
 	return nil
 end)
 
-suite:test("les graines tombent plus souvent", function()
-	local chance = LootConfig.Drop.Chance
-	local function drops(upgraded: boolean): (number, number)
-		local sim = reborn()
-		if upgraded then
-			buyAll(sim, "humusSeeds")
-		end
-		sim:drain()
-		local leaves, seeds = 0, 0
-		for _ = 1, 600 do
-			sim:step(0.5, nil)
-			for _, event in sim:drain() do
-				if event.type == "leaf" then
-					leaves += 1
-				elseif event.type == "seed" then
-					seeds += 1
-				end
-			end
-			table.clear(sim.leaves)
-			sim.leafCount = 0
-		end
-		return seeds, leaves
-	end
-	local ok, problem = pcall(function()
-		-- Avec le bonus maximal, la chance devient 1 : chaque feuille donne une graine.
-		LootConfig.Drop.Chance = 1 / 1.5 + 1e-9
-		local seeds, leaves = drops(false)
-		check(seeds < leaves * 0.8, `sans bonus : {seeds} pour {leaves}`)
-		seeds, leaves = drops(true)
-		check(seeds == leaves and leaves > 0, `avec bonus : {seeds} pour {leaves}`)
-	end)
-	LootConfig.Drop.Chance = chance
-	check(ok, tostring(problem))
+suite:test("sauvegarde v12 : la Poussière d'étoile des améliorations retirées est rendue", function()
+	local data = PlayerData.template()
+	data.version = 12
+	data.stardust = 10
+	data.upgrades = { humusCoins = 3, humusLeaves = 2, stardustCoins = 2 }
+	PlayerData.migrate(data)
+	-- humusLeaves : 90 + 135 ; stardustCoins (sans fin) : 90 + 108.
+	check(data.stardust == 10 + 225 + 198, `{data.stardust} de Poussière d'étoile`)
+	check(data.upgrades.humusCoins == 3 and data.upgrades.humusLeaves == nil, "améliorations")
 	return nil
 end)
 

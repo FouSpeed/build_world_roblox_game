@@ -36,12 +36,11 @@ function PlanetUpgrades.price(data: PlayerData.Data, key: string): number?
 	return math.floor(PlanetUpgradeConfig.Price * growth ^ level + 0.5)
 end
 
--- Les bonus achetés pour un effet, additionnés (0,15 = 15 %). `family` : pour l'effet
--- "resource", la famille de la planète qui produit.
-function PlanetUpgrades.bonus(data: PlayerData.Data, effect: string, family: string?): number
+-- Les bonus achetés pour un effet, additionnés (0,15 = 15 %).
+function PlanetUpgrades.bonus(data: PlayerData.Data, effect: string): number
 	local total = 0
 	for _, upgrade in PlanetUpgradeConfig.Upgrades do
-		if upgrade.Effect == effect and (effect ~= "resource" or upgrade.Family == family) then
+		if upgrade.Effect == effect then
 			total += PlanetUpgrades.level(data, upgrade.Key) * upgrade.PerLevel
 		end
 	end
@@ -49,8 +48,8 @@ function PlanetUpgrades.bonus(data: PlayerData.Data, effect: string, family: str
 end
 
 -- 1 + ces bonus : ce par quoi multiplier ce qu'ils renforcent.
-function PlanetUpgrades.factor(data: PlayerData.Data, effect: string, family: string?): number
-	return 1 + PlanetUpgrades.bonus(data, effect, family)
+function PlanetUpgrades.factor(data: PlayerData.Data, effect: string): number
+	return 1 + PlanetUpgrades.bonus(data, effect)
 end
 
 -- Une famille s'ouvre dès que le joueur a terminé une de ses planètes (Nexus : dès un niveau de

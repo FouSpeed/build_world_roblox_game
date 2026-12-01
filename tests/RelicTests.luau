@@ -15,7 +15,6 @@ local Observatory = require(Shared.Game.Observatory)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
 local Relics = require(Shared.Game.Relics)
-local Skills = require(Shared.Game.Skills)
 local PlayerSession = require((ServerScriptService :: any).Server.PlayerSession)
 
 local Harness = require(script.Parent.Harness)
@@ -147,19 +146,19 @@ suite:test("socles : planètes terminées, relique possédée, un seul exemplair
 	local data = sim.data
 	table.clear(data.relics)
 	data.relics.coins = 1
-	data.relics.xp = 3
+	data.relics.build = 3
 	check(not sim:placeRelic(2, "coins"), "socle de la planète en cours")
 	check(not sim:placeRelic(1, "leaves"), "relique non possédée")
 	check(not sim:placeRelic(1, "inconnue"), "relique inconnue")
 	check(sim:placeRelic(1, "coins") and Relics.on(data, 1) == "coins", "pose")
-	check(sim:placeRelic(1, "xp") and Relics.on(data, 1) == "xp", "remplacement")
+	check(sim:placeRelic(1, "build") and Relics.on(data, 1) == "build", "remplacement")
 	check(Relics.placedOn(data, "coins") == nil and data.relics.coins == 1, "ancienne relique perdue")
 	-- Un second socle : la relique déplacée quitte le premier.
 	table.insert(data.history, { planet = 2, tilesPerEdge = 18, trees = {} })
-	check(sim:placeRelic(2, "xp"), "second socle")
-	check(Relics.on(data, 1) == nil and Relics.on(data, 2) == "xp", "relique sur deux socles")
+	check(sim:placeRelic(2, "build"), "second socle")
+	check(Relics.on(data, 1) == nil and Relics.on(data, 2) == "build", "relique sur deux socles")
 	check(sim:removeRelic(2) and Relics.on(data, 2) == nil and not sim:removeRelic(2), "retrait")
-	check(data.relics.xp == 3, "niveau perdu")
+	check(data.relics.build == 3, "niveau perdu")
 	return nil
 end)
 
@@ -168,16 +167,11 @@ suite:test("seule une relique posée agit, sur son bonus seulement", function()
 	local data = sim.data
 	local past = data.history[1]
 	local function measures(): { [string]: number }
-		local before = data.xp
-		Skills.addXp(data, 100)
-		local xp = data.xp - before
-		data.xp = before
 		return {
 			coins = Economy.coinFactor(data),
 			leaves = Economy.leafSpeed(data),
 			recycle = Economy.recycleFactor(data),
 			build = Economy.buildFactor(data),
-			xp = xp,
 			resource = Economy.resourceRate(data, 1, past.trees),
 		}
 	end
@@ -194,12 +188,12 @@ suite:test("seule une relique posée agit, sur son bonus seulement", function()
 			data.relics[relic.Key] = level
 			assert(sim:placeRelic(1, relic.Key), "pose")
 			for key, value in measures() do
-				local expected = if key == relic.Key then 1 + 0.1 + 0.05 * (level - 1) else 1
+				local expected = if key == relic.Key then 1 + 0.25 * level else 1
 				check(math.abs(value / base[key] - expected) < 1e-6, `{relic.Key} {level} : {key} ×{value / base[key]}`)
 			end
 		end
 	end
-	check(math.abs(Relics.bonusAt(5) - 0.3) < 1e-9, "bonus au niveau 5")
+	check(math.abs(Relics.bonusAt(5) - 1.25) < 1e-9, "bonus au niveau 5")
 	-- Les animaux poseurs profitent aussi de leur relique.
 	for role, relic in { placer = "build" } do
 		sim:removeRelic(1)
@@ -252,7 +246,7 @@ end)
 
 suite:test("les socles tiennent sur la plateforme sans se toucher", function()
 	local observatory = WorldConfig.Observatory
-	for count = 1, 15 do
+	for count = 1, RelicConfig.Pedestals do
 		local places = {}
 		for index = 1, count do
 			local place = Observatory.pedestalOffset(index, count)
@@ -267,6 +261,17 @@ suite:test("les socles tiennent sur la plateforme sans se toucher", function()
 			table.insert(places, place)
 		end
 	end
+	return nil
+end)
+
+suite:test("sauvegarde v12 : les reliques retirées renforcent la relique de pièces", function()
+	local data = PlayerData.template()
+	data.version = 12
+	data.relics = { coins = 2, xp = 2, resource = 3, build = 1 }
+	data.pedestals = { ["1"] = "xp", ["2"] = "build", ["6"] = "coins" }
+	PlayerData.migrate(data)
+	check(data.relics.coins == RelicConfig.MaxLevel and data.relics.xp == nil, "niveaux")
+	check(data.pedestals["1"] == nil and data.pedestals["2"] == "build" and data.pedestals["6"] == nil, "socles")
 	return nil
 end)
 

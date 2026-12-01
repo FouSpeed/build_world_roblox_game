@@ -122,6 +122,12 @@ local GameConfig = {
 		-- Un cristal par décollage : assez de vitesse pour que les planètes, plus grandes, se
 		-- remplissent de plus en plus vite (tests/PaceTests).
 		SpeedBonusPerCrystal = 0.6,
+		-- Portée de pose gagnée à chaque décollage : les planètes grandissent, les bras aussi
+		-- (remplace la compétence « Longs bras », v13).
+		ReachBonusPerCrystal = 0.1,
+		-- Chance d'un bloc de plus par bloc fabriqué, à chaque décollage (remplace la compétence
+		-- « Blocs en bonus », v13).
+		BlockBonusPerCrystal = 0.1,
 	},
 
 	Level = {

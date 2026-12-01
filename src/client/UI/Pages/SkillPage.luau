@@ -25,7 +25,8 @@ local function current(key: string): string
 	return Locale.text("skills.now", { n = math.floor(Skills.bonus(data, key) * 100 + 0.5) })
 end
 
-function SkillPage.page(branch: string): Window.Page
+-- Les cinq compétences sur une seule page, sans onglets (v13). `_branch` : ancien onglet.
+function SkillPage.page(_branch: string?): Window.Page
 	local data = ClientState.data
 	local points = Skills.points(data)
 	local rows: { Window.Row } = {
@@ -45,9 +46,6 @@ function SkillPage.page(branch: string): Window.Page
 		},
 	}
 	for _, skill in SkillConfig.Skills do
-		if skill.Branch ~= branch then
-			continue
-		end
 		local key = skill.Key
 		local level = Skills.level(data, key)
 		local limit = Skills.maxLevel(data, key)
@@ -93,11 +91,7 @@ function SkillPage.page(branch: string): Window.Page
 	end
 	table.insert(rows, { title = "", detail = Locale.text("skills.forever") })
 
-	local tabs = {}
-	for _, name in SkillConfig.Branches do
-		table.insert(tabs, { key = name, text = Locale.text(`skills.branch.{name}`) })
-	end
-	return { title = Locale.text("skills.title"), tabs = tabs, tab = branch, rows = rows }
+	return { title = Locale.text("skills.title"), rows = rows }
 end
 
 return SkillPage

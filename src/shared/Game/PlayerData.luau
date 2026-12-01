@@ -8,11 +8,14 @@ local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local LootConfig = require(script.Parent.Parent.Config.LootConfig)
 local RebirthConfig = require(script.Parent.Parent.Config.RebirthConfig)
+local PlanetUpgradeConfig = require(script.Parent.Parent.Config.PlanetUpgradeConfig)
+local RelicConfig = require(script.Parent.Parent.Config.RelicConfig)
+local SkillConfig = require(script.Parent.Parent.Config.SkillConfig)
 local Guests = require(script.Parent.Guests)
 local RebirthTree = require(script.Parent.RebirthTree)
 local Resize = require(script.Parent.Resize)
 
-local VERSION = 12
+local VERSION = 13
 -- Taille des planètes des parties de la version 1, qui ne l'enregistraient pas.
 local V1_TILES_PER_EDGE = { 12, 14 }
 -- Machines retirées en version 6 (phase 7) : prix d'achat et de chaque niveau, remboursés.
@@ -286,6 +289,37 @@ local function recyclersToCollectors(data: Data)
 	end
 end
 
+-- Version 12 → 13 : moins de bonus, mais plus forts. Rien n'est perdu : les points des
+-- compétences retirées reviennent (ils sont recomptés d'après le niveau), la Poussière d'étoile
+-- des améliorations retirées est rendue, et les niveaux des reliques retirées passent à la
+-- relique de pièces.
+local function simplifyBonuses(data: Data)
+	for _, key in SkillConfig.Removed do
+		data.skills[key] = nil
+	end
+	for _, upgrade in PlanetUpgradeConfig.Removed do
+		local level = data.upgrades[upgrade.Key] or 0
+		local growth = if upgrade.Endless then PlanetUpgradeConfig.EndlessPriceGrowth else PlanetUpgradeConfig.PriceGrowth
+		for index = 0, level - 1 do
+			data.stardust += math.floor(PlanetUpgradeConfig.Price * growth ^ index + 0.5)
+		end
+		data.upgrades[upgrade.Key] = nil
+	end
+	for _, key in RelicConfig.Removed do
+		local level = data.relics[key] or 0
+		if level > 0 then
+			data.relics.coins = math.min(RelicConfig.MaxLevel, (data.relics.coins or 0) + level)
+		end
+		data.relics[key] = nil
+	end
+	-- Les socles en trop (un par relique) et ceux qui portaient une relique retirée se vident.
+	for planet, key in data.pedestals do
+		if (tonumber(planet) or 0) > RelicConfig.Pedestals or data.relics[key] == nil then
+			data.pedestals[planet] = nil
+		end
+	end
+end
+
 -- Met une partie chargée au format actuel, adapte ses planètes à leur taille actuelle et
 -- démarre la première planète si besoin.
 function PlayerData.migrate(data: Data)
@@ -392,6 +426,9 @@ function PlayerData.migrate(data: Data)
 		data.bestPlanet = best
 	end
 	recyclersToCollectors(data) -- sans effet sur une partie déjà convertie
+	if loaded < 13 then
+		simplifyBonuses(data)
+	end
 	if data.planet == 0 then
 		PlayerData.startPlanet(data, 1)
 	end

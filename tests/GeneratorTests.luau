@@ -123,8 +123,8 @@ end)
 suite:test("une Lave déjà à 100 % mène à la planète 6 sans rien perdre", function()
 	local sim = after(4)
 	local data = sim.data
-	data.skills.boots = 3
-	data.upgrades.pearlWalk = 2
+	data.skills.bigBag = 3
+	data.upgrades.pearlOffline = 2
 	data.stardust = 777
 	data.seeds.golden = 2
 	data.animals["placer_epic:1"] = 1
@@ -141,7 +141,7 @@ suite:test("une Lave déjà à 100 % mène à la planète 6 sans rien perdre", f
 	local before = HttpService:JSONDecode(HttpService:JSONEncode(loaded)) :: any
 	check(again:rebirth(), "renaissance refusée")
 	check(loaded.planet == 6 and #loaded.history == 5 and #loaded.tiles > 0, "pas sur la planète 6")
-	check(loaded.skills.boots == 3 and loaded.upgrades.pearlWalk == 2, "compétences ou améliorations")
+	check(loaded.skills.bigBag == 3 and loaded.upgrades.pearlOffline == 2, "compétences ou améliorations")
 	check(loaded.stardust >= 777 and loaded.seeds.golden == 2, "Poussière d'étoile ou graines")
 	check(loaded.animals["placer_epic:1"] == 1 and loaded.pedestals["2"] == "coins", "animaux ou socles")
 	check(#loaded.history[5].trees == #before.trees, "arbres de la Lave")
@@ -233,38 +233,38 @@ end)
 suite:test("la Poussière d'étoile achète sans fin, de plus en plus cher", function()
 	local early = after(5)
 	early.data.stardust = 1e6
-	check(not early:buyUpgrade("stardustCoins"), "vendu avant d'avoir terminé la planète 6")
+	check(not early:buyUpgrade("stardustAll"), "vendu avant d'avoir terminé la planète 6")
 	local sim = after(6)
 	local data = sim.data
 	data.stardust = 1e12
 	local income = Economy.coinFactor(data)
 	local previous = 0
 	for level = 1, 40 do
-		local price = PlanetUpgrades.price(data, "stardustCoins") :: number
+		local price = PlanetUpgrades.price(data, "stardustAll") :: number
 		check(price > previous, `prix du niveau {level}`)
 		previous = price
-		check(sim:buyUpgrade("stardustCoins"), `niveau {level}`)
+		check(sim:buyUpgrade("stardustAll"), `niveau {level}`)
 	end
-	check(data.upgrades.stardustCoins == 40 and PlanetUpgrades.price(data, "stardustCoins") ~= nil, "plafond")
-	check(near(Economy.coinFactor(data), income * 1.8), "+2 % par niveau")
+	check(data.upgrades.stardustAll == 40 and PlanetUpgrades.price(data, "stardustAll") ~= nil, "plafond")
+	check(near(Economy.coinFactor(data), income * 3), "+5 % par niveau")
 	check(PlanetUpgrades.price(data, "humusCoins") == PlanetUpgradeConfig.Price, "prix des autres changés")
 	check(PlanetUpgrades.price(data, "inconnue") == nil, "amélioration inconnue")
 	return `niveau 1 : {PlanetUpgradeConfig.Price}, niveau 40 : {previous}`
 end)
 
-suite:test("six socles au plus, un par relique", function()
-	check(RelicConfig.Pedestals == 6, "nombre de socles")
+suite:test("quatre socles au plus, un par relique", function()
+	check(RelicConfig.Pedestals == 4, "nombre de socles")
 	local sim = after(9)
 	local data = sim.data
 	for planet = 1, 9 do
-		check(Relics.hasPedestal(data, planet) == (planet <= 6), `socle {planet}`)
+		check(Relics.hasPedestal(data, planet) == (planet <= 4), `socle {planet}`)
 	end
-	data.relics.xp = 1
-	check(sim:placeRelic(6, "xp"), "socle 6")
-	check(not sim:placeRelic(7, "xp"), "socle 7")
-	check(data.pedestals["6"] == "xp", "relique déplacée")
+	data.relics.build = 1
+	check(sim:placeRelic(4, "build"), "socle 4")
+	check(not sim:placeRelic(5, "build"), "socle 5")
+	check(data.pedestals["4"] == "build", "relique déplacée")
 	local places = {}
-	for planet = 1, 6 do
+	for planet = 1, 4 do
 		local place = Observatory.pedestalOffset(planet)
 		check(place.Z < 0 and place.Magnitude < 32, `socle {planet} hors de la plateforme`)
 		for _, other in places do

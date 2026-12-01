@@ -294,7 +294,11 @@ function SimCore.makeBlocks(sim: Sim): number
 	if blocks > 0 then
 		data.compost -= blocks * cost
 		Skills.addXp(data, blocks * GameConfig.Rewards.XpPerBlockRecycled)
-		data.blocks += blocks + Skills.bonusBlocks(data, blocks, sim.random)
+		-- Chaque décollage donne une chance d'un bloc de plus par bloc (au-delà de 100 %, un de
+		-- plus à coup sûr) : les grandes planètes restent rapides.
+		local expected = blocks * data.crystals * GameConfig.Rebirth.BlockBonusPerCrystal
+		local extra = if expected > 0 then math.floor(expected + sim.random:NextNumber()) else 0
+		data.blocks += blocks + extra
 	end
 	return blocks
 end
