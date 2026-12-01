@@ -717,6 +717,14 @@ function PlayerSession.new(
 				sim:learn(key)
 			end
 		end,
+		learnMax = function(key)
+			if isName(key) then
+				sim:learnMax(key)
+			end
+		end,
+		learnAll = function()
+			sim:learnAll()
+		end,
 		equip = function(key)
 			if isName(key) then
 				sim:equip(key)

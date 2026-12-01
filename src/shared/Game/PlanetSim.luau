@@ -7,6 +7,7 @@
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local CoreConfig = require(script.Parent.Parent.Config.CoreConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
+local SkillConfig = require(script.Parent.Parent.Config.SkillConfig)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local PlanetSurface = require(script.Parent.Parent.Planet.PlanetSurface)
 local Altar = require(script.Parent.Altar)
@@ -208,6 +209,11 @@ local function skipTutorialTo(self: Sim, step: number)
 	self.data.tutorial = math.max(self.data.tutorial, step)
 end
 
+-- Feuilles versées au composteur par seconde : plus vite avec « Composteurs rapides ».
+function PlanetSim.depositRate(data: PlayerData.Data): number
+	return GameConfig.DepositPerSecond * (1 + GameConfig.DepositPerSkillLevel * Skills.level(data, "fastComposters"))
+end
+
 local function nearComposter(self: Sim, up: Vector3): boolean
 	for _, machine in self.data.machines do
 		if
@@ -249,7 +255,7 @@ local function stepPlayer(self: Sim, dt: number, up: Vector3)
 
 	-- Dépôt au composteur
 	if data.leaves > 0 and nearComposter(self, up) then
-		self.depositBudget += GameConfig.DepositPerSecond * dt
+		self.depositBudget += PlanetSim.depositRate(data) * dt
 		local moved = math.min(data.leaves, math.floor(self.depositBudget))
 		if moved > 0 then
 			self.depositBudget -= moved
@@ -502,6 +508,48 @@ function PlanetSim.learn(self: Sim, key: string): boolean
 	data.skills[key] = Skills.level(data, key) + 1
 	SimCore.emit(self, { type = "inventory" })
 	return true
+end
+
+-- « Max » : tous les points disponibles dans une compétence, jusqu'à son maximum.
+function PlanetSim.learnMax(self: Sim, key: string): number
+	local data = self.data
+	if not Skills.get(key) then
+		return 0
+	end
+	local room = Skills.maxLevel(data, key) - Skills.level(data, key)
+	local spent = math.max(0, math.min(Skills.points(data), room))
+	if spent > 0 then
+		data.skills[key] = Skills.level(data, key) + spent
+		SimCore.emit(self, { type = "inventory" })
+	end
+	return spent
+end
+
+-- « Tout répartir » : un point à tour de rôle dans chaque compétence pas encore au maximum,
+-- jusqu'à ce qu'il n'y ait plus de points (ou plus de place).
+function PlanetSim.learnAll(self: Sim): number
+	local data = self.data
+	local spent = 0
+	while Skills.points(data) > 0 do
+		local placed = false
+		for _, skill in SkillConfig.Skills do
+			if Skills.points(data) < 1 then
+				break
+			end
+			if Skills.level(data, skill.Key) < Skills.maxLevel(data, skill.Key) then
+				data.skills[skill.Key] = Skills.level(data, skill.Key) + 1
+				spent += 1
+				placed = true
+			end
+		end
+		if not placed then
+			break
+		end
+	end
+	if spent > 0 then
+		SimCore.emit(self, { type = "inventory" })
+	end
+	return spent
 end
 
 -- Amélioration de planète, payée avec la ressource d'une planète terminée. Le serveur vérifie

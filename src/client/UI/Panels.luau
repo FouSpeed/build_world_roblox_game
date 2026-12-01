@@ -44,6 +44,8 @@ export type Panels = {
 	openSkills: (self: Panels) -> (),
 	openGuests: (self: Panels) -> (),
 	openRebirth: (self: Panels) -> (),
+	-- Planète (ou niveau de Nexus) terminée : le dire, et proposer de décoller.
+	openPlanetDone: (self: Panels) -> (),
 	openStore: (self: Panels, tab: string?) -> (),
 	-- Une structure d'œufs ou de graines : achat d'une rareté choisie (joueurs concernés).
 	openStand: (self: Panels, kind: string) -> (),
@@ -212,6 +214,23 @@ function Panels.new(actions: Actions): Panels
 		openPedestal = function(_, planet: number)
 			pedestal = planet
 			open("pedestal")
+		end,
+		openPlanetDone = function(self)
+			local core = PlanetCatalog.coreLevel(ClientState.data.planet) ~= nil
+			local button = Locale.text(if core then "button.coreLevel" else "button.rebirth")
+			opened = "planetDone"
+			window:confirm(
+				Locale.text(if core then "done.coreTitle" else "done.title"),
+				Locale.text("done.body", { button = button }),
+				button,
+				Locale.text("button.later"),
+				function()
+					-- Après la fermeture de cette fenêtre : la confirmation habituelle du décollage.
+					task.defer(function()
+						self:openRebirth()
+					end)
+				end
+			)
 		end,
 		openRebirth = function(_)
 			local next = ClientState.data.planet + 1

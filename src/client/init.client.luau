@@ -1558,6 +1558,7 @@ end
 local advice: Tutorial.Advice = { text = nil, target = nil, highlight = nil }
 local sinceInterface = INTERFACE_INTERVAL
 local sinceTrees = 0
+local announcedDone: number? = nil -- planète dont la fin a déjà été annoncée
 
 local function updateInterface()
 	local current = view
@@ -1586,6 +1587,11 @@ local function updateInterface()
 
 	-- Le décollage vers la planète suivante ; sur la planète 11, le niveau suivant.
 	local canRebirth = complete
+	-- Une fois par planète (ou par niveau de Nexus) et par partie : une fenêtre le dit.
+	if complete and not busy and not guest and announcedDone ~= ClientState.data.planet then
+		announcedDone = ClientState.data.planet
+		panels:openPlanetDone()
+	end
 	hud:rebirthLabel(Locale.text(
 		if PlanetCatalog.coreLevel(ClientState.data.planet) then "button.coreLevel" else "button.rebirth"
 	))

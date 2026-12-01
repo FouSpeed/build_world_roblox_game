@@ -29,7 +29,20 @@ function SkillPage.page(branch: string): Window.Page
 	local data = ClientState.data
 	local points = Skills.points(data)
 	local rows: { Window.Row } = {
-		{ title = Locale.text("skills.points", { n = points }) },
+		{
+			title = Locale.text("skills.points", { n = points }),
+			buttons = {
+				{
+					text = Locale.text("button.learnAll"),
+					color = if points < 1 then Kit.Colors.Grey else Kit.Colors.Green,
+					run = function()
+						if points >= 1 then
+							ClientState.send("learnAll")
+						end
+					end,
+				},
+			},
+		},
 	}
 	for _, skill in SkillConfig.Skills do
 		if skill.Branch ~= branch then
@@ -45,25 +58,37 @@ function SkillPage.page(branch: string): Window.Page
 			detail = `{current(key)}\n{Locale.text("skills.rebirthMore")}`
 		end
 
-		local button: Window.Button
+		local buttons: { Window.Button }
 		if full then
-			button = { text = Locale.text("button.max"), color = Kit.Colors.Grey, run = function() end }
+			buttons = { { text = Locale.text("button.max"), color = Kit.Colors.Grey, run = function() end } }
 		else
-			button = {
-				text = Locale.text("button.learn"),
-				color = if points < 1 then Kit.Colors.Grey else Kit.Colors.Green,
-				run = function()
-					if points >= 1 then
-						ClientState.send("learn", key)
-					end
-				end,
+			local color = if points < 1 then Kit.Colors.Grey else Kit.Colors.Green
+			buttons = {
+				{
+					text = Locale.text("button.learn"),
+					color = color,
+					run = function()
+						if points >= 1 then
+							ClientState.send("learn", key)
+						end
+					end,
+				},
+				{
+					text = Locale.text("button.learnMax"),
+					color = color,
+					run = function()
+						if points >= 1 then
+							ClientState.send("learnMax", key)
+						end
+					end,
+				},
 			}
 		end
 		table.insert(rows, {
 			key = key,
 			title = `{Locale.text(`skill.{key}`)} · {level}/{limit}`,
 			detail = detail,
-			buttons = { button },
+			buttons = buttons,
 		})
 	end
 	table.insert(rows, { title = "", detail = Locale.text("skills.forever") })
