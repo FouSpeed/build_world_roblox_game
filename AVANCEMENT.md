@@ -5,16 +5,16 @@ Dernière mise à jour : 1er décembre 2026
 ## Où on en est
 
 - Phases **0 à 8**, mode Auto, aide `TestTurbo` et **retours de jeu (lot 1)** validés, dans `main`
-  (pas envoyés sur GitHub depuis `e514bab`). Sauvegarde **v9**. Tests : 205 réussis (01/12).
+  (pas envoyés sur GitHub depuis `e514bab`). Sauvegarde **v9**. Tests : 207 réussis (01/12).
 - Lot 1 : `BuyMax`, arbres en trop (`TreeRules.plantExtra`), « Paramètres » (`autoSwap`), graines
-  partout. Lot 2 : chantiers 1 à 3 faits (ci-dessous), dans `main`.
+  partout. Lot 2 : chantiers 1 à 4 faits (ci-dessous), dans `main`.
 
 ## Prochaine étape : retours lot 2 (une branche et une session par chantier, dans cet ordre)
 
 1-3. ~~Barre de graines, structures E / R / T (`LootConfig.HatchSeconds`), œufs et graines par
    planète (`LootConfig` `Planet`, `bestPlanet`)~~ : faits ; R montre 3 animaux côte à côte.
-4. **Performances** (vues avec TestTurbo ×500, à vérifier sans) : plafonner graines tombées et
-   feuilles des arbres de haut niveau (ou le niveau des arbres).
+4. ~~Performances~~ : fait (feuilles à tour de rôle, au plus `LeavesPerSecond` par arbre, qui
+   valent plus ; graines animées limitées). Pas encore essayé en jeu sans TestTurbo.
 5. **Animaux** : supprimer les recycleurs (ceux qu'on a deviennent des ramasseurs, même rareté et
    étoiles) ; le ramasseur revient au composteur avant d'avoir le sac plein.
 6. **Planter les graines une par une** automatiquement quand la planète est pleine (avec l'échange
@@ -41,6 +41,9 @@ Ensuite : graphismes, puis boutique (l'utilisateur crée 4 pass et 2 produits, `
 
 ## Décisions récentes
 
+- 01/12 : une feuille peut valoir plusieurs feuilles (`value`) ; le maximum au sol, le sac et
+  les ramasseurs comptent en feuilles (équilibre inchangé) ; le niveau des arbres n'est pas plafonné.
+
 - 01/12 : déblocage selon la planète la plus loin jamais atteinte (`bestPlanet`, sauvegarde v9),
   pas la planète en cours ; les graines tombées des arbres sont limitées aux types ouverts.
 - 01/12 : Rojo marche (`rojo serve`) ; tests en mode Play (en Edit, `require` garde l'ancien code).
@@ -58,3 +61,4 @@ Ensuite : graphismes, puis boutique (l'utilisateur crée 4 pass et 2 produits, `
   planète, Auto bloqué sans favori) ; 200 tests.
 - 01/12 : lot 2, chantiers 1 à 3 (barre de graines, structures E / R / T, œufs et graines par
   planète avec carte R à 3 animaux) ; 205 tests.
+- 01/12 : lot 2, chantier 4 (performances : feuilles partagées entre arbres, plus grosses) ; 207 tests.
