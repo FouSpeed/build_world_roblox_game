@@ -11,6 +11,7 @@ local Economy = require(Shared.Game.Economy)
 local Loot = require(Shared.Game.Loot)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
+local SimCore = require(Shared.Game.SimCore)
 local Policy = require(ServerScriptService.Server.Policy)
 
 local Harness = require(script.Parent.Harness)
@@ -136,7 +137,7 @@ suite:test("le tout premier œuf donne un ramasseur au moins Rare, puis tous les
 		roles[role :: string] = true
 		common += if second == "common" then 1 else 0
 	end
-	check(roles.collector and roles.placer and roles.recycler, "rôles manquants après le premier œuf")
+	check(roles.collector and roles.placer and not roles.recycler, "rôles après le premier œuf")
 	check(common > 0, "la garantie du premier œuf continue après lui")
 	return nil
 end)
@@ -253,20 +254,20 @@ suite:test("un joueur sans tirage au sort achète directement ce qu'il choisit",
 		check(animal > previousAnimal and seed > previousSeed, `{rarity} : prix non croissant`)
 		previousAnimal, previousSeed = animal, seed
 		local before = sim.data.coins
-		local species = `recycler_{rarity}`
+		local species = `placer_{rarity}`
 		check(sim:buyAnimal(species), "achat direct refusé")
 		check(before - sim.data.coins == animal, "prix direct")
 		check(sim.data.animals[`{species}:0`] == 1, "pas l'animal choisi")
 		check(sim:buySeed(rarity), "graine directe refusée")
 		check(sim.data.seeds[rarity] == 1, "graine absente")
 	end
-	check(not sim:buyAnimal("planter_common"), "espèce inconnue")
+	check(not sim:buyAnimal("planter_common") and not sim:buyAnimal("recycler_common"), "espèce inconnue")
 	check(Helpers.plantSeed(sim, "mythic"), "plantation refusée")
 	check(sim.data.trees[#sim.data.trees].kind == "mythic", "l'arbre n'a pas la rareté choisie")
 	-- Les autres joueurs n'ont pas l'achat direct.
 	local free = Helpers.newSim()
 	free.data.coins = 1e12
-	check(not free:buyAnimal("recycler_celestial") and not free:buySeed("celestial"), "achat direct ouvert à tous")
+	check(not free:buyAnimal("placer_celestial") and not free:buySeed("celestial"), "achat direct ouvert à tous")
 	local lines = {}
 	for _, rarity in LootConfig.Rarities do
 		table.insert(lines, `{rarity} {Economy.directAnimalPrice(rarity)}`)
@@ -332,10 +333,10 @@ suite:test("trois animaux au travail au maximum", function()
 	return nil
 end)
 
-suite:test("les animaux ramassent, recyclent et posent seuls", function()
+suite:test("les animaux ramassent et posent seuls", function()
 	local sim = Helpers.newSim()
 	local data = sim.data
-	for _, species in { "collector_celestial", "placer_celestial", "recycler_celestial" } do
+	for _, species in { "collector_celestial", "placer_celestial" } do
 		data.animals[`{species}:0`] = 1
 		check(sim:equip(`{species}:0`), "mise au travail")
 	end
@@ -343,22 +344,56 @@ suite:test("les animaux ramassent, recyclent et posent seuls", function()
 	Helpers.run(sim, 180) -- joueur absent de la planète
 	check(data.leaves == 0, "le sac du joueur se remplit")
 	check(sim.surface.placedCount > placed + 10, `{sim.surface.placedCount - placed} tuiles posées`)
-	-- Le recycleur ajoute sa puissance au composteur.
-	local function made(withAnimal: boolean): number
-		local other = Helpers.newSim()
-		other.data.trees = {}
-		other.data.hopper = 500
-		if withAnimal then
-			other.data.animals["recycler_celestial:0"] = 1
-			other:equip("recycler_celestial:0")
+	return `{sim.surface.placedCount - placed} tuiles en 3 min`
+end)
+
+suite:test("le ramasseur porte un petit sac et le vide au composteur", function()
+	local sim = Helpers.newSim()
+	local data = sim.data
+	data.animals["collector_celestial:0"] = 1
+	check(sim:equip("collector_celestial:0"), "mise au travail")
+	local worker = sim.workers[1]
+	local composter = data.machines[1]
+	local most, trips, carried, emptied = 0, 0, 0, 0
+	local wasDelivering = false
+	for _ = 1, 120 * 10 do
+		local hopper = data.hopper
+		sim:step(0.1)
+		most = math.max(most, worker.load)
+		-- Le composteur ne reçoit des feuilles qu'à l'arrivée du ramasseur, à côté de lui.
+		if data.hopper > hopper then
+			emptied += 1
+			local near = SimCore.tileCenter(sim, composter.tile):Dot(worker.up)
+			check(near > math.cos(6 / sim.surface.radius), "feuilles vidées loin du composteur")
 		end
-		Helpers.run(other, 60)
-		return other.data.blocks
+		if worker.task == "deliver" and not wasDelivering then
+			trips += 1
+			carried += worker.load
+		end
+		wasDelivering = worker.task == "deliver"
 	end
-	local alone, helped = made(false), made(true)
-	-- Le composteur est rapide (phase 7) : un recycleur céleste ajoute un bon quart.
-	check(helped > alone * 1.25, `{helped} blocs avec le recycleur, {alone} sans`)
-	return `{sim.surface.placedCount - placed} tuiles en 3 min ; composteur : {alone} → {helped} blocs par minute`
+	check(most <= AnimalConfig.CarryLeaves, `{most} feuilles portées`)
+	check(trips >= 3, `{trips} allers-retours`)
+	check(emptied >= 3, `{emptied} sacs vidés`)
+	-- Un ramasseur qu'on retire vide ce qu'il porte.
+	worker.load = 3
+	local before = data.hopper
+	sim:unequip(1)
+	check(data.hopper == before + 3, "feuilles perdues en le retirant")
+	return `{trips} allers-retours, {carried} feuilles portées en 2 min`
+end)
+
+suite:test("sauvegarde v9 : les recycleurs deviennent des ramasseurs", function()
+	local sim = Helpers.newSim()
+	local saved: any = table.clone(sim.data)
+	saved.version = 9
+	saved.animals = { ["recycler_epic:2"] = 2, ["collector_epic:2"] = 1, ["placer_rare:0"] = 1 }
+	saved.active = { "recycler_epic:2", "placer_rare:0" }
+	PlayerData.migrate(saved)
+	check(saved.animals["collector_epic:2"] == 3 and saved.animals["recycler_epic:2"] == nil, "conversion")
+	check(saved.active[1] == "collector_epic:2" and saved.active[2] == "placer_rare:0", "animaux au travail")
+	check(saved.version == PlayerData.VERSION and PlayerData.VERSION == 10, "version")
+	return nil
 end)
 
 suite:test("la renaissance conserve les animaux", function()
@@ -384,7 +419,6 @@ suite:test("« Équiper les meilleurs », équipement automatique et « Tout fus
 		["collector_epic:0"] = 1,
 		["placer_rare:0"] = 1,
 		["placer_common:0"] = 1,
-		["recycler_common:0"] = 1,
 	}
 	data.active = {}
 	check(sim:equipBest(), "rien au travail")
@@ -392,7 +426,7 @@ suite:test("« Équiper les meilleurs », équipement automatique et « Tout fus
 	for _, key in data.active do
 		roles[Loot.parseSpecies((PlayerData.parseAnimal(key)))] = true
 	end
-	check(#data.active == 3 and roles.collector and roles.placer and roles.recycler, "un de chaque rôle")
+	check(#data.active == 3 and roles.collector and roles.placer, "un de chaque rôle")
 	check(table.find(data.active, "collector_epic:0") and table.find(data.active, "placer_rare:0"), "pas les meilleurs")
 	check(not sim:equipBest(), "changement inutile")
 	check(sim:fuseAll() == 4, "fusions") -- 9 communs → 3 à une étoile → 1 à deux étoiles

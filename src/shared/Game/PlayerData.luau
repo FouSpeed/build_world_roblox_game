@@ -10,7 +10,7 @@ local LootConfig = require(script.Parent.Parent.Config.LootConfig)
 local Guests = require(script.Parent.Guests)
 local Resize = require(script.Parent.Resize)
 
-local VERSION = 9
+local VERSION = 10
 -- Taille des planètes des parties de la version 1, qui ne l'enregistraient pas.
 local V1_TILES_PER_EDGE = { 12, 14 }
 -- Machines retirées en version 6 (phase 7) : prix d'achat et de chaque niveau, remboursés.
@@ -240,6 +240,24 @@ local function fromVersion1(data: Data)
 	end
 end
 
+-- Version 9 → 10 : les animaux recycleurs n'existent plus ; chacun devient un ramasseur de
+-- même rareté et avec autant d'étoiles, y compris parmi les animaux au travail.
+local function recyclersToCollectors(data: Data)
+	local function convert(key: string): string
+		local converted = string.gsub(key, "^recycler_", "collector_")
+		return converted
+	end
+	local animals = {}
+	for key, count in data.animals do
+		local new = convert(key)
+		animals[new] = (animals[new] or 0) + count
+	end
+	data.animals = animals
+	for index, key in data.active do
+		data.active[index] = convert(key)
+	end
+end
+
 -- Met une partie chargée au format actuel, adapte ses planètes à leur taille actuelle et
 -- démarre la première planète si besoin.
 function PlayerData.migrate(data: Data)
@@ -324,6 +342,7 @@ function PlayerData.migrate(data: Data)
 		end
 		data.bestPlanet = best
 	end
+	recyclersToCollectors(data) -- sans effet sur une partie déjà convertie
 	if data.planet == 0 then
 		PlayerData.startPlanet(data, 1)
 	end

@@ -107,10 +107,15 @@ local function crew(
 				task = "idle",
 				target = nil,
 				charge = 0,
+				load = 0,
 				pause = 0,
 			}
 		end
 		table.insert(workers, kept :: Worker)
+	end
+	-- Un ramasseur qui s'arrête de travailler vide ce qu'il porte au composteur.
+	for _, worker in previous do
+		sim.data.hopper += worker.load
 	end
 	return workers
 end
@@ -135,7 +140,7 @@ local function changed(sim: Sim)
 end
 
 -- Les meilleurs animaux à mettre au travail : le plus fort de chaque rôle d'abord (ramasser,
--- poser, recycler), puis les plus forts qui restent.
+-- poser), puis les plus forts qui restent.
 function AnimalRules.bestTeam(data: PlayerData.Data): { string }
 	local keys = {}
 	for key, count in data.animals do
@@ -393,13 +398,47 @@ local function walk(sim: Sim, index: number, worker: Worker, task: string, targe
 	AnimalRules.walk(sim, sim.surface, "animal", index, worker, task, target, to)
 end
 
+-- Le ramasseur retourne vider ses feuilles au composteur posé le plus proche. Sans composteur
+-- posé, elles y vont directement.
+local function deliver(sim: Sim, index: number, worker: Worker)
+	local best, bestDot = nil :: PlayerData.Machine?, -2
+	for _, machine in sim.data.machines do
+		if machine.tile ~= 0 and SimCore.isComposter(machine.kind) then
+			local dot = SimCore.tileCenter(sim, machine.tile):Dot(worker.up)
+			if dot > bestDot then
+				best, bestDot = machine, dot
+			end
+		end
+	end
+	if not best then
+		sim.data.hopper += worker.load
+		worker.load = 0
+		return
+	end
+	-- À côté du composteur, chacun de son côté.
+	local center = SimCore.tileCenter(sim, best.tile)
+	local side = center:Cross(Vector3.yAxis + Vector3.zAxis * 0.3).Unit
+	local offset = CFrame.fromAxisAngle(center, index * 2.1):VectorToWorldSpace(side)
+	walk(sim, index, worker, "deliver", best.id, (center + offset * (3.2 / sim.surface.radius)).Unit)
+end
+
 -- Choisit un travail ; renvoie faux s'il n'y en a pas.
 local function findWork(sim: Sim, index: number, worker: Worker): boolean
 	local data = sim.data
 	if worker.role == "collector" then
+		-- Sac plein : retour au composteur. Sinon la feuille la plus proche, et s'il n'y en a
+		-- plus, il rapporte ce qu'il porte déjà.
+		if worker.load >= AnimalConfig.CarryLeaves then
+			deliver(sim, index, worker)
+			return true
+		end
 		local leaf = SimCore.nearestLeaf(sim, worker.up, math.huge, AnimalRules.taken(sim.workers, worker, "leaf"))
 		if leaf then
 			walk(sim, index, worker, "leaf", leaf.id, leaf.up)
+			return true
+		end
+		if worker.load > 0 then
+			deliver(sim, index, worker)
 			return true
 		end
 	elseif worker.role == "placer" then
@@ -411,24 +450,6 @@ local function findWork(sim: Sim, index: number, worker: Worker): boolean
 				walk(sim, index, worker, "tile", tile, worker.up:Lerp(center, 0.9).Unit)
 				return true
 			end
-		end
-	elseif data.hopper > 0 then
-		local best, bestDot = nil :: PlayerData.Machine?, -2
-		for _, machine in data.machines do
-			if machine.tile ~= 0 and SimCore.isComposter(machine.kind) then
-				local dot = SimCore.tileCenter(sim, machine.tile):Dot(worker.up)
-				if dot > bestDot then
-					best, bestDot = machine, dot
-				end
-			end
-		end
-		if best then
-			-- À côté du composteur, chacun de son côté.
-			local center = SimCore.tileCenter(sim, best.tile)
-			local side = center:Cross(Vector3.yAxis + Vector3.zAxis * 0.3).Unit
-			local offset = CFrame.fromAxisAngle(center, index * 2.1):VectorToWorldSpace(side)
-			walk(sim, index, worker, "compost", best.id, (center + offset * (3.2 / sim.surface.radius)).Unit)
-			return true
 		end
 	end
 	return false
@@ -469,7 +490,7 @@ local function work(sim: Sim, worker: Worker)
 			worker.task = "idle"
 		elseif worker.charge >= 1 then
 			-- Une feuille à la fois, même quand elle en vaut plusieurs (le reste attend au sol).
-			data.hopper += SimCore.takeLeaf(sim, leaf, 1)
+			worker.load += SimCore.takeLeaf(sim, leaf, 1)
 			worker.charge -= 1
 			worker.task = "idle"
 		end
@@ -482,29 +503,23 @@ local function work(sim: Sim, worker: Worker)
 			worker.charge -= 1
 			worker.task = "idle"
 		end
-	elseif worker.task == "compost" then
-		-- Il reste tant qu'il y a des feuilles : sa puissance s'ajoute au composteur.
-		local machine = nil
-		for _, candidate in data.machines do
-			if candidate.id == worker.target and candidate.tile ~= 0 then
-				machine = candidate
-			end
-		end
-		if not machine or data.hopper <= 0 then
-			worker.task = "idle"
-		end
+	elseif worker.task == "deliver" then
+		-- Il vide son sac au composteur, même si celui-ci a été rangé entre-temps.
+		data.hopper += worker.load
+		worker.load = 0
+		worker.task = "idle"
 	end
 end
 
 -- Fait avancer des animaux : leurs actions se rechargent, ils marchent, travaillent ou se
--- promènent. Les recycleurs ne se rechargent pas : leur puissance s'ajoute au composteur.
+-- promènent. Sur le chemin du composteur, un ramasseur garde son élan pour tout son sac :
+-- les allers-retours ne le ralentissent pas.
 function AnimalRules.advance(sim: Sim, workers: { Worker }, dt: number, duties: Duties)
 	local speed = Economy.speed(sim.data)
 	for index, worker in workers do
-		if worker.role ~= "recycler" then
-			local power = Economy.animalPower(sim.data, worker.key)
-			worker.charge = math.min(MAX_CHARGE, worker.charge + dt * speed * power)
-		end
+		local power = Economy.animalPower(sim.data, worker.key)
+		local cap = if worker.task == "deliver" then math.max(MAX_CHARGE, AnimalConfig.CarryLeaves) else MAX_CHARGE
+		worker.charge = math.min(math.max(cap, worker.charge), worker.charge + dt * speed * power)
 		if worker.elapsed < worker.duration then
 			worker.elapsed = math.min(worker.duration, worker.elapsed + dt)
 			local alpha = worker.elapsed / worker.duration
@@ -542,17 +557,6 @@ function AnimalRules.step(sim: Sim, dt: number)
 			AnimalRules.wander(sim, sim.surface, sim.data.tiles, SimCore.occupied(sim), "animal", index, worker)
 		end,
 	})
-end
-
--- Feuilles recyclées par seconde par les animaux arrivés à un composteur.
-function AnimalRules.recyclingRate(sim: Sim): number
-	local total = 0
-	for _, worker in sim.workers do
-		if worker.task == "compost" and worker.elapsed >= worker.duration then
-			total += Economy.animalRate(worker.key)
-		end
-	end
-	return total
 end
 
 -- Puissance totale des animaux actifs d'un rôle.

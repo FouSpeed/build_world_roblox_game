@@ -200,8 +200,8 @@ suite:test("seule une relique posée agit, sur son bonus seulement", function()
 		end
 	end
 	check(math.abs(Relics.bonusAt(5) - 0.3) < 1e-9, "bonus au niveau 5")
-	-- Les animaux poseurs et recycleurs profitent aussi de leur relique.
-	for role, relic in { placer = "build", recycler = "recycle" } do
+	-- Les animaux poseurs profitent aussi de leur relique.
+	for role, relic in { placer = "build" } do
 		sim:removeRelic(1)
 		local alone = Economy.animalPower(data, `{role}_common:0`)
 		assert(sim:placeRelic(1, relic), "pose")

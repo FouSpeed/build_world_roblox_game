@@ -183,7 +183,7 @@ end)
 local function equipped(): PlanetSim.Sim
 	local sim = Helpers.newSim()
 	Helpers.fill(sim, sim.surface.totalCount - 200)
-	for _, species in { "collector_epic", "placer_epic", "recycler_epic" } do
+	for _, species in { "collector_epic", "placer_epic", "collector_rare" } do
 		sim.data.animals[`{species}:0`] = 1
 		sim:equip(`{species}:0`)
 	end

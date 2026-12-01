@@ -104,10 +104,7 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 	local collected = math.floor(math.min(leaves, collectors * worked))
 	data.hopper += collected
 
-	local composters = composterRate(sim)
-	if composters > 0 then
-		composters = (composters + AnimalRules.roleRate(data, "recycler")) * Economy.recycleFactor(data)
-	end
+	local composters = composterRate(sim) * Economy.recycleFactor(data)
 	local processed = math.floor(math.min(data.hopper, composters * worked))
 	data.hopper -= processed
 	data.compost += processed

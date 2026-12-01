@@ -23,9 +23,10 @@ export type Worker = {
 	to: Vector3,
 	duration: number,
 	elapsed: number,
-	task: string, -- "idle", "leaf", "tile", "compost", "pile" ou "wander"
-	target: number?, -- feuille, tuile, machine ou sac visé
+	task: string, -- "idle", "leaf", "tile", "deliver", "pile" ou "wander"
+	target: number?, -- feuille, tuile, composteur ou sac visé
 	charge: number, -- actions prêtes
+	load: number, -- feuilles portées par un ramasseur, vidées au composteur
 	pause: number,
 }
 

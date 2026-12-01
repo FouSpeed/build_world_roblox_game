@@ -318,11 +318,6 @@ local function stepMachines(self: Sim, dt: number)
 		end
 	end
 
-	-- Les animaux recycleurs ajoutent leur puissance au composteur où ils travaillent.
-	if compostRate > 0 then
-		compostRate += AnimalRules.recyclingRate(self)
-	end
-
 	if data.hopper > 0 and compostRate > 0 then
 		self.compostWork += dt * speed * compostRate * Economy.recycleFactor(data)
 		local units = math.min(math.floor(self.compostWork), data.hopper)
