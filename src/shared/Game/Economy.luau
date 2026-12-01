@@ -271,7 +271,7 @@ function Economy.animalRate(key: string): number
 	return AnimalConfig.Rates[rarity] * (1 + AnimalConfig.StarBonus * stars)
 end
 
--- Par quoi multiplier la vitesse des composteurs et des animaux recycleurs : compétence,
+-- Par quoi multiplier la vitesse des composteurs : compétence,
 -- relique, améliorations et atout de la planète en cours.
 function Economy.recycleFactor(data: PlayerData.Data): number
 	return Skills.factor(data, "fastComposters")
@@ -293,16 +293,13 @@ function Economy.pickupFactor(data: PlayerData.Data): number
 	return PlanetUpgrades.factor(data, "pickup")
 end
 
--- Actions par seconde d'un animal avec les bonus de son rôle. Les recycleurs profitent des
--- bonus des composteurs : leur puissance s'ajoute à celle du composteur.
+-- Actions par seconde d'un animal avec les bonus de son rôle.
 function Economy.animalPower(data: PlayerData.Data, key: string): number
 	local species = PlayerData.parseAnimal(key)
 	local role = Loot.parseSpecies(species)
 	local factor = 1
 	if role == "placer" then
 		factor = Economy.buildFactor(data)
-	elseif role == "recycler" then
-		factor = Economy.recycleFactor(data)
 	elseif role == "collector" then
 		factor = Economy.pickupFactor(data)
 	end
@@ -403,8 +400,7 @@ function Economy.machineRate(kind: string, level: number): number
 	return config.Rate + config.RatePerLevel * (level - 1)
 end
 
--- Feuilles transformées chaque seconde par le composteur posé, bonus compris (sans les
--- animaux recycleurs) : ce qu'affiche son panneau.
+-- Feuilles transformées chaque seconde par le composteur posé, bonus compris : ce qu'affiche son panneau.
 function Economy.compostRate(data: PlayerData.Data): number
 	local total = 0
 	for _, machine in data.machines do

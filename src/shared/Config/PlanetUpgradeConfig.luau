@@ -5,7 +5,7 @@
 --   "leaves"   feuilles des arbres, partout
 --   "seeds"    chances qu'une graine tombe, partout (la rareté ne change pas)
 --   "resource" production de sa ressource par les planètes qui la donnent
---   "recycle"  vitesse des composteurs et des animaux recycleurs
+--   "recycle"  vitesse des composteurs
 --   "build"    vitesse des poseurs, machines et animaux
 --   "pickup"   vitesse des ramasseurs, machines et animaux
 --   "bag"      capacité du sac

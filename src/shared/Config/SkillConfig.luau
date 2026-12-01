@@ -13,7 +13,7 @@ local skills: { Skill } = {
 	{ Key = "treeSlots", Branch = "harvest", PerLevel = 1, Cap = 25 }, -- de 15 à 40 arbres
 	{ Key = "greenHands", Branch = "harvest", PerLevel = 0.04 }, -- pièces des arbres
 	{ Key = "bigBag", Branch = "harvest", PerLevel = 0.05 }, -- capacité du sac
-	{ Key = "fastComposters", Branch = "recycle", PerLevel = 0.05 }, -- composteurs et animaux recycleurs
+	{ Key = "fastComposters", Branch = "recycle", PerLevel = 0.05 }, -- composteurs
 	{ Key = "bonusBlocks", Branch = "recycle", PerLevel = 0.02 }, -- chance d'un bloc de plus
 	{ Key = "knowledge", Branch = "recycle", PerLevel = 0.04 }, -- XP
 	{ Key = "fastPlacers", Branch = "build", PerLevel = 0.05 }, -- poseurs, machines et animaux

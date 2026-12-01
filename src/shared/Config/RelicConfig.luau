@@ -11,7 +11,7 @@ export type Relic = {
 local relics: { Relic } = {
 	{ Key = "coins", Color = Color3.fromRGB(255, 205, 50) }, -- pièces des arbres
 	{ Key = "leaves", Color = Color3.fromRGB(90, 220, 130) }, -- feuilles des arbres
-	{ Key = "recycle", Color = Color3.fromRGB(255, 160, 40) }, -- composteurs et animaux recycleurs
+	{ Key = "recycle", Color = Color3.fromRGB(255, 160, 40) }, -- composteurs
 	{ Key = "build", Color = Color3.fromRGB(255, 110, 100) }, -- poseurs, machines et animaux
 	{ Key = "xp", Color = Color3.fromRGB(185, 120, 250) }, -- XP
 	{ Key = "resource", Color = Color3.fromRGB(90, 185, 255) }, -- ressource de planète

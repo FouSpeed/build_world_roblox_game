@@ -119,7 +119,7 @@ end)
 suite:test("les ramasseurs suivent le joueur, les autres restent au travail", function()
 	local sim = reborn()
 	local data = sim.data
-	for _, species in { "collector_common", "placer_common", "recycler_common" } do
+	for _, species in { "collector_common", "placer_common", "placer_rare" } do
 		local key = PlayerData.animalKey(species, 0)
 		data.animals[key] = 1
 		check(sim:equip(key), species)

@@ -1,5 +1,5 @@
 --!strict
--- Les animaux : 18 espèces (une par rôle et par rareté), leur puissance et leur apparence.
+-- Les animaux : 12 espèces (une par rôle et par rareté), leur puissance et leur apparence.
 -- Une espèce s'appelle "rôle_rareté", par exemple "collector_common".
 
 export type Look = {
@@ -29,22 +29,18 @@ local looks: { [string]: Look } = {
 	placer_legendary = { Body = rgb(120, 80, 50), Accent = rgb(230, 200, 160), Size = 1.35, Ears = "round" },
 	placer_mythic = { Body = rgb(150, 155, 170), Accent = rgb(255, 90, 110), Size = 1.35, Extra = "crest" },
 	placer_celestial = { Body = rgb(60, 80, 150), Accent = rgb(110, 245, 235), Size = 1.45, Extra = "horn" },
-	-- Recycleurs : escargot, grenouille, chèvre, panda, licorne, baleine des étoiles
-	recycler_common = { Body = rgb(170, 210, 140), Accent = rgb(180, 120, 80), Size = 0.9, Ears = "antenna", Extra = "shell" },
-	recycler_rare = { Body = rgb(80, 190, 80), Accent = rgb(230, 245, 150), Size = 1, Ears = "round" },
-	recycler_epic = { Body = rgb(235, 230, 215), Accent = rgb(150, 120, 90), Size = 1.1, Ears = "long", Extra = "horn" },
-	recycler_legendary = { Body = rgb(245, 245, 245), Accent = rgb(35, 35, 40), Size = 1.3, Ears = "round" },
-	recycler_mythic = { Body = rgb(250, 235, 255), Accent = rgb(255, 120, 200), Size = 1.3, Ears = "pointed", Extra = "horn" },
-	recycler_celestial = { Body = rgb(70, 120, 235), Accent = rgb(200, 240, 255), Size = 1.5, Extra = "wings" },
 }
 
 local AnimalConfig = {
-	Roles = { "collector", "placer", "recycler" },
+	-- Les recycleurs ont été retirés (sauvegarde v10) : ceux des joueurs sont devenus des ramasseurs.
+	Roles = { "collector", "placer" },
 	MaxActive = 3,
 	MaxStars = 3,
 	FusionCount = 3, -- animaux identiques nécessaires pour gagner une étoile
+	-- Feuilles que porte un ramasseur avant de retourner les vider au composteur.
+	CarryLeaves = 5,
 
-	-- Actions par seconde sans étoile : feuilles ramassées, blocs posés ou feuilles recyclées.
+	-- Actions par seconde sans étoile : feuilles ramassées ou blocs posés.
 	Rates = {
 		common = 0.1,
 		rare = 0.15,
