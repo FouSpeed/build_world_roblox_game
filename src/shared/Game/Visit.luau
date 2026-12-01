@@ -151,11 +151,12 @@ function Visit.step(sim: Sim, dt: number, playerUp: Vector3?)
 	-- Graines : mêmes chances qu'ailleurs, au rythme des feuilles (qui ne tombent pas ici).
 	local speed = Economy.leafSpeed(data)
 	for _, tree in visit.past.trees do
-		local rate = Economy.leafRate(tree.kind, Economy.levelOf(data, tree))
-		local work = (visit.treeTimers[tree.id] or 0) + dt * speed * rate
+		local rate = speed * Economy.leafRate(tree.kind, Economy.levelOf(data, tree))
+		local value = TreeRules.pieceValue(rate)
+		local work = (visit.treeTimers[tree.id] or 0) + dt * rate / value
 		while work >= 1 - 1e-9 do
 			work -= 1
-			TreeRules.rollSeed(sim, tree, visit.past.planet)
+			TreeRules.rollSeed(sim, tree, visit.past.planet, value)
 		end
 		visit.treeTimers[tree.id] = work
 	end

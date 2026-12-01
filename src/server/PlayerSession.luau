@@ -306,7 +306,7 @@ function PlayerSession.new(
 	local function snapshot()
 		local leaves = {}
 		for _, leaf in sim.leaves do
-			table.insert(leaves, { id = leaf.id, up = leaf.up })
+			table.insert(leaves, { id = leaf.id, up = leaf.up, value = leaf.value })
 		end
 		local values = economy()
 		lastEconomy = economySignature(values)
@@ -362,7 +362,7 @@ function PlayerSession.new(
 		local place = Guests.place(session.zone)
 		local leaves = {}
 		for _, leaf in sim.leaves do
-			table.insert(leaves, { id = leaf.id, up = leaf.up })
+			table.insert(leaves, { id = leaf.id, up = leaf.up, value = leaf.value })
 		end
 		return {
 			slot = slot,
