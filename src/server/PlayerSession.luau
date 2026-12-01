@@ -299,6 +299,7 @@ function PlayerSession.new(
 			altar = data.altar,
 			creatureUpgrades = data.creatureUpgrades,
 			autoUnlocked = data.autoUnlocked,
+			autoSwap = data.autoSwap,
 		}
 	end
 
@@ -815,6 +816,22 @@ function PlayerSession.new(
 		removeTree = function(id)
 			if isInteger(id) and onPlanet() then
 				sim:removeTree(id)
+			end
+		end,
+		-- Plus de place : la graine est tirée, puis échange ou perte (voir TreeRules.plantExtra).
+		plantExtra = function(seed)
+			if isName(seed) and onPlanet() then
+				sim:plantExtra(seed)
+			end
+		end,
+		answerSwap = function(accept)
+			if type(accept) == "boolean" then
+				sim:answerSwap(accept)
+			end
+		end,
+		setAutoSwap = function(on)
+			if type(on) == "boolean" then
+				sim:setAutoSwap(on)
 			end
 		end,
 		-- Mode Auto : J'aime et favori acceptés dans la fenêtre du client.

@@ -96,6 +96,7 @@ export type Data = {
 	starterGolden: boolean,
 	-- Le mode Auto (pilote automatique), débloqué en aimant le jeu et en le mettant en favori.
 	autoUnlocked: boolean,
+	autoSwap: boolean, -- réglage : échanger sans demander l'arbre le plus faible contre un plus rare
 }
 
 local PlayerData = {
@@ -150,6 +151,7 @@ function PlayerData.template(): Data
 		creatureUpgrades = {},
 		starterGolden = false,
 		autoUnlocked = false,
+		autoSwap = false,
 	}
 end
 
@@ -284,6 +286,7 @@ function PlayerData.migrate(data: Data)
 		data.starterGolden = data.playTime > 60
 	end
 	data.autoUnlocked = data.autoUnlocked or false
+	data.autoSwap = data.autoSwap or false
 	mergeSeeds(data) -- sans effet sur une partie déjà convertie
 	local history = {}
 	for _, past in data.history do

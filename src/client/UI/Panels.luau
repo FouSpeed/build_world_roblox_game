@@ -9,13 +9,14 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local RebirthConfig = require(Shared.Config.RebirthConfig)
 local Economy = require(Shared.Game.Economy)
+local TreeRules = require(Shared.Game.TreeRules)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
 local StorePrices = require(script.Parent.Parent.StorePrices)
 local Window = require(script.Parent.Window)
 local AnimalPage = require(script.Parent.Pages.AnimalPage)
-local GuestPage = require(script.Parent.Pages.GuestPage)
+local SettingsPage = require(script.Parent.Pages.SettingsPage)
 local MachinePage = require(script.Parent.Pages.MachinePage)
 local PedestalPage = require(script.Parent.Pages.PedestalPage)
 local PlanetShopPage = require(script.Parent.Pages.PlanetShopPage)
@@ -42,7 +43,11 @@ export type Panels = {
 	openTrees: (self: Panels) -> (),
 	openAnimals: (self: Panels) -> (),
 	openSkills: (self: Panels) -> (),
-	openGuests: (self: Panels) -> (),
+	openSettings: (self: Panels) -> (),
+	-- Plus de place pour les arbres : planter quand même cette graine ?
+	openPlantExtra: (self: Panels, seed: string) -> (),
+	-- L'arbre tiré est plus rare que le plus faible : les échanger ?
+	openSwap: (self: Panels, offer: { kind: string, old: string, level: number }) -> (),
 	openRebirth: (self: Panels) -> (),
 	-- Planète (ou niveau de Nexus) terminée : le dire, et proposer de décoller.
 	openPlanetDone: (self: Panels) -> (),
@@ -71,6 +76,11 @@ function Panels.new(actions: Actions): Panels
 	local show: (top: boolean?) -> ()
 
 	local function close()
+		if opened == "swap" then
+			-- Refusé (ou fermé) : le nouvel arbre est perdu. Après « Remplacer », le serveur n'a
+			-- déjà plus d'échange en attente et ne fait rien.
+			ClientState.send("answerSwap", false)
+		end
 		opened = nil
 		odds = nil
 		window:hide()
@@ -133,8 +143,8 @@ function Panels.new(actions: Actions): Panels
 			page = AnimalPage.page()
 		elseif opened == "skills" then
 			page = SkillPage.page(branch)
-		elseif opened == "guests" then
-			page = GuestPage.page()
+		elseif opened == "settings" then
+			page = SettingsPage.page()
 		elseif opened == "pedestal" then
 			page = PedestalPage.page(pedestal, close)
 		elseif opened == "store" then
@@ -201,8 +211,37 @@ function Panels.new(actions: Actions): Panels
 		openSkills = function(_)
 			open("skills")
 		end,
-		openGuests = function(_)
-			open("guests")
+		openPlantExtra = function(_, seed: string)
+			local _, trees = ClientState.plot()
+			local weakest = TreeRules.weakestOf(trees)
+			opened = "plantExtra"
+			window:confirm(
+				Locale.text("extra.title"),
+				Locale.text("extra.body", {
+					max = Economy.treeLimit(ClientState.data),
+					weakest = if weakest then Locale.text(`tree.{weakest.kind}`) else "",
+				}),
+				Locale.text("extra.yes"),
+				Locale.text("button.later"),
+				function()
+					ClientState.send("plantExtra", seed)
+				end
+			)
+		end,
+		openSwap = function(_, offer)
+			opened = "swap"
+			window:confirm(
+				Locale.text("swap.title", { kind = Locale.text(`tree.{offer.kind}`) }),
+				Locale.text("swap.body", { old = Locale.text(`tree.{offer.old}`), level = offer.level }),
+				Locale.text("swap.yes"),
+				Locale.text("swap.no"),
+				function()
+					ClientState.send("answerSwap", true)
+				end
+			)
+		end,
+		openSettings = function(_)
+			open("settings")
 		end,
 		openStore = function(_, tab: string?)
 			storeTab = tab or storeTab

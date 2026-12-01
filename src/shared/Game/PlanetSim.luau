@@ -124,6 +124,7 @@ local function load(self: Sim)
 	self.centers = {}
 	self.workers = {}
 	self.visit = nil
+	self.swapOffer = nil
 	AnimalRules.sync(self)
 	TreeRules.ensureTree(self)
 	Creatures.reset(self)
@@ -637,6 +638,21 @@ end
 -- « Planter tout » : renvoie le nombre d'arbres plantés.
 function PlanetSim.plantAll(self: Sim): number
 	return TreeRules.plantAll(self)
+end
+
+-- Planter sans place : voir TreeRules.plantExtra.
+function PlanetSim.plantExtra(self: Sim, seed: string): boolean
+	return TreeRules.plantExtra(self, seed)
+end
+
+function PlanetSim.answerSwap(self: Sim, accept: boolean): boolean
+	return TreeRules.answerSwap(self, accept)
+end
+
+-- Réglage : échanger sans demander l'arbre le plus faible contre un plus rare.
+function PlanetSim.setAutoSwap(self: Sim, on: boolean)
+	self.data.autoSwap = on
+	SimCore.emit(self, { type = "inventory" })
 end
 
 function PlanetSim.removeTree(self: Sim, id: number): boolean

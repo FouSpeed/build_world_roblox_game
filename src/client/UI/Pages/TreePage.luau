@@ -53,6 +53,14 @@ function TreePage.page(actions: Actions): Window.Page
 			run = if room then run else function() end,
 		}
 	end
+	-- Une graine se plante même sans place : l'arbre tiré peut remplacer le plus faible.
+	local function seedButton(run: () -> ()): Window.Button
+		return {
+			text = Locale.text("button.plant"),
+			color = if room then Kit.Colors.Green else Kit.Colors.Orange,
+			run = run,
+		}
+	end
 
 	local rows: { Row } = { { title = Locale.text("trees.planted", { n = #trees, max = limit }) } }
 	if #trees > 0 then
@@ -64,6 +72,9 @@ function TreePage.page(actions: Actions): Window.Page
 	end
 
 	table.insert(rows, { title = Locale.text("trees.seeds") })
+	if not room then
+		table.insert(rows, { key = "full", title = "", detail = Locale.text("trees.full") })
+	end
 	local seeds = 0
 	-- La graine du vide se plante sur toutes les planètes.
 	if data.voidSeeds > 0 then
@@ -82,7 +93,7 @@ function TreePage.page(actions: Actions): Window.Page
 			buttons = {
 				if blocked
 					then { text = Locale.text("button.plant"), color = Kit.Colors.Grey, run = function() end }
-					else plantButton(function()
+					else seedButton(function()
 						actions.plantSeed(StoreConfig.VoidSeed.Key)
 					end),
 			},
@@ -101,7 +112,7 @@ function TreePage.page(actions: Actions): Window.Page
 					then Locale.text("shop.seeds.direct", { rarity = Locale.text(`rarity.{seed}`) })
 					else Locale.text("trees.seed.random"),
 				buttons = {
-					plantButton(function()
+					seedButton(function()
 						actions.plantSeed(seed)
 					end),
 				},

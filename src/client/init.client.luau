@@ -151,7 +151,14 @@ end
 
 local treeRadius = GameConfig.Tree.Kinds.basic.Obstacle
 
-local panels = Panels.new({
+-- Toutes les places d'arbres sont prises, là où le joueur plante.
+local function treesFull(): boolean
+	local _, trees = ClientState.plot()
+	return #trees >= Economy.treeLimit(ClientState.data)
+end
+
+local panels: Panels.Panels
+panels = Panels.new({
 	placeMachine = function(id)
 		for _, machine in ClientState.data.machines do
 			if machine.id == id then
@@ -160,7 +167,12 @@ local panels = Panels.new({
 		end
 	end,
 	plantSeed = function(seed)
-		startPlacing("plantSeed", seed, treeRadius)
+		if treesFull() then
+			stopActions()
+			panels:openPlantExtra(seed)
+		else
+			startPlacing("plantSeed", seed, treeRadius)
+		end
 	end,
 	plantTree = function(id, kind)
 		startPlacing("plantTree", id, GameConfig.Tree.Kinds[kind].Obstacle)
@@ -177,6 +189,9 @@ local seedBar = SeedBar.new(function(entry)
 		stopActions()
 	elseif entry.stored then
 		startPlacing("plantTree", entry.stored, GameConfig.Tree.Kinds[entry.kind :: string].Obstacle, entry.key)
+	elseif treesFull() then
+		stopActions()
+		panels:openPlantExtra(entry.seed :: string)
 	else
 		startPlacing("plantSeed", entry.seed, treeRadius, entry.key)
 	end
@@ -277,9 +292,9 @@ hud = Hud.new({
 		stopActions()
 		panels:openRebirthRun()
 	end,
-	guests = function()
+	settings = function()
 		stopActions()
-		panels:openGuests()
+		panels:openSettings()
 	end,
 	store = function()
 		stopActions()
@@ -993,6 +1008,11 @@ local function noticeText(event: any, current: PlanetView.PlanetView?): string
 		values = { resource = Locale.text(`resource.{values.resource}`) }
 	elseif values and values.pass then
 		values = { name = Locale.text(`store.{values.pass}.name`) }
+	elseif values and values.kind then
+		values = {
+			kind = Locale.text(`tree.{values.kind}`),
+			old = if values.old then Locale.text(`tree.{values.old}`) else nil,
+		}
 	end
 	return Locale.text(event.key, values)
 end
@@ -1173,6 +1193,8 @@ ClientState.connect({
 			else
 				showAnimal(title, event.species, 0)
 			end
+		elseif event.type == "swapOffer" then
+			panels:openSwap(event)
 		elseif event.type == "seedBought" then
 			if standView then
 				standView:sprout(event.seed)
@@ -1618,7 +1640,7 @@ local function updateInterface()
 		animals = not busy,
 		rebirth = canRebirth and not busy and not guest,
 		reborn = canReborn,
-		guests = ClientState.zone == "island" and not busy,
+		settings = not busy,
 		highlight = advice.highlight or (if canReborn then "reborn" else nil),
 	})
 	hud:context(contextButtons())

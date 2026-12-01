@@ -12,6 +12,7 @@ local CubeSphere = require(Shared.Planet.CubeSphere)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
 local SimCore = require(Shared.Game.SimCore)
+local TreeRules = require(Shared.Game.TreeRules)
 
 local Harness = require(script.Parent.Harness)
 local Helpers = require(script.Parent.Helpers)
@@ -312,6 +313,68 @@ suite:test("« Planter tout » plante tout, espacé, jusqu'à la limite", functi
 	check(sim:plantAll() == 0, "au-delà de la limite")
 	check(PlanetSim.isFree(1, data.trees, data.machines, data.trees[1].tile) == false, "case occupée libre")
 	return `{#data.trees} arbres`
+end)
+
+suite:test("sans place : la graine est tirée, échangée contre l'arbre le plus faible ou perdue", function()
+	local sim = Helpers.newSim()
+	local data = sim.data
+	Helpers.fill(sim, 400)
+	local limit = Economy.treeLimit(data)
+	data.seeds.rare = limit
+	check(not sim:plantExtra("rare"), "planté en trop avec de la place")
+	check(data.seeds.rare == limit, "graine dépensée avec de la place")
+	for _ = 1, limit - 1 do
+		check(Helpers.plantSeed(sim, "rare"), "plantation")
+	end
+	check(#data.trees == limit and data.trees[1].kind == "basic", "planète pleine")
+	local basic = data.trees[1]
+	check(TreeRules.weakest(sim) == basic, "le plus faible est le basique")
+	local function count(kind: string): number
+		local n = 0
+		for _, event: any in sim:drain() do
+			n += if event.type == kind or (event.type == "notice" and event.key == kind) then 1 else 0
+		end
+		return n
+	end
+	sim:drain()
+
+	-- Plus rare : proposé, puis accepté.
+	data.seeds.common = 3
+	check(sim:plantExtra("common") and data.seeds.common == 2, "graine non dépensée")
+	check(count("swapOffer") == 1 and sim.swapOffer ~= nil, "échange non proposé")
+	check(sim:answerSwap(true), "échange refusé")
+	check(#data.trees == limit, "nombre d'arbres changé")
+	local swapped = data.trees[1]
+	check(swapped.kind == "common" and swapped.tile == basic.tile and swapped.id ~= basic.id, "mauvais échange")
+	check(#data.storedTrees == 0, "l'arbre remplacé n'a pas disparu")
+	check(not sim:answerSwap(true), "échange accepté deux fois")
+	sim:drain()
+
+	-- Pas plus rare : perdu.
+	check(sim:plantExtra("common") and data.seeds.common == 1, "graine non dépensée")
+	check(count("notice.extraLost") == 1 and sim.swapOffer == nil, "arbre pas plus rare gardé")
+	check(data.trees[1].kind == "common" and #data.trees == limit, "arbres changés")
+
+	-- Plus rare, mais refusé : perdu.
+	data.seeds.epic = 1
+	check(sim:plantExtra("epic") and sim.swapOffer ~= nil, "échange non proposé")
+	check(not sim:answerSwap(false), "refus")
+	check(data.trees[1].kind == "common" and sim.swapOffer == nil and data.seeds.epic == nil, "refus mal fait")
+
+	-- Échange automatique : sans question.
+	sim:setAutoSwap(true)
+	sim:drain()
+	data.seeds.legendary = 1
+	check(sim:plantExtra("legendary"), "plantation automatique")
+	check(sim.swapOffer == nil and count("swapOffer") == 0, "question posée malgré le réglage")
+	check(data.trees[1].kind == "legendary", "pas d'échange automatique")
+
+	-- Le réglage est sauvegardé, désactivé dans les anciennes parties.
+	local old = PlayerData.template()
+	old.autoSwap = nil :: any
+	PlayerData.migrate(old)
+	check(old.autoSwap == false, "réglage absent")
+	return nil
 end)
 
 return suite
