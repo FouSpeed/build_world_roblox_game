@@ -39,8 +39,7 @@ Dernière mise à jour : 1er décembre 2026
   avec `TestStore` et l'accès de Studio aux API, les achats d'essai vont dans la vraie sauvegarde.
 - Nexus à 2 904 tuiles (jusqu'à 60 créatures) jamais mesuré sur téléphone. Rythme réel des planètes 2 à
   11 et gain d'un rebirth à confirmer en jouant.
-- Studio n'affiche plus le bouton Rojo : `rojo build` puis rouvrir ; vérifier que Studio a le nouveau
-  code et lire le journal (erreurs du serveur).
+- Studio n'affiche plus le bouton Rojo : `rojo build` puis rouvrir, vérifier le code et le journal.
 - Jamais vérifié : vrai téléphone, vraie sauvegarde, manette, texte anglais à l'écran.
 - À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité).
 
@@ -51,7 +50,6 @@ Dernière mise à jour : 1er décembre 2026
   (vitesse normale), pas un ramassage à distance. Pas de rejoindre la communauté.
 - 01/12 : badge d'amis toujours visible, « +0 % » sans ami ; mesure arrêtée au premier décollage.
 - 01/12 : créatures proportionnelles aux cases posées ; pluie de comètes ~2 500 pièces sur la Terre.
-- Une branche par phase ; fusion dans `main` seulement après test et accord.
 
 ## Historique
 
