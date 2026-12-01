@@ -19,6 +19,7 @@ Dernière mise à jour : 1er décembre 2026
 10. ~~Pose automatique des machines~~ : faite et validée (bouton « Poser auto », près des arbres).
 11. Tout à la fin : réglage **qualité haute / basse** (téléphone ou ordinateur). Penser à
    l'observatoire : ~14 000 pièces avec les 11 planètes.
+   Analyse du concept faite avant (`docs/analyse-jeu.md`) : propositions à trier ensemble.
 
 Ensuite : graphismes, puis boutique (l'utilisateur crée 4 pass et 2 produits, `README.md`).
 
