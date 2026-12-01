@@ -19,6 +19,7 @@ local WorldConfig = require(Shared.Config.WorldConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local SphereMath = require(Shared.Planet.SphereMath)
 local Altar = require(Shared.Game.Altar)
+local Autopilot = require(Shared.Game.Autopilot)
 local Economy = require(Shared.Game.Economy)
 local FriendBonus = require(Shared.Game.FriendBonus)
 local Guests = require(Shared.Game.Guests)
@@ -38,6 +39,7 @@ local ClientState = require(script.ClientState)
 local MoveInput = require(script.MoveInput)
 local PlanetCamera = require(script.PlanetCamera)
 local PlanetCharacter = require(script.PlanetCharacter)
+local AutoUnlock = require(script.UI.AutoUnlock)
 local Card = require(script.UI.Card)
 local FriendBadge = require(script.UI.FriendBadge)
 local CometBanner = require(script.UI.CometBanner)
@@ -172,7 +174,64 @@ end, function()
 	ClientState.send("plantAll")
 end)
 
-local hud = Hud.new({
+-- Mode Auto : le personnage marche tout seul (voir Autopilot). Il se débloque une fois pour
+-- toutes en aimant le jeu et en le mettant en favori (voir AutoUnlock).
+local autoOn = false
+local autoSent = false -- débloqué ici, en attendant que le serveur l'enregistre
+local pilot = Autopilot.new()
+local autoCenters: { [number]: Vector3 } = {}
+local autoCentersOf: PlanetView.PlanetView? = nil
+
+local function autoUnlocked(): boolean
+	return autoSent or ClientState.data.autoUnlocked == true
+end
+
+local autoUnlock = AutoUnlock.new(function()
+	autoSent = true
+	autoOn = true
+	ClientState.send("unlockAuto")
+end)
+
+-- Ce que le pilote doit savoir de sa planète : feuilles, emplacements vides, composteurs, sac.
+local function autoWorld(floor: PlanetView.PlanetView, up: Vector3): Autopilot.World
+	if autoCentersOf ~= floor then
+		autoCentersOf = floor
+		table.clear(autoCenters)
+	end
+	local n = floor.surface.tilesPerEdge
+	local function center(tile: number): Vector3
+		local found = autoCenters[tile]
+		if not found then
+			found = CubeSphere.center(tile, n)
+			autoCenters[tile] = found
+		end
+		return found
+	end
+	local frontier: { Autopilot.Spot } = {}
+	for tile in floor.surface.frontier do
+		table.insert(frontier, { id = tile, up = center(tile) })
+	end
+	local composters: { Autopilot.Spot } = {}
+	for _, machine in floor.machines do
+		if machine.tile ~= 0 and SimCore.isComposter(machine.kind) then
+			table.insert(composters, { id = machine.id, up = center(machine.tile) })
+		end
+	end
+	local data = ClientState.data
+	return {
+		up = up,
+		radius = floor.surface.radius,
+		leaves = floor.leaves,
+		frontier = frontier,
+		composters = composters,
+		bag = data.leaves,
+		capacity = Economy.bagCapacity(data),
+		blocks = data.blocks,
+	}
+end
+
+local hud: Hud.Hud
+hud = Hud.new({
 	machines = function()
 		stopActions()
 		panels:openMachines()
@@ -204,6 +263,16 @@ local hud = Hud.new({
 	store = function()
 		stopActions()
 		panels:openStore()
+	end,
+	auto = function()
+		if not autoUnlocked() then
+			autoUnlock:open()
+			return
+		end
+		autoOn = not autoOn
+		pilot = Autopilot.new()
+		hud:notice(Locale.text(if autoOn then "auto.notice.on" else "auto.notice.off"))
+		hud:auto(if autoOn then "on" else "off")
 	end,
 })
 
@@ -1512,6 +1581,7 @@ local function updateInterface()
 		highlight = advice.highlight or (if canReborn then "reborn" else nil),
 	})
 	hud:context(contextButtons())
+	hud:auto(if not autoUnlocked() then "locked" elseif autoOn then "on" else "off")
 
 	local humanoid = characterReady and characterReady:FindFirstChildOfClass("Humanoid")
 	if humanoid then
@@ -1554,8 +1624,22 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 	local guest = ClientState.guest
 	if floor and controller then
 		local move, jumpHeld, jumpPressed = moveInput:read(controller.humanoid)
+		local wanted = camera:toWorld(move)
+		-- Mode Auto : seulement chez soi, sur sa planète en cours, et tant que le joueur ne
+		-- touche pas aux commandes (elles reprennent la main tout de suite).
+		if
+			autoOn
+			and floor == view
+			and not guest
+			and not ClientState.visit
+			and move.Magnitude < 0.1
+			and not placing
+			and not removing
+		then
+			wanted = Autopilot.step(pilot, autoWorld(floor, controller.state.up), dt)
+		end
 		controller:step({
-			move = camera:toWorld(move),
+			move = wanted,
 			jumpHeld = jumpHeld,
 			jumpPressed = jumpPressed,
 		}, dt)

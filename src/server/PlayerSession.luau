@@ -285,6 +285,7 @@ function PlayerSession.new(
 			rebirthPoints = data.rebirthPoints,
 			altar = data.altar,
 			creatureUpgrades = data.creatureUpgrades,
+			autoUnlocked = data.autoUnlocked,
 		}
 	end
 
@@ -784,6 +785,10 @@ function PlayerSession.new(
 			if isInteger(id) and onPlanet() then
 				sim:removeTree(id)
 			end
+		end,
+		-- Mode Auto : J'aime et favori acceptés dans la fenêtre du client.
+		unlockAuto = function()
+			sim:unlockAuto()
 		end,
 		rebirth = function()
 			if session.zone ~= "guest" then

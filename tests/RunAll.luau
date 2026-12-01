@@ -29,6 +29,7 @@ function RunAll.run(): string
 		"FriendTests",
 		"LeaderboardTests",
 		"OnboardingTests",
+		"AutoTests",
 		"PaceTests",
 	}
 	for _, name in suites do
