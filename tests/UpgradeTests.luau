@@ -10,6 +10,7 @@ local PlanetUpgradeConfig = require(Shared.Config.PlanetUpgradeConfig)
 local Economy = require(Shared.Game.Economy)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlanetUpgrades = require(Shared.Game.PlanetUpgrades)
+local TreeRules = require(Shared.Game.TreeRules)
 
 local Harness = require(script.Parent.Harness)
 local Helpers = require(script.Parent.Helpers)
@@ -82,7 +83,9 @@ suite:test("pièces et feuilles augmentent de 50 % au niveau maximal, partout", 
 	local tree = data.trees[1]
 	sim.treeTimers[tree.id] = 0
 	sim:step(0.1, nil)
-	local expected = 0.1 * leaves * 1.5 * Economy.leafRate(tree.kind, 1)
+	-- Le compteur avance en feuilles tombées, chacune valant `pieceValue` feuilles.
+	local rate = leaves * 1.5 * Economy.leafRate(tree.kind, 1)
+	local expected = 0.1 * rate / TreeRules.pieceValue(rate)
 	check(near(sim.treeTimers[tree.id], expected), "les arbres n'en profitent pas")
 	return nil
 end)

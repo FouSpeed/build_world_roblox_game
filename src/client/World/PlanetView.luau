@@ -31,6 +31,7 @@ local SIGN_DISTANCE = 16 -- seuls les arbres proches affichent leur niveau
 local FADE = 0.75 -- transparence d'un arbre qui cache le personnage
 local SPIN_DISTANCE = 60 -- seuls les arbres uniques proches tournent
 local GLIDE = 0.35 -- durée d'une feuille attirée jusqu'au joueur
+local MAX_FALLING_SEEDS = 4 -- graines montrées en train de tomber en même temps, au plus
 
 type TreeObject = {
 	model: Model,
@@ -74,7 +75,7 @@ export type PlanetView = {
 	setQueue: (self: PlanetView, leaves: number) -> (),
 	-- Feuilles que le composteur transforme chaque seconde (affiché sur son panneau).
 	setRate: (self: PlanetView, leavesPerSecond: number) -> (),
-	addLeaf: (self: PlanetView, id: number, up: Vector3) -> (),
+	addLeaf: (self: PlanetView, id: number, up: Vector3, value: number?) -> (),
 	-- `toward` : la feuille ou le sac glisse jusqu'à ce point (ramassage automatique).
 	removeLeaf: (self: PlanetView, id: number, toward: Vector3?) -> (),
 	-- Un sac de ressource (planète terminée) : nouveau, ou dont le contenu a changé.
@@ -129,6 +130,7 @@ function PlanetView.new(
 
 	local ghosts: { [number]: Part } = {}
 	local leafParts: { [number]: Part } = {}
+	local fallingSeeds = 0 -- graines en train de tomber (animation)
 	local treeObjects: { [number]: TreeObject } = {}
 	local view: PlanetView
 
@@ -395,6 +397,11 @@ function PlanetView.new(
 		end,
 
 		seedFall = function(_, tile: number)
+			-- Une pluie de graines (arbres très rapides) : quelques-unes à la fois suffisent.
+			if fallingSeeds >= MAX_FALLING_SEEDS then
+				return
+			end
+			fallingSeeds += 1
 			local base = frame(CubeSphere.center(tile, n))
 			local seed = Shapes.ball(leafFolder, 1.4, (base * CFrame.new(2.5, 8, 0)).Position, SEED_COLOR)
 			seed.Material = Enum.Material.Neon
@@ -406,6 +413,7 @@ function PlanetView.new(
 			fall.Completed:Once(function()
 				task.delay(0.8, function()
 					seed:Destroy()
+					fallingSeeds -= 1
 				end)
 			end)
 			fall:Play()
@@ -423,13 +431,15 @@ function PlanetView.new(
 			end
 		end,
 
-		addLeaf = function(_, id: number, up: Vector3)
+		addLeaf = function(_, id: number, up: Vector3, value: number?)
 			if leafParts[id] then
 				return
 			end
 			view.leaves[id] = up
 			local base = frame(up) * CFrame.new(0, 0.5, 0) * CFrame.Angles(0.3, (id * 2.4) % 6.28, 0.2)
-			local leaf = Shapes.block(leafFolder, Vector3.new(1.2, 0.2, 0.85), base, kind.Colors.Leaf)
+			-- Une feuille qui en vaut plusieurs est un peu plus grande.
+			local size = math.min(1.8, 1 + 0.2 * math.log(math.max(1, value or 1), 2))
+			local leaf = Shapes.block(leafFolder, Vector3.new(1.2, 0.2, 0.85) * size, base, kind.Colors.Leaf)
 			leafParts[id] = leaf
 		end,
 

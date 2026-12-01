@@ -468,8 +468,8 @@ local function work(sim: Sim, worker: Worker)
 		if not leaf then
 			worker.task = "idle"
 		elseif worker.charge >= 1 then
-			SimCore.removeLeaf(sim, leaf)
-			data.hopper += 1
+			-- Une feuille à la fois, même quand elle en vaut plusieurs (le reste attend au sol).
+			data.hopper += SimCore.takeLeaf(sim, leaf, 1)
 			worker.charge -= 1
 			worker.task = "idle"
 		end

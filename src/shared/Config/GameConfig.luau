@@ -80,6 +80,9 @@ local GameConfig = {
 		MaxGroundLeaves = 40,
 		GroundLeavesPerTree = 6,
 		GroundLeavesLimit = 150,
+		-- Feuilles qui tombent au plus de chaque arbre par seconde : au-delà, une feuille en vaut
+		-- plusieurs (rien n'est perdu, mais il y a moins d'objets à afficher et à envoyer).
+		LeavesPerSecond = 3,
 	},
 
 	-- Planètes terminées : leurs arbres produisent la ressource de la planète

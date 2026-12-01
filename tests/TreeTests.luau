@@ -377,4 +377,77 @@ suite:test("sans place : la graine est tirée, échangée contre l'arbre le plus
 	return nil
 end)
 
+suite:test("un arbre très rapide fait tomber moins de feuilles, qui en valent plusieurs", function()
+	local sim = Helpers.newSim()
+	local data = sim.data
+	data.trees[1].kind = "celestial"
+	data.trees[1].birth = data.clock - 60 * 300 ^ 1.5 -- niveau 301
+	local rate = Economy.leafSpeed(data) * Economy.leafRate("celestial", Economy.levelOf(data, data.trees[1]))
+	sim:drain()
+	local pieces, total = 0, 0
+	for _ = 1, 100 do
+		sim:step(0.1, nil)
+		for _, event in sim:drain() do
+			if event.type == "leaf" then
+				pieces += 1
+				total += event.value
+			end
+		end
+		-- Le sol est vidé pour que les feuilles continuent à tomber.
+		table.clear(sim.leaves)
+		sim.leafCount = 0
+	end
+	local limit = GameConfig.Tree.LeavesPerSecond
+	check(pieces <= limit * 10 + 1, `{pieces} feuilles en 10 s`)
+	check(math.abs(total - rate * 10) <= TreeRules.pieceValue(rate) + 1, `{total} feuilles pour {rate * 10} attendues`)
+	check(TreeRules.pieceValue(limit * 0.9) == 1, "un arbre lent donne des feuilles simples")
+	return `{pieces} feuilles qui en valent {total}`
+end)
+
+suite:test("les places libres au sol sont partagées entre les arbres", function()
+	local sim = Helpers.newSim()
+	local data = sim.data
+	Helpers.fill(sim, 400)
+	data.seeds.simple = 4
+	for _ = 1, 4 do
+		check(Helpers.plantSeed(sim, "simple"), "plantation refusée")
+	end
+	for _, tree in data.trees do
+		tree.birth = data.clock - 60 * 200 ^ 1.5 -- des arbres rapides
+	end
+	local counts: { [number]: number } = {}
+	local original = TreeRules.dropLeaf
+	TreeRules.dropLeaf = function(s, tree, value)
+		local dropped = original(s, tree, value)
+		if dropped then
+			counts[tree.id] = (counts[tree.id] or 0) + 1
+		end
+		return dropped
+	end
+	local ok, problem = pcall(function()
+		-- Le sol se remplit, puis une seule feuille est ramassée à chaque pas.
+		for _ = 1, 100 do
+			sim:step(0.1, nil)
+		end
+		table.clear(counts)
+		for _ = 1, 200 do
+			local _, leaf = next(sim.leaves)
+			if leaf then
+				SimCore.removeLeaf(sim, leaf)
+			end
+			sim:step(0.1, nil)
+		end
+	end)
+	TreeRules.dropLeaf = original
+	check(ok, tostring(problem))
+	local least, most = math.huge, 0
+	for _, tree in data.trees do
+		local count = counts[tree.id] or 0
+		least = math.min(least, count)
+		most = math.max(most, count)
+	end
+	check(least > 0 and most <= least * 2, `de {least} à {most} feuilles par arbre`)
+	return `de {least} à {most} feuilles par arbre`
+end)
+
 return suite

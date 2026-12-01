@@ -10,7 +10,8 @@ local PlanetSurface = require(script.Parent.Parent.Planet.PlanetSurface)
 local PlayerData = require(script.Parent.PlayerData)
 local Skills = require(script.Parent.Skills)
 
-export type Leaf = { id: number, up: Vector3 }
+-- `value` : feuilles que celle-ci représente (plus de 1 sous un arbre très rapide).
+export type Leaf = { id: number, up: Vector3, value: number }
 export type Event = { [string]: any }
 
 -- Un animal au travail sur la planète. Il marche de `from` à `to` en `duration` secondes.
@@ -70,6 +71,7 @@ export type Sim = {
 	random: Random,
 	nextLeafId: number,
 	treeTimers: { [number]: number },
+	treeTurn: number, -- arbre qui commence la tournée de chute des feuilles (TreeRules.step)
 	machineTimers: { [number]: number },
 	compostWork: number,
 	depositBudget: number,
@@ -258,8 +260,20 @@ end
 -- `by` : "player" quand c'est le joueur qui la ramasse.
 function SimCore.removeLeaf(sim: Sim, leaf: Leaf, by: string?)
 	sim.leaves[leaf.id] = nil
-	sim.leafCount -= 1
+	sim.leafCount -= leaf.value
 	SimCore.emit(sim, { type = "leafGone", id = leaf.id, by = by })
+end
+
+-- Prend au plus `amount` des feuilles que représente `leaf` ; elle disparaît quand il n'en
+-- reste plus. Renvoie le nombre pris.
+function SimCore.takeLeaf(sim: Sim, leaf: Leaf, amount: number, by: string?): number
+	if amount >= leaf.value then
+		SimCore.removeLeaf(sim, leaf, by)
+		return leaf.value
+	end
+	leaf.value -= amount
+	sim.leafCount -= amount
+	return amount
 end
 
 -- Une machine qui transforme les feuilles.

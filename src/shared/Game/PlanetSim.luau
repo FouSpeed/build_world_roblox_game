@@ -115,6 +115,7 @@ local function load(self: Sim)
 	self.leaves = {}
 	self.leafCount = 0
 	self.treeTimers = {}
+	self.treeTurn = 0
 	self.machineTimers = {}
 	self.compostWork = 0
 	self.depositBudget = 0
@@ -241,15 +242,16 @@ local function stepPlayer(self: Sim, dt: number, up: Vector3)
 		if not leaf then
 			break
 		end
-		if data.leaves >= capacity then
+		local room = math.floor(capacity - data.leaves)
+		if room <= 0 then
 			if self.bagNoticeCooldown == 0 then
 				self.bagNoticeCooldown = 8
 				notice(self, "notice.bagFull")
 			end
 			break
 		end
-		SimCore.removeLeaf(self, leaf, "player")
-		data.leaves += 1
+		-- Une feuille qui en vaut plusieurs reste au sol si le sac déborde.
+		data.leaves += SimCore.takeLeaf(self, leaf, room, "player")
 	end
 	if data.leaves >= 3 then
 		advanceTutorial(self, 1)

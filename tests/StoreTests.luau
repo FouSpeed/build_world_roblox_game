@@ -276,7 +276,7 @@ suite:test("ramassage automatique : feuilles trois fois plus loin, sac limité",
 			sim.data.leaves = Economy.bagCapacity(sim.data)
 		end
 		local up = sim:tileCenter(sim.data.tiles[1])
-		sim.leaves[999999] = { id = 999999, up = away(up, 8, sim.surface.radius) }
+		sim.leaves[999999] = { id = 999999, up = away(up, 8, sim.surface.radius), value = 1 }
 		sim.leafCount += 1
 		sim:step(0.1, up)
 		check(sim.data.leaves <= Economy.bagCapacity(sim.data), "le sac garde sa limite")

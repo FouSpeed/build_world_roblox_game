@@ -51,8 +51,9 @@ local function reach(sim: Sim, tree: PlayerData.Tree): { number }
 	return list
 end
 
--- Fait tomber une feuille sous un arbre, s'il y a de la place autour de lui.
-function TreeRules.dropLeaf(sim: Sim, tree: PlayerData.Tree): boolean
+-- Fait tomber une feuille sous un arbre, s'il y a de la place autour de lui. `value` : feuilles
+-- qu'elle représente (1 par défaut).
+function TreeRules.dropLeaf(sim: Sim, tree: PlayerData.Tree, value: number?): boolean
 	local occupied = SimCore.occupied(sim)
 	local candidates = {}
 	for _, tile in reach(sim, tree) do
@@ -67,12 +68,18 @@ function TreeRules.dropLeaf(sim: Sim, tree: PlayerData.Tree): boolean
 	local n = sim.surface.tilesPerEdge
 	local faceIndex, i, j = CubeSphere.fromId(tile, n)
 	local up = CubeSphere.direction(faceIndex, i + sim.random:NextNumber(0.2, 0.8), j + sim.random:NextNumber(0.2, 0.8), n)
-	local leaf = { id = sim.nextLeafId, up = up }
+	local leaf = { id = sim.nextLeafId, up = up, value = value or 1 }
 	sim.nextLeafId += 1
 	sim.leaves[leaf.id] = leaf
-	sim.leafCount += 1
-	SimCore.emit(sim, { type = "leaf", id = leaf.id, up = up })
+	sim.leafCount += leaf.value -- le maximum au sol se compte en feuilles, pas en objets
+	SimCore.emit(sim, { type = "leaf", id = leaf.id, up = up, value = leaf.value })
 	return true
+end
+
+-- Combien de feuilles vaut chacune de celles qui tombent d'un arbre qui en donne `rate` par
+-- seconde : assez pour qu'il n'en tombe pas plus de `LeavesPerSecond` par seconde.
+function TreeRules.pieceValue(rate: number): number
+	return math.max(1, math.ceil(rate / GameConfig.Tree.LeavesPerSecond - 1e-9))
 end
 
 -- Les graines ne sont liées à aucune planète : on les plante où l'on veut.
@@ -85,11 +92,13 @@ function TreeRules.seedCount(data: PlayerData.Data, seed: string): number
 	return data.seeds[seed] or 0
 end
 
--- Chaque feuille tombée peut faire tomber une graine, qui va dans l'inventaire.
-function TreeRules.rollSeed(sim: Sim, tree: PlayerData.Tree, planet: number)
+-- Chaque feuille tombée peut faire tomber une graine, qui va dans l'inventaire. Une feuille qui
+-- en vaut `value` a les chances de `value` feuilles (une graine au plus).
+function TreeRules.rollSeed(sim: Sim, tree: PlayerData.Tree, planet: number, value: number?)
 	local chance = LootConfig.Drop.Chance
 		* PlanetUpgrades.factor(sim.data, "seeds")
 		* PlanetCatalog.boost(planet, "seeds")
+	chance = 1 - (1 - math.min(chance, 1)) ^ (value or 1)
 	if sim.random:NextNumber() >= chance then
 		return
 	end
@@ -104,16 +113,41 @@ function TreeRules.step(sim: Sim, dt: number)
 	local data = sim.data
 	local speed = Economy.leafSpeed(data)
 	local cap = Economy.groundLeafCap(#data.trees)
+	local ready: { PlayerData.Tree } = {}
+	local values: { number } = {}
 	for _, tree in data.trees do
-		local rate = Economy.leafRate(tree.kind, Economy.levelOf(data, tree))
-		local work = (sim.treeTimers[tree.id] or 0) + dt * speed * rate
-		while work >= 1 - 1e-9 do
-			work -= 1
-			if sim.leafCount < cap and TreeRules.dropLeaf(sim, tree) then
-				TreeRules.rollSeed(sim, tree, data.planet)
+		local rate = speed * Economy.leafRate(tree.kind, Economy.levelOf(data, tree))
+		local value = TreeRules.pieceValue(rate)
+		local work = (sim.treeTimers[tree.id] or 0) + dt * rate / value
+		sim.treeTimers[tree.id] = work
+		if work >= 1 - 1e-9 then
+			table.insert(ready, tree)
+			table.insert(values, value)
+		end
+	end
+	-- Les arbres prêts font tomber leurs feuilles chacun à son tour, en commençant par un autre
+	-- à chaque pas : les places libres au sol sont partagées (sinon le premier arbre de la liste
+	-- les prendrait toutes). Une feuille qui ne trouve pas de place est perdue, comme avant.
+	local count = #ready
+	if count == 0 then
+		return
+	end
+	sim.treeTurn += 1
+	local dropped = true
+	while dropped do
+		dropped = false
+		for k = 0, count - 1 do
+			local index = (sim.treeTurn + k) % count + 1
+			local tree = ready[index]
+			local work = sim.treeTimers[tree.id]
+			if work >= 1 - 1e-9 then
+				sim.treeTimers[tree.id] = work - 1
+				dropped = true
+				if sim.leafCount < cap and TreeRules.dropLeaf(sim, tree, values[index]) then
+					TreeRules.rollSeed(sim, tree, data.planet, values[index])
+				end
 			end
 		end
-		sim.treeTimers[tree.id] = work
 	end
 end
 

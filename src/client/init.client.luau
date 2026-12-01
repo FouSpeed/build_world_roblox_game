@@ -900,7 +900,7 @@ local function drawPlanet(
 		end
 	else
 		for _, leaf in shown.leaves do
-			created:addLeaf(leaf.id, leaf.up)
+			created:addLeaf(leaf.id, leaf.up, leaf.value)
 		end
 	end
 	created.animals:set(shown.animals)
@@ -1100,6 +1100,9 @@ local function attracted(event: any): Vector3?
 	return if root and root:IsA("BasePart") then root.Position else nil
 end
 
+local SEED_NOTICE_GAP = 1.5 -- secondes entre deux annonces de graine trouvée
+local lastSeedNotice = -math.huge
+
 -- Ce qui bouge sur une planète affichée.
 local function planetEvent(current: PlanetView.PlanetView, event: any)
 	if event.type == "tile" then
@@ -1110,7 +1113,7 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 			observatory:addTile(current.index, event.tile)
 		end
 	elseif event.type == "leaf" then
-		current:addLeaf(event.id, event.up)
+		current:addLeaf(event.id, event.up, event.value)
 	elseif event.type == "leafGone" then
 		current:removeLeaf(event.id, attracted(event))
 	elseif event.type == "animal" then
@@ -1310,7 +1313,11 @@ ClientState.connect({
 				}),
 			})
 		elseif event.type == "seed" then
-			hud:notice(Locale.text("notice.seedDrop", { seed = Locale.text(`seed.{event.seed}`) }))
+			-- Une pluie de graines ne cache pas les autres messages : une annonce par moment.
+			if os.clock() - lastSeedNotice >= SEED_NOTICE_GAP then
+				lastSeedNotice = os.clock()
+				hud:notice(Locale.text("notice.seedDrop", { seed = Locale.text(`seed.{event.seed}`) }))
+			end
 			-- L'animation seulement si la graine tombe sur la planète affichée.
 			if current and event.visit == (ClientState.visit ~= nil) then
 				current:seedFall(event.tile)
