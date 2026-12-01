@@ -13,17 +13,17 @@ local relics: { Relic } = {
 	{ Key = "leaves", Color = Color3.fromRGB(90, 220, 130) }, -- feuilles des arbres
 	{ Key = "recycle", Color = Color3.fromRGB(255, 160, 40) }, -- composteurs
 	{ Key = "build", Color = Color3.fromRGB(255, 110, 100) }, -- poseurs, machines et animaux
-	{ Key = "xp", Color = Color3.fromRGB(185, 120, 250) }, -- XP
-	{ Key = "resource", Color = Color3.fromRGB(90, 185, 255) }, -- ressource de planète
 }
 
 local RelicConfig = {
 	Relics = relics,
+	-- Retirées en v13 : leurs niveaux passent à la relique de pièces (5 au plus).
+	Removed = { "xp", "resource" },
 	MaxLevel = 5,
 	-- Un socle par relique : celui du numéro d'une planète s'ouvre quand on l'a quittée.
 	Pedestals = #relics,
-	BaseBonus = 0.10, -- bonus au niveau 1 (0,1 = 10 %)
-	BonusPerLevel = 0.05, -- ajouté à chaque niveau suivant
+	BaseBonus = 0.25, -- bonus au niveau 1 (0,25 = 25 %) : une relique se sent tout de suite
+	BonusPerLevel = 0.25, -- ajouté à chaque niveau suivant (niveau 5 : +125 %)
 	DropChance = 0.001, -- par bloc recyclé, en jeu seulement
 }
 

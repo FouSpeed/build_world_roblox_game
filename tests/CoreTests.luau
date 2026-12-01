@@ -106,13 +106,13 @@ suite:test("Nexus ouvre des améliorations sans fin", function()
 	check(not PlanetUpgrades.unlocked(data, "shards"), "vendues avant un niveau rempli")
 	data.coreBest = 1
 	data.stardust = 1e9
-	local recycle, coins = Economy.recycleFactor(data), Economy.coinFactor(data)
+	local speed, coins = Economy.speed(data), Economy.coinFactor(data)
 	for _ = 1, 30 do
-		check(sim:buyUpgrade("shardsRecycle") and sim:buyUpgrade("shardsCoins"), "achat refusé")
+		check(sim:buyUpgrade("shardsAll"), "achat refusé")
 	end
-	check(math.abs(Economy.recycleFactor(data) - recycle * 1.6) < 1e-6, "recyclage")
-	check(math.abs(Economy.coinFactor(data) - coins * 1.6) < 1e-6, "pièces")
-	check(PlanetUpgrades.price(data, "shardsBag") ~= nil, "plafond")
+	check(math.abs(Economy.speed(data) - speed * 2.5) < 1e-6, "vitesse")
+	check(math.abs(Economy.coinFactor(data) - coins * 2.5) < 1e-6, "pièces")
+	check(PlanetUpgrades.price(data, "shardsAll") ~= nil, "plafond")
 	-- Sur Nexus, les créatures rapportent plus à chaque niveau.
 	data.coreBest = 0
 	local one = Economy.creatureValue(data)

@@ -18,6 +18,7 @@ local Economy = require(Shared.Game.Economy)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
 local SimCore = require(Shared.Game.SimCore)
+local Unlocks = require(Shared.Game.Unlocks)
 local Locale = require(Shared.Locale)
 
 local Harness = require(script.Parent.Harness)
@@ -610,6 +611,52 @@ suite:test("tous les textes existent en français et en anglais", function()
 			check(not string.find(Locale.machineName(kind, planet.Key), "machine%."), `nom de machine {kind}`)
 		end
 	end
+	return nil
+end)
+
+suite:test("les systèmes apparaissent quand ils deviennent utiles", function()
+	local data = PlayerData.template()
+	PlayerData.startPlanet(data, 1)
+	check(not Unlocks.planetShop(data) and not Unlocks.observatory(data), "marchand ou observatoire trop tôt")
+	check(not Unlocks.altar(data) and not Unlocks.skills(data) and not Unlocks.animals(data), "trop tôt")
+	data.xp = 1000
+	data.eggsTotal = 1
+	check(Unlocks.skills(data) and Unlocks.animals(data), "compétences ou animaux pas ouverts")
+	PlayerData.startPlanet(data, 2)
+	check(Unlocks.planetShop(data) and Unlocks.observatory(data), "pas ouverts au premier décollage")
+	check(not Unlocks.altar(data), "autel avant Nexus")
+	PlayerData.startPlanet(data, PlanetCatalog.Count + 1)
+	check(Unlocks.altar(data), "autel fermé sur Nexus")
+	local reborn = PlayerData.template()
+	reborn.reborn = 1
+	check(Unlocks.altar(reborn) and Unlocks.planetShop(reborn), "fermés après un rebirth")
+	return nil
+end)
+
+suite:test("les gros chiffres sont abrégés, arrondis vers le bas", function()
+	local before = Locale.language
+	Locale.language = "en"
+	local cases = {
+		{ 0, "0" },
+		{ 9999, "9,999" },
+		{ 10000, "10K" },
+		{ 12345, "12.3K" },
+		{ 999999, "999K" },
+		{ 1000000, "1M" },
+		{ 4567890, "4.56M" },
+		{ 2.5e12, "2.5T" },
+		{ -12345, "-12.3K" },
+	}
+	for _, case in cases do
+		local got = Locale.number(case[1])
+		Locale.language = before
+		check(got == case[2], `{case[1]} donne {got}, attendu {case[2]}`)
+		Locale.language = "en"
+	end
+	Locale.language = "fr"
+	local french = Locale.number(12345)
+	Locale.language = before
+	check(french == "12,3 K", `en français : {french}`)
 	return nil
 end)
 

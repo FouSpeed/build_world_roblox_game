@@ -9,7 +9,6 @@ local SkillConfig = require(Shared.Config.SkillConfig)
 local Economy = require(Shared.Game.Economy)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local PlayerData = require(Shared.Game.PlayerData)
-local SimCore = require(Shared.Game.SimCore)
 local Skills = require(Shared.Game.Skills)
 local Locale = require(Shared.Locale)
 
@@ -19,17 +18,13 @@ local check = Harness.check
 
 local suite = Harness.suite("Compétences")
 
--- Le tableau du cahier des charges (PROMPT.md, « Arbre de compétences »).
+-- Cinq compétences, assez fortes pour qu'on sente chaque point (v13).
 local EXPECTED: { { any } } = {
 	{ "treeSlots", "harvest", 1, 25 },
-	{ "greenHands", "harvest", 0.04 },
-	{ "bigBag", "harvest", 0.05 },
-	{ "fastComposters", "recycle", 0.05 },
-	{ "bonusBlocks", "recycle", 0.02 },
-	{ "knowledge", "recycle", 0.04 },
-	{ "fastPlacers", "build", 0.05 },
-	{ "longArms", "build", 0.04 },
-	{ "boots", "build", 0.02, 15 },
+	{ "greenHands", "harvest", 0.10 },
+	{ "bigBag", "harvest", 0.15 },
+	{ "fastComposters", "recycle", 0.10 },
+	{ "fastPlacers", "build", 0.10 },
 }
 
 local function close(a: number, b: number): boolean
@@ -51,7 +46,7 @@ local function learn(sim: PlanetSim.Sim, key: string, times: number)
 	end
 end
 
-suite:test("les neuf compétences sont celles du cahier des charges", function()
+suite:test("les cinq compétences et leurs effets", function()
 	check(#SkillConfig.Skills == #EXPECTED and #SkillConfig.Branches == 3, "nombre de compétences")
 	for index, row in EXPECTED do
 		local skill = SkillConfig.Skills[index]
@@ -82,7 +77,7 @@ end)
 
 suite:test("un point dépensé l'est pour toujours, dans la limite du niveau maximal", function()
 	local sim = Helpers.newSim()
-	check(not sim:learn("boots"), "sans point")
+	check(not sim:learn("bigBag"), "sans point")
 	give(sim, 12)
 	check(not sim:learn("inconnue"), "compétence inconnue")
 	for _ = 1, 5 do
@@ -106,7 +101,7 @@ suite:test("« Max » et « Tout répartir » dépensent tous les points, sans d
 	for _, skill in SkillConfig.Skills do
 		local level = Skills.level(sim.data, skill.Key)
 		check(level <= Skills.maxLevel(sim.data, skill.Key), `{skill.Key} au-delà du maximum`)
-		check(skill.Key == "greenHands" or level == 1, `{skill.Key} : répartition inégale ({level})`)
+		check(skill.Key == "greenHands" or level == 2, `{skill.Key} : répartition inégale ({level})`)
 	end
 	-- Plus de points que de place : tout est au maximum, le reste attend.
 	give(sim, 100)
@@ -138,7 +133,6 @@ suite:test("chaque renaissance garde les compétences et relève le maximum de 5
 	for rebirths = 0, 8 do
 		sim.data.rebirths = rebirths
 		check(Skills.maxLevel(sim.data, "bigBag") == 5 + 5 * rebirths, `maximum à {rebirths}`)
-		check(Skills.maxLevel(sim.data, "boots") == math.min(15, 5 + 5 * rebirths), "arrêt des bottes")
 		check(Skills.maxLevel(sim.data, "treeSlots") == math.min(25, 5 + 5 * rebirths), "arrêt des places")
 	end
 	return nil
@@ -169,12 +163,12 @@ suite:test("branche Récolte : plus de pièces et un plus grand sac", function()
 	local income, capacity = Economy.coinFactor(sim.data), Economy.bagCapacity(sim.data)
 	learn(sim, "greenHands", 5)
 	learn(sim, "bigBag", 5)
-	check(close(Economy.coinFactor(sim.data), income * 1.2), "pièces")
-	check(Economy.bagCapacity(sim.data) == math.floor(capacity * 1.25 + 0.5), "sac")
+	check(close(Economy.coinFactor(sim.data), income * 1.5), "pièces")
+	check(Economy.bagCapacity(sim.data) == math.floor(capacity * 1.75 + 0.5), "sac")
 	sim.data.rebirths, sim.data.bagLevel = 2, 3
 	-- Sac de base 50, +20 par niveau : 110 feuilles au niveau 3.
-	check(Economy.bagCapacity(sim.data) == math.floor(110 * 1.5 * 1.25 + 0.5), "sac, renaissance et compétence")
-	return `{capacity} → {math.floor(capacity * 1.25 + 0.5)} feuilles, +20 % de pièces`
+	check(Economy.bagCapacity(sim.data) == math.floor(110 * 1.5 * 1.75 + 0.5), "sac, renaissance et compétence")
+	return `{capacity} → {math.floor(capacity * 1.75 + 0.5)} feuilles, +50 % de pièces`
 end)
 
 -- Blocs et XP d'un composteur nourri pendant deux minutes.
@@ -191,27 +185,14 @@ local function composting(skill: string?, levels: number): (number, number)
 	return sim.data.blocks, sim.data.xp - xp
 end
 
-suite:test("branche Recyclage : composteurs rapides, blocs en bonus et XP", function()
-	local blocks, xp = composting(nil, 0)
+suite:test("branche Recyclage : composteurs rapides", function()
+	local blocks = composting(nil, 0)
 	local faster = composting("fastComposters", 20)
-	check(faster >= blocks * 1.8, `{faster} blocs au lieu de {blocks}`)
-	local more, sameXp = composting("bonusBlocks", 25)
-	check(more > blocks * 1.25 and more < blocks * 1.8, `blocs en bonus : {more} au lieu de {blocks}`)
-	check(close(sameXp, xp), "les blocs offerts donnent de l'XP")
-	local _, learned = composting("knowledge", 25)
-	check(close(learned, xp * 2), `XP : {learned} au lieu de {xp}`)
-	-- La chance annoncée, mesurée sur beaucoup de blocs.
-	local sim = Helpers.newSim()
-	learn(sim, "bonusBlocks", 5)
-	local extra, random = 0, Random.new(4)
-	for _ = 1, 20000 do
-		extra += Skills.bonusBlocks(sim.data, 1, random)
-	end
-	check(math.abs(extra / 20000 - 0.1) < 0.008, `{extra / 20000} bloc en bonus par bloc`)
-	return `en 2 min : {blocks} blocs, {faster} avec composteurs rapides, {more} avec bonus`
+	check(faster >= blocks * 2.6, `{faster} blocs au lieu de {blocks}`)
+	return `en 2 min : {blocks} blocs, {faster} avec composteurs rapides`
 end)
 
-suite:test("branche Construction : poseurs plus rapides et pose de plus loin", function()
+suite:test("branche Construction : poseurs plus rapides", function()
 	local function placed(levels: number): number
 		local sim = Helpers.newSim()
 		sim.data.rebirths = 10
@@ -227,33 +208,7 @@ suite:test("branche Construction : poseurs plus rapides et pose de plus loin", f
 		return sim.surface.placedCount - before
 	end
 	local slow, fast = placed(0), placed(20)
-	check(fast >= slow * 1.7, `{fast} tuiles au lieu de {slow}`)
-
-	-- Un emplacement juste hors de portée devient accessible.
-	local sim = Helpers.newSim()
-	sim.data.blocks = 50
-	local target: Vector3? = nil
-	local reach = GameConfig.Reach.Build
-	for tile in sim.surface.frontier do
-		local center = sim:tileCenter(tile)
-		-- Un point à 1,1 fois la portée de l'emplacement le plus proche.
-		local away = center:Cross(Vector3.new(0.2, 0.9, 0.4)).Unit
-		local point = (center + away * (reach * 1.1 / sim.surface.radius)).Unit
-		local _, distance = SimCore.nearestFrontier(sim :: any, point)
-		if distance > reach * 1.02 and distance < reach * 1.18 then
-			target = point
-			break
-		end
-	end
-	assert(target, "pas de point d'essai")
-	local before = sim.surface.placedCount
-	sim:step(0.2, target)
-	check(sim.surface.placedCount == before, "posé hors de portée")
-	learn(sim, "longArms", 5)
-	sim:step(0.2, target)
-	check(sim.surface.placedCount == before + 1, "la portée n'a pas augmenté")
-	learn(sim, "boots", 5)
-	check(close(Skills.factor(sim.data, "boots"), 1.1), "vitesse de marche")
+	check(fast >= slow * 2.4, `{fast} tuiles au lieu de {slow}`)
 	return `en 1 min : {slow} tuiles, {fast} avec poseurs rapides`
 end)
 
@@ -268,7 +223,7 @@ suite:test("les compétences comptent aussi hors ligne", function()
 		return sim:absent(3600).blocks
 	end
 	local slow, fast = away(0), away(20)
-	check(fast >= slow * 1.9, `{fast} blocs au lieu de {slow}`)
+	check(fast >= slow * 2.8, `{fast} blocs au lieu de {slow}`)
 	return nil
 end)
 
@@ -281,6 +236,18 @@ suite:test("une ancienne partie reçoit ses points, sans rien perdre", function(
 	check(sim.data.xp == 5000 and Skills.points(sim.data) == Economy.level(5000) - 1, "points d'une ancienne partie")
 	check(Skills.points(sim.data) >= 25, `{Skills.points(sim.data)} points`)
 	return `{Skills.points(sim.data)} points pour 5000 XP`
+end)
+
+suite:test("sauvegarde v12 : les points des compétences retirées reviennent", function()
+	local data = PlayerData.template()
+	data.xp = 5000
+	data.version = 12
+	data.skills = { greenHands = 3, boots = 4, knowledge = 2 } :: any
+	local before = Skills.points(data)
+	PlayerData.migrate(data)
+	check(data.skills.greenHands == 3 and (data.skills :: any).boots == nil, "compétences")
+	check(Skills.points(data) == before + 6, `{Skills.points(data)} points au lieu de {before + 6}`)
+	return nil
 end)
 
 return suite

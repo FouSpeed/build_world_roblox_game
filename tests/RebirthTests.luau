@@ -56,7 +56,7 @@ suite:test("le rebirth remet à zéro ce qu'il faut et garde le reste", function
 	data.animals["collector_epic:0"] = 1
 	data.relics.coins = 2
 	data.stardust = 87
-	data.upgrades.humusLeaves = 3
+	data.upgrades.humusCoins = 3
 	data.skills.bigBag = 2
 	data.passes.coins = true
 	data.creatureUpgrades.creatureCount = 3
@@ -78,9 +78,9 @@ suite:test("le rebirth remet à zéro ce qu'il faut et garde le reste", function
 	check(data.xp == 900 and data.skills.bigBag == 2 and data.relics.coins == 2, "progression perdue")
 	check(data.animals["collector_epic:0"] == 1 and data.seeds.epic == 1, "animaux ou graines perdus")
 	check(data.stardust == 87, "Poussière d'étoile perdue")
-	check(data.upgrades.humusLeaves == 3 and data.passes.coins, "améliorations ou pass perdus")
+	check(data.upgrades.humusCoins == 3 and data.passes.coins, "améliorations ou pass perdus")
 	check(Economy.speed(data) > speedBefore * 1.4, "pas de bonus de vitesse")
-	check(Relics.hasPedestal(data, 1) and Relics.hasPedestal(data, 6), "socles fermés")
+	check(Relics.hasPedestal(data, 1) and Relics.hasPedestal(data, 4), "socles fermés")
 	-- La Terre refaite redonne sa relique, et le prochain rebirth demande le niveau 5.
 	check(next(data.relicGifts) == nil, "reliques déjà données")
 	local _, upcoming = sim:canRebirthRun()

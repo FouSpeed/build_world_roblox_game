@@ -45,12 +45,8 @@ local EGG_BUDGET = 90
 local SKILLS = {
 	"fastPlacers",
 	"fastComposters",
-	"bonusBlocks",
-	"longArms",
-	"boots",
 	"greenHands",
 	"bigBag",
-	"knowledge",
 	"treeSlots",
 }
 
@@ -114,8 +110,12 @@ end
 -- Le prochain achat souhaité : la dépense la moins chère une fois pondérée, machines
 -- automatiques d'abord.
 -- Renvoie aussi vrai si l'achat se fait sur l'île (œufs et graines) ; les améliorations se
--- prennent dans le ciel de la planète, sans quitter sa place.
-local function wish(data: PlayerData.Data, options: Options): (number?, ((PlanetSim.Sim) -> boolean)?, boolean)
+-- prennent dans le ciel de la planète, sans quitter sa place. `skyOnly` : celles-ci seulement.
+local function wish(
+	data: PlayerData.Data,
+	options: Options,
+	skyOnly: boolean?
+): (number?, ((PlanetSim.Sim) -> boolean)?, boolean)
 	local bestPrice, bestWeighted, bestBuy, bestIsland = nil :: number?, math.huge, nil, false
 	local function consider(price: number?, weight: number, buy: (PlanetSim.Sim) -> boolean, island: boolean?)
 		if price and price * weight < bestWeighted then
@@ -141,7 +141,7 @@ local function wish(data: PlayerData.Data, options: Options): (number?, ((Planet
 			return sim:upgradeMachine(machine.id)
 		end)
 	end
-	if not options.machinesOnly then
+	if not options.machinesOnly and not skyOnly then
 		local income = Economy.income(data) + Economy.creatureValue(data) / CATCH_SECONDS
 		local seed = chooseTier(income, SEED_BUDGET, data.bestPlanet, function(tier)
 			return tier.SeedPrice
@@ -274,7 +274,7 @@ local function train(sim: PlanetSim.Sim)
 end
 
 -- Les reliques que le joueur pose sur ses socles, les plus utiles pour construire d'abord.
-local RELICS = { "build", "recycle", "leaves", "coins", "xp", "resource" }
+local RELICS = { "build", "recycle", "leaves", "coins" }
 
 local function decorate(sim: PlanetSim.Sim)
 	for _, past in sim.data.history do
@@ -347,6 +347,17 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 			purchases += 1
 			firstPurchase = math.min(firstPurchase, time)
 			price, buy, island = wish(sim.data, chosen)
+		end
+		-- En attendant d'aller sur l'île, le surplus va dans les améliorations du ciel, sans
+		-- entamer ce que coûtera l'achat prévu là-bas.
+		if island and price then
+			local skyPrice, skyBuy = wish(sim.data, chosen, true)
+			while skyPrice and skyBuy and sim.data.coins - skyPrice >= price do
+				check(skyBuy(sim), "achat refusé")
+				purchases += 1
+				firstPurchase = math.min(firstPurchase, time)
+				skyPrice, skyBuy = wish(sim.data, chosen, true)
+			end
 		end
 		local goShopping = island
 			and price ~= nil
@@ -448,6 +459,9 @@ end
 
 -- Une partie qui enchaîne les planètes depuis la Terre, en gardant tout ce que garde la
 -- décollage et en posant ses reliques ; renvoie le résultat de chaque planète.
+-- La partie à la fin du dernier `chain`, pour l'examiner.
+Bot.lastData = nil :: PlayerData.Data?
+
 function Bot.chain(count: number, options: Options?): { Result }
 	local chosen: Options = if options then table.clone(options) else {}
 	chosen.shopPause = chosen.shopPause or CHAIN_SHOP_PAUSE
@@ -461,6 +475,7 @@ function Bot.chain(count: number, options: Options?): { Result }
 			decorate(sim)
 		end
 	end
+	Bot.lastData = data
 	return results
 end
 

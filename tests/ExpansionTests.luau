@@ -15,7 +15,6 @@ local PlanetUpgrades = require(Shared.Game.PlanetUpgrades)
 local PlayerData = require(Shared.Game.PlayerData)
 local Resize = require(Shared.Game.Resize)
 local SimCore = require(Shared.Game.SimCore)
-local Skills = require(Shared.Game.Skills)
 local Locale = require(Shared.Locale)
 
 local Harness = require(script.Parent.Harness)
@@ -77,24 +76,21 @@ suite:test("cinq planètes bien réglées, nommées en français et en anglais",
 	return nil
 end)
 
-suite:test("chaque famille vend quatre améliorations, traduites, dont sa production", function()
+suite:test("chaque famille vend une amélioration, traduite", function()
 	local seen: { [string]: boolean } = {}
 	for _, family in PlanetCatalog.Families do
 		check(translated(`family.{family}`), `onglet {family}`)
-		local count, production = 0, 0
+		local count = 0
 		for _, upgrade in PlanetUpgradeConfig.Upgrades do
 			if upgrade.Family == family then
 				count += 1
-				production += if upgrade.Effect == "resource" then 1 else 0
 				check(not seen[upgrade.Key], `clé en double : {upgrade.Key}`)
 				seen[upgrade.Key] = true
 				check(translated(`upgrade.{upgrade.Key}`), upgrade.Key)
 				check(translated(`upgrade.{upgrade.Key}.desc`), `{upgrade.Key}.desc`)
 			end
 		end
-		-- Nexus donne sa poussière par niveaux, pas par ses arbres : rien pour sa production.
-		local expected = if family == "shards" then 0 else 1
-		check(count == 4 and production == expected, `{family} : {count} améliorations`)
+		check(count == 1, `{family} : {count} améliorations`)
 	end
 	return nil
 end)
@@ -175,79 +171,47 @@ suite:test("un bloc coûte plus de feuilles sur les nouvelles planètes", functi
 	return table.concat(lines, ", ")
 end)
 
-suite:test("les nouvelles améliorations ont leur effet au niveau maximal", function()
+suite:test("les améliorations ont leur effet au niveau maximal", function()
 	local sim = after(1)
 	local data = sim.data
+	local trees = data.history[1].trees
 	local function measure(): { [string]: number }
 		return {
 			recycle = Economy.recycleFactor(data),
 			build = Economy.buildFactor(data),
-			pickup = Economy.pickupFactor(data),
-			bag = Economy.bagCapacity(data),
-			walk = Economy.walkFactor(data),
-			growth = Economy.growthSpeed(data),
 			offline = Economy.offlineEfficiency(data),
 			coins = Economy.coinFactor(data),
-			animal = Economy.animalPower(data, "collector_epic:0"),
+			speed = Economy.speed(data),
+			earth = Economy.resourceRate(data, 1, trees),
+			lava = Economy.resourceRate(data, 5, trees),
 		}
 	end
 	local base = measure()
-	local function maxed(key: string): { [string]: number }
+	local function maxed(key: string, level: number?): { [string]: number }
 		table.clear(data.upgrades)
-		data.upgrades[key] = PlanetUpgradeConfig.MaxLevel
+		data.upgrades[key] = level or PlanetUpgradeConfig.MaxLevel
 		return measure()
 	end
-	check(near(maxed("quartzRecycle").recycle, base.recycle * 1.5), "recyclage")
-	check(near(maxed("quartzBuild").build, base.build * 1.5), "pose")
-	check(math.abs(maxed("quartzBag").bag - base.bag * 1.5) <= 1, "sac")
-	local pickup = maxed("amberPickup")
-	check(near(pickup.pickup, 1.5) and near(pickup.animal, base.animal * 1.5), "ramassage")
-	check(near(maxed("pearlOffline").offline, 0.7), "hors ligne")
-	check(near(maxed("pearlGrowth").growth, 1.5), "pousse")
-	check(near(maxed("pearlWalk").walk, base.walk * 1.1), "marche")
-	check(near(maxed("obsidianCoins").coins, base.coins * 1.5), "pièces")
-	check(near(maxed("obsidianRecycle").recycle, base.recycle * 1.5), "Fournaise")
-	check(near(maxed("obsidianBuild").build, base.build * 1.5), "Marteau")
+	check(near(maxed("humusCoins").coins, base.coins * 3), "pièces")
+	check(near(maxed("quartzRecycle").recycle, base.recycle * 3), "recyclage")
+	check(near(maxed("amberBuild").build, base.build * 3), "pose")
+	check(near(maxed("pearlOffline").offline, 1), "hors ligne")
+	local volcano = maxed("obsidianResource")
+	check(near(volcano.earth, base.earth * 3) and near(volcano.lava, base.lava * 3), "Poussière d'étoile")
+	local all = maxed("stardustAll", 10)
+	check(near(all.speed, base.speed * 1.5) and near(all.coins, base.coins * 1.5), "tout")
 	-- Les améliorations d'un même effet s'additionnent.
-	maxed("quartzRecycle")
-	data.upgrades.obsidianRecycle = PlanetUpgradeConfig.MaxLevel
-	check(near(Economy.recycleFactor(data), base.recycle * 2), "addition")
-
+	data.upgrades.shardsAll = 10
+	check(near(Economy.speed(data), base.speed * 2), "addition")
 	table.clear(data.upgrades)
-	local xp = data.xp
-	data.upgrades.amberXp = PlanetUpgradeConfig.MaxLevel
-	Skills.addXp(data, 100)
-	check(near(data.xp - xp, 150), "XP")
-	data.upgrades.amberBlocks = PlanetUpgradeConfig.MaxLevel
-	local bonus = Skills.bonusBlocks(data, 1000, Random.new(1))
-	check(bonus >= 100 and bonus <= 101, `blocs en bonus : {bonus}`)
-
-	-- Chaque famille n'augmente que la production de ses planètes.
-	table.clear(data.upgrades)
-	local trees = data.history[1].trees
-	for planet, kind in PlanetCatalog.Planets do
-		local rate = Economy.resourceRate(data, planet, trees)
-		data.upgrades[`{kind.Family}Resource`] = PlanetUpgradeConfig.MaxLevel
-		check(near(Economy.resourceRate(data, planet, trees), rate * 1.5), kind.Family)
-		local other = PlanetCatalog.Planets[planet % #PlanetCatalog.Planets + 1]
-		local unchanged = Economy.resourceRate(data, planet % #PlanetCatalog.Planets + 1, trees)
-		check(near(unchanged, rate), `{other.Family} modifié`)
-		table.clear(data.upgrades)
-	end
 	return nil
 end)
 
-suite:test("la pousse plus rapide et les gains hors ligne s'appliquent en jeu", function()
+suite:test("les gains hors ligne s'appliquent", function()
 	local plain, boosted = after(1), after(1)
-	boosted.data.upgrades.pearlGrowth = PlanetUpgradeConfig.MaxLevel
 	boosted.data.upgrades.pearlOffline = PlanetUpgradeConfig.MaxLevel
-	local clock = boosted.data.clock
-	boosted:step(10, nil)
-	check(near(boosted.data.clock - clock, 15), "horloge des arbres en jeu")
-	clock = boosted.data.clock
 	local summary = boosted:absent(1000)
-	check(near(boosted.data.clock - clock, 1500), "horloge des arbres hors ligne")
-	check(near(summary.efficiency, 0.7), "part gardée")
+	check(near(summary.efficiency, 1), "part gardée")
 	check(plain:absent(1000).efficiency == 0.5, "sans amélioration")
 	check(summary.seconds == 1000, "durée affichée")
 	return nil
@@ -260,7 +224,7 @@ suite:test("rien n'est vendu avant d'avoir terminé une planète de la famille",
 			sim.data.stardust = 1000
 			check(PlanetUpgrades.unlocked(sim.data, kind.Family) == (index <= count), `{kind.Family} après {count}`)
 		end
-		check(sim:buyUpgrade("pearlWalk") == (count >= 4), "achat de Perle")
+		check(sim:buyUpgrade("pearlOffline") == (count >= 4), "achat de Perle")
 	end
 	return nil
 end)

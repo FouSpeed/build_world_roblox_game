@@ -4,19 +4,16 @@ Dernière mise à jour : 2 décembre 2026
 
 ## Où on en est
 
-- Phases **0 à 8**, mode Auto, aide `TestTurbo`, retours de jeu lots 1 et 2 (chantiers 1 à 10) validés,
-  dans `main` (sauvegarde **v12**, pas envoyés sur GitHub depuis `e514bab`). Tests : 217 réussis (02/12).
-- Analyse du concept (`docs/analyse-jeu.md`) : **toutes les propositions validées** le 02/12.
-- Chantier 1 de la sortie, **qualité haute / basse**, validé ; branche `feature/qualite-graphique`
-  pas encore fusionnée (fusion à proposer).
+- Phases **0 à 8**, mode Auto, aide `TestTurbo`, retours de jeu lots 1 et 2 validés, dans `main`
+  (sauvegarde **v13**, pas envoyés sur GitHub depuis `e514bab`). Tests : 221 réussis (02/12).
+- Sortie, chantiers **1 (qualité haute / basse)** et **2 (simplifier ce qu'on voit)** validés et
+  fusionnés dans `main`.
 
 ## Prochaine étape : préparer la sortie (une branche et une session par chantier, dans cet ordre)
 
-1. ~~Qualité haute / basse~~ : faite et validée (Paramètres → Affichage). Mesure sur téléphone à
-   faire après la publication.
-2. **Simplifier ce qu'on voit** : chaque système apparaît quand il devient utile (marchand au premier
-   décollage, arbre au premier rebirth…) ; moins de bonus mais plus forts, gros chiffres abrégés ;
-   un seul mot pour le rebirth, cristaux cachés ou supprimés ; titre « Build a Planet ».
+1. ~~Qualité haute / basse~~ : fait. Mesure sur téléphone à faire après la publication.
+2. ~~Simplifier ce qu'on voit~~ : fait (systèmes qui apparaissent au bon moment, chiffres abrégés,
+   cristaux cachés, 41 bonus au lieu de 68).
 3. **Graphismes et sons** ensemble (sons gratuits de Roblox), animations aux moments forts.
 4. **Créatures au centre** : plus de variété, petits combos, chasse à la rare.
 5. **Revenir chaque jour** : cadeau quotidien, série de connexions, badges ; carnet de collection
@@ -35,32 +32,32 @@ Dernière mise à jour : 2 décembre 2026
   visites à plus de 2, boutique (identifiants à 0), téléphone, vraie sauvegarde, manette, anglais.
 - Avec `TestStore` et l'accès de Studio aux API, les achats d'essai vont dans la vraie sauvegarde.
 - Manette : E et R utilisent le même bouton X aux structures.
-- À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité).
+- À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité) ;
+  nommer le jeu **Build a Planet** (sans « Incremental ») à la publication.
 - Le ramasseur ne montre pas les feuilles qu'il porte (pour les graphismes).
 - La Poussière d'étoile ne se voit qu'au marchand et en visite : pas de compteur à l'écran sinon.
+- Prix des œufs fixes tout le jeu (150 à 90 000) : les chiffres ne grossissent pas assez (à régler
+  avec l'économie, plus tard). Le portail de l'observatoire reste ouvert dès le début (seul le
+  bouton 🔭 est caché).
 
 ## Décisions récentes
-- 02/12 : **qualité basse** = une pièce par tuile (4 sinon) et sans motifs, observatoire en grandes
-  tuiles (6 par arête). Basse par défaut sur appareil tactile ; choix gardé par type d'appareil
-  (`data.quality`, sans changer de version). Nexus : 12 300 → 5 100 pièces ; observatoire
-  15 900 → 6 600.
-- 02/12 : toutes les propositions de `docs/analyse-jeu.md` validées ; ordre ci-dessus.
-- 01/12 : **arbre de rebirth** (v12) : 1 point par rebirth, 22 cases à 1 point, quatre colonnes (plus
-  de moulinet, il rappelait une croix gammée). Arbre complet : +5 % de vitesse par point gardé.
-- 01/12 : une seule ressource, la **Poussière d'étoile** (`data.stardust`, nombre à virgule), versée
-  tout de suite. Le marchand garde ses 28 améliorations en onglets par planète (`Family`).
-- 01/12 : Rojo marche (`rojo serve`) ; sans lui connecté, Studio garde un code à moitié à jour. Tests
-  en mode Play (en Edit, `require` garde l'ancien code). Jeu pas publié : sauvegarde modifiable.
+- 02/12 : **v13, moins de bonus mais plus forts** : compétences 9 → 5 (+10 %, sac +15 %, une
+  seule page) ; reliques 6 → 4 (+25 % à +125 %, 4 socles) ; marchand 28 → 7 (+20 %, deux « tout
+  +5 % » sans fin). Tout est rendu (points, Poussière d'étoile, niveaux de reliques). Chaque
+  décollage donne aussi, sans l'afficher, +10 % de portée et +10 % de blocs en bonus (garde le
+  rythme : planètes en 10 à 19 min). Robot de test : dépense son surplus dans le ciel.
+- 02/12 : **ouverture progressive** (`Unlocks`) : marchand des planètes et observatoire au premier
+  décollage, arbre de rebirth à Nexus, compétences au niveau 2, animaux au premier œuf ; panneaux
+  fermés avec une ligne 🔒. Chiffres abrégés dès 10 000 (« 12,3 K »), cristaux cachés.
+- 02/12 : **qualité basse** = une pièce par tuile et sans motifs ; basse par défaut sur tactile.
+- 01/12 : arbre de rebirth (v12) et une seule ressource, la Poussière d'étoile (v11).
 
 ## Historique
 
 - 28/11 : phases 0 à 3. 29/11 : phases 4 à 6 (v4, v5). 30/11 : phase 7 (v6), cahier phase 8,
   récapitulatif de 20 vidéos de conseils (`docs/conseils-youtube.md`).
 - 01/12 : phase 8 (v7, mesure, amis, classements) envoyée ; mode Auto ; aide `TestTurbo` ; 196 tests.
-- 01/12 : retours lot 1 (v8 ; arbre en trop, « Max » ≤ 100, arbres rangés liés à leur planète).
-- 01/12 : lot 2, chantiers 1 à 7 (barre de graines, structures, œufs et graines par planète v9,
-  performances, animaux v10, plantation une par une, observatoire sans pages) ; 209 tests.
-- 01/12 : lot 2, chantiers 8 (une seule ressource, v11), 9 (arbre de rebirth, v12) et 10 (« Poser
-  auto ») ; 213 tests. Analyse du concept (`docs/analyse-jeu.md`).
-- 02/12 : propositions de l'analyse validées ; chantier 1 de la sortie (qualité haute / basse) ;
-  217 tests.
+- 01/12 : retours lot 1 (v8) ; lot 2, chantiers 1 à 10 (v9 à v12) ; 213 tests. Analyse du concept
+  (`docs/analyse-jeu.md`). Rojo marche (`rojo serve`) ; tests en mode Play.
+- 02/12 : propositions de l'analyse validées ; chantiers 1 (qualité) et 2 (simplifier, v13) de la
+  sortie ; 221 tests.

@@ -392,7 +392,7 @@ suite:test("sauvegarde v9 : les recycleurs deviennent des ramasseurs", function(
 	PlayerData.migrate(saved)
 	check(saved.animals["collector_epic:2"] == 3 and saved.animals["recycler_epic:2"] == nil, "conversion")
 	check(saved.active[1] == "collector_epic:2" and saved.active[2] == "placer_rare:0", "animaux au travail")
-	check(saved.version == PlayerData.VERSION and PlayerData.VERSION == 12, "version")
+	check(saved.version == PlayerData.VERSION and PlayerData.VERSION == 13, "version")
 	return nil
 end)
 

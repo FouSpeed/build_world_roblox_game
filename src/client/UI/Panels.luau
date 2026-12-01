@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared.Config.GameConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local RebirthConfig = require(Shared.Config.RebirthConfig)
 local Economy = require(Shared.Game.Economy)
@@ -293,7 +294,11 @@ function Panels.new(actions: Actions): Panels
 						level = level + 1,
 						n = Locale.number(Economy.shardsFor(level)),
 					})
-					else Locale.text("rebirth.body", { planet = Locale.planetName(next) }),
+					else Locale.text("rebirth.body", {
+						planet = Locale.planetName(next),
+						coins = math.round(GameConfig.Rebirth.CoinBonusPerCrystal * 100),
+						speed = math.round(GameConfig.Rebirth.SpeedBonusPerCrystal * 100),
+					}),
 				Locale.text("button.confirm"),
 				Locale.text("button.later"),
 				function()

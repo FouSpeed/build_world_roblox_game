@@ -8,7 +8,6 @@ local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local Economy = require(script.Parent.Economy)
 local Loot = require(script.Parent.Loot)
-local PlanetUpgrades = require(script.Parent.PlanetUpgrades)
 local PlayerData = require(script.Parent.PlayerData)
 local SimCore = require(script.Parent.SimCore)
 local Store = require(script.Parent.Store)
@@ -96,7 +95,6 @@ end
 -- en vaut `value` a les chances de `value` feuilles (une graine au plus).
 function TreeRules.rollSeed(sim: Sim, tree: PlayerData.Tree, planet: number, value: number?)
 	local chance = LootConfig.Drop.Chance
-		* PlanetUpgrades.factor(sim.data, "seeds")
 		* PlanetCatalog.boost(planet, "seeds")
 	chance = 1 - (1 - math.min(chance, 1)) ^ (value or 1)
 	if sim.random:NextNumber() >= chance then

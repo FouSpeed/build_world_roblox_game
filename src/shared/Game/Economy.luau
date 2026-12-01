@@ -28,6 +28,7 @@ function Economy.speed(data: PlayerData.Data): number
 	return (1 + data.crystals * GameConfig.Rebirth.SpeedBonusPerCrystal)
 		* (1 + data.reborn * RebirthConfig.SpeedBonus)
 		* (1 + RebirthTree.bonus(data, "speed"))
+		* PlanetUpgrades.factor(data, "all")
 		* Store.boostFactor(data)
 		* FriendBonus.factor(data)
 		* Turbo.factor()
@@ -37,12 +38,13 @@ function Economy.coinMultiplier(data: PlayerData.Data): number
 	return (1 + data.crystals * GameConfig.Rebirth.CoinBonusPerCrystal)
 		* (1 + data.reborn * RebirthConfig.CoinBonus)
 		* (1 + RebirthTree.bonus(data, "coins"))
+		* PlanetUpgrades.factor(data, "all")
 end
 
--- Distance à laquelle le joueur remplit un emplacement fantôme : compétence « Bras longs » et
--- arbre de rebirth.
+-- Distance à laquelle le joueur remplit un emplacement fantôme : décollages et arbre de rebirth.
 function Economy.buildReach(data: PlayerData.Data): number
-	return (GameConfig.Reach.Build + RebirthTree.bonus(data, "buildReach")) * Skills.factor(data, "longArms")
+	return (GameConfig.Reach.Build + RebirthTree.bonus(data, "buildReach"))
+		* (1 + data.crystals * GameConfig.Rebirth.ReachBonusPerCrystal)
 end
 
 -- Délai entre deux tuiles posées par le joueur : l'arbre de rebirth le raccourcit.
@@ -50,14 +52,14 @@ function Economy.buildInterval(data: PlayerData.Data): number
 	return GameConfig.BuildInterval / (1 + RebirthTree.bonus(data, "buildSpeed"))
 end
 
--- Vitesse de marche du joueur : compétence « Bottes » et amélioration.
-function Economy.walkFactor(data: PlayerData.Data): number
-	return Skills.factor(data, "boots") * PlanetUpgrades.factor(data, "walk") * Turbo.walk()
+-- Vitesse de marche du joueur (l'aide TestTurbo seulement).
+function Economy.walkFactor(_data: PlayerData.Data): number
+	return Turbo.walk()
 end
 
 -- Secondes de pousse que gagnent les arbres en une seconde.
-function Economy.growthSpeed(data: PlayerData.Data): number
-	return PlanetUpgrades.factor(data, "growth") * Turbo.factor()
+function Economy.growthSpeed(_data: PlayerData.Data): number
+	return Turbo.factor()
 end
 
 -- Part de la production normale gardée pendant une absence.
@@ -238,7 +240,7 @@ end
 -- Par quoi multiplier les feuilles par seconde d'un arbre : renaissances, améliorations et
 -- relique.
 function Economy.leafSpeed(data: PlayerData.Data): number
-	return Economy.speed(data) * PlanetUpgrades.factor(data, "leaves") * Relics.factor(data, "leaves")
+	return Economy.speed(data) * Relics.factor(data, "leaves")
 end
 
 -- Poussière d'étoile produite chaque seconde par les arbres de la planète terminée `planet`.
@@ -255,8 +257,7 @@ function Economy.resourceRate(
 	end
 	return total
 		* Economy.speed(data)
-		* PlanetUpgrades.factor(data, "resource", PlanetCatalog.get(planet).Family)
-		* Relics.factor(data, "resource")
+		* PlanetUpgrades.factor(data, "resource")
 		* PlanetCatalog.boost(planet, "resource")
 end
 
@@ -300,9 +301,9 @@ function Economy.buildFactor(data: PlayerData.Data): number
 		* PlanetCatalog.boost(data.planet, "build")
 end
 
--- Et pour les ramasseurs, machines et animaux.
-function Economy.pickupFactor(data: PlayerData.Data): number
-	return PlanetUpgrades.factor(data, "pickup")
+-- Et pour les ramasseurs, machines et animaux (aucun bonus à part depuis la v13).
+function Economy.pickupFactor(_data: PlayerData.Data): number
+	return 1
 end
 
 -- Actions par seconde d'un animal avec les bonus de son rôle.
@@ -360,7 +361,7 @@ function Economy.bagCapacityAt(data: PlayerData.Data, level: number): number
 	local bag = GameConfig.Bag
 	local base = bag.BaseCapacity + bag.CapacityPerLevel * level
 	local rebirths = 1 + bag.RebirthBonus * data.rebirths
-	return math.floor(base * rebirths * Skills.factor(data, "bigBag") * PlanetUpgrades.factor(data, "bag") + 0.5)
+	return math.floor(base * rebirths * Skills.factor(data, "bigBag") + 0.5)
 end
 
 function Economy.bagCapacity(data: PlayerData.Data): number

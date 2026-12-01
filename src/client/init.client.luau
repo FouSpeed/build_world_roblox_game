@@ -32,6 +32,7 @@ local RelicConfig = require(Shared.Config.RelicConfig)
 local Relics = require(Shared.Game.Relics)
 local Locale = require(Shared.Locale)
 local Turbo = require(Shared.Game.Turbo)
+local Unlocks = require(Shared.Game.Unlocks)
 
 Locale.setLanguage(LocalizationService.RobloxLocaleId)
 
@@ -70,6 +71,7 @@ local PlanetView = require(script.World.PlanetView)
 local RelicModels = require(script.World.RelicModels)
 local StandView = require(script.World.StandView)
 local BoardView = require(script.World.BoardView)
+local Window = require(script.UI.Window)
 local RebirthTreeView = require(script.World.RebirthTreeView)
 local PlanetShopPage = require(script.UI.Pages.PlanetShopPage)
 local SkyShopPage = require(script.UI.Pages.SkyShopPage)
@@ -685,22 +687,37 @@ local planetShopTab: string? = nil
 -- Le panneau des améliorations de la planète, au sol près du portail.
 local planetBoardModel: Model? = nil
 local planetBoard: BoardView.BoardView? = nil
+local altarLock: BoardView.BoardView? = nil -- l'autel, tant que le rebirth est loin
+
+local function lockedPage(titleKey: string, lockKey: string): Window.Page
+	return { title = Locale.text(titleKey), rows = { { title = "", detail = Locale.text(lockKey) } } }
+end
 
 local function refreshBoards()
 	if not ClientState.data or not ClientState.data.machines then
 		return
 	end
 	local island = ClientState.zone == "island"
+	-- Fermés tant qu'ils ne servent à rien : une seule ligne dit quand ils s'ouvriront.
 	if upgradeBoard then
 		upgradeBoard:setVisible(island)
 		if island then
-			upgradeBoard:show(PlanetShopPage.page(planetShopTab))
+			upgradeBoard:show(if Unlocks.planetShop(ClientState.data)
+				then PlanetShopPage.page(planetShopTab)
+				else lockedPage("planetShop.title", "lock.planetShop"))
 		end
 	end
+	local altarOpen = Unlocks.altar(ClientState.data)
 	if altarBoard then
-		altarBoard:setVisible(island)
-		if island then
+		altarBoard:setVisible(island and altarOpen)
+		if island and altarOpen then
 			altarBoard:refresh()
+		end
+	end
+	if altarLock then
+		altarLock:setVisible(island and not altarOpen)
+		if island and not altarOpen then
+			altarLock:show(lockedPage("rtree.title", "lock.altar"))
 		end
 	end
 	if planetBoard then
@@ -1022,6 +1039,7 @@ local function buildPlanet(snapshot: any)
 				refreshBoards()
 			end)
 			altarBoard = RebirthTreeView.new(altar)
+			altarLock = BoardView.new(altar)
 			refreshBoards()
 		end)
 	end
@@ -1684,11 +1702,12 @@ local function updateInterface()
 	local here = if zone == "island" or zone == "observatory" then zone
 		elseif zone == "planet" and not visiting then "planet"
 		else ""
-	travelBar:update(here, not busy)
+	travelBar:update(here, not busy, here == "observatory" or Unlocks.observatory(ClientState.data))
 	hud:sideButtons({
 		planet = ClientState.zone == "planet" and not busy,
 		machines = not visiting,
-		animals = not busy,
+		animals = not busy and Unlocks.animals(ClientState.data),
+		skills = not busy and Unlocks.skills(ClientState.data),
 		rebirth = canRebirth and not busy and not guest,
 		reborn = canReborn,
 		settings = not busy,
