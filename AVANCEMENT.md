@@ -4,65 +4,62 @@ Dernière mise à jour : 1er décembre 2026
 
 ## Où on en est
 
-- Phases **0 à 8**, **mode Auto** et ses réglages validés, dans `main` et sur GitHub (`e514bab`).
-  Phase 7 : 10 planètes puis Nexus à niveaux, créatures seule source de pièces, rebirth et autel.
-  Phase 8 (`PROMPT.md` section 14), sauvegarde v7 : dorée garantie, rares qui s'enfuient, comètes,
-  amis, classements, mesure des premières minutes. Aides Studio : pense-bête `COMMANDES.md`.
-- Mode Auto : déblocage par 👍 + ⭐ favori (`AutoUnlock`, gardé dans `autoUnlocked`), pilote
-  automatique (`Autopilot`, module pur) qui contourne arbres, machines et panneau.
-- Réglages Auto (fusionnés) :
-  - le pilote n'entre jamais dans le portail (`PlanetSim.autoForbidden`, zone réservée au pilote) ;
-  - le bouton Auto ouvre une fenêtre de choix (`AutoMenu`) : 🧱 blocs, 🍂 feuilles et composteur,
-    🦋 créatures, ✨ tout (qui chasse aussi les créatures), ⏹ arrêter ; choix gardé le temps de la partie ;
-  - créatures proportionnelles à la part de planète complétée (`Creatures.luau`, `CreatureConfig`) :
-    au moins 3, 1 pour 25 cases à 100 %, au plus 60. Terre : 3 → 4 (20 %) → 12 (60 %) → 19.
-- Aide Studio **`TestTurbo`** (module `Turbo`, validée, dans `main`, pas envoyée) : tout ×N (machines,
-  animaux, feuilles, ressources, pièces, XP, arbres, créatures), marche ×3 au plus ; coupée pendant
-  les tests (`RunAll`). Vérifiée en partie (marche 16 → 48).
-- Tests : 196 réussis (01/12). Auto « tout » 10 min sur la Terre : 240 cases, jamais bloqué, jamais
-  dans le portail. Joueur automatique : Terre 10,6 à 11,5 min, planètes 9 à 18,5 min.
+- Phases **0 à 8**, mode Auto, aide `TestTurbo` et **retours de jeu (lot 1)** validés, dans `main`
+  (pas envoyés sur GitHub depuis `e514bab`). Sauvegarde **v8**. Tests : 200 réussis (01/12).
+- Retours lot 1 : compétences « Max » / « Tout répartir » ; « Composteurs rapides » vide le sac
+  +25 %/niveau ; fenêtre « Planète terminée ! » ; graines plantables partout (v8) ; bouton « Max »
+  sur tous les achats (`BuyMax`, 100 au plus, touche R aux structures) ; arbres en trop
+  (`TreeRules.plantExtra` : échange avec le plus faible ou arbre perdu) ; bouton « Paramètres »
+  (visites + échange automatique `autoSwap`).
 
-## Prochaine étape
+## Prochaine étape : retours lot 2 (une branche et une session par chantier, dans cet ordre)
 
-1. **Graphismes** à améliorer : à préciser avec l'utilisateur (nouvelle branche `feature/graphismes`).
-2. Ensuite seulement, boutique : **l'utilisateur** crée 4 pass et 2 produits (`README.md`, « Boutique
-   Robux ») ; **Claude** met leurs identifiants dans `StoreConfig.luau`, vraie fenêtre d'achat
-   (`TestStore` retiré).
+1. **Barre de graines** après un rebirth : trop d'arbres rangés, certains et « Planter tout »
+   inaccessibles (défilement ou regroupement).
+2. **Structures d'œufs** : E = 1 œuf, R = 3, T = automatique (un œuf, il éclot, le suivant… jusqu'à
+   ne plus avoir de pièces) ; pas de « Max » pour les œufs ; pas d'achat d'œuf tant que le
+   précédent n'a pas éclos (les graines, elles, peuvent s'acheter vite).
+3. **Œufs et graines débloqués par planète** : planète 1 = 1er œuf et 1re graine, planète 2 = 2e…
+4. **Performances** (vues avec TestTurbo ×500, à vérifier sans) : plafonner graines tombées et
+   feuilles des arbres de haut niveau (ou le niveau des arbres).
+5. **Animaux** : supprimer les recycleurs (ceux qu'on a deviennent des ramasseurs, même rareté et
+   étoiles) ; le ramasseur revient au composteur avant d'avoir le sac plein.
+6. **Planter les graines une par une** automatiquement quand la planète est pleine (avec l'échange
+   automatique s'il est activé).
+7. **Observatoire** : les 11 planètes d'un coup, sans flèches.
+8. **Une seule ressource** commune, versée directement dans l'inventaire (plus de tas à ramasser).
+9. **Arbre de rebirth** à la place de l'autel : 1 point par rebirth, racine puis cases voisines
+   (bonus de l'autel, plus d'animaux sur la planète, vitesse et portée de pose des blocs,
+   composteurs en plus…). Règle aussi le premier rebirth où rien n'est achetable.
+10. Tout à la fin : réglage **qualité haute / basse** (téléphone ou ordinateur).
+
+Ensuite : graphismes, puis boutique (l'utilisateur crée 4 pass et 2 produits, `README.md`).
 
 ## Problèmes ouverts
 
-- Mode Auto : le 👍 ne peut être ni donné ni vérifié par un script (on croit le joueur) ; la vraie
-  fenêtre de favori (`PromptSetFavorite` avec `game.PlaceId`) jamais essayée, jeu pas publié.
-- Créatures : 3 au début, donc moins de pièces au départ (Terre ~1 min plus longue). L'amélioration
-  « +1 créature » n'accélère pas leur arrivée : +10 achetées au début mettent ~1 min à venir.
-- Classement réel (magasins triés de Roblox) jamais essayé : Studio n'a pas accès aux données.
-- Mesure : chiffres jamais vus dans le Creator Dashboard (jeu pas publié). Dans Studio, `TestCoins`
-  fait partir « première créature » trop tôt.
-- Bonus d'amis et visites jamais essayés avec de vrais amis ; jamais plus de 2 joueurs.
-- Boutique : vraie fenêtre d'achat, reçus, prix et contrôle de pays jamais essayés (identifiants à 0) ;
-  avec `TestStore` et l'accès de Studio aux API, les achats d'essai vont dans la vraie sauvegarde.
-- Nexus (jusqu'à 60 créatures) jamais mesuré sur téléphone. Rythme réel des planètes 2 à 11 et gain
-  d'un rebirth à confirmer en jouant.
-- Studio n'affiche plus le bouton Rojo : `rojo build` puis rouvrir. Un module déjà chargé reste en
-  mémoire : pour relancer des tests modifiés sans rouvrir, en lancer une copie (`Tests:Clone()`).
-- Jamais vérifié : vrai téléphone, vraie sauvegarde, manette, texte anglais à l'écran.
+- Mode Auto : le 👍 ne peut être ni donné ni vérifié par un script ; `PromptSetFavorite` jamais
+  essayé, jeu pas publié.
+- Créatures : 3 au début (Terre ~1 min plus longue) ; « +1 créature » n'accélère pas leur arrivée.
+- Jamais essayés pour de vrai : classements, mesure dans le Creator Dashboard, bonus d'amis et
+  visites à plus de 2, boutique (identifiants à 0), téléphone, vraie sauvegarde, manette, anglais.
+- Avec `TestStore` et l'accès de Studio aux API, les achats d'essai vont dans la vraie sauvegarde.
+- Studio n'affiche plus le bouton Rojo : `rojo build` puis rouvrir (ou corriger un module
+  directement dans Studio par `execute_luau` pour une petite retouche).
 - À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité).
 
 ## Décisions récentes
 
-- 01/12 : Auto « tout » chasse aussi les créatures (la plus proche entre feuille et créature).
-  Le choix du mode n'est pas sauvegardé (« tout » à chaque partie).
-- 01/12 : créatures selon la part de planète complétée (minimum 3) ; vitesse d'apparition pareil,
-  même délai par créature qu'avant (2,5 s pour 8).
-- 01/12 : Auto bloqué tant que le favori n'est pas accepté (demande de l'utilisateur, prévenu que les
-  règles de Roblox interdisent de gonfler artificiellement les J'aime). Auto = pilote automatique
-  (vitesse normale), pas un ramassage à distance. Pas de rejoindre la communauté.
+- 01/12 : arbre en trop pas plus rare (ou échange refusé) = perdu ; l'arbre remplacé disparaît.
+- 01/12 : les arbres rangés restent liés à leur planète (seules les graines vont partout).
+- 01/12 : « Max » ne dépasse jamais 100 achats ; un seul message et un seul œuf montré.
+- 01/12 : jeu pas publié : on peut changer la sauvegarde librement (recycleurs → ramasseurs).
+- 01/12 : Auto « tout » chasse aussi les créatures ; mode Auto bloqué sans favori (prévenu des
+  règles de Roblox sur les J'aime).
 
 ## Historique
 
-- 28/11 : phases 0 à 3. 29/11 : phases 4 à 6 (sauvegardes v4, v5). 30/11 : phase 7 (sauvegarde v6).
-- 30/11 : récapitulatif de 20 vidéos de conseils (`docs/conseils-youtube.md`), cahier de la phase 8.
-- 01/12 : phase 8 (sauvegarde v7, mesure, amis, classements) validée, fusionnée et envoyée ; 186 tests.
-- 01/12 : mode Auto (J'aime + favori, pilote automatique), validé ; 192 tests.
-- 01/12 : réglages Auto (sans portail, au choix) et créatures selon l'avancement, validés, fusionnés
-  et envoyés ; 195 tests. Puis aide `TestTurbo`, validée et fusionnée ; 196 tests.
+- 28/11 : phases 0 à 3. 29/11 : phases 4 à 6 (sauvegardes v4, v5). 30/11 : phase 7 (v6).
+- 30/11 : récapitulatif de 20 vidéos de conseils (`docs/conseils-youtube.md`), cahier phase 8.
+- 01/12 : phase 8 (v7, mesure, amis, classements) envoyée ; mode Auto ; réglages Auto et créatures
+  selon l'avancement, envoyés ; aide `TestTurbo` ; 196 tests.
+- 01/12 : retours de jeu lot 1 (v8), fusionnés ; 200 tests.
