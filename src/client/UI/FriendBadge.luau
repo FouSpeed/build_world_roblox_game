@@ -1,6 +1,6 @@
 --!strict
--- Le bonus d'amis à l'écran : « 👥 +20 % » sous le voyage rapide, visible dès qu'un ami est sur
--- le serveur. Un appui montre qui est là et la règle du bonus.
+-- Le bonus d'amis à l'écran : « 👥 +20 % » sous le voyage rapide, toujours visible (« +0 % » sans
+-- ami sur le serveur). Un appui montre qui est là et la règle du bonus.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -25,7 +25,7 @@ function FriendBadge.new(): FriendBadge
 		listPanel.Visible = not listPanel.Visible
 	end)
 	button.TextSize = 24
-	button.Visible = false
+	button.Text = Locale.text("friends.badge", { n = 0 }) -- toujours visible, « +0 % » sans ami
 
 	listPanel = Kit.frame(root, UDim2.fromOffset(260, 150), UDim2.fromOffset(10, 404))
 	listPanel.Visible = false
@@ -34,6 +34,7 @@ function FriendBadge.new(): FriendBadge
 	title.TextColor3 = Color3.fromRGB(255, 170, 210)
 	local list = Kit.label(listPanel, UDim2.new(1, -16, 0, 70), UDim2.fromOffset(8, 34), 20)
 	list.TextYAlignment = Enum.TextYAlignment.Top
+	list.Text = Locale.text("friends.none")
 	local rule = Kit.label(listPanel, UDim2.new(1, -16, 0, 40), UDim2.fromOffset(8, 104), 16)
 	rule.TextColor3 = Kit.Colors.Soft
 	rule.Text = Locale.text("friends.rule", {
@@ -43,17 +44,13 @@ function FriendBadge.new(): FriendBadge
 
 	return {
 		set = function(_, names: { string }, percent: number)
-			button.Visible = #names > 0
 			button.Text = Locale.text("friends.badge", { n = percent })
-			list.Text = table.concat(names, "\n")
+			list.Text = if #names > 0 then table.concat(names, "\n") else Locale.text("friends.none")
 			-- Une ligne par ami (jusqu'à 7 sur un serveur de 8), puis la règle.
 			local lines = math.max(1, #names) * 22
 			list.Size = UDim2.new(1, -16, 0, lines)
 			rule.Position = UDim2.fromOffset(8, 40 + lines)
 			listPanel.Size = UDim2.fromOffset(260, 88 + lines)
-			if #names == 0 then
-				listPanel.Visible = false
-			end
 		end,
 	}
 end
