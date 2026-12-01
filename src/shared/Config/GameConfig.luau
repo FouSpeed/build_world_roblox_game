@@ -150,6 +150,7 @@ local GameConfig = {
 	BoardObstacle = 2.2, -- rayon du panneau des améliorations, sur chaque planète
 
 	DepositPerSecond = 30,
+	DepositPerSkillLevel = 0.25, -- « Composteurs rapides » : +25 % de vidage du sac par niveau
 	BuildInterval = 0.18, -- délai minimal entre deux tuiles posées par le joueur
 }
 

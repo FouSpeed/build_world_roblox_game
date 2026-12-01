@@ -53,6 +53,14 @@ function TreePage.page(actions: Actions): Window.Page
 			run = if room then run else function() end,
 		}
 	end
+	-- Une graine se plante même sans place : l'arbre tiré peut remplacer le plus faible.
+	local function seedButton(run: () -> ()): Window.Button
+		return {
+			text = Locale.text("button.plant"),
+			color = if room then Kit.Colors.Green else Kit.Colors.Orange,
+			run = run,
+		}
+	end
 
 	local rows: { Row } = { { title = Locale.text("trees.planted", { n = #trees, max = limit }) } }
 	if #trees > 0 then
@@ -63,11 +71,10 @@ function TreePage.page(actions: Actions): Window.Page
 		})
 	end
 
-	table.insert(rows, {
-		title = Locale.text("trees.seeds", {
-			planet = Locale.planetName(planet),
-		}),
-	})
+	table.insert(rows, { title = Locale.text("trees.seeds") })
+	if not room then
+		table.insert(rows, { key = "full", title = "", detail = Locale.text("trees.full") })
+	end
 	local seeds = 0
 	-- La graine du vide se plante sur toutes les planètes.
 	if data.voidSeeds > 0 then
@@ -86,14 +93,14 @@ function TreePage.page(actions: Actions): Window.Page
 			buttons = {
 				if blocked
 					then { text = Locale.text("button.plant"), color = Kit.Colors.Grey, run = function() end }
-					else plantButton(function()
+					else seedButton(function()
 						actions.plantSeed(StoreConfig.VoidSeed.Key)
 					end),
 			},
 		})
 	end
 	for _, seed in seedKinds() do
-		local count = data.seeds[PlayerData.seedKey(planet, seed)] or 0
+		local count = data.seeds[seed] or 0
 		if count > 0 then
 			seeds += 1
 			local fixed = Loot.rank(seed) > 0
@@ -105,7 +112,7 @@ function TreePage.page(actions: Actions): Window.Page
 					then Locale.text("shop.seeds.direct", { rarity = Locale.text(`rarity.{seed}`) })
 					else Locale.text("trees.seed.random"),
 				buttons = {
-					plantButton(function()
+					seedButton(function()
 						actions.plantSeed(seed)
 					end),
 				},
@@ -173,17 +180,10 @@ function TreePage.page(actions: Actions): Window.Page
 		end
 	end
 
-	local otherSeeds = 0
-	local prefix = PlayerData.seedPrefix(planet)
-	for key, count in data.seeds do
-		if string.sub(key, 1, #prefix) ~= prefix then
-			otherSeeds += count
-		end
-	end
-	if otherSeeds > 0 or elsewhere > 0 then
+	if elsewhere > 0 then
 		table.insert(rows, {
 			title = "",
-			detail = Locale.text("trees.elsewhere", { seeds = otherSeeds, trees = elsewhere }),
+			detail = Locale.text("trees.elsewhere", { trees = elsewhere }),
 		})
 	end
 

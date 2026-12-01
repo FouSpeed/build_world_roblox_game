@@ -27,7 +27,7 @@ export type Menus = {
 	skills: () -> (),
 	rebirth: () -> (),
 	reborn: () -> (), -- le rebirth (retour à la planète 1)
-	guests: () -> (),
+	settings: () -> (),
 	store: () -> (),
 	auto: () -> (), -- le mode Auto : la fenêtre qui le débloque, puis marche / arrêt
 }
@@ -39,7 +39,7 @@ export type SideButtons = {
 	animals: boolean, -- animaux et compétences, accessibles de partout
 	rebirth: boolean,
 	reborn: boolean,
-	guests: boolean, -- le réglage des visites, sur l'île
+	settings: boolean, -- les paramètres (visites, échange automatique)
 	highlight: string?,
 }
 
@@ -173,7 +173,7 @@ function Hud.new(menus: Menus): Hud
 	sideButton(3, "animals", Color3.fromRGB(170, 100, 220), menus.animals)
 	sideButton(4, "skills", Color3.fromRGB(35, 170, 175), menus.skills)
 	sideButton(5, "rebirth", Kit.Colors.Orange, menus.rebirth)
-	sideButton(6, "guests", Color3.fromRGB(225, 95, 155), menus.guests)
+	sideButton(6, "settings", Color3.fromRGB(225, 95, 155), menus.settings)
 	sideButton(7, "reborn", Color3.fromRGB(235, 180, 30), menus.reborn)
 
 	-- Boutons contextuels, en bas au centre, entre le joystick et le saut
@@ -350,7 +350,7 @@ function Hud.new(menus: Menus): Hud
 			sideButtonList.skills.Visible = shown.animals
 			sideButtonList.rebirth.Visible = shown.rebirth
 		sideButtonList.reborn.Visible = shown.reborn
-			sideButtonList.guests.Visible = shown.guests
+			sideButtonList.settings.Visible = shown.settings
 			for name, pulse in pulses do
 				if shown.highlight == name and sideButtonList[name].Visible then
 					if pulse.tween.PlaybackState ~= Enum.PlaybackState.Playing then

@@ -16,14 +16,28 @@ local Window = require(script.Parent.Parent.Window)
 
 local SkyShopPage = {}
 
-local function priceButton(price: number?, action: () -> ()): Window.Button
+-- Le prix (un achat) et « Max » (autant que les pièces le permettent) ; « Maximum » grisé
+-- quand tout est acheté.
+local function buyButtons(price: number?, action: string, arg: any?): { Window.Button }
 	if not price then
-		return { text = Locale.text("button.max"), color = Kit.Colors.Grey, run = function() end }
+		return { { text = Locale.text("button.max"), color = Kit.Colors.Grey, run = function() end } }
 	end
+	local color = if ClientState.data.coins >= price then Kit.Colors.Green else Kit.Colors.Grey
 	return {
-		text = Locale.text("price", { n = Locale.number(price) }),
-		color = if ClientState.data.coins >= price then Kit.Colors.Green else Kit.Colors.Grey,
-		run = action,
+		{
+			text = Locale.text("price", { n = Locale.number(price) }),
+			color = color,
+			run = function()
+				ClientState.send(action, arg)
+			end,
+		},
+		{
+			text = Locale.text("button.buyMax"),
+			color = color,
+			run = function()
+				ClientState.send("buyMax", action, arg)
+			end,
+		},
 	}
 end
 
@@ -48,11 +62,7 @@ function SkyShopPage.page(): Window.Page
 				key = "composter",
 				title = Locale.text("sky.composter", { level = machine.level }),
 				detail = rateText(machine.level) .. (if price then `  ⇒  {rateText(machine.level + 1)}` else ""),
-				buttons = {
-					priceButton(price, function()
-						ClientState.send("upgradeMachine", id)
-					end),
-				},
+				buttons = buyButtons(price, "upgradeMachine", id),
 			})
 		end
 	end
@@ -65,11 +75,7 @@ function SkyShopPage.page(): Window.Page
 		detail = if bagPrice
 			then Locale.text("sky.bag.next", { n = Economy.bagCapacityAt(data, data.bagLevel + 1) })
 			else Locale.text("sky.max"),
-		buttons = {
-			priceButton(bagPrice, function()
-				ClientState.send("upgradeBag")
-			end),
-		},
+		buttons = buyButtons(bagPrice, "upgradeBag"),
 	})
 
 	for _, upgrade in CreatureConfig.Upgrades do
@@ -79,11 +85,7 @@ function SkyShopPage.page(): Window.Page
 			key = key,
 			title = `{Locale.text(`sky.{key}`)} · {level}/{upgrade.MaxLevel}`,
 			detail = Locale.text(`sky.{key}.desc`),
-			buttons = {
-				priceButton(Economy.creatureUpgradePrice(data, key), function()
-					ClientState.send("upgradeCreature", key)
-				end),
-			},
+			buttons = buyButtons(Economy.creatureUpgradePrice(data, key), "upgradeCreature", key),
 		})
 	end
 	return { title = Locale.text("sky.title"), rows = rows }

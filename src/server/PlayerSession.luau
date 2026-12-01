@@ -13,6 +13,7 @@ local CubeSphere = require(Shared.Planet.CubeSphere)
 local Creatures = require(Shared.Game.Creatures)
 local Guests = require(Shared.Game.Guests)
 local Offline = require(Shared.Game.Offline)
+local BuyMax = require(Shared.Game.BuyMax)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local Store = require(Shared.Game.Store)
 local StoreConfig = require(Shared.Config.StoreConfig)
@@ -75,6 +76,18 @@ local PlayerSession = {}
 local function isInteger(value: any): boolean
 	return type(value) == "number" and value == value and value % 1 == 0 and math.abs(value) < 1e9
 end
+
+-- Les achats que « Max » peut répéter.
+local MAXABLE = {
+	upgradeMachine = true,
+	upgradeBag = true,
+	upgradeCreature = true,
+	buySeed = true,
+	buyEgg = true,
+	buyAnimal = true,
+	buyUpgrade = true,
+	buyAltar = true,
+}
 
 local function isName(value: any): boolean
 	return type(value) == "string" and #value <= MAX_TEXT
@@ -286,6 +299,7 @@ function PlayerSession.new(
 			altar = data.altar,
 			creatureUpgrades = data.creatureUpgrades,
 			autoUnlocked = data.autoUnlocked,
+			autoSwap = data.autoSwap,
 		}
 	end
 
@@ -624,7 +638,9 @@ function PlayerSession.new(
 		setZone(target)
 	end
 
-	local actions: { [string]: (any, any) -> () } = {
+	-- Les achats renvoient vrai s'ils ont réussi (pour « Max », qui les répète).
+	local actions: { [string]: (any, any) -> any }
+	actions = {
 		travel = function(target)
 			travel(target)
 		end,
@@ -675,40 +691,40 @@ function PlayerSession.new(
 		end,
 		upgradeMachine = function(id)
 			if isInteger(id) and onPlanet() then
-				sim:upgradeMachine(id)
+				return sim:upgradeMachine(id)
 			end
 		end,
 		upgradeBag = function()
 			if onPlanet() then
-				sim:upgradeBag()
+				return sim:upgradeBag()
 			end
 		end,
 		upgradeCreature = function(key)
 			if isName(key) and onPlanet() then
-				sim:upgradeCreature(key)
+				return sim:upgradeCreature(key)
 			end
 		end,
 		-- Œufs et graines : devant leur structure, sur l'île (une rareté choisie : devant n'importe
 		-- laquelle du même genre).
 		buySeed = function(seed)
 			if isName(seed) and (nearStand("seed", seed) or (sim.restricted and nearStand("seed"))) then
-				sim:buySeed(seed)
+				return sim:buySeed(seed)
 			end
 		end,
 		buyEgg = function(tier)
 			if isName(tier) and nearStand("egg", tier) then
-				sim:buyEgg(tier)
+				return sim:buyEgg(tier)
 			end
 		end,
 		buyAnimal = function(species)
 			if isName(species) and nearStand("egg") then
-				sim:buyAnimal(species)
+				return sim:buyAnimal(species)
 			end
 		end,
 		-- Améliorations des planètes : chez le marchand des planètes seulement.
 		buyUpgrade = function(key)
 			if isName(key) and nearPlanetMerchant() then
-				sim:buyUpgrade(key)
+				return sim:buyUpgrade(key)
 			end
 		end,
 		-- Compétences et animaux : de partout.
@@ -716,6 +732,14 @@ function PlayerSession.new(
 			if isName(key) then
 				sim:learn(key)
 			end
+		end,
+		learnMax = function(key)
+			if isName(key) then
+				sim:learnMax(key)
+			end
+		end,
+		learnAll = function()
+			sim:learnAll()
 		end,
 		equip = function(key)
 			if isName(key) then
@@ -741,7 +765,15 @@ function PlayerSession.new(
 		-- L'autel du rebirth : sur l'île, devant lui.
 		buyAltar = function(key)
 			if isName(key) and nearAltar() then
-				sim:buyAltar(key)
+				return sim:buyAltar(key)
+			end
+		end,
+		-- « Max » : le même achat, répété tant qu'il réussit (mêmes vérifications à chaque fois).
+		buyMax = function(name, arg)
+			if type(name) == "string" and MAXABLE[name] then
+				BuyMax.run(sim, function()
+					return actions[name](arg) == true
+				end)
 			end
 		end,
 		-- Le rebirth : de partout (le serveur vérifie que Nexus est assez remplie).
@@ -784,6 +816,22 @@ function PlayerSession.new(
 		removeTree = function(id)
 			if isInteger(id) and onPlanet() then
 				sim:removeTree(id)
+			end
+		end,
+		-- Plus de place : la graine est tirée, puis échange ou perte (voir TreeRules.plantExtra).
+		plantExtra = function(seed)
+			if isName(seed) and onPlanet() then
+				sim:plantExtra(seed)
+			end
+		end,
+		answerSwap = function(accept)
+			if type(accept) == "boolean" then
+				sim:answerSwap(accept)
+			end
+		end,
+		setAutoSwap = function(on)
+			if type(on) == "boolean" then
+				sim:setAutoSwap(on)
 			end
 		end,
 		-- Mode Auto : J'aime et favori acceptés dans la fenêtre du client.

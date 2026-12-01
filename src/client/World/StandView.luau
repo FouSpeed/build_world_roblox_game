@@ -38,6 +38,7 @@ type Stand = {
 	ringBase: CFrame?,
 	primary: ProximityPrompt?,
 	odds: ProximityPrompt?,
+	max: ProximityPrompt?,
 	busy: boolean,
 }
 
@@ -51,8 +52,13 @@ local function summary(outcomes: { Loot.Outcome }): string
 	return table.concat(parts, " · ")
 end
 
--- `open` : ouvrir ou acheter ; `odds` : montrer toutes les chances (avant l'achat).
-function StandView.setup(open: (kind: string, tier: string) -> (), odds: (kind: string, tier: string) -> ()): StandView
+-- `open` : ouvrir ou acheter ; `odds` : montrer toutes les chances (avant l'achat) ;
+-- `buyMax` : en acheter autant que possible.
+function StandView.setup(
+	open: (kind: string, tier: string) -> (),
+	odds: (kind: string, tier: string) -> (),
+	buyMax: (kind: string, tier: string) -> ()
+): StandView
 	local island = workspace:WaitForChild("Island")
 	local stands: { Stand } = {}
 	local clock = 0
@@ -105,6 +111,20 @@ function StandView.setup(open: (kind: string, tier: string) -> (), odds: (kind: 
 				odds(stand.kind, stand.tier)
 			end)
 			stand.odds = more
+			-- Une troisième : en acheter autant que les pièces le permettent.
+			local max = Instance.new("ProximityPrompt")
+			max.MaxActivationDistance = GameConfig.Reach.Merchant
+			max.RequiresLineOfSight = false
+			max.HoldDuration = 0
+			max.KeyboardKeyCode = Enum.KeyCode.R
+			max.GamepadKeyCode = Enum.KeyCode.ButtonX
+			max.UIOffset = Vector2.new(0, 140)
+			max.ActionText = Locale.text("prompt.buyMax")
+			max.Parent = counter
+			max.Triggered:Connect(function()
+				buyMax(stand.kind, stand.tier)
+			end)
+			stand.max = max
 		end
 		table.insert(stands, stand)
 	end
@@ -165,13 +185,16 @@ function StandView.setup(open: (kind: string, tier: string) -> (), odds: (kind: 
 						)
 					else
 						table.insert(lines, summary(Loot.rarityOutcomes(tier.Key)))
-						table.insert(lines, Locale.text("stand.seedPlanet", { planet = Locale.planetName(data.planet) }))
+						table.insert(lines, Locale.text("stand.seedAnywhere"))
 					end
 					prompt.ObjectText = `{name} · {Locale.text("price", { n = Locale.number(price) })}`
 					prompt.ActionText = Locale.text(if stand.kind == "egg" then "prompt.open" else "button.buy")
 				end
 				if stand.odds then
 					stand.odds.Enabled = not restricted
+				end
+				if stand.max then
+					stand.max.Enabled = not restricted
 				end
 				if stand.label then
 					stand.label.Text = table.concat(lines, "\n")

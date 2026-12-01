@@ -151,7 +151,14 @@ end
 
 local treeRadius = GameConfig.Tree.Kinds.basic.Obstacle
 
-local panels = Panels.new({
+-- Toutes les places d'arbres sont prises, là où le joueur plante.
+local function treesFull(): boolean
+	local _, trees = ClientState.plot()
+	return #trees >= Economy.treeLimit(ClientState.data)
+end
+
+local panels: Panels.Panels
+panels = Panels.new({
 	placeMachine = function(id)
 		for _, machine in ClientState.data.machines do
 			if machine.id == id then
@@ -160,7 +167,12 @@ local panels = Panels.new({
 		end
 	end,
 	plantSeed = function(seed)
-		startPlacing("plantSeed", seed, treeRadius)
+		if treesFull() then
+			stopActions()
+			panels:openPlantExtra(seed)
+		else
+			startPlacing("plantSeed", seed, treeRadius)
+		end
 	end,
 	plantTree = function(id, kind)
 		startPlacing("plantTree", id, GameConfig.Tree.Kinds[kind].Obstacle)
@@ -177,6 +189,9 @@ local seedBar = SeedBar.new(function(entry)
 		stopActions()
 	elseif entry.stored then
 		startPlacing("plantTree", entry.stored, GameConfig.Tree.Kinds[entry.kind :: string].Obstacle, entry.key)
+	elseif treesFull() then
+		stopActions()
+		panels:openPlantExtra(entry.seed :: string)
 	else
 		startPlacing("plantSeed", entry.seed, treeRadius, entry.key)
 	end
@@ -277,9 +292,9 @@ hud = Hud.new({
 		stopActions()
 		panels:openRebirthRun()
 	end,
-	guests = function()
+	settings = function()
 		stopActions()
-		panels:openGuests()
+		panels:openSettings()
 	end,
 	store = function()
 		stopActions()
@@ -952,6 +967,11 @@ local function buildPlanet(snapshot: any)
 					shopAnchor = standAt(kind, tier)
 					panels:openOdds({ egg = kind == "egg", tier = tier })
 				end
+			end, function(kind, tier)
+				if ClientState.zone == "island" and not ClientState.restricted and kind ~= "void" then
+					stopActions()
+					ClientState.send("buyMax", if kind == "egg" then "buyEgg" else "buySeed", tier)
+				end
 			end)
 			standView:refresh()
 		end)
@@ -988,6 +1008,11 @@ local function noticeText(event: any, current: PlanetView.PlanetView?): string
 		values = { resource = Locale.text(`resource.{values.resource}`) }
 	elseif values and values.pass then
 		values = { name = Locale.text(`store.{values.pass}.name`) }
+	elseif values and values.kind then
+		values = {
+			kind = Locale.text(`tree.{values.kind}`),
+			old = if values.old then Locale.text(`tree.{values.old}`) else nil,
+		}
 	end
 	return Locale.text(event.key, values)
 end
@@ -1168,6 +1193,8 @@ ClientState.connect({
 			else
 				showAnimal(title, event.species, 0)
 			end
+		elseif event.type == "swapOffer" then
+			panels:openSwap(event)
 		elseif event.type == "seedBought" then
 			if standView then
 				standView:sprout(event.seed)
@@ -1374,8 +1401,7 @@ local function placesLeft(): number
 	if current.item == "void" or current.key == "void" then
 		return data.voidSeeds
 	end
-	local planet = if ClientState.visit then ClientState.visit.planet else data.planet
-	return data.seeds[PlayerData.seedKey(planet, current.item)] or 0
+	return data.seeds[current.item] or 0
 end
 
 UserInputService.InputBegan:Connect(function(input, processed)
@@ -1558,6 +1584,7 @@ end
 local advice: Tutorial.Advice = { text = nil, target = nil, highlight = nil }
 local sinceInterface = INTERFACE_INTERVAL
 local sinceTrees = 0
+local announcedDone: number? = nil -- planète dont la fin a déjà été annoncée
 
 local function updateInterface()
 	local current = view
@@ -1586,6 +1613,11 @@ local function updateInterface()
 
 	-- Le décollage vers la planète suivante ; sur la planète 11, le niveau suivant.
 	local canRebirth = complete
+	-- Une fois par planète (ou par niveau de Nexus) et par partie : une fenêtre le dit.
+	if complete and not busy and not guest and announcedDone ~= ClientState.data.planet then
+		announcedDone = ClientState.data.planet
+		panels:openPlanetDone()
+	end
 	hud:rebirthLabel(Locale.text(
 		if PlanetCatalog.coreLevel(ClientState.data.planet) then "button.coreLevel" else "button.rebirth"
 	))
@@ -1608,7 +1640,7 @@ local function updateInterface()
 		animals = not busy,
 		rebirth = canRebirth and not busy and not guest,
 		reborn = canReborn,
-		guests = ClientState.zone == "island" and not busy,
+		settings = not busy,
 		highlight = advice.highlight or (if canReborn then "reborn" else nil),
 	})
 	hud:context(contextButtons())

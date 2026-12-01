@@ -93,6 +93,39 @@ suite:test("un point dépensé l'est pour toujours, dans la limite du niveau max
 	return nil
 end)
 
+suite:test("« Max » et « Tout répartir » dépensent tous les points, sans dépasser les maximums", function()
+	local sim = Helpers.newSim()
+	check(sim:learnMax("greenHands") == 0 and sim:learnAll() == 0, "sans point")
+	give(sim, 3)
+	check(sim:learnMax("inconnue") == 0, "compétence inconnue")
+	check(sim:learnMax("greenHands") == 3 and sim.data.skills.greenHands == 3, "Max avec 3 points")
+	give(sim, 10)
+	check(sim:learnMax("greenHands") == 2 and sim.data.skills.greenHands == 5, "Max s'arrête au maximum")
+	check(Skills.points(sim.data) == 8, "points restants après Max")
+	check(sim:learnAll() == 8 and Skills.points(sim.data) == 0, "Tout répartir dépense tout")
+	for _, skill in SkillConfig.Skills do
+		local level = Skills.level(sim.data, skill.Key)
+		check(level <= Skills.maxLevel(sim.data, skill.Key), `{skill.Key} au-delà du maximum`)
+		check(skill.Key == "greenHands" or level == 1, `{skill.Key} : répartition inégale ({level})`)
+	end
+	-- Plus de points que de place : tout est au maximum, le reste attend.
+	give(sim, 100)
+	sim:learnAll()
+	for _, skill in SkillConfig.Skills do
+		check(Skills.level(sim.data, skill.Key) == Skills.maxLevel(sim.data, skill.Key), `{skill.Key} pas au maximum`)
+	end
+	check(Skills.points(sim.data) > 0, "points gardés quand tout est plein")
+	return nil
+end)
+
+suite:test("« Composteurs rapides » vide aussi le sac plus vite", function()
+	local sim = Helpers.newSim()
+	check(close(PlanetSim.depositRate(sim.data), GameConfig.DepositPerSecond), "vitesse de départ")
+	learn(sim, "fastComposters", 4)
+	check(close(PlanetSim.depositRate(sim.data), GameConfig.DepositPerSecond * 2), "+25 % par niveau")
+	return nil
+end)
+
 suite:test("chaque renaissance garde les compétences et relève le maximum de 5", function()
 	local sim = Helpers.newSim()
 	learn(sim, "greenHands", 5)
@@ -115,7 +148,7 @@ suite:test("les places d'arbres vont de 15 à 20, puis 40 après quatre renaissa
 	local sim = Helpers.newSim()
 	check(Economy.treeLimit(sim.data) == 15, "limite de départ")
 	Helpers.fill(sim, 50) -- de la place pour quarante arbres espacés
-	sim.data.seeds["1:simple"] = 30
+	sim.data.seeds.simple = 30
 	for _ = 2, 15 do
 		check(Helpers.plantSeed(sim, "simple"), "plantation")
 	end

@@ -22,7 +22,7 @@ local suite = Harness.suite("Planètes terminées")
 -- Une partie qui vient de renaître : la Terre est terminée, avec un arbre épique en plus.
 local function reborn(seed: number?): PlanetSim.Sim
 	local sim = Helpers.newSim(seed)
-	sim.data.seeds["1:epic"] = 1
+	sim.data.seeds.epic = 1
 	Helpers.plantSeed(sim, "epic")
 	Helpers.fill(sim, 0)
 	assert(sim:rebirth(), "renaissance")
@@ -147,7 +147,7 @@ suite:test("on plante et on enlève des arbres sur une planète terminée, sans 
 	local data = sim.data
 	local past = data.history[1]
 	local current = #data.trees
-	data.seeds = { ["1:rare"] = 1, ["2:rare"] = 1 }
+	data.seeds = { rare = 2 }
 	data.coins = 1e6
 	sim:enterVisit(1)
 	local tile, stand = visitSpot(sim)
@@ -158,7 +158,7 @@ suite:test("on plante et on enlève des arbres sur une planète terminée, sans 
 	check(sim:pickUpMachine(data.machines[1].id) == false, "machine reprise")
 	check(sim:plantSeed("rare", tile, stand), "plantation")
 	check(#past.trees == 3 and #data.trees == current, "mauvaise planète")
-	check(data.seeds["1:rare"] == nil and data.seeds["2:rare"] == 1, "mauvaise graine")
+	check(data.seeds.rare == 1, "graine non consommée")
 	local other, from = visitSpot(sim)
 	check(sim:plantSeed("simple", other, from) == false, "graine absente")
 	local planted = past.trees[3]
@@ -177,11 +177,12 @@ suite:test("les graines de la planète terminée ne tombent que sur place", func
 	local ok, problem = pcall(function()
 		LootConfig.Drop.Chance = 1
 		local sim = reborn()
+		-- Graines tombées des arbres de la planète terminée (et pas de la planète en cours).
 		local function earthSeeds(): number
 			local total = 0
-			for key, count in sim.data.seeds do
-				if string.sub(key, 1, 2) == "1:" then
-					total += count
+			for _, event in sim:drain() do
+				if event.type == "seed" and event.visit then
+					total += 1
 				end
 			end
 			return total

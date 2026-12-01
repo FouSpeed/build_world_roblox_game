@@ -75,18 +75,17 @@ function TreeRules.dropLeaf(sim: Sim, tree: PlayerData.Tree): boolean
 	return true
 end
 
-function TreeRules.addSeeds(data: PlayerData.Data, planet: number, seed: string, count: number)
-	local key = PlayerData.seedKey(planet, seed)
-	local total = (data.seeds[key] or 0) + count
-	data.seeds[key] = if total > 0 then total else nil
+-- Les graines ne sont liées à aucune planète : on les plante où l'on veut.
+function TreeRules.addSeeds(data: PlayerData.Data, seed: string, count: number)
+	local total = (data.seeds[seed] or 0) + count
+	data.seeds[seed] = if total > 0 then total else nil
 end
 
-function TreeRules.seedCount(data: PlayerData.Data, planet: number, seed: string): number
-	return data.seeds[PlayerData.seedKey(planet, seed)] or 0
+function TreeRules.seedCount(data: PlayerData.Data, seed: string): number
+	return data.seeds[seed] or 0
 end
 
--- Chaque feuille tombée peut faire tomber une graine de la planète de l'arbre, qui va dans
--- l'inventaire.
+-- Chaque feuille tombée peut faire tomber une graine, qui va dans l'inventaire.
 function TreeRules.rollSeed(sim: Sim, tree: PlayerData.Tree, planet: number)
 	local chance = LootConfig.Drop.Chance
 		* PlanetUpgrades.factor(sim.data, "seeds")
@@ -96,7 +95,7 @@ function TreeRules.rollSeed(sim: Sim, tree: PlayerData.Tree, planet: number)
 	end
 	local level = Economy.levelOf(sim.data, tree)
 	local seed = Loot.pick(Loot.dropOutcomes(tree.kind, level), sim.random).key
-	TreeRules.addSeeds(sim.data, planet, seed, 1)
+	TreeRules.addSeeds(sim.data, seed, 1)
 	SimCore.emit(sim, { type = "seed", seed = seed, tile = tree.tile, visit = planet ~= sim.data.planet })
 	SimCore.emit(sim, { type = "inventory" })
 end
@@ -133,9 +132,8 @@ function TreeRules.ensureTree(sim: Sim)
 	if data.voidSeeds > 0 and not sim.restricted then
 		return
 	end
-	local prefix = PlayerData.seedPrefix(data.planet)
-	for key, count in data.seeds do
-		if count > 0 and string.sub(key, 1, #prefix) == prefix then
+	for _, count in data.seeds do
+		if count > 0 then
 			return
 		end
 	end
@@ -154,7 +152,7 @@ local function pay(sim: Sim, price: number): boolean
 	return true
 end
 
--- Achat d'une graine pour la planète en cours : au hasard (`seed` est un type de graine), ou,
+-- Achat d'une graine, plantable partout : au hasard (`seed` est un type de graine), ou,
 -- pour les joueurs sans tirage au sort, d'une rareté choisie (`seed` est une rareté).
 function TreeRules.buy(sim: Sim, seed: string): boolean
 	local price: number? = nil
@@ -167,7 +165,7 @@ function TreeRules.buy(sim: Sim, seed: string): boolean
 	if not price or not pay(sim, price) then
 		return false
 	end
-	TreeRules.addSeeds(sim.data, sim.data.planet, seed, 1)
+	TreeRules.addSeeds(sim.data, seed, 1)
 	SimCore.notice(sim, "notice.seedBought", { seed = seed })
 	SimCore.emit(sim, { type = "seedBought", seed = seed }) -- la graine germe sur sa structure
 	SimCore.emit(sim, { type = "inventory" })
@@ -189,42 +187,152 @@ local function plant(sim: Sim, id: number, tile: number, kind: string, growth: n
 	changed(sim)
 end
 
--- Plante une graine de la planète où est le joueur, ou une graine du vide : c'est ici que se
+-- Dépense la graine (déjà vérifiée) et tire la sorte de l'arbre : c'est ici que se décide sa
+-- rareté.
+local function roll(sim: Sim, seed: string): string
+	local data = sim.data
+	if seed == StoreConfig.VoidSeed.Key then
+		data.voidSeeds -= 1
+		return Loot.pick(Store.voidOutcomes(), sim.random).key
+	end
+	TreeRules.addSeeds(data, seed, -1)
+	if Loot.rank(seed) > 0 then
+		return seed -- graine d'une rareté choisie
+	end
+	return Loot.pick(Loot.rarityOutcomes(seed), sim.random).key
+end
+
+-- Vrai si le joueur a cette graine et qu'elle peut être plantée.
+local function hasSeed(sim: Sim, seed: string): boolean
+	local data = sim.data
+	if seed == StoreConfig.VoidSeed.Key then
+		if sim.restricted then
+			SimCore.notice(sim, "notice.voidBlocked") -- gardée, mais pas plantable
+			return false
+		end
+		return data.voidSeeds >= 1
+	end
+	return TreeRules.seedCount(data, seed) >= 1 and (Loot.rank(seed) > 0 or Loot.tier(seed) ~= nil)
+end
+
+-- Plante une graine (sur n'importe quelle planète), ou une graine du vide : c'est ici que se
 -- décide la rareté de l'arbre.
 function TreeRules.plantSeed(sim: Sim, seed: string, tile: number, playerUp: Vector3?, anywhere: boolean?): boolean
 	local data = sim.data
-	local planet = plot(sim)
-	local void = seed == StoreConfig.VoidSeed.Key
-	if void and sim.restricted then
-		SimCore.notice(sim, "notice.voidBlocked") -- gardée, mais pas plantable
-		return false
-	end
-	local count = if void then data.voidSeeds else TreeRules.seedCount(data, planet, seed)
-	if count < 1 or limitReached(sim) then
-		return false
-	end
-	local fixed = Loot.rank(seed) > 0
-	if not void and not fixed and not Loot.tier(seed) then
+	if not hasSeed(sim, seed) or limitReached(sim) then
 		return false
 	end
 	if not SimCore.canPlaceAt(sim, tile, GameConfig.Tree.Kinds.basic.Obstacle, playerUp, anywhere) then
 		return false
 	end
-	local kind = seed
-	if void then
-		kind = Loot.pick(Store.voidOutcomes(), sim.random).key
-		data.voidSeeds -= 1
-	else
-		if not fixed then
-			kind = Loot.pick(Loot.rarityOutcomes(seed), sim.random).key
-		end
-		TreeRules.addSeeds(data, planet, seed, -1)
-	end
+	local kind = roll(sim, seed)
 	local id = data.nextTreeId
 	data.nextTreeId += 1
 	plant(sim, id, tile, kind, 0)
 	SimCore.emit(sim, { type = "planted", kind = kind, tile = tile })
 	return true
+end
+
+-- Rang d'un arbre : basique 0, puis de commun à céleste, l'arbre unique au-dessus de tout.
+function TreeRules.rank(kind: string): number
+	if kind == "unique" then
+		return #LootConfig.Rarities + 1
+	end
+	return Loot.rank(kind)
+end
+
+-- L'arbre le plus faible d'une liste : le moins rare, et à rareté égale le plus jeune.
+function TreeRules.weakestOf(trees: { PlayerData.Tree }): PlayerData.Tree?
+	local worst: PlayerData.Tree? = nil
+	for _, tree in trees do
+		local current = worst
+		if not current then
+			worst = tree
+		else
+			local mine, theirs = TreeRules.rank(tree.kind), TreeRules.rank(current.kind)
+			if mine < theirs or (mine == theirs and tree.birth > current.birth) then
+				worst = tree
+			end
+		end
+	end
+	return worst
+end
+
+-- L'arbre le plus faible là où est le joueur.
+function TreeRules.weakest(sim: Sim): PlayerData.Tree?
+	local _, trees = plot(sim)
+	return TreeRules.weakestOf(trees)
+end
+
+-- Remplace l'arbre `target`, à sa place, par un jeune arbre `kind`. L'ancien est détruit.
+local function swap(sim: Sim, target: number, kind: string): boolean
+	local data = sim.data
+	local _, trees = plot(sim)
+	local timers = if sim.visit then sim.visit.treeTimers else sim.treeTimers
+	for index, tree in trees do
+		if tree.id == target then
+			local id = data.nextTreeId
+			data.nextTreeId += 1
+			trees[index] = { id = id, tile = tree.tile, kind = kind, birth = data.clock }
+			timers[target] = nil
+			if not sim.visit then
+				sim.reach[tree.tile] = nil
+			end
+			changed(sim)
+			SimCore.emit(sim, { type = "planted", kind = kind, tile = tree.tile })
+			SimCore.notice(sim, "notice.swapped", { kind = kind, old = tree.kind })
+			return true
+		end
+	end
+	return false
+end
+
+-- Planter alors qu'il n'y a plus de place : la graine est tirée. Plus rare que l'arbre le plus
+-- faible, le nouvel arbre peut prendre sa place (tout de suite avec le réglage « échange
+-- automatique », sinon le joueur choisit) ; sinon il est perdu.
+function TreeRules.plantExtra(sim: Sim, seed: string): boolean
+	local data = sim.data
+	local _, trees = plot(sim)
+	if #trees < Economy.treeLimit(data) or not hasSeed(sim, seed) then
+		return false
+	end
+	local weakest = TreeRules.weakest(sim)
+	if not weakest then
+		return false
+	end
+	local kind = roll(sim, seed)
+	sim.swapOffer = nil
+	SimCore.emit(sim, { type = "inventory" })
+	if TreeRules.rank(kind) <= TreeRules.rank(weakest.kind) then
+		SimCore.notice(sim, "notice.extraLost", { kind = kind })
+		return true
+	end
+	if data.autoSwap then
+		return swap(sim, weakest.id, kind)
+	end
+	sim.swapOffer = { kind = kind, target = weakest.id }
+	SimCore.emit(sim, {
+		type = "swapOffer",
+		kind = kind,
+		old = weakest.kind,
+		level = Economy.levelOf(data, weakest),
+	})
+	return true
+end
+
+-- Réponse du joueur à l'échange proposé : oui, l'arbre le plus faible est remplacé ; non, le
+-- nouvel arbre est perdu.
+function TreeRules.answerSwap(sim: Sim, accept: boolean): boolean
+	local offer = sim.swapOffer
+	if not offer then
+		return false
+	end
+	sim.swapOffer = nil
+	if accept and swap(sim, offer.target, offer.kind) then
+		return true
+	end
+	SimCore.notice(sim, "notice.extraLost", { kind = offer.kind })
+	return false
 end
 
 -- Replante un arbre de l'inventaire, avec son niveau.
@@ -296,10 +404,9 @@ local function toPlant(sim: Sim): { { stored: number?, seed: string? } }
 		table.insert(list, { stored = tree.id })
 	end
 	local seeds = {}
-	local prefix = PlayerData.seedPrefix(planet)
-	for key, count in data.seeds do
-		if count > 0 and string.sub(key, 1, #prefix) == prefix then
-			table.insert(seeds, string.sub(key, #prefix + 1))
+	for seed, count in data.seeds do
+		if count > 0 then
+			table.insert(seeds, seed)
 		end
 	end
 	local function quality(seed: string): number
@@ -314,7 +421,7 @@ local function toPlant(sim: Sim): { { stored: number?, seed: string? } }
 		return quality(a) > quality(b)
 	end)
 	for _, seed in seeds do
-		for _ = 1, TreeRules.seedCount(data, planet, seed) do
+		for _ = 1, TreeRules.seedCount(data, seed) do
 			table.insert(list, { seed = seed })
 		end
 	end

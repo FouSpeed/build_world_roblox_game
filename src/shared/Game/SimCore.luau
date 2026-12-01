@@ -85,6 +85,8 @@ export type Sim = {
 	starterWait: number, -- secondes avant qu'une dorée garantie partie revienne
 	occupied: { [number]: boolean }?,
 	centers: { [number]: Vector3 },
+	-- Arbre tiré sans place, plus rare que l'arbre `target` : en attente de la réponse du joueur.
+	swapOffer: { kind: string, target: number }?,
 }
 
 local SimCore = {}

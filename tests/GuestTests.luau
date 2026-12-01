@@ -356,7 +356,7 @@ suite:test("un visiteur ne peut rien modifier, ni chez l'autre ni par erreur che
 		data.coins = 1e8
 		data.blocks = 50
 		data.leaves = 5
-		data.seeds["1:simple"] = 3
+		data.seeds.simple = 3
 		data.resources.humus = 1e6
 		data.relics.coins = 1
 	end

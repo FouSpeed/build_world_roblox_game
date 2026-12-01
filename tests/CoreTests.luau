@@ -65,7 +65,7 @@ end)
 suite:test("monter de niveau : plus grande, presque vide, objets gardés, Éclats gagnés", function()
 	local sim = onCore()
 	local data = sim.data
-	data.seeds["11:simple"] = 1
+	data.seeds.simple = 1
 	check(Helpers.plantSeed(sim, "simple"), "plantation")
 	data.blocks, data.leaves = 7, 5
 	local trees = #data.trees
@@ -91,10 +91,9 @@ suite:test("monter de niveau : plus grande, presque vide, objets gardés, Éclat
 		announced = announced or (event.type == "coreLevel" and event.level == 2)
 	end
 	check(announced, "niveau non annoncé")
-	-- Les graines sont celles de Nexus, à tous les niveaux.
-	data.seeds[PlayerData.seedKey(data.planet, "simple")] = 2
-	check(data.seeds["11:simple"] == 2, "graines d'un autre niveau")
-	check(Helpers.plantSeed(sim, "simple"), "graine du niveau 1 refusée")
+	-- Les graines se plantent à tous les niveaux.
+	data.seeds.simple = 2
+	check(Helpers.plantSeed(sim, "simple"), "graine refusée au niveau 2")
 	-- Et la partie se recharge à l'identique.
 	local again = PlanetSim.new(HttpService:JSONDecode(HttpService:JSONEncode(data)), 1)
 	check(again.surface.placedCount == sim.surface.placedCount and again.data.planet == data.planet, "reprise")
