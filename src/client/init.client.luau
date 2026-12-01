@@ -447,10 +447,8 @@ local function showPedestals()
 	observatory:pedestals(open, placed)
 end
 
-local skyPage = 1 -- 1 : les planètes les plus récentes
-
--- Les planètes du ciel de l'observatoire : les terminées telles que le serveur les envoie,
--- celle en cours telle qu'elle est dessinée ici.
+-- Les planètes du ciel de l'observatoire, toutes d'un coup : les terminées telles que le serveur
+-- les envoie, celle en cours telle qu'elle est dessinée ici.
 local function showSky()
 	local shown = sky()
 	if not shown or (shown.own and ClientState.visit) then
@@ -462,11 +460,7 @@ local function showSky()
 		finished[past.planet] = past.trees
 	end
 	local planets: { ObservatoryView.Planet } = {}
-	local entries = Observatory.entries(shown.data.planet, shown.planets)
-	local pages = Observatory.pageCount(#entries)
-	skyPage = math.clamp(skyPage, 1, pages)
-	local onPage = Observatory.page(entries, skyPage)
-	for _, entry in onPage do
+	for _, entry in Observatory.entries(shown.data.planet, shown.planets) do
 		local name = Locale.planetName(entry.planet)
 		local tiles: { number }? = nil
 		if not entry.finished then
@@ -487,26 +481,6 @@ local function showSky()
 	end
 	observatory:show(shown.slot, planets, shown.clock())
 	showPedestals()
-
-	if pages == 1 then
-		hud:pages(nil)
-		return
-	end
-	local function turn(step: number): () -> ()
-		return function()
-			skyPage += step
-			card:close("observatory")
-			showSky()
-		end
-	end
-	local first, last = onPage[1].planet, onPage[#onPage].planet
-	hud:pages({
-		label = if first == last
-			then Locale.text("observatory.page.one", { n = first })
-			else Locale.text("observatory.pages", { first = first, last = last }),
-		older = if skyPage < pages then turn(1) else nil,
-		newer = if skyPage > 1 then turn(-1) else nil,
-	})
 end
 
 local function applyZone()
@@ -537,7 +511,6 @@ local function applyZone()
 	if not shown or arrived then
 		card:close("observatory")
 		observatory:hide()
-		hud:pages(nil)
 	end
 	local floor = ground()
 	current:setVisible(zone == "planet")
@@ -552,9 +525,6 @@ local function applyZone()
 	stopController()
 	if shown then
 		distant:hideAll()
-		if arrived then
-			skyPage = 1
-		end
 		showSky()
 		if arrived then
 			-- Le regard passe presque à l'horizontale, vers les planètes.

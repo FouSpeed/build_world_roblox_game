@@ -6,11 +6,14 @@ local RelicConfig = require(script.Parent.Parent.Config.RelicConfig)
 local Economy = require(script.Parent.Economy)
 local PlayerData = require(script.Parent.PlayerData)
 
--- Les planètes se montrent en arc, cinq à la fois ; au-delà, on change de page.
-local PER_PAGE = 5
-local SPACING = math.rad(22) -- entre deux planètes
-local DISTANCE = 520
-local ELEVATION = math.rad(5)
+-- Toutes les planètes se montrent d'un coup, en deux arcs l'un au-dessus de l'autre : les plus
+-- anciennes (et plus petites) en bas, les plus récentes au-dessus et un peu plus loin.
+local SINGLE_ROW = 6 -- jusque-là, un seul arc
+local GAP = math.rad(3.5) -- entre deux planètes voisines
+local ROWS = {
+	{ distance = 600, elevation = math.rad(3) },
+	{ distance = 720, elevation = math.rad(22) },
+}
 -- Les socles des reliques : à des places fixes, près du bord de la plateforme.
 local PEDESTAL_RADIUS = 27
 local PEDESTAL_SPACING = math.rad(20)
@@ -39,25 +42,33 @@ function Observatory.entries(planet: number, history: { { planet: number } }): {
 	return list
 end
 
--- Nombre de pages pour `count` planètes (une au moins).
-function Observatory.pageCount(count: number): number
-	return math.max(1, math.ceil(count / PER_PAGE))
-end
-
--- Les planètes d'une page. La page 1 montre les cinq plus récentes, la suivante les cinq
--- d'avant : seule la plus ancienne page peut en montrer moins.
-function Observatory.page(entries: { Entry }, page: number): { Entry }
-	local last = #entries - (page - 1) * PER_PAGE
-	local first = math.max(1, last - PER_PAGE + 1)
-	return table.move(entries, first, last, 1, {})
-end
-
--- Place de la planète numéro `index` sur les `count` d'une page, vue du centre de la
--- plateforme : de gauche à droite quand on regarde vers -Z.
-function Observatory.offset(index: number, count: number): Vector3
-	local azimuth = (index - (count + 1) / 2) * SPACING
-	local flat = math.cos(ELEVATION)
-	return Vector3.new(math.sin(azimuth) * flat, math.sin(ELEVATION), -math.cos(azimuth) * flat) * DISTANCE
+-- Place des planètes de rayons `radii` (dans l'ordre des entrées), vues de la plateforme : de
+-- gauche à droite quand on regarde vers -Z. Jusqu'à six, un seul arc ; au-delà, l'arc du bas
+-- prend la première moitié (une de plus si leur nombre est impair). Chaque arc est centré et
+-- ses planètes s'écartent selon leur taille.
+function Observatory.layout(radii: { number }): { Vector3 }
+	local count = #radii
+	local lower = if count <= SINGLE_ROW then count else math.ceil(count / 2)
+	local places: { Vector3 } = {}
+	for row, range in { { 1, lower }, { lower + 1, count } } do
+		local first, last = range[1], range[2]
+		local setting = ROWS[row]
+		local widths: { number } = {}
+		local total = GAP * math.max(0, last - first)
+		for index = first, last do
+			widths[index] = 2 * math.asin(math.min(1, radii[index] / setting.distance))
+			total += widths[index]
+		end
+		local flat = math.cos(setting.elevation)
+		local azimuth = -total / 2
+		for index = first, last do
+			local middle = azimuth + widths[index] / 2
+			places[index] = Vector3.new(math.sin(middle) * flat, math.sin(setting.elevation), -math.cos(middle) * flat)
+				* setting.distance
+			azimuth += widths[index] + GAP
+		end
+	end
+	return places
 end
 
 -- Place, au sol de la plateforme, du socle de la planète `planet` : en arc au bord, de gauche

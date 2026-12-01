@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CameraConfig = require(Shared.Config.CameraConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
@@ -107,23 +108,50 @@ suite:test("l'observatoire montre les planètes terminées puis celle en cours",
 	check(describe(2, { { planet = 1 }, { planet = 2 } }) == "1! 2!", "planète comptée une fois")
 end)
 
-suite:test("les planètes du ciel sont devant, au-dessus et sans se toucher", function()
-	local widest = 0
-	for _, kind in PlanetCatalog.Planets do
-		widest = math.max(widest, kind.Radius)
-	end
-	for count = 1, 5 do
-		for index = 1, count do
-			local place = Observatory.offset(index, count)
-			check(place.Y > 0 and place.Z < 0, `{count} planètes : la {index} n'est pas visible`)
-			check(place.Magnitude > 400, "planète trop proche")
-			for other = 1, index - 1 do
-				local gap = (place - Observatory.offset(other, count)).Magnitude
-				check(gap > widest * 2, `{count} planètes : {other} et {index} se touchent`)
-			end
+suite:test("toutes les planètes du ciel se voient d'un coup, sans se toucher", function()
+	-- Le pire cas : les planètes 1 à 10 puis la planète 11 à sa taille maximale.
+	local biggest = PlanetCatalog.get(PlanetCatalog.Count + 1)
+	for level = 2, 10 do
+		local kind = PlanetCatalog.get(PlanetCatalog.Count + level)
+		if kind.Radius > biggest.Radius then
+			biggest = kind
 		end
 	end
-	check(Observatory.offset(1, 2).X < 0 and Observatory.offset(2, 2).X > 0, "pas de gauche à droite")
+	local horizontal = math.rad(50) -- moitié du champ de vision, écran large
+	local vertical = math.rad(CameraConfig.FieldOfView / 2)
+	local LABEL = 24 + 12 -- le nom au-dessus de la planète
+	for count = 1, PlanetCatalog.Count + 1 do
+		local radii = {}
+		for index = 1, count - 1 do
+			radii[index] = PlanetCatalog.get(index).Radius
+		end
+		radii[count] = biggest.Radius
+		local places = Observatory.layout(radii)
+		check(#places == count, `{count} planètes : places manquantes`)
+		for index, place in places do
+			local radius = radii[index]
+			check(place.Z < 0 and place.Magnitude > 400, `{count} planètes : la {index} est mal placée`)
+			local side = math.atan2(math.abs(place.X), -place.Z) + math.asin(radius / place.Magnitude)
+			local top = math.asin((place.Y + radius + LABEL) / place.Magnitude)
+			check(side < horizontal and top < vertical, `{count} planètes : la {index} sort de l'écran`)
+			-- Le bord de la plateforme cache ce qui est plus bas que 9° environ sous le regard.
+			check(math.asin((place.Y - radius) / place.Magnitude) > -math.rad(8), `{count} planètes : la {index} trop basse`)
+			for other = 1, index - 1 do
+				local below, above = places[other], place
+				local gap = (above - below).Magnitude
+				check(gap > radius + radii[other] + 20, `{count} planètes : {other} et {index} se touchent`)
+				if above.Y > below.Y + 50 then
+					-- Le nom de celle du bas ne cache pas celle du haut.
+					local label = math.asin((below.Y + radii[other] + LABEL) / below.Magnitude)
+					local bottom = math.asin((above.Y - radius) / above.Magnitude)
+					check(bottom > label, `{count} planètes : le nom de la {other} cache la {index}`)
+				elseif math.abs(above.Y - below.Y) < 1 and other == index - 1 then
+					check(below.X < above.X, `{count} planètes : {other} et {index} pas de gauche à droite`)
+				end
+			end
+		end
+		check(count > 6 or math.abs(places[1].Y - places[count].Y) < 1, `{count} planètes : deux rangées`)
+	end
 end)
 
 suite:test("on désigne la planète que traverse le regard, la plus proche d'abord", function()
