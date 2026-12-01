@@ -5,14 +5,15 @@ Dernière mise à jour : 2 décembre 2026
 ## Où on en est
 
 - Phases **0 à 8**, mode Auto, aide `TestTurbo`, retours de jeu lots 1 et 2 (chantiers 1 à 10) validés,
-  dans `main` (sauvegarde **v12**, pas envoyés sur GitHub depuis `e514bab`). Tests : 213 réussis (01/12).
+  dans `main` (sauvegarde **v12**, pas envoyés sur GitHub depuis `e514bab`). Tests : 217 réussis (02/12).
 - Analyse du concept (`docs/analyse-jeu.md`) : **toutes les propositions validées** le 02/12.
+- Chantier 1 de la sortie, **qualité haute / basse**, validé ; branche `feature/qualite-graphique`
+  pas encore fusionnée (fusion à proposer).
 
 ## Prochaine étape : préparer la sortie (une branche et une session par chantier, dans cet ordre)
 
-1. **Qualité haute / basse** (ancien chantier 11, branche `feature/qualite-graphique`) : téléphone ou
-   ordinateur, vraie mesure sur téléphone ; observatoire ~14 000 pièces avec les 11 planètes.
-   Performances du lot 2 jamais essayées en jeu sans TestTurbo.
+1. ~~Qualité haute / basse~~ : faite et validée (Paramètres → Affichage). Mesure sur téléphone à
+   faire après la publication.
 2. **Simplifier ce qu'on voit** : chaque système apparaît quand il devient utile (marchand au premier
    décollage, arbre au premier rebirth…) ; moins de bonus mais plus forts, gros chiffres abrégés ;
    un seul mot pour le rebirth, cristaux cachés ou supprimés ; titre « Build a Planet ».
@@ -39,13 +40,15 @@ Dernière mise à jour : 2 décembre 2026
 - La Poussière d'étoile ne se voit qu'au marchand et en visite : pas de compteur à l'écran sinon.
 
 ## Décisions récentes
+- 02/12 : **qualité basse** = une pièce par tuile (4 sinon) et sans motifs, observatoire en grandes
+  tuiles (6 par arête). Basse par défaut sur appareil tactile ; choix gardé par type d'appareil
+  (`data.quality`, sans changer de version). Nexus : 12 300 → 5 100 pièces ; observatoire
+  15 900 → 6 600.
 - 02/12 : toutes les propositions de `docs/analyse-jeu.md` validées ; ordre ci-dessus.
 - 01/12 : **arbre de rebirth** (v12) : 1 point par rebirth, 22 cases à 1 point, quatre colonnes (plus
   de moulinet, il rappelait une croix gammée). Arbre complet : +5 % de vitesse par point gardé.
 - 01/12 : une seule ressource, la **Poussière d'étoile** (`data.stardust`, nombre à virgule), versée
   tout de suite. Le marchand garde ses 28 améliorations en onglets par planète (`Family`).
-- 01/12 : plus de recycleurs (v10 : ramasseurs, 5 feuilles au plus) ; une feuille peut en valoir
-  plusieurs (`value`). Déblocage selon `bestPlanet`.
 - 01/12 : Rojo marche (`rojo serve`) ; sans lui connecté, Studio garde un code à moitié à jour. Tests
   en mode Play (en Edit, `require` garde l'ancien code). Jeu pas publié : sauvegarde modifiable.
 
@@ -59,3 +62,5 @@ Dernière mise à jour : 2 décembre 2026
   performances, animaux v10, plantation une par une, observatoire sans pages) ; 209 tests.
 - 01/12 : lot 2, chantiers 8 (une seule ressource, v11), 9 (arbre de rebirth, v12) et 10 (« Poser
   auto ») ; 213 tests. Analyse du concept (`docs/analyse-jeu.md`).
+- 02/12 : propositions de l'analyse validées ; chantier 1 de la sortie (qualité haute / basse) ;
+  217 tests.
