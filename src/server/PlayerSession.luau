@@ -85,7 +85,6 @@ local MAXABLE = {
 	buySeed = true,
 	buyAnimal = true,
 	buyUpgrade = true,
-	buyAltar = true,
 }
 
 local function isName(value: any): boolean
@@ -288,7 +287,7 @@ function PlayerSession.new(
 			bestPlanet = data.bestPlanet,
 			reborn = data.reborn,
 			rebirthPoints = data.rebirthPoints,
-			altar = data.altar,
+			rebirthTree = data.rebirthTree,
 			creatureUpgrades = data.creatureUpgrades,
 			autoUnlocked = data.autoUnlocked,
 			autoSwap = data.autoSwap,
@@ -756,10 +755,10 @@ function PlayerSession.new(
 				sim:catch(id, planetUp())
 			end
 		end,
-		-- L'autel du rebirth : sur l'île, devant lui.
-		buyAltar = function(key)
+		-- L'arbre de rebirth : sur l'île, devant son panneau.
+		buyNode = function(key)
 			if isName(key) and nearAltar() then
-				return sim:buyAltar(key)
+				return sim:buyNode(key)
 			end
 		end,
 		-- « Max » : le même achat, répété tant qu'il réussit (mêmes vérifications à chaque fois).

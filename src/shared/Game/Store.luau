@@ -7,7 +7,7 @@
 local AnimalConfig = require(script.Parent.Parent.Config.AnimalConfig)
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local StoreConfig = require(script.Parent.Parent.Config.StoreConfig)
-local Altar = require(script.Parent.Altar)
+local RebirthTree = require(script.Parent.RebirthTree)
 local Loot = require(script.Parent.Loot)
 local PlayerData = require(script.Parent.PlayerData)
 
@@ -54,7 +54,7 @@ end
 function Store.maxActive(data: PlayerData.Data): number
 	return AnimalConfig.MaxActive
 		+ (if Store.owns(data, "animals") then StoreConfig.ExtraAnimals else 0)
-		+ Altar.bonus(data, "animals") -- les places achetées à l'autel du rebirth
+		+ RebirthTree.bonus(data, "animals") -- les places prises dans l'arbre de rebirth
 end
 
 -- Rayon dans lequel le joueur ramasse feuilles et sacs de ressource.

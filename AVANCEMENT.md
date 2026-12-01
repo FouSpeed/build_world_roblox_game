@@ -5,19 +5,18 @@ Dernière mise à jour : 1er décembre 2026
 ## Où on en est
 
 - Phases **0 à 8**, mode Auto, aide `TestTurbo` et **retours de jeu (lot 1)** validés, dans `main`
-  (pas envoyés sur GitHub depuis `e514bab`). Tests : 208 réussis (01/12).
-- Lot 2 : chantiers 1 à 7 dans `main`. Chantier 8 fait sur `feature/ressource-unique` (sauvegarde
-  **v11**), **à essayer par l'utilisateur** avant la fusion.
+  (pas envoyés sur GitHub depuis `e514bab`). Tests : 212 réussis (01/12).
+- Lot 2 : chantiers 1 à 9 dans `main` (sauvegarde **v12**). L'arbre de rebirth est fusionné sans
+  avoir été essayé en jeu : à essayer.
 
 ## Prochaine étape : retours lot 2 (une branche et une session par chantier, dans cet ordre)
 
 1-7. ~~Barre de graines, structures E / R / T, œufs et graines par planète, performances,
    animaux, plantation une par une, observatoire~~ : faits. Performances pas essayées en jeu
    sans TestTurbo.
-8. ~~Une seule ressource~~ : faite, à essayer (marchand, visite d'une planète terminée, Nexus).
-9. **Arbre de rebirth** à la place de l'autel : 1 point par rebirth, racine puis cases voisines
-   (bonus de l'autel, plus d'animaux sur la planète, vitesse et portée de pose des blocs,
-   composteurs en plus…). Règle aussi le premier rebirth où rien n'est achetable.
+8. ~~Une seule ressource~~ : faite.
+9. ~~Arbre de rebirth~~ : fait, à essayer (panneau du lobby, achat des cases, composteur en plus
+   à poser depuis « Machines »). Dessin du panneau jamais vu en jeu.
 10. Tout à la fin : réglage **qualité haute / basse** (téléphone ou ordinateur). Penser à
    l'observatoire : ~14 000 pièces avec les 11 planètes.
 
@@ -37,13 +36,13 @@ Ensuite : graphismes, puis boutique (l'utilisateur crée 4 pass et 2 produits, `
 - La Poussière d'étoile ne se voit qu'au marchand et en visite : pas de compteur à l'écran sinon.
 
 ## Décisions récentes
-
+- 01/12 : **arbre de rebirth** (v12) sur le panneau de l'ancien autel : 1 point par rebirth, 22 cases
+  à 1 point (racine +10 % vitesse, branches Vitesse, Animaux, Construction, Planète, en moulinet).
+  Arbre complet : +5 % de vitesse par point gardé. Les achats de l'autel sont rendus en points.
 - 01/12 : une seule ressource, la **Poussière d'étoile** (planètes terminées et niveaux de Nexus),
   versée tout de suite (`data.stardust`, nombre à virgule). Plus de sacs ; les ramasseurs restent sur
   la planète en cours. Le marchand garde ses 28 améliorations en onglets par planète (`Family`).
 
-- 01/12 : planète pleine, « Planter tout » tire une graine toutes les 0,8 s, la meilleure d'abord ;
-  échange auto immédiat, sinon une question qui met la suite en pause. Le bouton devient « Arrêter ».
 - 01/12 : plus de recycleurs (v10 : devenus ramasseurs) ; un ramasseur porte 5 feuilles au plus.
   Une feuille peut en valoir plusieurs (`value`). Déblocage selon `bestPlanet`.
 - 01/12 : Rojo marche (`rojo serve`) ; tests en mode Play (en Edit, `require` garde l'ancien code) ;
@@ -57,4 +56,4 @@ Ensuite : graphismes, puis boutique (l'utilisateur crée 4 pass et 2 produits, `
 - 01/12 : retours lot 1 (v8 ; arbre en trop, « Max » ≤ 100, arbres rangés liés à leur planète).
 - 01/12 : lot 2, chantiers 1 à 7 (barre de graines, structures E / R / T, œufs et graines par
   planète v9, performances, animaux v10, plantation une par une, observatoire sans pages) ; 209 tests.
-- 01/12 : lot 2, chantier 8 (une seule ressource, v11) ; 208 tests.
+- 01/12 : lot 2, chantiers 8 (une seule ressource, v11) et 9 (arbre de rebirth, v12) ; 212 tests.

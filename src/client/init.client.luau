@@ -18,7 +18,7 @@ local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local SphereMath = require(Shared.Planet.SphereMath)
-local Altar = require(Shared.Game.Altar)
+local RebirthTree = require(Shared.Game.RebirthTree)
 local Autopilot = require(Shared.Game.Autopilot)
 local Economy = require(Shared.Game.Economy)
 local FriendBonus = require(Shared.Game.FriendBonus)
@@ -69,7 +69,7 @@ local PlanetView = require(script.World.PlanetView)
 local RelicModels = require(script.World.RelicModels)
 local StandView = require(script.World.StandView)
 local BoardView = require(script.World.BoardView)
-local AltarPage = require(script.UI.Pages.AltarPage)
+local RebirthTreeView = require(script.World.RebirthTreeView)
 local PlanetShopPage = require(script.UI.Pages.PlanetShopPage)
 local SkyShopPage = require(script.UI.Pages.SkyShopPage)
 
@@ -671,7 +671,7 @@ local function setAutoEgg(tier: string?)
 end
 -- Les panneaux : marchand des planètes et autel au lobby, améliorations dans le ciel.
 local upgradeBoard: BoardView.BoardView? = nil
-local altarBoard: BoardView.BoardView? = nil
+local altarBoard: RebirthTreeView.RebirthTreeView? = nil
 local planetShopTab: string? = nil
 -- Le panneau des améliorations de la planète, au sol près du portail.
 local planetBoardModel: Model? = nil
@@ -691,7 +691,7 @@ local function refreshBoards()
 	if altarBoard then
 		altarBoard:setVisible(island)
 		if island then
-			altarBoard:show(AltarPage.page())
+			altarBoard:refresh()
 		end
 	end
 	if planetBoard then
@@ -1012,7 +1012,7 @@ local function buildPlanet(snapshot: any)
 				planetShopTab = tab
 				refreshBoards()
 			end)
-			altarBoard = BoardView.new(altar)
+			altarBoard = RebirthTreeView.new(altar)
 			refreshBoards()
 		end)
 	end
@@ -1668,7 +1668,7 @@ local function updateInterface()
 		and not guest
 		and not visiting
 		and coreLevel ~= nil
-		and coreLevel - 1 >= Altar.requirement(ClientState.data.reborn + 1)
+		and coreLevel - 1 >= RebirthTree.requirement(ClientState.data.reborn + 1)
 	FriendBonus.set(ClientState.data, friendCount) -- une image complète peut remplacer les données
 	local zone = ClientState.zone
 	local here = if zone == "island" or zone == "observatory" then zone
@@ -1695,10 +1695,9 @@ local function updateInterface()
 	local position = rootPosition()
 	-- Un menu de marchand se ferme quand on s'en éloigne.
 	local opened = panels:current()
-	if opened == "shop" or opened == "planetShop" or opened == "altar" then
+	if opened == "shop" or opened == "planetShop" then
 		local merchant = if opened == "shop"
 			then shopAnchor or WorldConfig.Island.MerchantPosition
-			elseif opened == "altar" then WorldConfig.Island.AltarPosition
 			else WorldConfig.Island.PlanetMerchantPosition
 		if
 			ClientState.zone ~= "island"

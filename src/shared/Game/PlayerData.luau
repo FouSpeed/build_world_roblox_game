@@ -7,10 +7,12 @@
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local LootConfig = require(script.Parent.Parent.Config.LootConfig)
+local RebirthConfig = require(script.Parent.Parent.Config.RebirthConfig)
 local Guests = require(script.Parent.Guests)
+local RebirthTree = require(script.Parent.RebirthTree)
 local Resize = require(script.Parent.Resize)
 
-local VERSION = 11
+local VERSION = 12
 -- Taille des planètes des parties de la version 1, qui ne l'enregistraient pas.
 local V1_TILES_PER_EDGE = { 12, 14 }
 -- Machines retirées en version 6 (phase 7) : prix d'achat et de chaque niveau, remboursés.
@@ -89,10 +91,11 @@ export type Data = {
 	voidSeeds: number, -- graines du vide, plantables sur toutes les planètes
 	receipts: { string }, -- numéros des achats déjà donnés, pour ne jamais les donner deux fois
 	coreBest: number, -- planète 11 : plus haut niveau rempli
-	-- Rebirth (voir RebirthConfig) : retours à la planète 1, points à dépenser, autel.
+	-- Rebirth (voir RebirthConfig) : retours à la planète 1, points à dépenser, cases prises
+	-- dans l'arbre de rebirth.
 	reborn: number,
 	rebirthPoints: number,
-	altar: { [string]: number },
+	rebirthTree: { [string]: boolean },
 	creatureUpgrades: { [string]: number }, -- améliorations des créatures, en pièces
 	-- Phase 8 : la dorée garantie de la première partie est déjà attrapée (gardée au rebirth).
 	-- Le premier œuf au moins Rare se repère avec `eggsTotal == 0`.
@@ -151,7 +154,7 @@ function PlayerData.template(): Data
 		coreBest = 0,
 		reborn = 0,
 		rebirthPoints = 0,
-		altar = {},
+		rebirthTree = {},
 		creatureUpgrades = {},
 		starterGolden = false,
 		autoUnlocked = false,
@@ -184,6 +187,26 @@ function PlayerData.sameHome(origin: number, planet: number): boolean
 	return PlanetCatalog.home(origin) == PlanetCatalog.home(planet)
 end
 
+-- Donne les composteurs de l'arbre de rebirth qui manquent, dans le sac (à poser), au niveau
+-- du meilleur composteur. Renvoie le nombre donné.
+function PlayerData.giveComposters(data: Data): number
+	local wanted = 1 + RebirthTree.bonus(data, "composters")
+	local count, level = 0, 1
+	for _, machine in data.machines do
+		if machine.kind == "basic" then
+			count += 1
+			level = math.max(level, machine.level)
+		end
+	end
+	local given = 0
+	while count + given < wanted do
+		table.insert(data.machines, { id = data.nextMachineId, kind = "basic", level = level, tile = 0 })
+		data.nextMachineId += 1
+		given += 1
+	end
+	return given
+end
+
 -- Installe le joueur au début de la planète `index` : ce qui repart à zéro au décollage
 -- (feuilles et blocs) est remis ici, le reste n'est pas touché. Le composteur suit le joueur
 -- avec son niveau ; les pièces et l'amélioration du sac aussi.
@@ -212,6 +235,7 @@ function PlayerData.startPlanet(data: Data, index: number)
 		{ id = data.nextMachineId, kind = "basic", level = level, tile = CubeSphere.refId(kind.Composter, n) },
 	}
 	data.nextMachineId += 1
+	PlayerData.giveComposters(data)
 	data.trees = {
 		{ id = data.nextTreeId, tile = CubeSphere.refId(kind.Tree, n), kind = "basic", birth = data.clock },
 	}
@@ -315,7 +339,14 @@ function PlayerData.migrate(data: Data)
 	data.coreBest = data.coreBest or math.max(0, data.planet - PlanetCatalog.Count - 1)
 	data.reborn = data.reborn or 0
 	data.rebirthPoints = data.rebirthPoints or 0
-	data.altar = data.altar or {}
+	-- Version 11 → 12 : l'arbre de rebirth remplace l'autel. Ses achats sont rendus sous forme
+	-- de points : un par rebirth déjà fait.
+	if loaded < 12 then
+		data.rebirthTree = {}
+		data.rebirthPoints = data.reborn * RebirthConfig.PointsPerRebirth
+	end
+	old.altar = nil
+	data.rebirthTree = data.rebirthTree or {}
 	data.creatureUpgrades = data.creatureUpgrades or {}
 	-- Version 6 → 7 : la dorée garantie est pour les toutes nouvelles parties seulement.
 	if loaded < 7 then
