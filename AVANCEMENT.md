@@ -11,7 +11,7 @@ Dernière mise à jour : 1er décembre 2026
   barre « Aller à », bonus d'amis (`FriendBonus`, badge 👥 toujours visible), classements
   (`Leaderboards`), mesure des premières minutes (`Onboarding`, `[Mesure] …` dans le journal de Studio).
   Aides Studio `TestRare`, `TestComets`, `TestBoard` ; pense-bête `COMMANDES.md`.
-- **Mode Auto** validé par l'utilisateur, branche `feature/auto` (pas encore fusionnée) : bouton
+- **Mode Auto** validé, fusionné dans `main` et envoyé (`976a9ed`) : bouton
   🔒 Auto à côté de la Boutique ; fenêtre « 👍 Tu aimes le jeu ? Oui » + « ⭐ favori ? Oui »
   (`AutoUnlock`, vrai favori Roblox, simulé dans Studio) ; débloqué pour toujours (`autoUnlocked`,
   champ ajouté sans changer de version). Pilote automatique (`Autopilot`, module pur) : pose les blocs,
@@ -22,10 +22,21 @@ Dernière mise à jour : 1er décembre 2026
 
 ## Prochaine étape
 
-1. **Claude**, avec l'accord de l'utilisateur : fusionner `feature/auto` dans `main` (puis envoi sur
-   GitHub si demandé).
-2. **L'utilisateur** crée 4 pass et 2 produits sur Roblox (`README.md`, « Boutique Robux ») ; **Claude**
-   met leurs identifiants dans `StoreConfig.luau`, puis vraie fenêtre d'achat (`TestStore` retiré).
+Branche `feature/auto-reglages` déjà créée (seul ce carnet y est modifié). Dans l'ordre :
+
+1. **Mode Auto, portail** : le pilote entre parfois dans le portail et part sur la planète principale.
+   Il doit éviter le portail (comme les arbres et machines) et ne jamais changer de planète.
+2. **Mode Auto, au choix** : le joueur choisit ce qu'il automatise : poser les blocs ; ramasser les
+   feuilles et les recycler au composteur ; attraper les papillons (créatures) ; ou tout (mode actuel).
+3. **Créatures selon l'avancement** : aujourd'hui `Creatures.luau` fait cases posées ÷ 40, avec au
+   moins 8 (`MinCount`) et au plus 60. Sous 320 cases, c'est toujours 8 (sans doute toute
+   la Terre : à vérifier) : l'utilisateur ne voit pas de différence. Voulu : nombre et vitesse d'apparition proportionnels au
+   % de planète complétée (60 % ⇒ environ 3 fois plus qu'à 20 %), sur chaque planète. Revoir le
+   minimum (petit au début) et le maximum ; garder la limite de fluidité (60) et l'essayer sur le Nexus.
+4. **Graphismes** à améliorer (à préciser avec l'utilisateur) avant la boutique.
+5. Ensuite seulement, boutique : **l'utilisateur** crée 4 pass et 2 produits (`README.md`, « Boutique
+   Robux ») ; **Claude** met leurs identifiants dans `StoreConfig.luau`, vraie fenêtre d'achat
+   (`TestStore` retiré).
 
 ## Problèmes ouverts
 
@@ -44,6 +55,8 @@ Dernière mise à jour : 1er décembre 2026
 - À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité).
 
 ## Décisions récentes
+
+- 01/12 : graphismes et réglages du mode Auto avant les objets payants.
 
 - 01/12 : Auto bloqué tant que le favori n'est pas accepté (demande de l'utilisateur, prévenu que les
   règles de Roblox interdisent de gonfler artificiellement les J'aime). Auto = pilote automatique
