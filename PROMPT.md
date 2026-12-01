@@ -342,6 +342,7 @@ Chaque phase est terminée quand son critère est vérifié et que je l'ai valid
 | **5** | Visites entre joueurs et réglages d'accès | Test à plusieurs : les trois réglages fonctionnent et un visiteur ne peut rien modifier |
 | **6** | Boutique Robux | Achats testés en mode test, aucun pop-up |
 | **7** | Refonte (section 13), en six étapes testées une par une | Un nouveau joueur termine la Terre en 10 à 15 minutes ; chaque planète paraît plus rapide que la précédente ; un rebirth se fait et la planète 1 se refait nettement plus vite |
+| **8** | Jouer ensemble et première minute (section 14), en cinq étapes testées une par une | Un nouveau joueur attrape une créature dorée dans sa première minute ; une pluie de comètes réunit les joueurs d'un serveur de test sur l'île ; le bonus d'amis s'affiche et s'applique ; le panneau et la liste des joueurs montrent les bons scores ; les étapes des premières minutes partent vers Roblox ; la Terre reste à 10-15 minutes |
 
 ### Détail de la phase 0
 C'est le **plus gros risque** du projet.
@@ -367,6 +368,8 @@ C'est le **plus gros risque** du projet.
 Les questions sur la phase 6 sont tranchées dans les sections 6 et 9. Phase 7 : le nom de la planète 11,
 les créatures des planètes 6 à 11, les prix de l'autel et les valeurs chiffrées sont laissés à ton choix
 (à dire dans le compte rendu de l'étape).
+Phase 8 : les durées de fuite, le nombre de comètes par joueur et la place du panneau sur l'île
+sont laissés à ton choix (à dire dans le compte rendu de l'étape).
 
 ## 13. Phase 7 : un jeu plus rapide et plus gratifiant
 
@@ -526,3 +529,73 @@ les créatures des planètes 6 à 11, les prix de l'autel et les valeurs chiffr�
 4. Planète 11 à niveaux et Éclats de noyau.
 5. Rebirth et autel.
 6. Structures des œufs et des graines sur l'île ; réglage final du rythme.
+
+## 14. Phase 8 : jouer ensemble et vibrer dès la première minute
+
+**But** : tirer parti des conseils réunis dans `docs/conseils-youtube.md`. Donner envie de jouer avec ses
+amis, ajouter des moments d'excitation partagés et soigner les premières minutes, sans ralentir le jeu.
+Valeurs dans les fichiers de configuration ; celles marquées « choix de Claude » peuvent être réglées.
+
+### Premières minutes
+- **Première créature dorée garantie** dans la **première minute** de la toute première partie : elle
+  apparaît près du joueur sur la Terre, et le tutoriel la montre. Elle s'enfuit plus lentement que les
+  autres (15 s, choix de Claude).
+- **Premier œuf ouvert : au moins Rare**, une seule fois par joueur. Les joueurs concernés par les règles
+  sur l'aléatoire (section 6) ne sont pas concernés : ils choisissent déjà leur animal.
+- Les deux garanties sont gardées dans la sauvegarde : elles ne reviennent ni au décollage ni au rebirth.
+
+### Créatures rares qui s'enfuient
+- Une créature **dorée** s'enfuit **8 secondes** après son apparition, une **arc-en-ciel** après
+  **12 secondes** (choix de Claude). Les créatures normales ne bougent pas.
+- Avant de partir, elle **prévient** : elle tremble et ses étincelles s'accélèrent pendant les 3 dernières
+  secondes. Puis elle s'envole dans un petit nuage.
+- Les animaux ramasseurs peuvent toujours les attraper. Les gains hors ligne ne changent pas.
+- Vérifier avec le joueur automatique que le rythme de la Terre reste de 10 à 15 minutes.
+
+### Pluie de comètes (événement du serveur)
+- Toutes les **5 à 10 minutes** (au hasard), une **pluie de comètes** tombe sur l'**île commune** pendant
+  **30 secondes**.
+- **30 secondes avant**, tous les joueurs du serveur voient une annonce avec un compte à rebours et un
+  bouton **« Aller sur l'île »** qui les y emmène (y compris depuis l'observatoire ou une visite).
+- Les comètes deviennent des **créatures rares** (surtout dorées, quelques arc-en-ciel) qui se posent sur
+  l'île. **Chaque joueur a les siennes** : il ne voit et n'attrape que ses créatures, personne ne peut lui
+  en prendre. Tout le monde est pourtant ensemble sur l'île.
+- Environ **10 créatures par joueur** pendant la pluie (choix de Claude) ; leur valeur suit celle des
+  créatures de sa planète en cours (ou du niveau du Nexus). Elles disparaissent à la fin de la pluie.
+- Les animaux ramasseurs ne vont pas sur l'île : seuls les joueurs présents attrapent les comètes.
+- Le serveur décide des apparitions et vérifie chaque capture, comme pour les créatures des planètes.
+  Un visiteur ne perd rien : la pluie est sur l'île, pas sur une planète.
+
+### Bonus d'amis
+- **+10 % par ami Roblox présent sur le même serveur**, jusqu'à **3 amis (+30 %)**.
+- Il s'applique comme le bonus du rebirth : **vitesse** (feuilles, recyclage, animaux) et **pièces**. Il ne
+  compte pas hors ligne.
+- Une icône **« 👥 +20 % »** dans l'interface ; en la touchant, on voit le nom des amis présents. Un petit
+  message quand un ami arrive ou part.
+- Le serveur vérifie l'amitié (module `Friends`) à l'arrivée de chaque joueur et garde le résultat.
+
+### Classements
+- **Liste des joueurs** de Roblox (en haut à droite) : pour les joueurs du serveur, colonnes **Rebirths**
+  puis **Planète** (nom de la planète en cours, ou « Nexus 5 » sur la planète 11). Tri par rebirths.
+- **Grand panneau sur l'île**, bien visible depuis l'arrivée : le **top 10 de tous les joueurs du jeu**, en
+  deux colonnes : **Rebirths** et **plus haut niveau du Nexus**. Avatar, nom et score.
+- Les scores sont envoyés au rebirth, à chaque niveau du Nexus et à la sortie du jeu ; le panneau se met à
+  jour toutes les quelques minutes (limites de Roblox).
+
+### Mesure des premières minutes
+- Envoyer à Roblox (statistiques du Creator Dashboard) les **étapes de la première partie** : arrivée,
+  première feuille, premier bloc posé, première créature, premier œuf, 10 %, 25 %, 50 % et 100 % de la
+  Terre, premier décollage ; et le temps passé à 30 s, 1 min et 5 min.
+- Quelques événements utiles en plus : participation à une pluie de comètes, bonus d'amis actif.
+- Les chiffres ne seront visibles qu'une fois le jeu publié ; dans Studio, vérifier que les envois partent.
+
+### Sauvegardes
+- Nouveaux champs (garanties de départ, plus haut niveau du Nexus si absent) : **sauvegarde v7**, avec
+  conversion des sauvegardes v6.
+
+### Étapes de la phase 8
+1. Premières minutes (créature dorée, premier œuf) et créatures rares qui s'enfuient.
+2. Pluie de comètes.
+3. Bonus d'amis.
+4. Classements (liste des joueurs et panneau de l'île).
+5. Mesure des premières minutes.

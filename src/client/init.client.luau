@@ -20,6 +20,7 @@ local CubeSphere = require(Shared.Planet.CubeSphere)
 local SphereMath = require(Shared.Planet.SphereMath)
 local Altar = require(Shared.Game.Altar)
 local Economy = require(Shared.Game.Economy)
+local FriendBonus = require(Shared.Game.FriendBonus)
 local Guests = require(Shared.Game.Guests)
 local Loot = require(Shared.Game.Loot)
 local Observatory = require(Shared.Game.Observatory)
@@ -38,12 +39,17 @@ local MoveInput = require(script.MoveInput)
 local PlanetCamera = require(script.PlanetCamera)
 local PlanetCharacter = require(script.PlanetCharacter)
 local Card = require(script.UI.Card)
+local FriendBadge = require(script.UI.FriendBadge)
+local CometBanner = require(script.UI.CometBanner)
 local Hud = require(script.UI.Hud)
 local Panels = require(script.UI.Panels)
 local SeedBar = require(script.UI.SeedBar)
+local TravelBar = require(script.UI.TravelBar)
 local Tutorial = require(script.UI.Tutorial)
+local CometView = require(script.World.CometView)
 local DistantPlanets = require(script.World.DistantPlanets)
 local IslandView = require(script.World.IslandView)
+local LeaderboardView = require(script.World.LeaderboardView)
 local Models = require(script.World.Models)
 local ObservatoryView = require(script.World.ObservatoryView)
 local PlanetView = require(script.World.PlanetView)
@@ -100,6 +106,23 @@ local distant = DistantPlanets.new()
 local observatory = ObservatoryView.new()
 local arrow = Models.arrow()
 local card = Card.new()
+task.spawn(LeaderboardView.start) -- le classement de l'île, dès que l'île est là
+-- La pluie de comètes : mes comètes sur l'île (moi seul les vois) et le bandeau d'annonce.
+local cometFolder = Instance.new("Folder")
+cometFolder.Name = "MyComets"
+cometFolder.Parent = workspace
+local comets = CometView.new(cometFolder)
+local cometBanner = CometBanner.new(function()
+	ClientState.send("goIsland")
+end)
+local cometsAsked = false
+-- Bonus d'amis : les amis présents (le serveur les compte) et l'icône qui les montre.
+local friendBadge = FriendBadge.new()
+local friendCount = 0
+-- Voyage rapide entre l'île, l'observatoire et sa planète (le serveur vérifie et déplace).
+local travelBar = TravelBar.new(function(place: string)
+	ClientState.send("travelTo", place)
+end)
 
 local function stopActions()
 	placing = nil
@@ -896,7 +919,9 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 	elseif event.type == "animal" then
 		current.animals:move(event.index, event.from, event.to, event.duration)
 	elseif event.type == "creature" then
-		current.creatures:move(event.id, event.variant, event.from, event.to, event.duration)
+		current.creatures:move(event.id, event.variant, event.from, event.to, event.duration, event.life, event.starter)
+	elseif event.type == "creatureGone" and event.by == "flee" then
+		current.creatures:flee(event.id) -- une rare partie trop tôt
 	elseif event.type == "creatureGone" then
 		-- Elle file vers le joueur qui l'a eue (ou vers l'animal), en montrant ce qu'elle rapporte.
 		local toward = if event.by == "player" then attracted(event) else nil
@@ -912,7 +937,38 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 end
 
 ClientState.connect({
-	snapshot = buildPlanet,
+	snapshot = function(snapshot)
+		buildPlanet(snapshot)
+		-- Prêt : le serveur dit où en est la pluie de comètes (une seule fois).
+		if not cometsAsked then
+			cometsAsked = true
+			ClientState.send("joined")
+		end
+	end,
+	friends = function(names)
+		friendCount = #names
+		FriendBonus.set(ClientState.data, friendCount) -- vitesses et prix affichés comme au serveur
+		friendBadge:set(names, FriendBonus.percent(ClientState.data))
+	end,
+	comets = function(message)
+		if message.phase then
+			cometBanner:set(message.phase, message.left or 0)
+			if message.phase ~= "shower" then
+				comets:clear() -- la pluie est finie : les comètes restantes disparaissent
+			end
+		end
+		for _, comet in message.add or {} do
+			comets:add(comet.id, comet.variant, comet.position, comet.fall)
+		end
+		local gone = message.gone
+		if gone then
+			-- Elle file vers le joueur en montrant ce qu'elle rapporte.
+			local character = characterReady
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			local toward = if root and root:IsA("BasePart") then root.Position else nil
+			comets:remove(gone.id, toward, gone.value)
+		end
+	end,
 	-- Une image complète de celui qu'on visite : à l'arrivée, puis quand il change de lieu.
 	guestImage = function(image)
 		local guest = ClientState.guest :: ClientState.Guest
@@ -1233,6 +1289,17 @@ UserInputService.InputEnded:Connect(function(input, processed)
 	local press = presses[input]
 	presses[input] = nil
 	local current, character = view, controller
+	if press and not processed and ClientState.zone == "island" then
+		-- Sur l'île, un appui sur une de mes comètes l'attrape (le serveur vérifie la distance).
+		if os.clock() - press.time <= 0.35 and (input.Position - press.position).Magnitude <= 14 then
+			local ray = workspace.CurrentCamera:ScreenPointToRay(input.Position.X, input.Position.Y)
+			local id = comets:pick(ray)
+			if id then
+				ClientState.send("catchComet", id)
+			end
+		end
+		return
+	end
 	if not press or processed or not current or not character or ClientState.zone ~= "planet" then
 		return
 	end
@@ -1291,6 +1358,9 @@ local function planetTarget(target: string, current: PlanetView.PlanetView, from
 	end
 	if target == "creature" then
 		return current.creatures:nearest(from), 4
+	end
+	if target == "starter" then
+		return current.creatures:starter(), 4
 	end
 	local best, bestDot = nil :: Vector3?, -2
 	if target == "leaf" then
@@ -1398,7 +1468,9 @@ local function updateInterface()
 	-- Sur une planète terminée : ni tutoriel, ni machines, ni renaissance.
 	local visiting = ClientState.visit ~= nil
 	local complete = not visiting and ClientState.placed >= current.surface.totalCount
-	advice = Tutorial.advice()
+	-- La dorée garantie de la première partie passe avant tout le reste du tutoriel.
+	local starter = not visiting and ClientState.zone == "planet" and current.creatures:starter() ~= nil
+	advice = Tutorial.advice(starter)
 	local guest = ClientState.zone == "guest"
 	if guest or ClientState.zone == "observatory" then
 		advice = { text = nil, target = nil, highlight = nil } -- ne rien mettre devant les planètes
@@ -1424,6 +1496,12 @@ local function updateInterface()
 		and not visiting
 		and coreLevel ~= nil
 		and coreLevel - 1 >= Altar.requirement(ClientState.data.reborn + 1)
+	FriendBonus.set(ClientState.data, friendCount) -- une image complète peut remplacer les données
+	local zone = ClientState.zone
+	local here = if zone == "island" or zone == "observatory" then zone
+		elseif zone == "planet" and not visiting then "planet"
+		else ""
+	travelBar:update(here, not busy)
 	hud:sideButtons({
 		planet = ClientState.zone == "planet" and not busy,
 		machines = not visiting,
@@ -1463,6 +1541,8 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 	if standView then
 		standView:update(frameTime)
 	end
+	comets:update(frameTime)
+	cometBanner:update(frameTime, ClientState.zone == "island", comets:count())
 	local current = view
 	if not current then
 		return

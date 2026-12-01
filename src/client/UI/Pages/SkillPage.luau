@@ -1,6 +1,6 @@
 --!strict
--- « Compétences » : trois branches, un point par niveau. Un point dépensé l'est pour toujours :
--- le premier appui arme le bouton, le second confirme.
+-- « Compétences » : trois branches, un point par niveau. Un appui dépense un point, pour
+-- toujours (la page le rappelle en bas).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -25,8 +25,7 @@ local function current(key: string): string
 	return Locale.text("skills.now", { n = math.floor(Skills.bonus(data, key) * 100 + 0.5) })
 end
 
--- `armed` : compétence dont le bouton attend la confirmation.
-function SkillPage.page(branch: string, armed: string?, arm: (key: string) -> ()): Window.Page
+function SkillPage.page(branch: string): Window.Page
 	local data = ClientState.data
 	local points = Skills.points(data)
 	local rows: { Window.Row } = {
@@ -50,19 +49,12 @@ function SkillPage.page(branch: string, armed: string?, arm: (key: string) -> ()
 		if full then
 			button = { text = Locale.text("button.max"), color = Kit.Colors.Grey, run = function() end }
 		else
-			local waiting = armed == key
 			button = {
-				text = Locale.text(if waiting then "button.sure" else "button.learn"),
-				color = if points < 1 then Kit.Colors.Grey elseif waiting then Kit.Colors.Orange else Kit.Colors.Green,
+				text = Locale.text("button.learn"),
+				color = if points < 1 then Kit.Colors.Grey else Kit.Colors.Green,
 				run = function()
-					if points < 1 then
-						return
-					end
-					if waiting then
+					if points >= 1 then
 						ClientState.send("learn", key)
-						arm("")
-					else
-						arm(key)
 					end
 				end,
 			}

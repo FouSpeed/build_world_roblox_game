@@ -1,6 +1,8 @@
 --!strict
 -- Point d'entrée du serveur : monde commun, arrivée et départ des joueurs, boucle du jeu.
 
+local AnalyticsService = game:GetService("AnalyticsService")
+local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -13,8 +15,11 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
+local LeaderboardConfig = require(Shared.Config.LeaderboardConfig)
 local CoarsePlanet = require(Shared.Planet.CoarsePlanet)
 local StoreConfig = require(Shared.Config.StoreConfig)
+local CometShower = require(Shared.Game.CometShower)
+local FriendBonus = require(Shared.Game.FriendBonus)
 local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
 
@@ -22,7 +27,9 @@ local DataService = require(script.DataService)
 local Friends = require(script.Friends)
 local GuestHub = require(script.GuestHub)
 local IslandBuilder = require(script.IslandBuilder)
+local Leaderboards = require(script.Leaderboards)
 local ObservatoryBuilder = require(script.ObservatoryBuilder)
+local Onboarding = require(script.Onboarding)
 local Passes = require(script.Passes)
 local PlayerSession = require(script.PlayerSession)
 local Policy = require(script.Policy)
@@ -75,13 +82,167 @@ local profiles: { [Player]: any } = {}
 local taken: { [number]: Player } = {}
 
 local friends = Friends.cache(Friends.ask, os.clock)
-local hub = GuestHub.new(function(owner: Player, visitor: Player): boolean
+
+-- Vrai si les deux joueurs sont amis sur Roblox (réponse gardée en mémoire, voir Friends).
+local function areFriends(first: Player, second: Player): boolean
 	local forced = StudioTools.friends()
 	if forced ~= nil then
 		return forced
 	end
-	return friends(owner, visitor)
-end)
+	return friends(first, second)
+end
+
+-- Mesure des premières minutes : vers les statistiques de Roblox dans un jeu publié ; Studio ne
+-- peut rien envoyer, il écrit donc chaque envoi dans le journal pour vérifier qu'il part.
+local onboarding = Onboarding.new({
+	funnel = function(player: Player, step: number, name: string)
+		if RunService:IsStudio() then
+			print(`[Mesure] {player.Name} : étape {step} {name}`)
+			return
+		end
+		local ok, problem = pcall(function()
+			AnalyticsService:LogOnboardingFunnelStepEvent(player, step, name)
+		end)
+		if not ok then
+			warn(`Mesure : {problem}`)
+		end
+	end,
+	custom = function(player: Player, name: string, value: number)
+		if RunService:IsStudio() then
+			print(`[Mesure] {player.Name} : {name} ({value})`)
+			return
+		end
+		local ok, problem = pcall(function()
+			AnalyticsService:LogCustomEvent(player, name, value)
+		end)
+		if not ok then
+			warn(`Mesure : {problem}`)
+		end
+	end,
+})
+
+-- Numéro de la pluie en cours sur ce serveur, pour ne compter qu'une fois chaque participation.
+local showerCount, showerPhase = 0, "idle"
+local shower: CometShower.Shower
+
+local function noteShower()
+	if shower.phase == "shower" and showerPhase ~= "shower" then
+		showerCount += 1
+	end
+	showerPhase = shower.phase
+end
+
+-- La pluie de comètes de ce serveur, sur l'île commune (une seule pour tous).
+shower = CometShower.new({
+	position = function(session: PlayerSession.Session): Vector3?
+		return session:position()
+	end,
+	send = function(session: PlayerSession.Session, message: { [string]: any })
+		updateRemote:FireClient(session.player, message)
+	end,
+	paid = function(session: PlayerSession.Session)
+		session:flush()
+		noteShower()
+		onboarding:comet(session.player, showerCount)
+	end,
+})
+local hub = GuestHub.new(areFriends)
+
+-- Classements : le top 10 de tous les joueurs (panneau de l'île), publié pour les clients.
+local leaderboards = Leaderboards.new({
+	open = function(name: string): any
+		-- Les essais de Studio ne vont jamais dans le vrai classement.
+		return DataStoreService:GetOrderedDataStore(if RunService:IsStudio() then `{name}_Studio` else name)
+	end,
+	nameOf = function(userId: number): string
+		return Players:GetNameFromUserIdAsync(userId)
+	end,
+	publish = function(board: Leaderboards.Board)
+		ReplicatedStorage:SetAttribute("Leaderboard", HttpService:JSONEncode(board))
+	end,
+})
+
+-- Nom court de la planète pour la liste des joueurs : « Terre », « Nexus 5 ».
+local function shortPlanet(planet: number): string
+	local level = PlanetCatalog.coreLevel(planet)
+	if level then
+		return `Nexus {level}`
+	end
+	local kind = PlanetCatalog.get(planet)
+	return kind.Name or Locale.textFor("fr", `planet.{kind.Key}`)
+end
+
+-- Liste des joueurs de Roblox (en haut à droite) : rebirths, puis planète en cours.
+local function addStats(player: Player)
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	local rebirths = Instance.new("IntValue")
+	rebirths.Name = "Rebirths"
+	rebirths.Parent = stats
+	local planet = Instance.new("StringValue")
+	planet.Name = "Planète"
+	planet.Parent = stats
+	stats.Parent = player
+end
+
+-- Met la liste des joueurs à jour et garde les scores à envoyer au classement.
+local function updateStats(player: Player, session: PlayerSession.Session)
+	local data = session.sim.data
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		(stats :: any).Rebirths.Value = data.reborn
+		local planet = stats:FindFirstChild("Planète") :: StringValue?
+		if planet then
+			planet.Value = shortPlanet(data.planet)
+		end
+	end
+	leaderboards:submit(player.UserId, "rebirths", data.reborn)
+	leaderboards:submit(player.UserId, "nexus", data.coreBest)
+end
+
+-- Bonus d'amis : les amis présents de chaque joueur, tels qu'on les lui a montrés.
+local shownFriends: { [Player]: { string } } = {}
+
+local function contains(list: { string }, name: string): boolean
+	return table.find(list, name) ~= nil
+end
+
+-- Compte les amis présents de chacun, règle son bonus et le prévient d'un changement.
+local function reviewFriends()
+	for player, session in sessions do
+		local names = {}
+		for other in sessions do
+			if other ~= player and areFriends(player, other) then
+				table.insert(names, other.DisplayName)
+			end
+		end
+		table.sort(names)
+		local data = session.sim.data
+		FriendBonus.set(data, #names)
+		onboarding:friends(player, #names)
+		local before = shownFriends[player]
+		if before and table.concat(before, "\n") == table.concat(names, "\n") then
+			continue
+		end
+		shownFriends[player] = names
+		local events = {}
+		if before then -- pas de message à sa propre arrivée
+			local values = { n = FriendBonus.percent(data) }
+			for _, name in names do
+				if not contains(before, name) then
+					table.insert(events, { type = "notice", key = "friends.arrived", values = { name = name, n = values.n } })
+				end
+			end
+			for _, name in before do
+				if not contains(names, name) then
+					table.insert(events, { type = "notice", key = "friends.left", values = { name = name, n = values.n } })
+				end
+			end
+		end
+		updateRemote:FireClient(player, { friends = names, events = events })
+		session:flush() -- vitesses et prix suivent le bonus
+	end
+end
 
 -- Portes ouvertes et visites encore permises, à revoir quand quelque chose change.
 local function reviewVisits()
@@ -201,7 +362,11 @@ local function release(player: Player)
 	local session = sessions[player]
 	sessions[player] = nil
 	if session then
+		updateStats(player, session) -- ses derniers scores partent à la prochaine mise à jour
 		hub:remove(session) -- ses visiteurs rentrent sur l'île
+		shower:forget(session)
+		shownFriends[player] = nil
+		onboarding:forget(player)
 	end
 	for slot, owner in taken do
 		if owner == player then
@@ -289,6 +454,9 @@ local function onPlayerAdded(player: Player)
 		PlayerSession.new(player, slot, profile, restricted :: boolean, updateRemote, hub, prompt)
 	StudioTools.prepare(session.sim)
 	sessions[player] = session
+	addStats(player)
+	updateStats(player, session)
+	pcall(onboarding.track, onboarding, player, session.sim) -- arrivée
 	slots[slot]:SetAttribute("Owner", player.UserId)
 	slots[slot]:SetAttribute("OwnerName", player.DisplayName)
 	publish(session)
@@ -335,6 +503,12 @@ StudioTools.watch(function(name: string, value: number)
 			local key = `{data.planet}:simple`
 			data.seeds[key] = (data.seeds[key] or 0) + value
 			session:resend()
+		elseif name == "TestComets" then
+			shower:start(value) -- une fois pour tout le serveur, pas par joueur
+			break
+		elseif name == "TestRare" then
+			-- 1 : une dorée, 2 : une arc-en-ciel, à quelques pas du joueur sur sa planète.
+			session:spawnRare(if value >= 2 then "rainbow" else "golden")
 		end
 	end
 end)
@@ -358,7 +532,23 @@ end)
 
 actionRemote.OnServerEvent:Connect(function(player: Player, action: any, first: any, second: any)
 	local session = sessions[player]
-	if session and type(action) == "string" then
+	if not session or type(action) ~= "string" then
+		return
+	end
+	-- La pluie de comètes est commune au serveur : ses demandes passent par elle.
+	if action == "joined" then
+		-- Le client est prêt : où en est la pluie, et ses amis présents (renvoyés au prochain tour).
+		shower:join(session)
+		shownFriends[player] = nil
+	elseif action == "goIsland" then
+		if shower:inviting() then
+			session:goIsland()
+		end
+	elseif action == "catchComet" then
+		if type(first) == "number" and first == first and first % 1 == 0 then
+			shower:tap(session, first)
+		end
+	else
 		session:handle(action, first, second)
 	end
 end)
@@ -393,8 +583,67 @@ RunService.Heartbeat:Connect(function(frameTime)
 		if not ok then
 			warn(`Erreur pour {session.player.Name} : {problem}`)
 		end
+		if refreshBoard then
+			pcall(updateStats, session.player, session)
+			pcall(onboarding.track, onboarding, session.player, session.sim)
+		end
+	end
+	local members = {}
+	for _, session in sessions do
+		table.insert(members, session)
+	end
+	local ok, problem = pcall(function()
+		shower:step(dt, members)
+		noteShower()
+	end)
+	if not ok then
+		warn(`Erreur de la pluie de comètes : {problem}`)
 	end
 	if refreshBoard then
 		reviewVisits() -- une amitié peut changer, ou sa réponse arriver
+		local ok, problem = pcall(reviewFriends)
+		if not ok then
+			warn(`Bonus d'amis : {problem}`)
+		end
 	end
+end)
+
+local function showFakeBoard()
+	local first = Players:GetPlayers()[1]
+	StudioTools.showFakeBoard(if first then first.UserId else 1)
+end
+if RunService:IsStudio() then
+	game:GetService("ServerStorage"):GetAttributeChangedSignal("TestBoard"):Connect(function()
+		if StudioTools.fakeBoard() then
+			showFakeBoard()
+		end
+	end)
+end
+
+-- Le classement : une première lecture peu après le démarrage, puis toutes les deux minutes.
+task.spawn(function()
+	task.wait(10)
+	while true do
+		local ok, problem = pcall(function()
+			if StudioTools.fakeBoard() then
+				showFakeBoard() -- Studio : un faux classement à la place du vrai (aide de test)
+				return
+			end
+			leaderboards:refresh()
+		end)
+		if not ok then
+			warn(`Classement : {problem}`)
+		end
+		task.wait(LeaderboardConfig.RefreshSeconds)
+	end
+end)
+
+-- À la fermeture du serveur, les derniers scores partent.
+game:BindToClose(function()
+	for player, session in sessions do
+		pcall(updateStats, player, session)
+	end
+	pcall(function()
+		leaderboards:flush()
+	end)
 end)

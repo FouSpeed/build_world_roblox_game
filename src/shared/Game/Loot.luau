@@ -38,9 +38,13 @@ end
 
 -- Chances par rareté d'un œuf ou d'une graine, de la plus fréquente à la plus rare.
 -- `guaranteed` : on retire les raretés sous la garantie et on garde les proportions du reste.
-function Loot.rarityOutcomes(tierKey: string, guaranteed: boolean?): { Outcome }
+-- `first` : le tout premier œuf, au moins `LootConfig.FirstEggMinimum`, de la même façon.
+function Loot.rarityOutcomes(tierKey: string, guaranteed: boolean?, first: boolean?): { Outcome }
 	local tier = assert(Loot.tier(tierKey), `Type inconnu : {tierKey}`)
 	local minimum = if guaranteed then Loot.rank(tier.Guarantee) else 1
+	if first then
+		minimum = math.max(minimum, Loot.rank(LootConfig.FirstEggMinimum))
+	end
 	local total = 0
 	for rank, rarity in LootConfig.Rarities do
 		if rank >= minimum then
@@ -58,11 +62,11 @@ function Loot.rarityOutcomes(tierKey: string, guaranteed: boolean?): { Outcome }
 end
 
 -- Chances par espèce d'un œuf. Les trois rôles se partagent la chance de leur rareté, sauf
--- pour le tout premier œuf, qui donne toujours un ramasseur.
+-- pour le tout premier œuf, qui donne toujours un ramasseur, au moins Rare.
 function Loot.eggOutcomes(tierKey: string, guaranteed: boolean?, first: boolean?): { Outcome }
 	local roles = if first then { "collector" } else AnimalConfig.Roles
 	local list: { Outcome } = {}
-	for _, outcome in Loot.rarityOutcomes(tierKey, guaranteed) do
+	for _, outcome in Loot.rarityOutcomes(tierKey, guaranteed, first) do
 		for _, role in roles do
 			table.insert(list, {
 				key = Loot.species(role, outcome.rarity),

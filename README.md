@@ -2,8 +2,8 @@
 
 Jeu Roblox : on construit sa planète tuile par tuile. Le cahier des charges est dans `PROMPT.md`.
 
-**Dernière phase validée : 6** — la boutique Robux, dernière phase prévue. Il reste à créer les pass et les
-produits sur Roblox (voir « Boutique Robux »).
+**Dernière phase validée : 8** — premières minutes, bonus d'amis, classements et mesure. Il reste à créer
+les pass et les produits sur Roblox (voir « Boutique Robux »).
 
 ## Ce qu'il faut installer (une seule fois)
 
@@ -117,6 +117,9 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `TestBuy` | `"boost"`, `"voidSeed"`, nom d'un pass | Simule un achat (pendant la partie) |
 | `TestUnique` | nombre | Met des arbres uniques dans le sac |
 | `TestSeeds` | nombre | Donne autant de graines Simples de la planète en cours (barre de graines) |
+| `TestRare` | `1` / `2` | Fait apparaître une dorée (`1`) ou une arc-en-ciel (`2`) à quelques pas du joueur |
+| `TestComets` | secondes | Annonce une pluie de comètes, qui commence après ce nombre de secondes |
+| `TestBoard` | `true` / `false` | Faux top 10 sur le panneau du classement de l'île (Studio n'a pas accès au vrai) |
 
 Pour retirer un attribut : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
 

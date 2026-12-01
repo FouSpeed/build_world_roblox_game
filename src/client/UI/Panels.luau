@@ -63,7 +63,6 @@ function Panels.new(actions: Actions): Panels
 	local odds: ShopPage.Odds? = nil
 	local oddsOnly = false -- chances ouvertes depuis une structure : « Retour » ferme
 	local branch = "harvest"
-	local armed: string? = nil -- compétence en attente de confirmation
 	local pedestal = 1 -- planète du socle ouvert
 	local storeTab = "passes"
 	local window: Window.Window
@@ -78,7 +77,6 @@ function Panels.new(actions: Actions): Panels
 	window = Window.new(close, function(tab)
 		if opened == "skills" then
 			branch = tab
-			armed = nil
 		elseif opened == "store" then
 			storeTab = tab
 		else
@@ -132,10 +130,7 @@ function Panels.new(actions: Actions): Panels
 		elseif opened == "animals" then
 			page = AnimalPage.page()
 		elseif opened == "skills" then
-			page = SkillPage.page(branch, armed, function(key)
-				armed = key
-				show(false)
-			end)
+			page = SkillPage.page(branch)
 		elseif opened == "guests" then
 			page = GuestPage.page()
 		elseif opened == "pedestal" then
@@ -152,7 +147,6 @@ function Panels.new(actions: Actions): Panels
 		opened = name
 		odds = nil
 		oddsOnly = false
-		armed = nil
 		show(true)
 	end
 

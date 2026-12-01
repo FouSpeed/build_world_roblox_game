@@ -8,6 +8,7 @@
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local AnimalRules = require(script.Parent.AnimalRules)
 local Economy = require(script.Parent.Economy)
+local FriendBonus = require(script.Parent.FriendBonus)
 local SimCore = require(script.Parent.SimCore)
 local Store = require(script.Parent.Store)
 local TreeRules = require(script.Parent.TreeRules)
@@ -68,6 +69,9 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 	-- Le boost est mis de côté le temps du calcul (rien ici ne rend la main).
 	local boost = data.boost
 	data.boost = 0
+	-- Le bonus d'amis non plus : il ne vaut qu'en jouant ensemble.
+	local friends = FriendBonus.count(data)
+	FriendBonus.set(data, 0)
 	local speed = Economy.speed(data)
 	local leafSpeed = Economy.leafSpeed(data)
 	local efficiency = Economy.offlineEfficiency(data)
@@ -131,6 +135,7 @@ function Offline.apply(sim: Sim, seconds: number): Summary
 		resources[key] = math.floor(amount)
 	end
 	data.boost = boost
+	FriendBonus.set(data, friends)
 	return {
 		seconds = duration,
 		maxSeconds = maxSeconds,

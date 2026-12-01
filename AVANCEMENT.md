@@ -1,54 +1,60 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 30 novembre 2026
+Dernière mise à jour : 1er décembre 2026
 
 ## Où on en est
 
-- Phases **0 à 6** validées, dans `main` et sur GitHub (dernière fusion envoyée `1ea6cfc`).
-- Phase **7** (refonte « dopamine », `PROMPT.md` section 13) : validée par l'utilisateur et fusionnée dans
-  `main` et envoyée sur GitHub le 30/11 (fusion `7b7488e`). Sauvegarde v6. Contenu :
-  - dix planètes de 486 à 1 944 tuiles, puis Nexus (planète 11 à niveaux, numéro 10 + niveau dans les
-    données, 2 166 à 2 904 tuiles, blocs plus beaux par paliers, comètes, Éclats de noyau) ;
-  - composteur seule machine ; décollage qui garde pièces, composteur et sac ; feuilles ×2, aimant 7 studs ;
-  - barre de graines, « Planter tout », une case d'écart, animaux automatiques ;
-  - créatures à attraper, seule source de pièces (dorées ×10, arc-en-ciel ×50) ;
-  - rebirth (Nexus au niveau 1, puis 5, 10…) avec points et autel ;
-  - œufs et graines sur 9 structures de l'île ; plus de marchand : panneau des améliorations au sol près
-    du portail de chaque planète (composteur, sac, créatures : nombre, apparition, rares) ; marchand des
-    planètes et autel en grands panneaux du lobby.
-- 30/11, correction validée par l'utilisateur : le panneau du portail affiche enfin le bon niveau et le
-  bon prix des améliorations des créatures (le serveur n'envoyait pas `creatureUpgrades`).
-- Tests : 169 réussis (30/11). Joueur automatique : Terre 9-10 min, planètes 9 à 16 min (marges du test :
-  8-15 et 8-22 min). L'utilisateur : Terre en 10-15 min (avant les créatures), panneaux jugés bien.
+- Phases **0 à 7** validées, dans `main` et sur GitHub (dernière fusion envoyée `7b7488e`, phase 7 :
+  10 planètes puis Nexus à niveaux, créatures seule source de pièces, rebirth et autel, sauvegarde v6).
+- Phase **8** (`PROMPT.md` section 14) **validée par l'utilisateur** sur la branche **`phase-8`**, pas
+  encore fusionnée ni envoyée. Sauvegarde v7 (`starterGolden`). Contenu : dorée garantie à 20 s de la
+  1re partie, premier œuf au moins Rare, rares qui s'enfuient (8 s / 12 s) ; créatures 1 pour 40 cases
+  posées (8 à 60) ; pluie de comètes sur l'île (`CometShower`) ; compétences en un appui ; barre
+  « Aller à » ; bonus d'amis (`FriendBonus`, +10 %/ami, 3 max, pas hors ligne, badge 👥 toujours
+  affiché, « +0 % » sans ami, essayé à 2 joueurs) ; classements (liste des joueurs Rebirths / Planète,
+  top 10 mondial sur l'île, `Leaderboards`, magasins « _Studio » dans Studio).
+  - étape 5, mesure (`Onboarding`) : 10 étapes de la 1re partie (une étape part quand toutes les
+    précédentes sont faites), temps 30 s / 1 min / 5 min, pluie de comètes, bonus d'amis. Studio écrit
+    `[Mesure] …` dans le journal (vérifié : arrivée, 30 s) ; vrais envois seulement une fois publié.
+  - aides Studio `TestRare`, `TestComets`, `TestBoard` ; pense-bête `COMMANDES.md`.
+- Tests : 186 réussis (01/12). Joueur automatique : Terre 9-10 min, planètes 9 à 16 min (marges du test :
+  8-15 et 8-22 min).
 
 ## Prochaine étape
 
-1. Identifiants de la boutique dans `src/shared/Config/StoreConfig.luau` (l'utilisateur crée les 4 pass et
-   2 produits, `README.md`, « Boutique Robux »), puis vraie fenêtre d'achat de test (`TestStore` retiré).
+1. **Claude** : avec l'accord de l'utilisateur, fusion de `phase-8` dans `main` et envoi sur GitHub.
+2. Plus tard : identifiants de la boutique dans `StoreConfig.luau` (l'utilisateur crée 4 pass et 2
+   produits, `README.md`, « Boutique Robux »), puis vraie fenêtre d'achat (`TestStore` retiré).
 
 ## Problèmes ouverts
 
-- Boutique : vraie fenêtre d'achat, reçus, prix et contrôle de pays jamais essayés (identifiants à 0).
-- Avec `TestStore` et l'accès de Studio aux API activé, les achats d'essai vont dans la vraie sauvegarde.
-- Nexus à 2 904 tuiles : jamais mesuré sur téléphone. Rythme réel des planètes 2 à 11 et gain d'un
-  rebirth à confirmer en jouant (le joueur automatique ne garde ni animaux ni compétences).
-- Structures de l'île et autel : achats sur place vérifiés par les tests seulement.
+- Classement réel (magasins triés de Roblox) jamais essayé : Studio n'a pas accès aux données.
+- Mesure : chiffres jamais vus dans le Creator Dashboard (jeu pas publié). Dans Studio, `TestCoins`
+  fait partir « première créature » trop tôt.
+- Bonus d'amis et visites jamais essayés avec de vrais amis ; jamais plus de 2 joueurs.
+- Boutique : vraie fenêtre d'achat, reçus, prix et contrôle de pays jamais essayés (identifiants à 0) ;
+  avec `TestStore` et l'accès de Studio aux API, les achats d'essai vont dans la vraie sauvegarde.
+- Nexus à 2 904 tuiles (jusqu'à 60 créatures) jamais mesuré sur téléphone. Rythme réel des planètes 2 à
+  11 et gain d'un rebirth à confirmer en jouant.
 - Studio n'affiche plus le bouton Rojo : `rojo build` puis rouvrir (ou recopie par le serveur MCP pour un
-  petit changement) ; vérifier que Studio a le nouveau code avant de tester.
-- Visites : « amis » jamais essayé avec de vrais amis ; jamais plus de 2 joueurs.
+  petit changement) ; vérifier que Studio a le nouveau code et lire le journal (erreurs du serveur).
 - Jamais vérifié : vrai téléphone, vraie sauvegarde, manette, texte anglais à l'écran.
 - À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité).
 
 ## Décisions récentes
 
-- 30/11, phase 7 : 10 planètes puis Nexus ; rebirth = retour planète 1 ; pièces par créatures ; composteur
-  seule machine ; aucun marchand à qui parler (panneaux) ; jeu non publié, conversion des sauvegardes
-  simple. Choix de Claude : nom Nexus, comètes, prix de l'autel, places d'arbres de l'autel en plus de la
-  compétence, décollage qui garde +5 niveaux de compétence et +25 % de sac.
+- 01/12 : badge d'amis toujours visible, « +0 % » sans ami (demande de l'utilisateur).
+- 01/12 : mesure arrêtée au premier décollage ou rebirth ; les cases de départ ne comptent pas comme blocs.
+- 01/12 : la liste des joueurs de Roblox cache le haut des boutons de droite sur PC : laissé ainsi.
+- 01/12 : créatures proportionnelles aux cases posées (demande de l'utilisateur) ; pluie de comètes
+  ~2 500 pièces sur la Terre jugée acceptable ; compétences en un seul appui ; voyage rapide.
+- 30/11, phase 8 : contenu d'après `docs/conseils-youtube.md`. Écartés pour l'instant : aide entre
+  joueurs, consommables, simplification des monnaies, nouveau nom.
 - Une branche par phase ; fusion dans `main` seulement après test et accord.
 
 ## Historique
 
 - 28/11 : phases 0 à 3. 29/11 : phases 4 à 6 (sauvegardes v4, v5). 30/11 : phase 7 (sauvegarde v6).
-- 30/11 : récapitulatif de 20 vidéos YouTube de conseils (Claude, Tizzy RBLX…) dans
-  `docs/conseils-youtube.md`, avec des pistes pour le jeu (section 7, rien de décidé).
+- 30/11 : récapitulatif de 20 vidéos de conseils (`docs/conseils-youtube.md`), cahier de la phase 8.
+- 01/12 : phase 8, étapes 1 à 4 (sauvegarde v7), voyage rapide, `COMMANDES.md` ; 181 tests.
+- 01/12 : phase 8, étape 5 (mesure des premières minutes) ; 186 tests.

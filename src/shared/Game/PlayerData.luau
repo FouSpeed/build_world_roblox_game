@@ -9,7 +9,7 @@ local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local Guests = require(script.Parent.Guests)
 local Resize = require(script.Parent.Resize)
 
-local VERSION = 6
+local VERSION = 7
 -- Taille des planètes des parties de la version 1, qui ne l'enregistraient pas.
 local V1_TILES_PER_EDGE = { 12, 14 }
 -- Machines retirées en version 6 (phase 7) : prix d'achat et de chaque niveau, remboursés.
@@ -91,6 +91,9 @@ export type Data = {
 	rebirthPoints: number,
 	altar: { [string]: number },
 	creatureUpgrades: { [string]: number }, -- améliorations des créatures, en pièces
+	-- Phase 8 : la dorée garantie de la première partie est déjà attrapée (gardée au rebirth).
+	-- Le premier œuf au moins Rare se repère avec `eggsTotal == 0`.
+	starterGolden: boolean,
 }
 
 local PlayerData = {
@@ -143,6 +146,7 @@ function PlayerData.template(): Data
 		rebirthPoints = 0,
 		altar = {},
 		creatureUpgrades = {},
+		starterGolden = false,
 	}
 end
 
@@ -229,6 +233,7 @@ end
 -- Met une partie chargée au format actuel, adapte ses planètes à leur taille actuelle et
 -- démarre la première planète si besoin.
 function PlayerData.migrate(data: Data)
+	local loaded = data.version
 	if data.version < 2 then
 		fromVersion1(data)
 	end
@@ -270,6 +275,10 @@ function PlayerData.migrate(data: Data)
 	data.rebirthPoints = data.rebirthPoints or 0
 	data.altar = data.altar or {}
 	data.creatureUpgrades = data.creatureUpgrades or {}
+	-- Version 6 → 7 : la dorée garantie est pour les toutes nouvelles parties seulement.
+	if loaded < 7 then
+		data.starterGolden = data.playTime > 60
+	end
 	local history = {}
 	for _, past in data.history do
 		if past.planet <= PlanetCatalog.Count then

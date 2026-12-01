@@ -7,11 +7,17 @@ local CreatureConfig = {
 	Kinds = { "butterfly", "firefly", "beetle", "fish", "salamander" },
 	Generated = "cosmic",
 
-	-- Nombre à la fois : une créature pour `TilesPerCreature` cases, entre Min et Max.
+	-- Nombre à la fois : une créature pour `TilesPerCreature` cases posées, entre Min et Max (Max
+	-- pour la fluidité). Plus la planète grandit, plus il y en a : on en trouve partout.
 	MinCount = 8,
-	MaxCount = 15,
-	TilesPerCreature = 130,
-	RespawnSeconds = 2.5, -- délai avant qu'une créature en remplace une attrapée
+	MaxCount = 60,
+	TilesPerCreature = 40,
+	-- Délai entre deux apparitions avec `MinCount` créatures ; il raccourcit en proportion quand
+	-- il y en a plus : le nombre d'apparitions par seconde suit le nombre de cases posées.
+	RespawnSeconds = 2.5,
+	-- Une nouvelle créature va sur la case la plus éloignée des autres parmi ce nombre de cases
+	-- tirées au hasard : elles se répartissent sur toute la planète.
+	SpawnCandidates = 8,
 
 	-- Promenade : de petits trajets entre deux pauses.
 	Speed = 3, -- studs par seconde
@@ -28,6 +34,17 @@ local CreatureConfig = {
 		{ Key = "golden", Chance = 1 / 50, Multiplier = 10 },
 		{ Key = "rainbow", Chance = 1 / 500, Multiplier = 50 },
 	},
+
+	-- Les rares s'enfuient (phase 8) : secondes avant de s'envoler (choix de Claude). Pendant les
+	-- `FleeWarning` dernières secondes, elles tremblent et scintillent plus fort.
+	Flee = { golden = 8, rainbow = 12 } :: { [string]: number },
+	FleeWarning = 3,
+
+	-- La toute première partie : une dorée garantie près du joueur sur la Terre, montrée par le
+	-- tutoriel. Elle apparaît `Delay` secondes après le début du jeu, à une distance entre
+	-- `MinDistance` et `MaxDistance` studs, et s'enfuit après `Life` secondes ; si elle part, une
+	-- autre revient `Retry` secondes plus tard, jusqu'à ce qu'elle soit attrapée.
+	Starter = { Delay = 20, Life = 15, Retry = 10, MinDistance = 10, MaxDistance = 18 },
 
 	TouchReach = 7, -- attrapée en passant tout près (comme l'aimant à feuilles)
 	TapReach = 16, -- attrapée en appuyant dessus, à cette distance au plus

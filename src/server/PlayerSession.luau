@@ -10,6 +10,7 @@ local GameConfig = require(Shared.Config.GameConfig)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
+local Creatures = require(Shared.Game.Creatures)
 local Guests = require(Shared.Game.Guests)
 local Offline = require(Shared.Game.Offline)
 local PlanetSim = require(Shared.Game.PlanetSim)
@@ -43,7 +44,13 @@ export type Session = {
 	spawned: (self: Session) -> (),
 	absent: (self: Session, seconds: number) -> (),
 	resend: (self: Session) -> (),
+	-- Studio : une créature rare ("golden", "rainbow") près du joueur, sur sa planète.
+	spawnRare: (self: Session, variant: string) -> boolean,
 	visit: (self: Session, planet: number) -> (),
+	-- Pluie de comètes : directement sur l'île, d'où qu'il soit (planète, observatoire, visite).
+	goIsland: (self: Session) -> (),
+	-- Position du personnage, s'il en a un.
+	position: (self: Session) -> Vector3?,
 	-- Visites entre joueurs (voir GuestHub.Member).
 	setting: (self: Session) -> string,
 	flush: (self: Session) -> (),
@@ -592,9 +599,38 @@ function PlayerSession.new(
 		return session.zone == "planet"
 	end
 
+	-- Voyage rapide (bouton) : tout de suite sur l'île, à l'observatoire ou sur sa planète en
+	-- cours, d'où qu'il soit. Une visite chez un autre se termine d'abord par l'île.
+	local function jump(target: string)
+		if target ~= "island" and target ~= "observatory" and target ~= "planet" then
+			return
+		end
+		if session.zone == "guest" then
+			hub:leave(session) -- départ habituel : il est alors sur l'île
+			if target == "island" then
+				return
+			end
+		end
+		local visiting = sim.visit ~= nil
+		if session.zone == target and not (target == "planet" and visiting) then
+			return
+		end
+		if visiting then
+			-- Il quitte une planète terminée : il retrouve les règles de la planète en cours.
+			session.zone = target
+			sim:leaveVisit()
+		end
+		setZone(target)
+	end
+
 	local actions: { [string]: (any, any) -> () } = {
 		travel = function(target)
 			travel(target)
+		end,
+		travelTo = function(target)
+			if isName(target) then
+				jump(target)
+			end
 		end,
 		visit = function(planet)
 			if isInteger(planet) then
@@ -882,6 +918,25 @@ function PlayerSession.new(
 
 		resend = function(_)
 			resend()
+		end,
+
+		goIsland = function(_)
+			if ready then
+				jump("island")
+				flush()
+			end
+		end,
+
+		position = function(_)
+			return rootPosition()
+		end,
+
+		spawnRare = function(_, variant: string): boolean
+			local up = planetUp()
+			if not up or sim.visit then
+				return false
+			end
+			return Creatures.spawnNear(sim, up, variant)
 		end,
 
 		-- Un produit vient d'être ajouté à la partie (voir Receipts).

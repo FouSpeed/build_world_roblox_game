@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CreatureConfig = require(Shared.Config.CreatureConfig)
 local Locale = require(Shared.Locale)
 
 local CreatureModels = require(script.Parent.CreatureModels)
@@ -21,22 +22,40 @@ type Mover = {
 	elapsed: number,
 	heading: Vector3,
 	phase: number,
+	life: number?, -- secondes avant qu'elle s'enfuie (rares) ; nil : elle reste
+	starter: boolean, -- la dorée garantie de la première partie
+	warned: boolean, -- étincelles du départ déjà ajoutées
 }
 
 export type CreatureView = {
 	set: (self: CreatureView, creatures: { any }) -> (),
-	move: (self: CreatureView, id: number, variant: string, from: Vector3, to: Vector3, duration: number) -> (),
+	move: (
+		self: CreatureView,
+		id: number,
+		variant: string,
+		from: Vector3,
+		to: Vector3,
+		duration: number,
+		life: number?,
+		starter: boolean?
+	) -> (),
 	-- `toward` : où elle s'envole ; `value` : pièces gagnées, montrées au-dessus.
 	remove: (self: CreatureView, id: number, toward: Vector3?, value: number?, variant: string?) -> (),
+	-- Une rare s'envole dans un petit nuage, sans rien rapporter.
+	flee: (self: CreatureView, id: number) -> (),
 	update: (self: CreatureView, dt: number) -> (),
 	-- La direction de la créature la plus proche de `from` (flèche du tutoriel).
 	nearest: (self: CreatureView, from: Vector3) -> Vector3?,
+	-- La direction de la dorée garantie, si elle est là (flèche du tutoriel).
+	starter: (self: CreatureView) -> Vector3?,
 	-- La créature que vise un rayon de la caméra (un appui à l'écran), s'il y en a une.
 	pick: (self: CreatureView, ray: Ray) -> number?,
 	clear: (self: CreatureView) -> (),
 }
 
 local PICK_RADIUS = 2.2 -- studs autour de la créature : facile à toucher au doigt
+local SPARKLE_TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
+local SMOKE_TEXTURE = "rbxasset://textures/particles/smoke_main.dds"
 
 local CreatureView = {}
 
@@ -67,6 +86,13 @@ function CreatureView.new(
 			lift += math.sin(clock * 2.4 + mover.phase) * 0.25 -- vol qui ondule
 		end
 		local pivot = frame(up, mover.heading) * CFrame.new(0, lift, 0)
+		local life = mover.life
+		if life and life < CreatureConfig.FleeWarning then
+			-- Elle va partir : elle tremble de plus en plus fort.
+			local strength = 1 - math.max(0, life) / CreatureConfig.FleeWarning
+			local shake = math.sin(clock * 55 + mover.phase) * (0.1 + 0.25 * strength)
+			pivot *= CFrame.new(shake, 0, 0) * CFrame.Angles(0, 0, shake * 0.6)
+		end
 		if kind == "cosmic" then
 			pivot *= CFrame.Angles(0, 0, clock * 1.5 + mover.phase)
 		end
@@ -84,6 +110,21 @@ function CreatureView.new(
 		end
 	end
 
+	-- Avant le départ, des étincelles bien plus nombreuses.
+	local function warn(mover: Mover)
+		mover.warned = true
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Texture = SPARKLE_TEXTURE
+		emitter.Color = ColorSequence.new(VALUE_COLORS[mover.variant] or VALUE_COLORS.golden)
+		emitter.LightEmission = 1
+		emitter.Rate = 30
+		emitter.Lifetime = NumberRange.new(0.4, 0.8)
+		emitter.Speed = NumberRange.new(3, 6)
+		emitter.SpreadAngle = Vector2.new(180, 180)
+		emitter.Size = NumberSequence.new(0.5, 0)
+		emitter.Parent = mover.built.hitbox
+	end
+
 	local function create(id: number, variant: string, at: Vector3): Mover
 		local built = CreatureModels.build(kind, variant, id)
 		built.model.Parent = parent
@@ -96,6 +137,9 @@ function CreatureView.new(
 			elapsed = 0,
 			heading = at:Cross(Vector3.xAxis),
 			phase = (id * 1.37) % (2 * math.pi),
+			life = nil,
+			starter = false,
+			warned = false,
 		}
 		movers[id] = mover
 		return mover
@@ -137,13 +181,23 @@ function CreatureView.new(
 		set = function(_, creatures: { any })
 			view:clear()
 			for _, entry in creatures do
-				local mover = create(entry.id, entry.variant, entry.from)
-				start(mover, entry.from, entry.to, entry.duration)
+				view:move(entry.id, entry.variant, entry.from, entry.to, entry.duration, entry.life, entry.starter)
 			end
 		end,
 
-		move = function(_, id: number, variant: string, from: Vector3, to: Vector3, duration: number)
+		move = function(
+			_,
+			id: number,
+			variant: string,
+			from: Vector3,
+			to: Vector3,
+			duration: number,
+			life: number?,
+			starter: boolean?
+		)
 			local mover = movers[id] or create(id, variant, from)
+			mover.life = life
+			mover.starter = starter == true
 			start(mover, from, to, duration)
 		end,
 
@@ -175,11 +229,58 @@ function CreatureView.new(
 			tween:Play()
 		end,
 
+		flee = function(_, id: number)
+			local mover = movers[id]
+			movers[id] = nil
+			if not mover then
+				return
+			end
+			local model = mover.built.model
+			local at = model:GetPivot()
+			-- Un petit nuage là où elle était.
+			local puff = Shapes.block(parent, Vector3.one * 0.2, at, Color3.new(1, 1, 1))
+			puff.Transparency = 1
+			local smoke = Instance.new("ParticleEmitter")
+			smoke.Texture = SMOKE_TEXTURE
+			smoke.Rate = 0
+			smoke.Lifetime = NumberRange.new(0.5, 0.9)
+			smoke.Speed = NumberRange.new(2, 5)
+			smoke.SpreadAngle = Vector2.new(180, 180)
+			smoke.Size = NumberSequence.new(1.2, 2.5)
+			smoke.Transparency = NumberSequence.new(0.2, 1)
+			smoke.Parent = puff
+			smoke:Emit(14)
+			task.delay(1.2, function()
+				puff:Destroy()
+			end)
+			-- Elle file vers le ciel en rapetissant.
+			local handle = Instance.new("CFrameValue")
+			handle.Value = at
+			handle.Changed:Connect(function(value: CFrame)
+				model:PivotTo(value)
+			end)
+			local tween = TweenService:Create(handle, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Value = at * CFrame.new(0, 14, 0),
+			})
+			tween.Completed:Once(function()
+				handle:Destroy()
+				model:Destroy()
+			end)
+			tween:Play()
+		end,
+
 		update = function(_, dt: number)
 			clock += dt
 			for _, mover in movers do
 				if mover.elapsed < mover.duration then
 					mover.elapsed = math.min(mover.duration, mover.elapsed + dt)
+				end
+				local life = mover.life
+				if life then
+					mover.life = life - dt
+					if not mover.warned and life - dt < CreatureConfig.FleeWarning then
+						warn(mover)
+					end
 				end
 				pose(mover)
 			end
@@ -195,6 +296,16 @@ function CreatureView.new(
 				end
 			end
 			return best
+		end,
+
+		starter = function(_): Vector3?
+			for _, mover in movers do
+				if mover.starter then
+					local alpha = if mover.duration > 0 then math.min(1, mover.elapsed / mover.duration) else 1
+					return mover.from:Lerp(mover.to, alpha).Unit
+				end
+			end
+			return nil
 		end,
 
 		pick = function(_, ray: Ray): number?

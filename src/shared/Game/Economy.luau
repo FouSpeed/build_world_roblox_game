@@ -6,6 +6,7 @@ local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local AnimalConfig = require(script.Parent.Parent.Config.AnimalConfig)
 local RebirthConfig = require(script.Parent.Parent.Config.RebirthConfig)
 local Altar = require(script.Parent.Altar)
+local FriendBonus = require(script.Parent.FriendBonus)
 local CoreConfig = require(script.Parent.Parent.Config.CoreConfig)
 local CreatureConfig = require(script.Parent.Parent.Config.CreatureConfig)
 local LootConfig = require(script.Parent.Parent.Config.LootConfig)
@@ -27,6 +28,7 @@ function Economy.speed(data: PlayerData.Data): number
 		* (1 + data.reborn * RebirthConfig.SpeedBonus)
 		* (1 + Altar.bonus(data, "speed"))
 		* Store.boostFactor(data)
+		* FriendBonus.factor(data)
 end
 
 function Economy.coinMultiplier(data: PlayerData.Data): number
@@ -99,6 +101,7 @@ function Economy.coinFactor(data: PlayerData.Data): number
 		* PlanetCatalog.boost(data.planet, "coins")
 		* Store.coinFactor(data)
 		* Store.boostFactor(data)
+		* FriendBonus.factor(data)
 end
 
 -- Par quoi une variante multiplie la valeur d'une créature (« golden », « rainbow »).
