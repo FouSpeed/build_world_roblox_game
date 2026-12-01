@@ -9,7 +9,8 @@ local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local SkillConfig = require(script.Parent.Parent.Config.SkillConfig)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
 local PlanetSurface = require(script.Parent.Parent.Planet.PlanetSurface)
-local Altar = require(script.Parent.Altar)
+local RebirthConfig = require(script.Parent.Parent.Config.RebirthConfig)
+local RebirthTree = require(script.Parent.RebirthTree)
 local AnimalRules = require(script.Parent.AnimalRules)
 local Creatures = require(script.Parent.Creatures)
 local Economy = require(script.Parent.Economy)
@@ -279,9 +280,9 @@ local function stepPlayer(self: Sim, dt: number, up: Vector3)
 	self.buildCooldown = math.max(0, self.buildCooldown - dt)
 	if data.blocks >= 1 and self.buildCooldown <= 1e-6 then
 		local tile, distance = SimCore.nearestFrontier(self, up)
-		if tile and distance <= GameConfig.Reach.Build * Skills.factor(data, "longArms") then
+		if tile and distance <= Economy.buildReach(data) then
 			SimCore.placeTile(self, tile, "player")
-			self.buildCooldown = GameConfig.BuildInterval
+			self.buildCooldown = Economy.buildInterval(data)
 			advanceTutorial(self, 3)
 		end
 	end
@@ -792,20 +793,20 @@ end
 
 -- Vrai si le prochain rebirth est possible ; renvoie aussi le niveau de Nexus qu'il demande.
 function PlanetSim.canRebirthRun(self: Sim): (boolean, number)
-	local required = Altar.requirement(self.data.reborn + 1)
+	local required = RebirthTree.requirement(self.data.reborn + 1)
 	return not self.visit and PlanetSim.filledLevels(self) >= required, required
 end
 
 -- Le rebirth : retour à la planète 1. Les planètes 1 à 10 sont à refaire et Nexus repart du
 -- niveau 1 ; pièces, composteur, sac et cristaux repartent à zéro. Les arbres posés issus de
--- graines vont dans l'inventaire avec leur niveau. Le joueur
--- garde le reste et gagne un point par niveau de Nexus rempli.
+-- graines vont dans l'inventaire avec leur niveau. Le joueur garde le reste et gagne un point
+-- pour l'arbre de rebirth.
 function PlanetSim.rebirthRun(self: Sim): boolean
 	if not PlanetSim.canRebirthRun(self) then
 		return false
 	end
 	local data = self.data
-	local points = PlanetSim.filledLevels(self)
+	local points = RebirthConfig.PointsPerRebirth
 	local function store(trees: { PlayerData.Tree }, planet: number)
 		for _, tree in trees do
 			if tree.kind ~= "basic" then
@@ -840,22 +841,27 @@ function PlanetSim.rebirthRun(self: Sim): boolean
 	return true
 end
 
--- Achat à l'autel du rebirth, payé en points. Le serveur vérifie avant que le joueur y est.
-function PlanetSim.buyAltar(self: Sim, key: string): boolean
+-- Achat d'une case de l'arbre de rebirth, payée en points. Le serveur vérifie avant que le
+-- joueur est devant le panneau.
+function PlanetSim.buyNode(self: Sim, key: string): boolean
 	local data = self.data
-	local price = Altar.price(data, key)
-	if not price then
+	if RebirthTree.state(data, key) ~= "open" then
 		return false
 	end
-	if data.rebirthPoints < price then
+	if data.rebirthPoints < RebirthConfig.NodePrice then
 		notice(self, "notice.points")
 		return false
 	end
-	data.rebirthPoints -= price
-	data.altar[key] = Altar.level(data, key) + 1
+	data.rebirthPoints -= RebirthConfig.NodePrice
+	data.rebirthTree[key] = true
 	AnimalRules.sync(self) -- une place d'animal de plus
+	if PlayerData.giveComposters(data) > 0 then
+		machinesChanged(self)
+		notice(self, "notice.composterGiven")
+	else
+		notice(self, "notice.upgraded")
+	end
 	SimCore.emit(self, { type = "inventory" })
-	notice(self, "notice.upgraded")
 	return true
 end
 

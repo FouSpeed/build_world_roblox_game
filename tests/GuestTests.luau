@@ -424,8 +424,8 @@ suite:test("un visiteur ne peut rien modifier, ni chez l'autre ni par erreur che
 	visitor.act("travel", "island")
 	visitor.move(WorldConfig.Island.AltarPosition + STANDING)
 	mine.data.rebirthPoints = 10
-	visitor.act("buyAltar", "altarSpeed")
-	check((mine.data.altar.altarSpeed or 0) == 1, "témoin : achat refusé devant l'autel")
+	visitor.act("buyNode", "root")
+	check(mine.data.rebirthTree.root == true, "témoin : achat refusé devant l'arbre de rebirth")
 	visitor.act("rebirth")
 	check(mine.data.planet == 2, "témoin : renaissance refusée chez soi")
 end)

@@ -20,7 +20,6 @@ local SettingsPage = require(script.Parent.Pages.SettingsPage)
 local MachinePage = require(script.Parent.Pages.MachinePage)
 local PedestalPage = require(script.Parent.Pages.PedestalPage)
 local PlanetShopPage = require(script.Parent.Pages.PlanetShopPage)
-local AltarPage = require(script.Parent.Pages.AltarPage)
 local ShopPage = require(script.Parent.Pages.ShopPage)
 local SkillPage = require(script.Parent.Pages.SkillPage)
 local StorePage = require(script.Parent.Pages.StorePage)
@@ -36,7 +35,6 @@ export type Actions = {
 export type Panels = {
 	openShop: (self: Panels) -> (),
 	openPlanetShop: (self: Panels) -> (),
-	openAltar: (self: Panels) -> (),
 	-- La confirmation du rebirth (retour à la planète 1).
 	openRebirthRun: (self: Panels) -> (),
 	openMachines: (self: Panels) -> (),
@@ -134,8 +132,6 @@ function Panels.new(actions: Actions): Panels
 			end
 		elseif opened == "planetShop" then
 			page = PlanetShopPage.page()
-		elseif opened == "altar" then
-			page = AltarPage.page()
 		elseif opened == "machines" then
 			page = MachinePage.page(placeMachine)
 		elseif opened == "trees" then
@@ -178,16 +174,12 @@ function Panels.new(actions: Actions): Panels
 			oddsOnly = true
 			show(true)
 		end,
-		openAltar = function(_)
-			open("altar")
-		end,
 		openRebirthRun = function(_)
-			local level = PlanetCatalog.coreLevel(ClientState.data.planet) or 1
 			opened = "rebirthRun"
 			window:confirm(
 				Locale.text("reborn.title"),
 				Locale.text("reborn.body", {
-					n = level - 1,
+					n = RebirthConfig.PointsPerRebirth,
 					bonus = math.floor(RebirthConfig.SpeedBonus * 100 + 0.5),
 				}),
 				Locale.text("button.rebornConfirm"),
