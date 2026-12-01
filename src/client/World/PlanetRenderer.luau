@@ -1,6 +1,7 @@
 --!strict
 -- Dessine le sol d'une planète : noyau lumineux, tuiles et falaises sur les bords.
--- Une tuile ajoutée ne redessine que ce qui change.
+-- Une tuile ajoutée ne redessine que ce qui change. En qualité basse, une tuile est un seul
+-- bloc (quatre cales sinon) et n'a pas de motif ; un changement de qualité redessine les tuiles.
 
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,10 +11,12 @@ local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local PlanetSurface = require(Shared.Planet.PlanetSurface)
 
+local GraphicsQuality = require(script.Parent.Parent.GraphicsQuality)
 local PlanetStyle = require(script.Parent.PlanetStyle)
 local Shapes = require(script.Parent.Shapes)
 
 local POP_HEIGHT = 3
+local LOW_OVERLAP = 1.02 -- blocs de la qualité basse : à peine plus grands, pour ne pas laisser de jour
 
 export type PlanetRenderer = {
 	addTile: (self: PlanetRenderer, tile: number) -> boolean,
@@ -43,6 +46,7 @@ function PlanetRenderer.new(
 	local walls = Instance.new("Folder")
 	walls.Name = "Cliffs"
 	walls.Parent = parent
+	local low = GraphicsQuality.low()
 
 	local function drawTile(tile: number): Model
 		local corners = surface:tileCorners(tile)
@@ -50,9 +54,13 @@ function PlanetRenderer.new(
 		local color = PlanetStyle.tileColor(kind, tile, surface.tilesPerEdge)
 		local model = Instance.new("Model")
 		model.Name = `Tile{tile}`
-		-- Même diagonale (a-c) que PlanetSurface.groundRadius.
-		Shapes.triangle(model, center, a, b, c, PlanetCatalog.TileThickness, color)
-		Shapes.triangle(model, center, a, c, d, PlanetCatalog.TileThickness, color)
+		if low then
+			Shapes.tileBlock(model, center, corners, PlanetCatalog.TileThickness, LOW_OVERLAP, color)
+		else
+			-- Même diagonale (a-c) que PlanetSurface.groundRadius.
+			Shapes.triangle(model, center, a, b, c, PlanetCatalog.TileThickness, color)
+			Shapes.triangle(model, center, a, c, d, PlanetCatalog.TileThickness, color)
+		end
 		-- Planète 11 : ses blocs s'embellissent avec le niveau (reflets, puis une case sur deux
 		-- lumineuse).
 		if kind.TileReflectance or kind.GlowTiles then
@@ -68,7 +76,7 @@ function PlanetRenderer.new(
 				end
 			end
 		end
-		if detailed then
+		if detailed and not low then
 			PlanetStyle.decorate(model, kind, surface, center, tile)
 		end
 		model.Parent = tiles
@@ -101,6 +109,20 @@ function PlanetRenderer.new(
 	for _, edge in surface.borderEdges do
 		drawCliff(edge)
 	end
+
+	local qualityChanged = GraphicsQuality.changed:Connect(function()
+		if GraphicsQuality.low() == low then
+			return
+		end
+		low = not low
+		tiles:ClearAllChildren()
+		for tile in surface.placed do
+			drawTile(tile)
+		end
+	end)
+	parent.Destroying:Connect(function()
+		qualityChanged:Disconnect()
+	end)
 
 	-- Petit rebond quand une tuile apparaît.
 	local function pop(model: Model, tile: number)

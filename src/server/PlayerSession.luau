@@ -291,6 +291,7 @@ function PlayerSession.new(
 			creatureUpgrades = data.creatureUpgrades,
 			autoUnlocked = data.autoUnlocked,
 			autoSwap = data.autoSwap,
+			quality = data.quality,
 		}
 	end
 
@@ -838,6 +839,9 @@ function PlayerSession.new(
 			if type(on) == "boolean" then
 				sim:setAutoSwap(on)
 			end
+		end,
+		setQuality = function(device, level)
+			sim:setQuality(device, level) -- vérifie le type d'appareil et le niveau
 		end,
 		-- Mode Auto : J'aime et favori acceptés dans la fenêtre du client.
 		unlockAuto = function()

@@ -46,6 +46,7 @@ end
 
 local CameraInput = require(script.CameraInput)
 local ClientState = require(script.ClientState)
+local GraphicsQuality = require(script.GraphicsQuality)
 local MoveInput = require(script.MoveInput)
 local PlanetCamera = require(script.PlanetCamera)
 local PlanetCharacter = require(script.PlanetCharacter)
@@ -548,6 +549,14 @@ local function applyZone()
 		end
 	end
 end
+
+-- Qualité changée dans les paramètres : les planètes se redessinent d'elles-mêmes (voir
+-- PlanetRenderer), le ciel de l'observatoire est redessiné ici.
+GraphicsQuality.changed:Connect(function()
+	if sky() and not ground() then
+		showSky()
+	end
+end)
 
 -- La fiche d'une planète touchée dans le ciel.
 local function showPlanetCard(planet: number)
@@ -1186,6 +1195,7 @@ ClientState.connect({
 		panels:refresh()
 	end,
 	inventory = function()
+		GraphicsQuality.refresh()
 		if standView then
 			standView:refresh() -- garantie des œufs, planète des graines
 		end

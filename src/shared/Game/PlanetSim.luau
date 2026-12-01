@@ -18,6 +18,7 @@ local Guests = require(script.Parent.Guests)
 local Offline = require(script.Parent.Offline)
 local PlanetUpgrades = require(script.Parent.PlanetUpgrades)
 local PlayerData = require(script.Parent.PlayerData)
+local Quality = require(script.Parent.Quality)
 local Resize = require(script.Parent.Resize)
 local Relics = require(script.Parent.Relics)
 local SimCore = require(script.Parent.SimCore)
@@ -725,6 +726,15 @@ end
 function PlanetSim.setAutoSwap(self: Sim, on: boolean)
 	self.data.autoSwap = on
 	SimCore.emit(self, { type = "inventory" })
+end
+
+-- Réglage : qualité de l'affichage pour un type d'appareil (voir Quality).
+function PlanetSim.setQuality(self: Sim, device: any, level: any): boolean
+	if not Quality.choose(self.data.quality, device, level) then
+		return false
+	end
+	SimCore.emit(self, { type = "inventory" })
+	return true
 end
 
 function PlanetSim.removeTree(self: Sim, id: number): boolean
