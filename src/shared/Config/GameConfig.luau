@@ -58,6 +58,8 @@ local GameConfig = {
 		},
 
 		Limit = 15, -- arbres par planète au départ, arbre basique compris
+		-- Planète pleine, « Planter tout » : une graine tirée toutes les `ExtraDelay` secondes.
+		ExtraDelay = 0.8,
 
 		-- Le niveau monte avec le temps : il faut LevelSeconds × (niveau - 1)^LevelExponent
 		-- secondes pour l'atteindre (niveau 10 en 27 min, 25 en 2 h, 50 en 5 h 40).

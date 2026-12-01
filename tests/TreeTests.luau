@@ -377,6 +377,78 @@ suite:test("sans place : la graine est tirée, échangée contre l'arbre le plus
 	return nil
 end)
 
+suite:test("planète pleine : « Planter tout » tire les graines une par une", function()
+	local sim = Helpers.newSim()
+	local data = sim.data
+	Helpers.fill(sim, 400)
+	local limit = Economy.treeLimit(data)
+	data.seeds.rare = limit - 1
+	for _ = 1, limit - 1 do
+		check(Helpers.plantSeed(sim, "rare"), "plantation")
+	end
+	check(#data.trees == limit and data.trees[1].kind == "basic", "planète pleine")
+	local function has(kind: string): boolean
+		local found = false
+		for _, event: any in sim:drain() do
+			found = found or event.type == kind or (event.type == "notice" and event.key == kind)
+		end
+		return found
+	end
+	local delay = GameConfig.Tree.ExtraDelay
+	sim:drain()
+
+	-- Sans l'échange automatique : on demande d'abord, puis la meilleure graine en premier.
+	data.seeds.epic = 2
+	data.seeds.common = 1
+	check(sim:plantAll() == 0 and sim.extraRun == nil, "lancé sans accord")
+	check(has("extraAsk"), "pas de question")
+	check(sim:startExtra() and sim.extraRun ~= nil and has("extraRun"), "pas lancé")
+	TreeRules.stepExtra(sim, 0)
+	check(data.seeds.epic == 1 and sim.swapOffer ~= nil, "première graine pas tirée")
+	TreeRules.stepExtra(sim, delay * 5)
+	check(data.seeds.epic == 1, "a continué sans attendre la réponse")
+	sim:answerSwap(true)
+	check(data.trees[1].kind == "epic", "pas échangé")
+	TreeRules.stepExtra(sim, delay / 2)
+	check(data.seeds.epic == 1, "trop vite")
+	TreeRules.stepExtra(sim, delay)
+	check(data.seeds.epic == nil and sim.swapOffer ~= nil, "deuxième graine pas tirée")
+	sim:answerSwap(false)
+	sim:drain()
+	TreeRules.stepExtra(sim, delay)
+	check(data.seeds.common == nil and has("notice.extraLost"), "graine commune pas perdue")
+	TreeRules.stepExtra(sim, delay)
+	check(sim.extraRun == nil and has("notice.extraDone"), "pas arrêté sans graine")
+	check(#data.trees == limit, "nombre d'arbres changé")
+
+	-- Avec l'échange automatique : tout de suite, sans question ; le bouton arrête.
+	sim:setAutoSwap(true)
+	data.seeds.legendary = 5
+	sim:drain()
+	check(sim:plantAll() == 0 and sim.extraRun ~= nil and not has("extraAsk"), "pas lancé tout de suite")
+	TreeRules.stepExtra(sim, 0)
+	check(sim.swapOffer == nil and data.seeds.legendary == 4, "question posée")
+	local legendary = 0
+	for _, tree in data.trees do
+		legendary += if tree.kind == "legendary" then 1 else 0
+	end
+	check(legendary == 1, "pas échangé")
+	TreeRules.stepExtra(sim, delay)
+	check(data.seeds.legendary == 3, "pas de deuxième graine")
+	sim:plantAll()
+	check(sim.extraRun == nil, "pas arrêté par le bouton")
+	TreeRules.stepExtra(sim, delay)
+	check(data.seeds.legendary == 3, "continue après l'arrêt")
+
+	-- Une place libérée ou une autre planète : ça s'arrête.
+	check(sim:startExtra(), "pas relancé")
+	table.remove(data.trees)
+	TreeRules.stepExtra(sim, delay)
+	check(sim.extraRun == nil and data.seeds.legendary == 3, "continue avec une place libre")
+	check(not sim:startExtra(), "lancé avec une place libre")
+	return nil
+end)
+
 suite:test("un arbre très rapide fait tomber moins de feuilles, qui en valent plusieurs", function()
 	local sim = Helpers.newSim()
 	local data = sim.data

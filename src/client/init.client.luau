@@ -1283,6 +1283,10 @@ ClientState.connect({
 			end
 		elseif event.type == "swapOffer" then
 			panels:openSwap(event)
+		elseif event.type == "extraAsk" then
+			panels:openExtraAll()
+		elseif event.type == "extraRun" then
+			seedBar:setRunning(event.on == true)
 		elseif event.type == "seedBought" then
 			if standView then
 				standView:sprout(event.seed)
