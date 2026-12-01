@@ -1,4 +1,6 @@
-# Build a Planet Incremental
+# Build a Planet
+
+Nom du jeu sur Roblox (à la publication) : **Build a Planet**, sans « Incremental ».
 
 Jeu Roblox : on construit sa planète tuile par tuile. Le cahier des charges est dans `PROMPT.md`.
 

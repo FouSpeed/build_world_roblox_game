@@ -146,6 +146,8 @@ local fr: { [string]: string } = {
 	["notice.reborn"] = "Rebirth ! +{n} point à dépenser dans l'arbre de rebirth.",
 	["notice.points"] = "Pas assez de points de rebirth.",
 	["planetShop.title"] = "Marchand des planètes",
+	["lock.planetShop"] = "🔒 Il s'ouvre quand tu décolles vers ta deuxième planète.",
+	["lock.altar"] = "🔒 Il s'ouvre quand tu arrives sur Nexus.",
 	["sky.title"] = "Améliorations",
 	["sky.composter"] = "Composteur · niveau {level}",
 	["sky.bag"] = "Sac · {n} feuilles",
@@ -179,7 +181,6 @@ local fr: { [string]: string } = {
 	["trees.noSeeds.visit"] = "Aucune graine. Reste sur place : ses arbres peuvent en faire tomber.",
 	["hud.progress"] = "{planet} : {percent} %",
 	["hud.level"] = "Niveau {n}",
-	["hud.crystals"] = "Cristaux : {n}",
 	["hud.coins"] = "Pièces",
 	["hud.leaves"] = "Feuilles",
 	["hud.blocks"] = "Blocs",
@@ -235,7 +236,7 @@ local fr: { [string]: string } = {
 	["done.coreTitle"] = "Niveau terminé !",
 	["done.body"] = "Bravo ! Tu peux décoller.\nAppuie sur le bouton « {button} » quand tu es prêt.",
 	["rebirth.title"] = "Décoller ?",
-	["rebirth.body"] = "Tu pars sur la planète {planet}.\nTu gagnes 1 cristal : plus de pièces et de vitesse.\nTes pièces, ton composteur et ton sac te suivent ; feuilles et blocs repartent à zéro.\nTes arbres restent ici ; tes animaux et tes graines te suivent.\nCompétences gardées : leur maximum monte de 5.\nTon sac gagne 25 % de capacité.",
+	["rebirth.body"] = "Tu pars sur la planète {planet}.\nPour toujours : pièces +{coins} %, vitesse +{speed} %, sac +25 %.\nTu gardes tes pièces, animaux, graines et compétences.\nFeuilles et blocs repartent à zéro ; tes arbres restent ici.",
 	["notice.bagFull"] = "Sac plein ! Va au composteur.",
 	["notice.coins"] = "Pas assez de pièces.",
 	["notice.tierLocked"] = "Atteins la planète {n} pour ouvrir celui-ci !",
@@ -722,6 +723,8 @@ local en: { [string]: string } = {
 	["notice.reborn"] = "Rebirth! +{n} point to spend in the rebirth tree.",
 	["notice.points"] = "Not enough rebirth points.",
 	["planetShop.title"] = "Planet merchant",
+	["lock.planetShop"] = "🔒 Opens when you take off to your second planet.",
+	["lock.altar"] = "🔒 Opens when you reach Nexus.",
 	["sky.title"] = "Upgrades",
 	["sky.composter"] = "Composter · level {level}",
 	["sky.bag"] = "Bag · {n} leaves",
@@ -755,7 +758,6 @@ local en: { [string]: string } = {
 	["trees.noSeeds.visit"] = "No seeds. Stay here: its trees can drop some.",
 	["hud.progress"] = "{planet}: {percent}%",
 	["hud.level"] = "Level {n}",
-	["hud.crystals"] = "Crystals: {n}",
 	["hud.coins"] = "Coins",
 	["hud.leaves"] = "Leaves",
 	["hud.blocks"] = "Blocks",
@@ -811,7 +813,7 @@ local en: { [string]: string } = {
 	["done.coreTitle"] = "Level complete!",
 	["done.body"] = "Well done! You can take off.\nPress the “{button}” button when you're ready.",
 	["rebirth.title"] = "Take off?",
-	["rebirth.body"] = "You are going to the {planet} planet.\nYou earn 1 crystal: more coins and speed.\nYour coins, composter and bag come with you; leaves and blocks start over.\nYour trees stay here; your animals and seeds follow you.\nYou keep your skills: their maximum rises by 5.\nYour bag gets 25% more room.",
+	["rebirth.body"] = "You are going to the {planet} planet.\nForever: coins +{coins}%, speed +{speed}%, bag +25%.\nYou keep your coins, animals, seeds and skills.\nLeaves and blocks start over; your trees stay here.",
 	["notice.bagFull"] = "Bag full! Go to the composter.",
 	["notice.coins"] = "Not enough coins.",
 	["notice.tierLocked"] = "Reach planet {n} to unlock this one!",
@@ -1218,11 +1220,45 @@ function Locale.machineName(kind: string, planetKey: string): string
 end
 
 -- Nombre entier avec les milliers séparés : 12 000 ou 12,000.
-function Locale.number(value: number): string
+-- Nombre entier exact, groupé par milliers (« 12 345 »).
+function Locale.exact(value: number): string
 	local digits = tostring(math.floor(value))
 	local grouped = string.reverse((string.gsub(string.reverse(digits), "(%d%d%d)", "%1;")))
 	grouped = (string.gsub(grouped, "^;", ""))
+	grouped = (string.gsub(grouped, "^%-;", "-"))
 	return (string.gsub(grouped, ";", if Locale.language == "fr" then " " else ","))
+end
+
+local SUFFIXES = { "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
+
+-- Nombre entier pour l'écran : exact sous 10 000, abrégé au-delà (« 12,3 K », « 4,56 M »), avec
+-- trois chiffres au plus, arrondis vers le bas pour ne jamais montrer plus qu'on n'a.
+function Locale.number(value: number): string
+	value = math.floor(value)
+	if math.abs(value) < 10000 then
+		return Locale.exact(value)
+	end
+	local scaled, tier = math.abs(value), 0
+	while scaled >= 1000 and tier < #SUFFIXES do
+		scaled /= 1000
+		tier += 1
+	end
+	if scaled >= 1000 then
+		return Locale.exact(value) -- au-delà des suffixes : rare, on garde le nombre entier
+	end
+	local decimals = if scaled >= 100 then 0 elseif scaled >= 10 then 1 else 2
+	local factor = 10 ^ decimals
+	scaled = math.floor(scaled * factor + 1e-6) / factor
+	local text = string.format(`%.{decimals}f`, scaled)
+	if decimals > 0 then
+		text = (string.gsub((string.gsub(text, "0+$", "")), "%.$", ""))
+	end
+	local french = Locale.language == "fr"
+	if french then
+		text = (string.gsub(text, "%.", ","))
+	end
+	local sign = if value < 0 then "-" else ""
+	return sign .. text .. (if french then " " else "") .. SUFFIXES[tier]
 end
 
 -- Nombre avec une décimale au plus.

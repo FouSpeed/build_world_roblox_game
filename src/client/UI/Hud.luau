@@ -36,7 +36,8 @@ export type Menus = {
 export type SideButtons = {
 	planet: boolean, -- machines et arbres
 	machines: boolean, -- faux sur une planète terminée
-	animals: boolean, -- animaux et compétences, accessibles de partout
+	animals: boolean, -- accessibles de partout, dès le premier œuf
+	skills: boolean, -- accessibles de partout, dès le premier niveau gagné
 	rebirth: boolean,
 	reborn: boolean,
 	settings: boolean, -- les paramètres (visites, échange automatique)
@@ -197,9 +198,9 @@ function Hud.new(menus: Menus): Hud
 				boostText.Text = Locale.text("store.boost.hud", { time = StorePage.boostTime(data.boost) })
 			end
 			coins.Text = Locale.number(data.coins)
-			leaves.Text = `{data.leaves} / {Economy.bagCapacity(data)}`
+			leaves.Text = `{Locale.number(data.leaves)} / {Locale.number(Economy.bagCapacity(data))}`
 			leaves.TextColor3 = if data.leaves >= Economy.bagCapacity(data) then Kit.Colors.Red else Kit.Colors.Text
-			blocks.Text = tostring(data.blocks)
+			blocks.Text = Locale.number(data.blocks)
 
 			local visit = ClientState.visit
 			local guest = ClientState.guest
@@ -241,11 +242,8 @@ function Hud.new(menus: Menus): Hud
 			local level, current, needed = Economy.level(data.xp)
 			levelText.Text = Locale.text("hud.level", { n = level })
 			setXp(current / needed)
-			local crystals = if data.crystals > 0 then Locale.text("hud.crystals", { n = data.crystals }) else ""
-			if data.reborn > 0 then
-				crystals = `{Locale.text("hud.reborn", { n = data.reborn })}  {crystals}`
-			end
-			crystalText.Text = crystals
+			-- Les cristaux restent un bonus caché : seul le nombre de rebirths se voit.
+			crystalText.Text = if data.reborn > 0 then Locale.text("hud.reborn", { n = data.reborn }) else ""
 			-- Le nombre de points à dépenser reste visible sur le bouton.
 			local points = Skills.points(data)
 			sideButtonList.skills.Text = if points > 0
@@ -304,9 +302,9 @@ function Hud.new(menus: Menus): Hud
 			sideButtonList.machines.Visible = shown.planet and shown.machines
 			sideButtonList.trees.Visible = shown.planet
 			sideButtonList.animals.Visible = shown.animals
-			sideButtonList.skills.Visible = shown.animals
+			sideButtonList.skills.Visible = shown.skills
 			sideButtonList.rebirth.Visible = shown.rebirth
-		sideButtonList.reborn.Visible = shown.reborn
+			sideButtonList.reborn.Visible = shown.reborn
 			sideButtonList.settings.Visible = shown.settings
 			for name, pulse in pulses do
 				if shown.highlight == name and sideButtonList[name].Visible then

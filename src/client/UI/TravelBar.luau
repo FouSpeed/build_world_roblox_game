@@ -11,7 +11,8 @@ local Kit = require(script.Parent.Kit)
 
 export type TravelBar = {
 	-- `here` : "island", "observatory", "planet" (sa planète en cours) ou "" (ailleurs).
-	update: (self: TravelBar, here: string, visible: boolean) -> (),
+	-- `observatory` : montrer le bouton de l'observatoire.
+	update: (self: TravelBar, here: string, visible: boolean, observatory: boolean) -> (),
 }
 
 local TravelBar = {}
@@ -42,15 +43,23 @@ function TravelBar.new(go: (place: string) -> ()): TravelBar
 
 	local bar: TravelBar
 	bar = {
-		update = function(_, here: string, visible: boolean)
+		update = function(_, here: string, visible: boolean, observatory: boolean)
 			panel.Visible = visible
+			-- L'observatoire n'est proposé qu'une fois qu'il a quelque chose à montrer.
+			local index = 0
 			for _, place in PLACES do
 				local button = buttons[place.key]
+				button.Visible = observatory or place.key ~= "observatory"
+				if button.Visible then
+					button.Position = UDim2.fromOffset(8 + index * 60, 28)
+					index += 1
+				end
 				local current = place.key == here
 				button.Active = not current
 				button.AutoButtonColor = not current
 				button.BackgroundColor3 = if current then Kit.Colors.Grey else place.color
 			end
+			panel.Size = UDim2.fromOffset(10 + index * 60, 84)
 		end,
 	}
 	return bar
