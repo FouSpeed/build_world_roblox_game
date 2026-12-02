@@ -48,7 +48,7 @@ local CreatureConfig = {
 	Growth = 2,
 
 	-- Variantes rares, tirées à l'apparition, de la moins rare à la plus rare. Elles ne
-	-- s'achètent jamais.
+	-- s'achètent pas une par une ; la pluie dorée (StoreConfig.GoldRain) les impose un moment.
 	Variants = {
 		{ Key = "golden", Chance = 1 / 50, Multiplier = 10 },
 		{ Key = "rainbow", Chance = 1 / 500, Multiplier = 50 },

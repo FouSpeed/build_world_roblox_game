@@ -280,6 +280,34 @@ local function sessionOf(userId: number): PlayerSession.Session?
 	return if player then sessions[player] else nil
 end
 
+-- Pluie dorée (chantier 7) : fin de la pluie en cours, en temps du serveur (0 : aucune). Les
+-- clients la lisent dans l'attribut « GoldRainEnds » pour afficher le temps restant.
+local rainEnds = 0
+
+local function rainActive(): boolean
+	return workspace:GetServerTimeNow() < rainEnds
+end
+
+-- Lance pour tout le serveur les pluies dorées achetées par ce joueur et pas encore lancées
+-- (achat à l'instant, ou achat d'avant une déconnexion).
+local function startRains(session: PlayerSession.Session)
+	local data = session.sim.data
+	if data.goldRains <= 0 then
+		return
+	end
+	while data.goldRains > 0 do
+		data.goldRains -= 1
+		rainEnds = Store.extendRain(rainEnds, workspace:GetServerTimeNow())
+	end
+	ReplicatedStorage:SetAttribute("GoldRainEnds", rainEnds)
+	for _, other in sessions do
+		other.sim.goldRain = true
+		if other ~= session then
+			other:notify("store.notice.goldRainFrom", { name = session.player.DisplayName })
+		end
+	end
+end
+
 local receiptHooks: Receipts.Hooks = {
 	profile = function(userId: number)
 		local player = Players:GetPlayerByUserId(userId)
@@ -292,6 +320,7 @@ local receiptHooks: Receipts.Hooks = {
 		local session = sessionOf(userId)
 		if session then
 			session:purchased(key)
+			startRains(session)
 		end
 	end,
 }
@@ -476,6 +505,8 @@ local function onPlayerAdded(player: Player)
 		PlayerSession.new(player, slot, profile, restricted :: boolean, updateRemote, hub, prompt)
 	StudioTools.prepare(session.sim)
 	sessions[player] = session
+	session.sim.goldRain = rainActive()
+	startRains(session) -- une pluie achetée juste avant une déconnexion
 	addStats(player)
 	updateStats(player, session)
 	pcall(onboarding.track, onboarding, player, session.sim) -- arrivée
@@ -603,7 +634,9 @@ RunService.Heartbeat:Connect(function(frameTime)
 	if refreshBoard then
 		sinceBoard = 0
 	end
+	local raining = rainActive()
 	for _, session in sessions do
+		session.sim.goldRain = raining
 		-- Une erreur chez un joueur ne doit pas arrêter le jeu des autres.
 		local ok, problem = pcall(function()
 			session:step(dt)

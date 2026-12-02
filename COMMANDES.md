@@ -99,7 +99,7 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `"TestRestricted", true` | Joueur sans tirage au sort (à poser **avant** Play) |
 | `"TestStore", true` | Boutique d'essai, sans Robux |
 | `"TestPasses", "all"` | Tous les pass (`""` : aucun) |
-| `"TestBuy", "boost"` | Simule un achat (`"voidSeed"`, ou le nom d'un pass) |
+| `"TestBuy", "boost"` | Simule un achat (`"goldRain"`, `"voidSeed"`, ou le nom d'un pass) |
 
 Retirer une aide : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
 

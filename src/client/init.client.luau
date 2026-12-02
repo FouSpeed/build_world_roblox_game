@@ -85,6 +85,7 @@ local PlanetShopPage = require(script.UI.Pages.PlanetShopPage)
 local SkyShopPage = require(script.UI.Pages.SkyShopPage)
 local DailyPage = require(script.UI.Pages.DailyPage)
 local BookPage = require(script.UI.Pages.BookPage)
+local StorePage = require(script.UI.Pages.StorePage)
 
 local MAX_FRAME_TIME = 0.1 -- au-delà, le jeu ralentit au lieu de faire un grand saut
 local INTERFACE_INTERVAL = 0.2
@@ -1797,6 +1798,7 @@ local sinceInterface = INTERFACE_INTERVAL
 local sinceTrees = 0
 local announcedDone: number? = nil -- planète dont la fin a déjà été annoncée
 local announcedDaily: number? = nil -- jour dont le cadeau a déjà été annoncé par une carte
+local shownRain = 0 -- secondes de pluie dorée affichées en haut (le serveur n'envoie que la fin)
 
 local function updateInterface()
 	local current = view
@@ -1804,6 +1806,11 @@ local function updateInterface()
 		return
 	end
 	refreshBoards() -- prix verts ou gris, niveaux : les panneaux suivent les pièces
+	local rain = math.ceil(StorePage.rainLeft())
+	if rain ~= shownRain then
+		shownRain = rain
+		hud:refresh()
+	end
 	-- Sur une planète terminée : ni tutoriel, ni machines, ni renaissance.
 	local visiting = ClientState.visit ~= nil
 	local complete = not visiting and ClientState.placed >= current.surface.totalCount
