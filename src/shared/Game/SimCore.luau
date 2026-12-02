@@ -34,7 +34,8 @@ export type Worker = {
 -- `to` en `duration` secondes, puis s'arrête `pause` secondes.
 export type Creature = {
 	id: number,
-	variant: string, -- "normal", "golden" ou "rainbow"
+	variant: string, -- "normal", "giant", "golden" ou "rainbow"
+	species: string, -- sa sorte (voir CreatureConfig.Species)
 	from: Vector3,
 	to: Vector3,
 	duration: number,
@@ -79,6 +80,12 @@ export type Sim = {
 	catchTimers: { [string]: number }, -- par animal ramasseur : créatures prêtes à attraper
 	starterId: number?, -- la dorée garantie, tant qu'elle est là
 	starterWait: number, -- secondes avant qu'une dorée garantie partie revienne
+	combo: number, -- captures du joueur enchaînées (voir CreatureConfig.Combo)
+	comboTimer: number, -- secondes qui restent pour enchaîner la suivante
+	-- La créature recherchée : sa sorte, combien sont attrapées sur `goal` ; nil pendant la pause
+	-- (`wantedWait` secondes) ou avant la fin du tutoriel.
+	wanted: { species: string, count: number, goal: number }?,
+	wantedWait: number,
 	occupied: { [number]: boolean }?,
 	centers: { [number]: Vector3 },
 	-- Arbre tiré sans place, plus rare que l'arbre `target` : en attente de la réponse du joueur.

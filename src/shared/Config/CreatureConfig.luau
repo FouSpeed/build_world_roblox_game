@@ -1,11 +1,27 @@
 --!strict
--- Les créatures à attraper (phase 7) : la seule source de pièces. Une créature par planète ;
+-- Les créatures à attraper (phase 7) : la seule source de pièces. Trois sortes par planète ;
 -- elles se promènent sur les cases posées et réapparaissent peu à peu.
 
 local CreatureConfig = {
 	-- Créature de chaque planète faite à la main, dans l'ordre, puis celle des planètes générées.
 	Kinds = { "butterfly", "firefly", "beetle", "fish", "salamander" },
 	Generated = "cosmic",
+
+	-- Chantier 4 : trois sortes par planète (clé : la créature de la planète ci-dessus, ou
+	-- "comet" pour la planète 11), de la plus courante à la plus rare, tirées selon `Weights`.
+	-- Toutes rapportent autant ; seuls l'allure et la rareté changent.
+	Species = {
+		butterfly = { "butterfly", "ladybug", "snail" },
+		firefly = { "firefly", "bee", "ladybug" },
+		beetle = { "beetle", "frog", "snail" },
+		fish = { "fish", "frog", "bee" },
+		salamander = { "salamander", "beetle", "firefly" },
+		cosmic = { "cosmic", "jelly", "firefly" },
+		comet = { "comet", "cosmic", "jelly" },
+	} :: { [string]: { string } },
+	Weights = { 3, 2, 1 },
+	-- Vitesse de chaque sorte, par rapport à `Speed` (1 si absente).
+	SpeciesSpeed = { snail = 0.5, ladybug = 0.8, jelly = 0.7, bee = 1.4 } :: { [string]: number },
 
 	-- Nombre à la fois, proportionnel à la part de la planète complétée (60 % : trois fois plus
 	-- qu'à 20 %). Planète complète : une créature pour `TilesPerCreature` cases, au plus
@@ -31,11 +47,28 @@ local CreatureConfig = {
 	BaseValue = 15,
 	Growth = 2,
 
-	-- Variantes rares, tirées à l'apparition. Elles ne s'achètent jamais.
+	-- Variantes rares, tirées à l'apparition, de la moins rare à la plus rare. Elles ne
+	-- s'achètent jamais. La géante (chantier 4) est deux fois plus grande, plus lente, et reste.
 	Variants = {
+		{ Key = "giant", Chance = 1 / 20, Multiplier = 3 },
 		{ Key = "golden", Chance = 1 / 50, Multiplier = 10 },
 		{ Key = "rainbow", Chance = 1 / 500, Multiplier = 50 },
 	},
+	GiantScale = 2,
+	GiantSpeed = 0.6,
+
+	-- Combos : une capture du joueur moins de `Window` secondes après la précédente fait monter
+	-- le combo ; chaque palier ajoute `Step` aux pièces, jusqu'à `Max` paliers (+50 %).
+	Combo = { Window = 3, Step = 0.1, Max = 5 },
+
+	-- Chasse à la rare : après `GoldenPity` créatures attrapées sans dorée ni arc-en-ciel, la
+	-- prochaine qui apparaît est dorée (gardé dans la sauvegarde).
+	GoldenPity = 60,
+
+	-- La créature recherchée : une des sortes de la planète ; en attraper `Goals[rang]` (rang
+	-- dans `Species`) rapporte `Reward` créatures normales. La suivante vient `Pause` secondes
+	-- après. Seulement une fois la dorée du tutoriel attrapée.
+	Wanted = { Goals = { 5, 4, 3 }, Reward = 10, Pause = 20 },
 
 	-- Les rares s'enfuient (phase 8) : secondes avant de s'envoler (choix de Claude). Pendant les
 	-- `FleeWarning` dernières secondes, elles tremblent et scintillent plus fort.

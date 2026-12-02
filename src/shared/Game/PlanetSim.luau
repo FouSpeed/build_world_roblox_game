@@ -799,6 +799,11 @@ function PlanetSim.creaturesState(self: Sim): { { [string]: any } }
 	return Creatures.state(self)
 end
 
+-- La créature recherchée en ce moment, nil s'il n'y en a pas.
+function PlanetSim.wantedState(self: Sim): { species: string, count: number, goal: number }?
+	return Creatures.wanted(self)
+end
+
 function PlanetSim.animalsState(self: Sim): { { [string]: any } }
 	return AnimalRules.state(self)
 end

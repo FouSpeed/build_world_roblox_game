@@ -314,6 +314,7 @@ function PlayerSession.new(
 			inventory = inventory(),
 			animals = sim:animalsState(),
 			creatures = sim:creaturesState(),
+			wanted = sim:wantedState(),
 			restricted = sim.restricted,
 			leaves = leaves,
 			economy = values,
