@@ -22,6 +22,9 @@ local CreatureConfig = {
 	Weights = { 3, 2, 1 },
 	-- Vitesse de chaque sorte, par rapport à `Speed` (1 si absente).
 	SpeciesSpeed = { snail = 0.5, ladybug = 0.8, jelly = 0.7, bee = 1.4 } :: { [string]: number },
+	-- Chantier 9 : le modèle Roblox des 12 créatures faites par Blender
+	-- (assets/models/make_creatures.py). À 0, les créatures restent en blocs.
+	MeshAsset = 113632555569787,
 
 	-- Nombre à la fois, proportionnel à la part de la planète complétée (60 % : trois fois plus
 	-- qu'à 20 %). Planète complète : une créature pour `TilesPerCreature` cases, au plus
