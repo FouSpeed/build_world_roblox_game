@@ -130,6 +130,86 @@ function Kit.button(parent: Instance, size: UDim2, position: UDim2, color: Color
 	return button
 end
 
+-- Bouton rond : un disque coloré (léger dégradé), son icône au milieu, son nom dessous et une
+-- pastille rouge pour un nombre (cachée au départ). L'icône est un emoji pour l'instant : un
+-- ImageLabel pourra la remplacer sans toucher au reste.
+export type RoundButton = {
+	button: TextButton, -- porte l'échelle « Press » (voir Kit.button)
+	icon: TextLabel,
+	name: TextLabel,
+	badge: TextLabel,
+}
+
+function Kit.roundButton(parent: Instance, size: number, icon: string, name: string, color: Color3, onClick: () -> ()): RoundButton
+	local button = Kit.button(parent, UDim2.fromOffset(size, size), UDim2.new(), color, onClick)
+	local corner = button:FindFirstChildOfClass("UICorner") :: UICorner
+	corner.CornerRadius = UDim.new(0.5, 0)
+	local stroke = button:FindFirstChildOfClass("UIStroke") :: UIStroke
+	stroke.Thickness = 3
+	stroke.Transparency = 0.1
+	-- Le dégradé ne touche que le disque : l'icône est un enfant, elle garde ses couleurs.
+	local shade = Instance.new("UIGradient")
+	shade.Rotation = 90
+	shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(175, 175, 175))
+	shade.Parent = button
+
+	local iconLabel = Kit.label(button, UDim2.fromScale(1, 1), UDim2.new(), math.floor(size * 0.55))
+	iconLabel.Name = "Icon"
+	iconLabel.TextWrapped = false
+	iconLabel.Text = icon
+
+	-- Le nom, sous le disque, déborde un peu sur les côtés et rétrécit s'il est long.
+	local nameLabel = Kit.label(button, UDim2.new(1, 26, 0, 18), UDim2.new(0.5, 0, 1, 3), 16)
+	nameLabel.Name = "Name"
+	nameLabel.AnchorPoint = Vector2.new(0.5, 0)
+	nameLabel.TextWrapped = false
+	nameLabel.TextScaled = true
+	nameLabel.Text = name
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 16
+	limit.Parent = nameLabel
+	local outline = Instance.new("UIStroke")
+	outline.Thickness = 2
+	outline.Color = Kit.Colors.Panel
+	outline.Parent = nameLabel
+
+	local badge = Kit.label(button, UDim2.fromOffset(24, 24), UDim2.new(1, 4, 0, -4), 16)
+	badge.Name = "Badge"
+	badge.AnchorPoint = Vector2.new(1, 0)
+	badge.BackgroundTransparency = 0
+	badge.BackgroundColor3 = Kit.Colors.Red
+	badge.TextWrapped = false
+	badge.Visible = false
+	Kit.corner(badge, 12)
+	local ring = Instance.new("UIStroke")
+	ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	ring.Thickness = 2
+	ring.Color = Color3.new(1, 1, 1)
+	ring.Parent = badge
+
+	return { button = button, icon = iconLabel, name = nameLabel, badge = badge }
+end
+
+-- Fait battre un bouton (son échelle « Press ») ; renvoie de quoi lancer ou arrêter.
+function Kit.pulse(button: GuiObject, size: number): (on: boolean) -> ()
+	local scale = button:FindFirstChild("Press") :: UIScale
+	local tween = TweenService:Create(
+		scale,
+		TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Scale = size }
+	)
+	return function(on: boolean)
+		if on then
+			if tween.PlaybackState ~= Enum.PlaybackState.Playing then
+				tween:Play()
+			end
+		else
+			tween:Cancel()
+			scale.Scale = 1
+		end
+	end
+end
+
 -- Un compteur qui vient de monter « saute » un instant.
 function Kit.jump(label: GuiObject)
 	local scale = label:FindFirstChild("Jump") :: UIScale?
