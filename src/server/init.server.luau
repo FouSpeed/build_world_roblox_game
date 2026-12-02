@@ -25,6 +25,7 @@ local FriendBonus = require(Shared.Game.FriendBonus)
 local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
 
+local BadgeAwards = require(script.BadgeAwards)
 local DataService = require(script.DataService)
 local Friends = require(script.Friends)
 local GuestHub = require(script.GuestHub)
@@ -41,6 +42,8 @@ local StudioTools = require(script.StudioTools)
 
 local CHARACTER_GROUP = "Characters"
 local BOARD_INTERVAL = 2
+
+local badges = BadgeAwards.new() -- badges Roblox mérités, vérifiés toutes les BOARD_INTERVAL secondes
 
 Lighting.TimeOfDay = WorldConfig.TimeOfDay
 Lighting.Brightness = WorldConfig.Brightness
@@ -481,6 +484,7 @@ local function onPlayerAdded(player: Player)
 end
 
 local function onPlayerRemoving(player: Player)
+	badges:forget(player.UserId)
 	local profile = profiles[player]
 	profiles[player] = nil
 	release(player)
@@ -610,6 +614,7 @@ RunService.Heartbeat:Connect(function(frameTime)
 		if refreshBoard then
 			pcall(updateStats, session.player, session)
 			pcall(onboarding.track, onboarding, session.player, session.sim)
+			pcall(badges.check, badges, session.player.UserId, session.sim.data)
 		end
 	end
 	local members = {}

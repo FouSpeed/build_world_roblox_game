@@ -46,6 +46,7 @@ function RunAll.runAll(): string
 		"QualityTests",
 		"DailyTests",
 		"CollectionTests",
+		"BadgeTests",
 		"PaceTests",
 	}
 	for _, name in suites do

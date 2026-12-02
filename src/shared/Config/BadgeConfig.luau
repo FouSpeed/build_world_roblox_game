@@ -1,0 +1,31 @@
+--!strict
+-- Les badges Roblox (chantier 5 de la sortie). Le serveur les remet dès que la partie remplit leur
+-- condition (voir BadgeRules), y compris pour ce qui a été fait avant leur création.
+--
+-- À REMPLIR : `Id` est l'identifiant du badge créé sur create.roblox.com (le jeu, menu « ⋯ »,
+-- Create Badge ; puis Engagement → Badges, menu « ⋯ », Copy Asset ID). Un badge à 0 n'est pas
+-- remis. Noms et descriptions à donner : README, « Badges ». 5 badges gratuits par jour et par
+-- jeu (documentation Roblox, décembre 2026), puis 100 Robux chacun : les créer en deux jours.
+
+export type Badge = { Key: string, Id: number }
+
+local badges: { Badge } = {
+	{ Key = "welcome", Id = 0 }, -- jouer pour la première fois
+	{ Key = "takeoff", Id = 0 }, -- premier décollage
+	{ Key = "golden", Id = 0 }, -- première créature dorée
+	{ Key = "page", Id = 0 }, -- première page du carnet prise
+	{ Key = "gifts", Id = 0 }, -- 7 cadeaux du jour pris
+	{ Key = "nexus", Id = 0 }, -- arrivée sur Nexus (planète 11)
+	{ Key = "reborn", Id = 0 }, -- premier rebirth
+	{ Key = "giant", Id = 0 }, -- une créature de taille ×2 attrapée soi-même
+	{ Key = "rainbow", Id = 0 }, -- première créature arc-en-ciel
+	{ Key = "book", Id = 0 }, -- carnet complet, toutes les pages prises
+}
+
+local BadgeConfig = {
+	Badges = badges,
+	GiantSize = 2, -- taille du badge « géante » (×2 : une créature sur 100 environ)
+	GiftCount = 7, -- cadeaux du jour du badge « cadeaux »
+}
+
+return BadgeConfig

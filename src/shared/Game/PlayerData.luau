@@ -126,6 +126,8 @@ export type Data = {
 	-- dont la récompense est prise. Gardés au rebirth.
 	collected: { [string]: boolean },
 	collectionClaimed: { [string]: boolean },
+	-- Badges Roblox déjà remis (voir BadgeRules), pour ne pas les redemander à chaque fois.
+	badges: { [string]: boolean },
 }
 
 local PlayerData = {
@@ -191,6 +193,7 @@ function PlayerData.template(): Data
 		daily = { day = 0, streak = 0 },
 		collected = {},
 		collectionClaimed = {},
+		badges = {},
 	}
 end
 
@@ -426,6 +429,7 @@ function PlayerData.migrate(data: Data)
 	data.daily = data.daily or { day = 0, streak = 0 }
 	data.collected = data.collected or {}
 	data.collectionClaimed = data.collectionClaimed or {}
+	data.badges = data.badges or {}
 	mergeSeeds(data) -- sans effet sur une partie déjà convertie
 	local history = {}
 	for _, past in data.history do
