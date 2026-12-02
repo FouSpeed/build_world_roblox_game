@@ -746,12 +746,17 @@ function PlayerSession.new(
 		end,
 		-- Œufs et graines : devant leur structure, sur l'île (une rareté choisie : devant n'importe
 		-- laquelle du même genre).
-		buySeed = function(seed)
-			if isName(seed) and (nearStand("seed", seed) or (sim.restricted and nearStand("seed"))) then
-				return sim:buySeed(seed)
+		-- 1 graine ou `LootConfig.Batch` d'un coup.
+		buySeed = function(seed, count)
+			if
+				isName(seed)
+				and (count == nil or isInteger(count))
+				and (nearStand("seed", seed) or (sim.restricted and nearStand("seed")))
+			then
+				return sim:buySeed(seed, count)
 			end
 		end,
-		-- 1 œuf ou `LootConfig.EggBatch` d'un coup, pas avant que les précédents aient éclos.
+		-- 1 œuf ou `LootConfig.Batch` d'un coup, pas avant que les précédents aient éclos.
 		buyEgg = function(tier, count)
 			if isName(tier) and (count == nil or isInteger(count)) and nearStand("egg", tier) then
 				return sim:openEggs(tier, count)
