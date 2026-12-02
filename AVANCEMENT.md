@@ -14,7 +14,8 @@ Dernière mise à jour : 2 décembre 2026
 
 1-6. ~~Qualité~~, ~~simplifier~~, ~~graphismes et sons~~, ~~créatures au centre~~, ~~revenir
    chaque jour~~, ~~social~~ : faits.
-7. **Boutique** (l'utilisateur crée 4 pass et 2 produits, `README.md`).
+7. **Boutique** (branche `feature/boutique`) : coder la pluie dorée et le pass grosses créatures ;
+   l'utilisateur crée 5 pass et 3 produits (`README.md`).
 8. **Faire jouer 3 ou 4 enfants** sans rien leur expliquer, puis corriger ce qui les bloque.
 
 ## Problèmes ouverts
@@ -38,6 +39,10 @@ Dernière mise à jour : 2 décembre 2026
 - Rythme : la Terre en 10,4 min, les planètes 9 et 10 à peine 2× plus rapides (test à la limite).
 
 ## Décisions récentes
+- 02/12 : **boutique à 8 articles** (`PROMPT.md` § 9) : les 6 déjà prêts, plus la **pluie dorée**
+  (produit, 99 R, 3 min, tout le serveur : créatures dorées, 1 sur 10 arc-en-ciel) et le pass
+  **grosses créatures** (149 R, taille tirée deux fois, compte dans les records). Les créatures
+  rares s'achètent donc désormais (indirectement).
 - 02/12 : **social** : en visite, on attrape les créatures de l'ami (pièces à l'ami, le visiteur
   reçoit 50 % de leur valeur chez lui, `CreatureConfig.HelperShare` ; ni combo ni record ; la
   dorée du début reste au propriétaire). Le meilleur animal possédé (`AnimalRules.best`, attribut

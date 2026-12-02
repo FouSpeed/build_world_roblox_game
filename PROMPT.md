@@ -325,7 +325,16 @@ L'onglet **Lointaines** (planètes générées) vend quatre améliorations **san
 - **Ramassage automatique** : le joueur attire les feuilles et les graines dans un rayon environ **trois fois plus grand** ; le sac garde sa limite.
 - **Boost ×2** : double les feuilles, les pièces, la vitesse des machines et des animaux et la Poussière d'étoile. Il **ne change ni les niveaux ni les chances** (plus de feuilles fait tout de même tomber plus de graines). Son temps ne s'écoule qu'en jeu, et chaque achat l'ajoute au temps restant.
 - Le pass « pièces ×2 » et le boost **se multiplient** (pièces ×4).
-- Prix prévus en Robux : pièces ×2 **199**, 2 animaux de plus **149**, ramassage automatique **99**, hors ligne 12 heures **99**, boost **49**, graine du vide **79**. La boutique affiche les prix réglés sur Roblox.
+- **Pluie dorée** (produit développeur, ajouté au chantier 7 de la sortie) : pendant **3 minutes**,
+  sur **toutes les îles du serveur**, chaque créature qui apparaît est dorée, et **1 sur 10** est
+  arc-en-ciel. Un message dit à tout le serveur qui l'a offerte. Un nouvel achat ajoute 3 minutes.
+  Comme la part arc-en-ciel reste tirée au hasard, elle est traitée comme la graine du vide (règles
+  sur l'aléatoire).
+- **Grosses créatures** (pass, ajouté au chantier 7) : sur l'île du joueur qui l'a, la taille de
+  chaque créature est tirée **deux fois** et la plus grosse est gardée (×2 environ 1 fois sur 50
+  au lieu de 100, ×3 1 sur 4 000 au lieu de 8 000). Ces créatures **comptent** dans les records
+  de la semaine.
+- Prix prévus en Robux : pièces ×2 **199**, 2 animaux de plus **149**, grosses créatures **149**, ramassage automatique **99**, hors ligne 12 heures **99**, pluie dorée **99**, boost **49**, graine du vide **79**. La boutique affiche les prix réglés sur Roblox.
 - Le jeu doit être **entièrement finissable sans payer**.
 - Je crée les pass et les produits sur le tableau de bord Roblox ; mets leurs identifiants dans un fichier de configuration.
 - Chaque achat doit être traité une seule fois et survivre à une déconnexion.
