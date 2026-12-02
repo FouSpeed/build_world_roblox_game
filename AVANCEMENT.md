@@ -5,17 +5,16 @@ Dernière mise à jour : 2 décembre 2026
 ## Où on en est
 
 - Phases **0 à 8**, mode Auto, aide `TestTurbo`, retours de jeu lots 1 et 2, dans `main`
-  (sauvegarde **v14** + champs du chantier 5). `main` envoyé sur GitHub le 02/12 (`9231275`).
-  Tests : 241 réussis (02/12).
-- Sortie, chantiers **1 à 6** (qualité, simplifier, graphismes et sons, créatures au centre,
-  revenir chaque jour, social) fusionnés dans `main`.
+  (sauvegarde **v14** + champs des chantiers 5 et 7). `main` envoyé sur GitHub le 02/12
+  (`9231275`). Tests : 244 réussis (02/12).
+- Sortie, chantiers **1 à 7** (qualité, simplifier, graphismes et sons, créatures au centre,
+  revenir chaque jour, social, boutique) fusionnés dans `main`.
 
 ## Prochaine étape : préparer la sortie (une branche et une session par chantier, dans cet ordre)
 
-1-6. ~~Qualité~~, ~~simplifier~~, ~~graphismes et sons~~, ~~créatures au centre~~, ~~revenir
-   chaque jour~~, ~~social~~ : faits.
-7. **Boutique** (branche `feature/boutique`) : coder la pluie dorée et le pass grosses créatures ;
-   l'utilisateur crée 5 pass et 3 produits (`README.md`).
+1-7. ~~Qualité~~, ~~simplifier~~, ~~graphismes et sons~~, ~~créatures au centre~~, ~~revenir
+   chaque jour~~, ~~social~~, ~~boutique~~ : faits. Reste à l'utilisateur, après publication :
+   créer 5 pass et 3 produits (`README.md`).
 8. **Faire jouer 3 ou 4 enfants** sans rien leur expliquer, puis corriger ce qui les bloque.
 
 ## Problèmes ouverts
@@ -64,3 +63,5 @@ Dernière mise à jour : 2 décembre 2026
 - 02/12 : chantiers 1 à 3 de la sortie (qualité, v13, sons, ouverture progressive) ; chantier 4
   (créatures au centre, v14) ; chantier 5 (cadeau du jour, carnet, badges) ; 239 tests.
 - 02/12 : chantier 6 (social : aide entre amis, animal qui suit, pourcentages) ; 241 tests.
+- 02/12 : chantier 7 (boutique : pluie dorée, pass grosses créatures) ; 244 tests. Pas essayé
+  par l'utilisateur avant la fusion ; créatures dorées vues seulement dans les tests.
