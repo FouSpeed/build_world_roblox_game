@@ -10,6 +10,7 @@ local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 
 local MachineMeshes = require(script.Parent.MachineMeshes)
 local Shapes = require(script.Parent.Shapes)
+local TreeMeshes = require(script.Parent.TreeMeshes)
 
 local WOOD = Color3.fromRGB(166, 112, 62)
 local DARK_WOOD = Color3.fromRGB(110, 72, 42)
@@ -202,17 +203,22 @@ end
 -- unique a sa propre forme.
 function Models.tree(base: CFrame, planet: PlanetCatalog.PlanetKind, kind: string, scale: number): Model
 	local model = newModel("Tree")
+	local colors = planet.Colors
+	local fruit = if kind == "basic" then colors.Leaf else LootConfig.RarityColors[kind]
+	-- Les raretés les plus hautes ont des fruits qui brillent.
+	local glowing = kind == "legendary" or kind == "mythic" or kind == "celestial"
+	-- Fait par Blender si les modèles 3D sont chargés (TreeMeshes), en blocs sinon.
+	if TreeMeshes.build(model, base, planet, kind, foliageColor(colors, kind), fruit, glowing, scale) then
+		return model
+	end
 	if kind == "unique" then
 		voidTree(model, base, scale)
 		return model
 	end
-	local colors = planet.Colors
-	local fruit = if kind == "basic" then colors.Leaf else LootConfig.RarityColors[kind]
 	local shape = treeShapes[planet.Look.Tree] or leafy
 	for _, spot in shape(model, base, colors, foliageColor(colors, kind), scale) do
 		local ball = Shapes.ball(model, 0.9 * scale, base:PointToWorldSpace(spot * scale), fruit)
-		-- Les raretés les plus hautes brillent.
-		if kind == "legendary" or kind == "mythic" or kind == "celestial" then
+		if glowing then
 			ball.Material = Enum.Material.Neon
 		end
 	end

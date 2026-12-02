@@ -23,14 +23,16 @@ function MeshKit.template(folder: string, name: string): Model?
 end
 
 -- Copie les pièces de `template` dans `parent`, déplacées par `place`, avec le style de leur
--- rôle. `each` reçoit chaque pièce posée, son rôle et son style.
+-- rôle. `each` reçoit chaque pièce posée, son rôle et son style ; `scale` agrandit l'objet (1 si absent).
 function MeshKit.copy(
 	template: Model,
 	parent: Instance,
 	place: CFrame,
 	style: (role: string) -> Style,
-	each: ((part: BasePart, role: string, style: Style) -> ())?
+	each: ((part: BasePart, role: string, style: Style) -> ())?,
+	scale: number?
 )
+	local s = scale or 1
 	for _, source in template:GetChildren() do
 		if not source:IsA("BasePart") then
 			continue
@@ -38,7 +40,12 @@ function MeshKit.copy(
 		local part = source:Clone()
 		local role = part.Name
 		local look = style(role)
-		part.CFrame = place * source.CFrame
+		if s == 1 then
+			part.CFrame = place * source.CFrame
+		else
+			part.Size = source.Size * s
+			part.CFrame = place * CFrame.new(source.Position * s) * source.CFrame.Rotation
+		end
 		part.Color = look.color
 		part.Material = if look.neon
 			then Enum.Material.Neon

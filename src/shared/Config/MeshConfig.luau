@@ -25,6 +25,12 @@ local MeshConfig: { [string]: Family } = {
 		Folder = "MachineMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},
+	-- Les 5 formes d'arbre, l'arbre du vide et le fruit (make_trees.py).
+	Trees = {
+		Asset = 117229078837809,
+		Folder = "TreeMeshes",
+		Compass = { Model = "compass", Front = "Front", Right = "Right" },
+	},
 }
 
 return MeshConfig
