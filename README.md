@@ -57,9 +57,9 @@ Le jeu doit d'abord être publié. Sur [create.roblox.com](https://create.roblox
 jeu → *Monetization*. Les noms de menus viennent de la documentation Roblox (novembre 2026) et peuvent
 changer.
 
-1. **Passes** → *Create pass*, quatre fois (le formulaire demande un nom et une image). Ouvrir ensuite
+1. **Passes** → *Create pass*, cinq fois (le formulaire demande un nom et une image). Ouvrir ensuite
    chaque pass, page *Sales* : le mettre en vente et fixer son prix.
-2. **Developer Products** → *Create developer product*, deux fois.
+2. **Developer Products** → *Create developer product*, trois fois.
 3. Pour chaque article : menu « ⋯ » → *Copy Asset ID*, puis coller le numéro à la place du `0` dans
    `src/shared/Config/StoreConfig.luau`.
 
@@ -67,14 +67,16 @@ changer.
 |---|---|---|---|
 | Pièces ×2 | Pass | `coins` | 199 |
 | 2 animaux de plus | Pass | `animals` | 149 |
+| Grosses créatures | Pass | `bigCreatures` | 149 |
 | Ramassage automatique | Pass | `pickup` | 99 |
 | Hors ligne 12 heures | Pass | `offline` | 99 |
 | Production ×2, 30 minutes | Produit développeur | `boost` | 49 |
+| Pluie dorée pour tout le serveur | Produit développeur | `goldRain` | 99 |
 | Graine du vide | Produit développeur | `voidSeed` | 79 |
 
 À **ne pas** activer :
 
-- la vente hors du jeu de la **graine du vide** (*Monetization* → *Shop* → *Listed*) : le site
+- la vente hors du jeu de la **graine du vide** et de la **pluie dorée** (*Monetization* → *Shop* → *Listed*) : le site
   n'afficherait pas ses chances ;
 - les **essais gratuits** des pass (désactivés par défaut).
 
@@ -192,7 +194,7 @@ personnage reste pilotée par le client, comme dans tout jeu Roblox.
   Les chances affichées au joueur viennent de ce fichier.
 - `AnimalConfig` : les 18 espèces, leur puissance et leur apparence.
 - `SkillConfig` : les neuf compétences, leur effet par niveau et leurs limites.
-- `StoreConfig` : les six articles de la boutique Robux (identifiants à remplir, prix prévus), les effets
+- `StoreConfig` : les huit articles de la boutique Robux (identifiants à remplir, prix prévus), les effets
   des pass et du boost, les chances de la graine du vide (affichées au joueur). L'arbre unique est réglé
   avec les autres arbres dans `GameConfig`.
 - `PlanetUpgradeConfig` : les améliorations du marchand des planètes, leurs effets et leurs prix.

@@ -76,9 +76,18 @@ function StorePage.boostTime(seconds: number): string
 	return string.format("%d:%02d", whole // 60, whole % 60)
 end
 
+-- Secondes restantes de la pluie dorée du serveur (0 : aucune).
+function StorePage.rainLeft(): number
+	local ends = ReplicatedStorage:GetAttribute("GoldRainEnds")
+	if type(ends) ~= "number" then
+		return 0
+	end
+	return math.max(0, ends - workspace:GetServerTimeNow())
+end
+
 local function boost(): { Row }
 	local left = ClientState.data.boost
-	return {
+	local rows: { Row } = {
 		article("boost"),
 		{
 			title = "",
@@ -87,6 +96,15 @@ local function boost(): { Row }
 				else Locale.text("store.boost.none"),
 		},
 	}
+	-- La pluie dorée : tirée au hasard (arc-en-ciel), donc pas pour les joueurs concernés.
+	if not ClientState.restricted then
+		table.insert(rows, article("goldRain"))
+	end
+	local rain = StorePage.rainLeft()
+	if rain > 0 then
+		table.insert(rows, { title = "", detail = Locale.text("store.goldRain.left", { time = StorePage.boostTime(rain) }) })
+	end
+	return rows
 end
 
 local function void(): { Row }

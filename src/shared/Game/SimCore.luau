@@ -62,6 +62,7 @@ export type Sim = {
 	leafCount: number,
 	events: { Event },
 	restricted: boolean, -- joueur sans tirage au sort payant (règles Roblox)
+	goldRain: boolean, -- pluie dorée en cours sur le serveur (réglé par le serveur à chaque tour)
 	workers: { Worker },
 	random: Random,
 	nextLeafId: number,

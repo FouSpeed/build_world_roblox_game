@@ -283,10 +283,19 @@ function Hud.new(menus: Menus): Hud
 			if not kind then
 				return
 			end
-			boostPanel.Visible = data.boost > 0
+			-- Le boost du joueur et la pluie dorée du serveur partagent le même panneau.
+			local rain = StorePage.rainLeft()
+			boostPanel.Visible = data.boost > 0 or rain > 0
 			placeWanted()
+			local parts = {}
 			if data.boost > 0 then
-				boostText.Text = Locale.text("store.boost.hud", { time = StorePage.boostTime(data.boost) })
+				table.insert(parts, Locale.text("store.boost.hud", { time = StorePage.boostTime(data.boost) }))
+			end
+			if rain > 0 then
+				table.insert(parts, Locale.text("store.goldRain.hud", { time = StorePage.boostTime(rain) }))
+			end
+			if #parts > 0 then
+				boostText.Text = table.concat(parts, "  ")
 			end
 			coins.Text = Locale.number(data.coins)
 			count(coins, data.coins)

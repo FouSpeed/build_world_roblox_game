@@ -607,6 +607,14 @@ local fr: { [string]: string } = {
 	["store.notice.voidSeed"] = "Graine du vide reçue : bouton « Arbres ».",
 	["store.notice.pass"] = "Pass activé : {name} !",
 	["store.notice.passLater"] = "Merci ! Si le pass n'apparaît pas, reviens dans le jeu.",
+	["store.bigCreatures.name"] = "Grosses créatures",
+	["store.bigCreatures.desc"] = "Pour toujours : les créatures de ton île sont plus souvent géantes (×2 deux fois plus souvent). Bon pour les records !",
+	["store.goldRain.name"] = "Pluie dorée pour tout le serveur",
+	["store.goldRain.desc"] = "3 minutes : sur toutes les îles du serveur, chaque créature qui apparaît est dorée, et 1 sur 10 arc-en-ciel. Tout le monde saura que c'est toi !",
+	["store.goldRain.left"] = "Pluie dorée en cours : {time}",
+	["store.goldRain.hud"] = "🌟 {time}",
+	["store.notice.goldRain"] = "Merci ! Pluie dorée pour tout le serveur pendant 3 minutes !",
+	["store.notice.goldRainFrom"] = "🌟 {name} offre une pluie dorée à tout le serveur !",
 }
 
 local en: { [string]: string } = {
@@ -1209,6 +1217,14 @@ local en: { [string]: string } = {
 	["store.notice.voidSeed"] = "Void seed received: “Trees” button.",
 	["store.notice.pass"] = "Pass unlocked: {name}!",
 	["store.notice.passLater"] = "Thank you! If the pass does not show up, rejoin the game.",
+	["store.bigCreatures.name"] = "Big creatures",
+	["store.bigCreatures.desc"] = "Forever: creatures on your island are giant more often (×2 twice as often). Great for records!",
+	["store.goldRain.name"] = "Golden rain for the whole server",
+	["store.goldRain.desc"] = "3 minutes: on every island of the server, each new creature is golden, and 1 in 10 rainbow. Everyone will know it was you!",
+	["store.goldRain.left"] = "Golden rain on: {time}",
+	["store.goldRain.hud"] = "🌟 {time}",
+	["store.notice.goldRain"] = "Thank you! Golden rain for the whole server for 3 minutes!",
+	["store.notice.goldRainFrom"] = "🌟 {name} gives a golden rain to the whole server!",
 }
 
 local tables = { fr = fr, en = en }

@@ -82,13 +82,22 @@ local function visitSpot(sim: PlanetSim.Sim): (number, Vector3)
 	error("aucune tuile libre")
 end
 
-suite:test("configuration : six articles aux prix prévus, chances de la graine du vide à 100 %", function()
-	local prices = { coins = 199, animals = 149, pickup = 99, offline = 99, boost = 49, voidSeed = 79 }
-	check(#StoreConfig.Items == 6, "six articles")
+suite:test("configuration : huit articles aux prix prévus, chances de la graine du vide à 100 %", function()
+	local prices = {
+		coins = 199,
+		animals = 149,
+		bigCreatures = 149,
+		pickup = 99,
+		offline = 99,
+		boost = 49,
+		goldRain = 99,
+		voidSeed = 79,
+	}
+	local products = { boost = true, goldRain = true, voidSeed = true }
+	check(#StoreConfig.Items == 8, "huit articles")
 	for _, item in StoreConfig.Items do
 		check((prices :: any)[item.Key] == item.Price, `prix de {item.Key}`)
-		local pass = item.Key ~= "boost" and item.Key ~= "voidSeed"
-		check(item.Pass == pass, `{item.Key} : pass ou produit`)
+		check(item.Pass == not (products :: any)[item.Key], `{item.Key} : pass ou produit`)
 	end
 	local odds = { legendary = 55, mythic = 33, celestial = 10, unique = 2 }
 	local total = 0
@@ -334,7 +343,9 @@ suite:test("joueur concerné : plus de graine du vide à vendre ni à planter, r
 	sim:setRestricted(true)
 	check(not Store.canBuy(data, true, "voidSeed"), "retirée de la boutique")
 	check(Store.canBuy(data, false, "voidSeed"), "en vente pour les autres")
-	for _, key in { "coins", "animals", "pickup", "offline", "boost" } do
+	check(not Store.canBuy(data, true, "goldRain"), "pluie dorée retirée aussi")
+	check(Store.canBuy(data, false, "goldRain"), "pluie dorée en vente pour les autres")
+	for _, key in { "coins", "animals", "bigCreatures", "pickup", "offline", "boost" } do
 		check(Store.canBuy(data, true, key), `{key} reste en vente`)
 	end
 	data.voidSeeds = 2
@@ -651,6 +662,75 @@ suite:test("serveur : seuls les achats permis ouvrent la fenêtre de Roblox", fu
 	buyRestricted("boost")
 	check(table.concat(refused, " ") == "boost", "la graine du vide est refusée")
 	return nil
+end)
+
+-- Variantes et tailles de `rounds` planètes remises à neuf.
+local function creatures(sim: PlanetSim.Sim, rounds: number): ({ [string]: number }, { number })
+	local Creatures = require(Shared.Game.Creatures)
+	local variants: { [string]: number } = {}
+	local sizes: { number } = {}
+	for _ = 1, rounds do
+		Creatures.reset(sim :: any)
+		for _, creature in (sim :: any).creatures do
+			variants[creature.variant] = (variants[creature.variant] or 0) + 1
+			table.insert(sizes, creature.size)
+		end
+	end
+	return variants, sizes
+end
+
+suite:test("pluie dorée : achat gardé jusqu'au lancement, le temps s'ajoute", function()
+	local data = PlayerData.template()
+	check(Store.grant(data, "goldRain") and Store.grant(data, "goldRain"), "deux achats")
+	check(data.goldRains == 2, "deux pluies en attente")
+	near(Store.extendRain(0, 1000), 1180, "3 minutes dès l'achat")
+	near(Store.extendRain(1100, 1000), 1280, "ajoutées à ce qui reste")
+	near(Store.extendRain(900, 1000), 1180, "une pluie finie ne compte plus")
+	local old: any = PlayerData.template()
+	old.goldRains = nil
+	PlayerData.migrate(old)
+	check(old.goldRains == 0, "ancienne sauvegarde : champ ajouté")
+	local profile = fakeProfile(PlayerData.template())
+	local calls, told = hooks(function()
+		return profile
+	end)
+	check(Receipts.process(1, "r", "goldRain", calls), "achat confirmé")
+	check(profile.LastSavedData.goldRains == 1 and told[1] == "goldRain", "enregistré, serveur prévenu")
+	return nil
+end)
+
+suite:test("pluie dorée : toutes les créatures dorées, une sur dix arc-en-ciel", function()
+	local sim = Helpers.newSim()
+	sim.data.starterGolden = true
+	local plain = creatures(sim, 200)
+	sim.goldRain = true
+	local rain = creatures(sim, 300)
+	local total = (rain.golden or 0) + (rain.rainbow or 0)
+	check((rain.normal or 0) == 0 and total > 0, "aucune normale pendant la pluie")
+	local share = (rain.rainbow or 0) / total
+	check(math.abs(share - 0.1) < 0.04, `{math.floor(share * 1000) / 10} % d'arc-en-ciel au lieu de 10 %`)
+	check((plain.normal or 0) > 0, "sans pluie : des normales")
+	return `{total} créatures, {rain.rainbow or 0} arc-en-ciel`
+end)
+
+suite:test("grosses créatures : deux tirages de taille, le plus gros gardé", function()
+	local function bigShare(pass: boolean): number
+		local sim = Helpers.newSim()
+		sim.data.starterGolden = true
+		sim.data.passes.bigCreatures = pass or nil
+		local _, sizes = creatures(sim, 400)
+		local big = 0
+		for _, size in sizes do
+			big += if size > 1 then 1 else 0
+		end
+		return big / #sizes
+	end
+	check(Store.sizeRolls(PlayerData.template()) == 1, "un tirage sans le pass")
+	local without, with = bigShare(false), bigShare(true)
+	-- Plus grande que ×1 : une sur deux sans le pass, trois sur quatre avec.
+	check(math.abs(without - 0.5) < 0.05, `sans le pass : {without}`)
+	check(math.abs(with - 0.75) < 0.05, `avec le pass : {with}`)
+	return string.format("plus grandes que ×1 : %d %% puis %d %%", without * 100, with * 100)
 end)
 
 suite:test("jeu finissable sans payer : aucun achat n'est requis", function()

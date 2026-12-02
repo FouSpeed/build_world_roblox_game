@@ -146,6 +146,7 @@ function PlanetSim.new(data: PlayerData.Data, seed: number?): Sim
 		data = data,
 		events = {},
 		restricted = false,
+		goldRain = false,
 		random = if seed then Random.new(seed) else Random.new(),
 		nextLeafId = 1,
 		bagNoticeCooldown = 0,

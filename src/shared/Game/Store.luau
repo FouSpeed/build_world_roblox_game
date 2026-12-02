@@ -77,7 +77,7 @@ function Store.voidOutcomes(): { Loot.Outcome }
 end
 
 -- Vrai si cet article peut être proposé à ce joueur. `restricted` : concerné par les règles
--- Roblox sur l'aléatoire, qui retirent la graine du vide de la boutique.
+-- Roblox sur l'aléatoire, qui retirent de la boutique les articles tirés au hasard.
 function Store.canBuy(data: PlayerData.Data, restricted: boolean, key: string): boolean
 	local item = Store.item(key)
 	if not item then
@@ -86,13 +86,26 @@ function Store.canBuy(data: PlayerData.Data, restricted: boolean, key: string): 
 	if item.Pass then
 		return not Store.owns(data, key)
 	end
-	return not (restricted and key == "voidSeed")
+	return not (restricted and StoreConfig.Random[key])
+end
+
+-- Nombre de tirages de la taille d'une créature sur l'île de ce joueur (la plus grosse gagne).
+function Store.sizeRolls(data: PlayerData.Data): number
+	return if Store.owns(data, "bigCreatures") then StoreConfig.BigCreatures.Rolls else 1
+end
+
+-- Nouvelle fin de la pluie dorée (temps du serveur) après un achat à l'instant `now` : la
+-- durée s'ajoute à ce qui reste.
+function Store.extendRain(ends: number, now: number): number
+	return math.max(ends, now) + StoreConfig.GoldRain.Seconds
 end
 
 -- Ajoute à la partie ce qu'un produit apporte. Faux si ce n'est pas un produit connu.
 function Store.grant(data: PlayerData.Data, key: string): boolean
 	if key == "boost" then
 		data.boost += StoreConfig.Boost.Seconds
+	elseif key == "goldRain" then
+		data.goldRains += 1 -- lancée pour le serveur dès que la partie est ouverte
 	elseif key == "voidSeed" then
 		data.voidSeeds += 1
 	else

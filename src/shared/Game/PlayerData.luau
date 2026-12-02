@@ -92,6 +92,7 @@ export type Data = {
 	passes: { [string]: boolean }, -- pass possédés, redemandés à Roblox à chaque connexion
 	boost: number, -- secondes de boost restantes, en jeu
 	voidSeeds: number, -- graines du vide, plantables sur toutes les planètes
+	goldRains: number, -- pluies dorées achetées, pas encore lancées sur le serveur (chantier 7)
 	receipts: { string }, -- numéros des achats déjà donnés, pour ne jamais les donner deux fois
 	coreBest: number, -- planète 11 : plus haut niveau rempli
 	-- Rebirth (voir RebirthConfig) : retours à la planète 1, points à dépenser, cases prises
@@ -175,6 +176,7 @@ function PlayerData.template(): Data
 		passes = {},
 		boost = 0,
 		voidSeeds = 0,
+		goldRains = 0,
 		receipts = {},
 		coreBest = 0,
 		reborn = 0,
@@ -430,6 +432,7 @@ function PlayerData.migrate(data: Data)
 	data.collected = data.collected or {}
 	data.collectionClaimed = data.collectionClaimed or {}
 	data.badges = data.badges or {}
+	data.goldRains = data.goldRains or 0 -- chantier 7
 	mergeSeeds(data) -- sans effet sur une partie déjà convertie
 	local history = {}
 	for _, past in data.history do

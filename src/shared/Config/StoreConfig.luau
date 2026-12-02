@@ -16,9 +16,11 @@ export type Item = {
 local items: { Item } = {
 	{ Key = "coins", Pass = true, Id = 0, Price = 199 }, -- pièces ×2
 	{ Key = "animals", Pass = true, Id = 0, Price = 149 }, -- 2 animaux actifs de plus
+	{ Key = "bigCreatures", Pass = true, Id = 0, Price = 149 }, -- grosses créatures
 	{ Key = "pickup", Pass = true, Id = 0, Price = 99 }, -- ramassage automatique
 	{ Key = "offline", Pass = true, Id = 0, Price = 99 }, -- gains hors ligne pendant 12 h
 	{ Key = "boost", Pass = false, Id = 0, Price = 49 }, -- production ×2 pendant 30 min
+	{ Key = "goldRain", Pass = false, Id = 0, Price = 99 }, -- pluie dorée pour tout le serveur
 	{ Key = "voidSeed", Pass = false, Id = 0, Price = 79 }, -- graine du vide
 }
 
@@ -37,6 +39,25 @@ local StoreConfig = {
 		Factor = 2,
 		Seconds = 30 * 60,
 	},
+
+	-- Pass « grosses créatures » : sur l'île de qui l'a, la taille d'une créature est tirée
+	-- `Rolls` fois et la plus grosse est gardée (×2 1 fois sur 50 au lieu de 100). Elles
+	-- comptent dans les records de la semaine.
+	BigCreatures = {
+		Rolls = 2,
+	},
+
+	-- Pluie dorée : pendant `Seconds`, sur toutes les îles du serveur, chaque créature qui
+	-- apparaît est dorée, et `RainbowChance` d'entre elles arc-en-ciel. Un nouvel achat ajoute
+	-- `Seconds`. Le temps est celui du serveur : il s'écoule même si l'acheteur part.
+	GoldRain = {
+		Seconds = 3 * 60,
+		RainbowChance = 0.1,
+	},
+
+	-- Articles au résultat tiré au hasard : retirés pour les joueurs concernés par les règles
+	-- Roblox sur l'aléatoire.
+	Random = { voidSeed = true, goldRain = true } :: { [string]: boolean },
 
 	-- La graine du vide : chances en pour cent, total 100, affichées avant l'achat. Aucune
 	-- amélioration ne les change.

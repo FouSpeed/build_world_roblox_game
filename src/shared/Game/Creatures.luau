@@ -6,8 +6,10 @@
 local CreatureConfig = require(script.Parent.Parent.Config.CreatureConfig)
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
+local StoreConfig = require(script.Parent.Parent.Config.StoreConfig)
 local Economy = require(script.Parent.Economy)
 local SimCore = require(script.Parent.SimCore)
+local Store = require(script.Parent.Store)
 
 type Sim = SimCore.Sim
 type Creature = SimCore.Creature
@@ -86,6 +88,10 @@ local function isRare(variant: string): boolean
 end
 
 local function rollVariant(sim: Sim): string
+	-- Pluie dorée achetée sur le serveur : toutes dorées, quelques-unes arc-en-ciel.
+	if sim.goldRain then
+		return if sim.random:NextNumber() < StoreConfig.GoldRain.RainbowChance then "rainbow" else "golden"
+	end
 	-- Trop longtemps sans dorée : la prochaine l'est (sauf s'il y en a déjà une à attraper).
 	if sim.data.creatureLuck >= CreatureConfig.GoldenPity then
 		local waiting = false
@@ -110,10 +116,19 @@ local function rollVariant(sim: Sim): string
 end
 
 -- Une taille au hasard : ×exp(N(0, Spread)), sans limite (voir CreatureConfig.Size).
-local function rollSize(sim: Sim): number
+local function drawSize(sim: Sim): number
 	local u = 1 - sim.random:NextNumber() -- jamais 0
 	local normal = math.sqrt(-2 * math.log(u)) * math.cos(2 * math.pi * sim.random:NextNumber())
 	return math.exp(CreatureConfig.Size.Spread * normal)
+end
+
+-- Avec le pass « grosses créatures », plusieurs tirages : la plus grosse est gardée.
+local function rollSize(sim: Sim): number
+	local size = drawSize(sim)
+	for _ = 2, Store.sizeRolls(sim.data) do
+		size = math.max(size, drawSize(sim))
+	end
+	return size
 end
 
 -- Une sorte de la planète en cours, la première plus souvent que les autres.
