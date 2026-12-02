@@ -16,6 +16,8 @@ local GameConfig = require(Shared.Config.GameConfig)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local LeaderboardConfig = require(Shared.Config.LeaderboardConfig)
+local CreatureConfig = require(Shared.Config.CreatureConfig)
+local Creatures = require(Shared.Game.Creatures)
 local CoarsePlanet = require(Shared.Planet.CoarsePlanet)
 local StoreConfig = require(Shared.Config.StoreConfig)
 local CometShower = require(Shared.Game.CometShower)
@@ -34,6 +36,7 @@ local Passes = require(script.Passes)
 local PlayerSession = require(script.PlayerSession)
 local Policy = require(script.Policy)
 local Receipts = require(script.Receipts)
+local SizeRecords = require(script.SizeRecords)
 local StudioTools = require(script.StudioTools)
 
 local CHARACTER_GROUP = "Characters"
@@ -159,6 +162,19 @@ local leaderboards = Leaderboards.new({
 	end,
 	publish = function(board: Leaderboards.Board)
 		ReplicatedStorage:SetAttribute("Leaderboard", HttpService:JSONEncode(board))
+	end,
+})
+
+-- Records de la semaine : la plus grosse créature de chaque sorte (statues de l'île).
+local sizeRecords = SizeRecords.new({
+	open = function(name: string): any
+		return DataStoreService:GetOrderedDataStore(if RunService:IsStudio() then `{name}_Studio` else name)
+	end,
+	nameOf = function(userId: number): string
+		return Players:GetNameFromUserIdAsync(userId)
+	end,
+	publish = function(board: SizeRecords.Board)
+		ReplicatedStorage:SetAttribute("Records", HttpService:JSONEncode(board))
 	end,
 })
 
@@ -641,6 +657,27 @@ task.spawn(function()
 	end
 end)
 
+-- Les records de la semaine : les plus grosses des joueurs présents, puis une sorte relue dans
+-- le magasin de Roblox, toutes les `ReadSeconds` secondes.
+local function submitRecords()
+	for player, session in sessions do
+		local best = session.sim.data.weekBiggest
+		sizeRecords:submit(player.UserId, player.Name, best.week, best.sizes)
+	end
+end
+task.spawn(function()
+	while true do
+		local ok, problem = pcall(function()
+			sizeRecords:step(Creatures.week(os.time()))
+			submitRecords()
+		end)
+		if not ok then
+			warn(`Records : {problem}`)
+		end
+		task.wait(CreatureConfig.Records.ReadSeconds)
+	end
+end)
+
 -- À la fermeture du serveur, les derniers scores partent.
 game:BindToClose(function()
 	for player, session in sessions do
@@ -648,5 +685,9 @@ game:BindToClose(function()
 	end
 	pcall(function()
 		leaderboards:flush()
+	end)
+	pcall(function()
+		submitRecords()
+		sizeRecords:flush()
 	end)
 end)

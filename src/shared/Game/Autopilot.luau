@@ -154,7 +154,9 @@ function Autopilot.choose(pilot: Pilot, world: World): Target?
 		for id, up in world.creatures or {} do
 			table.insert(creatures, { id = id, up = up })
 		end
-		creatureKey, creatureUp = nearest(pilot, world, "creature", creatures, creatureStop)
+		-- Une créature qui bouge près du portail l'y entraînerait : il la laisse tant qu'elle est
+		-- à moins de son arrêt du bord de la zone interdite (elle finit par s'éloigner).
+		creatureKey, creatureUp = nearest(pilot, world, "creature", creatures, -creatureStop)
 	end
 	-- Une feuille et une créature : la plus proche des deux.
 	if creatureKey and creatureUp and (not leafUp or creatureUp:Dot(world.up) > leafUp:Dot(world.up)) then

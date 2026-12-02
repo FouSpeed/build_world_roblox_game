@@ -4,6 +4,8 @@
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Leaderboards = require((ServerScriptService :: any).Server.Leaderboards)
+local SizeRecords = require((ServerScriptService :: any).Server.SizeRecords)
+local CreatureConfig = require(game:GetService("ReplicatedStorage").Shared.Config.CreatureConfig)
 
 local Harness = require(script.Parent.Harness)
 local check = Harness.check
@@ -109,6 +111,54 @@ suite:test("une panne de Roblox ne perd aucun score", function()
 	boards:submit(8, "rebirths", 12)
 	boards:refresh()
 	check(store.values["8"] == 50, "score baissé")
+	return nil
+end)
+
+suite:test("records de la semaine : la plus grosse de chaque sorte, remis à zéro chaque semaine", function()
+	local stores: { [string]: any } = {}
+	local published = {}
+	local records = SizeRecords.new({
+		open = function(name: string)
+			local store = stores[name] or fakeStore()
+			stores[name] = store
+			return store
+		end,
+		nameOf = function(userId: number): string
+			return `Joueur{userId}`
+		end,
+		publish = function(board)
+			table.insert(published, board)
+		end,
+	})
+	records:submit(1, "Alice", 100, { bee = 1.5 }) -- avant le premier pas : ignoré
+	check(records:board().records.bee == nil, "taille gardée avant de connaître la semaine")
+	records:step(100)
+	records:submit(1, "Alice", 100, { bee = 1.5, snail = 0.9 })
+	records:submit(2, "Bob", 100, { bee = 1.2 })
+	local bee = records:board().records.bee
+	check(bee and bee.id == 1 and bee.name == "Alice" and bee.size == 1.5, "record des joueurs présents")
+	check(published[#published].records.bee ~= nil, "pas publié tout de suite")
+	records:step(100)
+	local store = stores[SizeRecords.storeName("bee", 100)]
+	check(store and store.values["1"] == 1500 and store.values["2"] == 1200, "tailles pas envoyées")
+	-- Un autre serveur a mieux : relu à son tour, avec le nom du joueur.
+	store.values["9"] = 3250
+	for _ = 1, #CreatureConfig.All do
+		records:step(100)
+	end
+	bee = records:board().records.bee
+	check(bee and bee.id == 9 and bee.size == 3.25 and bee.name == "Joueur9", "record d'un autre serveur")
+	-- Une panne ne perd rien.
+	store.broken = true
+	records:submit(1, "Alice", 100, { bee = 4 })
+	records:step(100)
+	store.broken = false
+	records:step(100)
+	check(store.values["1"] == 4000, "taille perdue pendant la panne")
+	-- La semaine suivante : tout repart à zéro, les tailles de l'ancienne ne comptent plus.
+	records:step(101)
+	records:submit(1, "Alice", 100, { bee = 5 })
+	check(next(records:board().records) == nil, "records pas remis à zéro")
 	return nil
 end)
 

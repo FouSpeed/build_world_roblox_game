@@ -28,6 +28,7 @@ export type Menus = {
 	rebirth: () -> (),
 	reborn: () -> (), -- le rebirth (retour à la planète 1)
 	settings: () -> (),
+	stats: () -> (), -- les statistiques du joueur (bouton 📊)
 	store: () -> (),
 	auto: () -> (), -- le mode Auto : la fenêtre qui le débloque, puis marche / arrêt
 }
@@ -98,6 +99,10 @@ function Hud.new(menus: Menus): Hud
 	local blocks = resourceRow(3, Kit.Colors.Blocks, "hud.blocks")
 	-- La Poussière d'étoile : une quatrième ligne, dès qu'on en a gagné.
 	local stardust = resourceRow(4, Kit.Colors.Stardust, "hud.stardust")
+	-- Les statistiques : un petit bouton à droite des ressources.
+	local statsButton = Kit.button(root, UDim2.fromOffset(46, 46), UDim2.fromOffset(206, 8), Kit.Colors.Blue, menus.stats)
+	statsButton.Text = "📊"
+	statsButton.TextSize = 24
 	local stardustShown = false
 
 	-- La boutique Robux, sous les ressources, et à côté le bouton du mode Auto ; dessous, le

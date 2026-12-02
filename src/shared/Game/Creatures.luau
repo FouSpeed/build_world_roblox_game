@@ -41,10 +41,14 @@ function Creatures.species(planet: number): { string }
 	return CreatureConfig.Species[main] or { main }
 end
 
--- Vitesse d'une créature, en studs par seconde.
+-- Vitesse d'une créature, en studs par seconde : les grosses vont moins vite.
 function Creatures.speed(creature: Creature): number
-	local speed = CreatureConfig.Speed * (CreatureConfig.SpeciesSpeed[creature.species] or 1)
-	return if creature.variant == "giant" then speed * CreatureConfig.GiantSpeed else speed
+	return CreatureConfig.Speed * (CreatureConfig.SpeciesSpeed[creature.species] or 1) / math.sqrt(creature.size)
+end
+
+-- Numéro de la semaine des records (elles commencent le lundi à 0 h UTC).
+function Creatures.week(time: number): number
+	return (time - 4 * 86400) // (7 * 86400) -- le 1er janvier 1970 était un jeudi
 end
 
 -- Où se trouve une créature en ce moment.
@@ -61,6 +65,7 @@ local function describe(creature: Creature): { [string]: any }
 		id = creature.id,
 		variant = creature.variant,
 		species = creature.species,
+		size = creature.size,
 		from = Creatures.position(creature),
 		to = creature.to,
 		duration = math.max(0, creature.duration - creature.elapsed),
@@ -104,6 +109,13 @@ local function rollVariant(sim: Sim): string
 	return "normal"
 end
 
+-- Une taille au hasard : ×exp(N(0, Spread)), sans limite (voir CreatureConfig.Size).
+local function rollSize(sim: Sim): number
+	local u = 1 - sim.random:NextNumber() -- jamais 0
+	local normal = math.sqrt(-2 * math.log(u)) * math.cos(2 * math.pi * sim.random:NextNumber())
+	return math.exp(CreatureConfig.Size.Spread * normal)
+end
+
 -- Une sorte de la planète en cours, la première plus souvent que les autres.
 local function rollSpecies(sim: Sim): string
 	local list = Creatures.species(sim.data.planet)
@@ -144,9 +156,16 @@ local function spreadTile(sim: Sim): number
 end
 
 -- Une nouvelle créature sur la case `tile` (sinon sur une case loin des autres). `variant` :
--- imposée (sinon tirée au sort). Une rare qui apparaît est annoncée au joueur (sauf la dorée du
--- tutoriel, qui a sa consigne, et pendant `quiet`, au retour sur la planète).
-local function spawn(sim: Sim, tile: number?, starter: boolean?, variant: string?, quiet: boolean?): Creature?
+-- imposée (sinon tirée au sort), comme `size`. Une rare qui apparaît est annoncée au joueur (sauf
+-- la dorée du tutoriel, qui a sa consigne, et pendant `quiet`, au retour sur la planète).
+local function spawn(
+	sim: Sim,
+	tile: number?,
+	starter: boolean?,
+	variant: string?,
+	quiet: boolean?,
+	size: number?
+): Creature?
 	local tiles = sim.data.tiles
 	if #tiles == 0 then
 		return nil
@@ -160,6 +179,7 @@ local function spawn(sim: Sim, tile: number?, starter: boolean?, variant: string
 		id = sim.nextCreatureId,
 		variant = chosenVariant,
 		species = if starter then Creatures.species(sim.data.planet)[1] else rollSpecies(sim),
+		size = size or (if starter then 1 else rollSize(sim)),
 		from = up,
 		to = up,
 		duration = 0,
@@ -214,13 +234,14 @@ local function stepStarter(sim: Sim, dt: number, playerUp: Vector3?)
 	end
 end
 
--- Aide de test (Studio) : une créature de la variante voulue, à quelques pas du joueur.
-function Creatures.spawnNear(sim: Sim, playerUp: Vector3, variant: string): boolean
+-- Aide de test (Studio) : une créature de la variante (et de la taille) voulue, à quelques pas
+-- du joueur.
+function Creatures.spawnNear(sim: Sim, playerUp: Vector3, variant: string, size: number?): boolean
 	if variant ~= "normal" and Economy.variantMultiplier(variant) == 1 then
 		return false
 	end
 	local tile = starterTile(sim, playerUp)
-	return tile ~= nil and spawn(sim, tile, false, variant) ~= nil
+	return tile ~= nil and spawn(sim, tile, false, variant, nil, size) ~= nil
 end
 
 -- La créature rare s'envole sans rien rapporter.
@@ -292,7 +313,7 @@ end
 -- avance la créature recherchée.
 local function caught(sim: Sim, creature: Creature, by: string, toward: Vector3?)
 	local data = sim.data
-	local value = Economy.creatureValue(data, creature.variant)
+	local value = Economy.creatureValue(data, creature.variant, creature.size)
 	local combo: number? = nil
 	if by == "player" then
 		sim.combo = if sim.comboTimer > 0 then sim.combo + 1 else 1
@@ -316,6 +337,23 @@ local function caught(sim: Sim, creature: Creature, by: string, toward: Vector3?
 		catches[key] = (catches[key] or 0) + 1
 	end
 	data.creatureLuck = if isRare(creature.variant) then 0 else data.creatureLuck + 1
+	-- Les plus grosses que le joueur a attrapées lui-même : de tous les temps, et de la semaine
+	-- (pour les statues de l'île). Un nouveau record assez gros est annoncé.
+	if by == "player" then
+		local species, size = creature.species, creature.size
+		local best = data.creatureBiggest[species] or 0
+		if size > best then
+			data.creatureBiggest[species] = size
+			if size >= CreatureConfig.Size.Notable then
+				SimCore.notice(sim, "creature.record", { creature = species, size = size })
+			end
+		end
+		local week = Creatures.week(os.time())
+		if data.weekBiggest.week ~= week then
+			data.weekBiggest = { week = week, sizes = {} }
+		end
+		data.weekBiggest.sizes[species] = math.max(data.weekBiggest.sizes[species] or 0, size)
+	end
 	SimCore.emit(sim, {
 		type = "creatureGone",
 		id = creature.id,
@@ -323,6 +361,7 @@ local function caught(sim: Sim, creature: Creature, by: string, toward: Vector3?
 		value = value,
 		variant = creature.variant,
 		species = creature.species,
+		size = creature.size,
 		combo = combo,
 		toward = toward,
 	})
@@ -388,8 +427,9 @@ function Creatures.step(sim: Sim, dt: number, playerUp: Vector3?)
 		end
 	end
 
-	-- Une nouvelle créature recherchée, une fois le tutoriel des créatures passé.
-	if not sim.wanted and sim.data.starterGolden and playerUp and not sim.visit then
+	-- Une nouvelle créature recherchée, dès le premier décollage (la Terre reste simple pour
+	-- apprendre).
+	if not sim.wanted and sim.data.bestPlanet >= 2 and playerUp and not sim.visit then
 		sim.wantedWait -= dt
 		if sim.wantedWait <= 0 then
 			newWanted(sim)

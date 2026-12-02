@@ -18,6 +18,7 @@ local StorePrices = require(script.Parent.Parent.StorePrices)
 local Window = require(script.Parent.Window)
 local AnimalPage = require(script.Parent.Pages.AnimalPage)
 local SettingsPage = require(script.Parent.Pages.SettingsPage)
+local StatsPage = require(script.Parent.Pages.StatsPage)
 local MachinePage = require(script.Parent.Pages.MachinePage)
 local PedestalPage = require(script.Parent.Pages.PedestalPage)
 local PlanetShopPage = require(script.Parent.Pages.PlanetShopPage)
@@ -43,6 +44,7 @@ export type Panels = {
 	openAnimals: (self: Panels) -> (),
 	openSkills: (self: Panels) -> (),
 	openSettings: (self: Panels) -> (),
+	openStats: (self: Panels) -> (),
 	-- Plus de place pour les arbres : planter quand même cette graine ?
 	openPlantExtra: (self: Panels, seed: string) -> (),
 	-- L'arbre tiré est plus rare que le plus faible : les échanger ?
@@ -143,6 +145,8 @@ function Panels.new(actions: Actions): Panels
 			page = SkillPage.page(branch)
 		elseif opened == "settings" then
 			page = SettingsPage.page()
+		elseif opened == "stats" then
+			page = StatsPage.page()
 		elseif opened == "pedestal" then
 			page = PedestalPage.page(pedestal, close)
 		elseif opened == "store" then
@@ -254,6 +258,9 @@ function Panels.new(actions: Actions): Panels
 		end,
 		openSettings = function(_)
 			open("settings")
+		end,
+		openStats = function(_)
+			open("stats")
 		end,
 		openStore = function(_, tab: string?)
 			storeTab = tab or storeTab

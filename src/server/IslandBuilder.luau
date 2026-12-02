@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CreatureConfig = require(Shared.Config.CreatureConfig)
 local WorldConfig = require(Shared.Config.WorldConfig)
 
 local Build = require(script.Parent.Build)
@@ -17,6 +18,7 @@ local SOIL = Color3.fromRGB(150, 103, 66)
 local STONE = Color3.fromRGB(128, 120, 128)
 local PATH = Color3.fromRGB(232, 206, 150)
 local WOOD = Color3.fromRGB(150, 98, 55)
+local GOLD = Color3.fromRGB(240, 196, 60)
 
 local part, disc, decoration = Build.part, Build.disc, Build.decoration
 
@@ -186,6 +188,34 @@ local function buildPortal(parent: Instance, slot: number)
 	model.Parent = parent
 end
 
+-- Le jardin des records (chantier 4) : une statue par sorte de créature, en cercle autour d'un
+-- poteau. Chaque client pose sur les statues les créatures records de la semaine et écrit les
+-- noms (voir RecordView).
+local function buildRecords(parent: Instance)
+	local model = Instance.new("Model")
+	model.Name = "Records"
+	local center = island.RecordsCenter
+	decoration(disc(model, center, island.RecordsRadius + 4, 0.2, 0.06, PATH))
+	part(model, Vector3.new(1, 6, 1), CFrame.new(center + Vector3.new(0, 3, 0)), WOOD)
+	local sign = part(model, Vector3.new(0.4, 0.4, 0.4), CFrame.new(center + Vector3.new(0, 6.5, 0)), WOOD)
+	sign.Name = "Sign"
+	sign.Transparency = 1
+	sign.CanCollide = false
+	for index, species in CreatureConfig.All do
+		local angle = (index - 1) / #CreatureConfig.All * math.pi * 2
+		local position = center + Vector3.new(math.sin(angle), 0, math.cos(angle)) * island.RecordsRadius
+		local base = CFrame.lookAt(position, Vector3.new(center.X, position.Y, center.Z))
+		local statue = Instance.new("Model")
+		statue.Name = species
+		local upright = CFrame.Angles(0, 0, math.pi / 2) -- l'axe des cylindres à la verticale
+		part(statue, Vector3.new(3, 4, 4), base * CFrame.new(0, 1.5, 0) * upright, STONE, Enum.PartType.Cylinder)
+		local top = part(statue, Vector3.new(0.4, 4.6, 4.6), base * CFrame.new(0, 3.2, 0) * upright, GOLD, Enum.PartType.Cylinder)
+		top.Name = "Top"
+		statue.Parent = model
+	end
+	model.Parent = parent
+end
+
 local function buildDecor(parent: Instance)
 	local random = Random.new(12)
 	for index = 1, 16 do
@@ -224,6 +254,7 @@ function IslandBuilder.build()
 	buildBoard(model, "AltarBoard", island.AltarPosition, Color3.fromRGB(240, 236, 250), Color3.fromRGB(255, 205, 70))
 	buildStands(model)
 	buildLeaderboard(model)
+	buildRecords(model)
 	for slot = 1, WorldConfig.SlotCount do
 		buildPortal(model, slot)
 	end

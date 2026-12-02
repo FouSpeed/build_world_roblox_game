@@ -34,8 +34,9 @@ export type Worker = {
 -- `to` en `duration` secondes, puis s'arrête `pause` secondes.
 export type Creature = {
 	id: number,
-	variant: string, -- "normal", "giant", "golden" ou "rainbow"
+	variant: string, -- "normal", "golden" ou "rainbow"
 	species: string, -- sa sorte (voir CreatureConfig.Species)
+	size: number, -- sa taille (×1 : normale, voir CreatureConfig.Size)
 	from: Vector3,
 	to: Vector3,
 	duration: number,

@@ -1,11 +1,8 @@
 --!strict
 -- Les créatures à attraper, en pièces simples : une par sorte. Construites à l'origine,
 -- tournées vers -Z, le sol à y = 0. Les variantes rares sont dorées ou arc-en-ciel, et
--- scintillent ; la géante est deux fois plus grande.
+-- scintillent. Chacune a sa taille.
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local CreatureConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.CreatureConfig)
 local Shapes = require(script.Parent.Shapes)
 
 local CreatureModels = {}
@@ -23,7 +20,8 @@ export type Built = {
 	hops: boolean, -- avance par bonds (poisson)
 }
 
-function CreatureModels.build(kind: string, variant: string, id: number): Built
+-- `size` : sa taille (×1 si absente), qui agrandit tout le modèle.
+function CreatureModels.build(kind: string, variant: string, id: number, size: number?): Built
 	local model = Instance.new("Model")
 	model.Name = kind
 	local wings = {}
@@ -185,15 +183,16 @@ function CreatureModels.build(kind: string, variant: string, id: number): Built
 	hitbox:SetAttribute("CreatureId", id)
 	model.PrimaryPart = hitbox
 
-	-- La géante : tout deux fois plus grand, ailes et hauteur de vol comprises.
-	if variant == "giant" then
-		local scale = CreatureConfig.GiantScale
+	-- Sa taille : tout est agrandi, ailes et hauteur de vol comprises.
+	local scale = size or 1
+	if math.abs(scale - 1) > 1e-3 then
 		model:ScaleTo(scale)
 		height *= scale
 		for _, entry in wings do
 			entry.base = CFrame.new(entry.base.Position * scale) * entry.base.Rotation
 		end
-	elseif variant ~= "normal" then
+	end
+	if variant ~= "normal" then
 		local sparkles = Instance.new("Sparkles")
 		sparkles.SparkleColor = if variant == "golden" then GOLD else Color3.fromRGB(255, 120, 220)
 		sparkles.Parent = hitbox

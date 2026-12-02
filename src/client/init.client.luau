@@ -71,6 +71,7 @@ local LeaderboardView = require(script.World.LeaderboardView)
 local Models = require(script.World.Models)
 local ObservatoryView = require(script.World.ObservatoryView)
 local PlanetView = require(script.World.PlanetView)
+local RecordView = require(script.World.RecordView)
 local RelicModels = require(script.World.RelicModels)
 local StandView = require(script.World.StandView)
 local BoardView = require(script.World.BoardView)
@@ -89,7 +90,7 @@ local TRAVEL_RETRY = 0.4
 local REVEAL_SECONDS = 4
 local ARRIVAL_SOUND_DELAY = 1.1 -- après le bruit de fusée du décollage
 -- Une créature attrapée : un « pop » plus aigu pour les rares.
-local CATCH_PITCH: { [string]: number } = { giant = 0.8, golden = 1.25, rainbow = 1.5 }
+local CATCH_PITCH: { [string]: number } = { golden = 1.25, rainbow = 1.5 }
 local COMBO_PITCH = 0.08 -- et un peu plus aigu à chaque palier de combo
 
 local localPlayer = Players.LocalPlayer
@@ -130,6 +131,7 @@ local observatory = ObservatoryView.new()
 local arrow = Models.arrow()
 local card = Card.new()
 task.spawn(LeaderboardView.start) -- le classement de l'île, dès que l'île est là
+task.spawn(RecordView.start) -- et les statues des records de la semaine
 -- La pluie de comètes : mes comètes sur l'île (moi seul les vois) et le bandeau d'annonce.
 local cometFolder = Instance.new("Folder")
 cometFolder.Name = "MyComets"
@@ -305,6 +307,10 @@ hud = Hud.new({
 	settings = function()
 		stopActions()
 		panels:openSettings()
+	end,
+	stats = function()
+		stopActions()
+		panels:openStats()
 	end,
 	store = function()
 		stopActions()
@@ -1082,6 +1088,7 @@ local function noticeText(event: any, current: PlanetView.PlanetView?): string
 		values = {
 			name = Locale.text(`creature.{values.creature}`),
 			coins = if values.coins then Locale.number(values.coins) else nil,
+			size = if values.size then Locale.length(values.creature, values.size) else nil,
 		}
 	elseif values and values.kind then
 		values = {
@@ -1141,7 +1148,8 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 			event.duration,
 			event.life,
 			event.starter,
-			event.species
+			event.species,
+			event.size
 		)
 	elseif event.type == "creatureGone" and event.by == "flee" then
 		current.creatures:flee(event.id) -- une rare partie trop tôt
@@ -1159,7 +1167,8 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 		if not toward and event.toward then
 			toward = (current:frame(event.toward) * CFrame.new(0, 1.5, 0)).Position
 		end
-		current.creatures:remove(event.id, toward, event.value, event.variant, event.combo)
+		local size = if event.by == "player" then event.size else nil -- montrée pour ses captures
+		current.creatures:remove(event.id, toward, event.value, event.variant, event.combo, size)
 	end
 end
 

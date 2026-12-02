@@ -359,29 +359,40 @@ suite:test("les créatures rares s'enfuient, les normales restent", function()
 	return `{#state} créatures encore là`
 end)
 
-suite:test("créatures : trois sortes, géantes, combos, dorée garantie et créature recherchée", function()
+suite:test("créatures : trois sortes, tailles, combos, dorée garantie et créature recherchée", function()
 	local sim = newSim(11)
 	sim.data.starterGolden = true
-	-- Trois sortes sur la Terre, la première plus souvent ; des géantes de temps en temps.
+	-- Trois sortes sur la Terre, la première plus souvent ; des tailles autour de ×1, sans limite.
 	local seen: { [string]: number } = {}
-	local giants = 0
+	local logs: { number } = {}
+	local biggest = 0
 	for _ = 1, 100 do
 		for _, creature in sim.creatures do
 			seen[creature.species] = (seen[creature.species] or 0) + 1
-			giants += if creature.variant == "giant" then 1 else 0
+			table.insert(logs, math.log(creature.size))
+			biggest = math.max(biggest, creature.size)
 		end
 		Creatures.reset(sim)
 	end
 	local list = Creatures.species(1)
 	local first, last = seen[list[1]] or 0, seen[list[3]] or 0
 	check(#list == 3 and first > last and last > 0, `{first} {list[1]}, {last} {list[3]}`)
-	check(giants > 0, "aucune géante")
-	check(Economy.creatureValue(sim.data, "giant") == CreatureConfig.BaseValue * 3, "géante mal payée")
+	local mean, spread = 0, 0
+	for _, value in logs do
+		mean += value / #logs
+	end
+	for _, value in logs do
+		spread += (value - mean) ^ 2 / #logs
+	end
+	spread = math.sqrt(spread)
+	local expected = CreatureConfig.Size.Spread
+	check(math.abs(mean) < 0.05 and math.abs(spread - expected) < 0.05, `tailles : moyenne {mean}, écart {spread}`)
+	check(Economy.creatureValue(sim.data, nil, 2) == CreatureConfig.BaseValue * 2, "pièces pas selon la taille")
 
 	-- Combos : trois captures enchaînées rapportent de plus en plus, puis le combo retombe.
 	local normals = {}
 	for _, creature in sim.creatures do
-		creature.variant, creature.life = "normal", nil
+		creature.variant, creature.life, creature.size = "normal", nil, 1
 		table.insert(normals, creature)
 	end
 	sim:drain()
@@ -399,6 +410,24 @@ suite:test("créatures : trois sortes, géantes, combos, dorée garantie et cré
 	run(sim, CreatureConfig.Combo.Window + 0.2)
 	check(sim.combo == 0, "le combo ne retombe pas")
 
+	-- Les plus grosses du joueur : de tous les temps et de la semaine ; un gros record annoncé.
+	local species = normals[1].species
+	check(sim.data.creatureBiggest[species] == 1, "plus grosse pas notée")
+	check(sim.data.weekBiggest.week == Creatures.week(os.time()) and sim.data.weekBiggest.sizes[species] == 1, "semaine")
+	check(Creatures.spawnNear(sim, composterUp(sim), "normal", 3.5), "pas de grosse créature")
+	local huge: any = nil
+	for _, creature in sim.creatures do
+		huge = if creature.size == 3.5 then creature else huge
+	end
+	assert(huge, "grosse créature introuvable")
+	sim:drain()
+	sim:catch(huge.id, Creatures.position(huge))
+	local announced = false
+	for _, event in sim:drain() do
+		announced = announced or (event.type == "notice" and event.key == "creature.record")
+	end
+	check(announced and sim.data.creatureBiggest[huge.species] == 3.5, "gros record pas annoncé")
+
 	-- Dorée garantie : trop longtemps sans rare, une dorée apparaît ; l'attraper remet à zéro.
 	sim.data.creatureLuck = CreatureConfig.GoldenPity
 	Creatures.reset(sim)
@@ -414,6 +443,9 @@ suite:test("créatures : trois sortes, géantes, combos, dorée garantie et cré
 
 	-- Créature recherchée : elle arrive, et en attraper assez rapporte la récompense.
 	local up = composterUp(sim)
+	run(sim, CreatureConfig.Wanted.Pause, up)
+	check(sim.wanted == nil, "créature recherchée avant le premier décollage")
+	sim.data.bestPlanet = 2
 	run(sim, CreatureConfig.Wanted.Pause, up)
 	check(sim.wanted ~= nil, "pas de créature recherchée")
 	local wantedSpecies = list[2]
@@ -449,7 +481,7 @@ suite:test("créatures : trois sortes, géantes, combos, dorée garantie et cré
 	old.version, old.creatureLuck, old.creatureCatches = 13, nil, nil
 	PlayerData.migrate(data)
 	check(data.creatureLuck == 0 and data.creatureCatches ~= nil and data.version == 14, "migration v14")
-	return `{first} {list[1]} pour {last} {list[3]}, {giants} géantes`
+	return `{first} {list[1]} pour {last} {list[3]}, la plus grosse ×{math.floor(biggest * 100) / 100}`
 end)
 
 suite:test("les animaux ramasseurs attrapent des créatures, en jeu comme hors ligne", function()
