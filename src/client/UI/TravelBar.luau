@@ -13,6 +13,8 @@ export type TravelBar = {
 	-- `here` : "island", "observatory", "planet" (sa planète en cours) ou "" (ailleurs).
 	-- `observatory` : montrer le bouton de l'observatoire.
 	update: (self: TravelBar, here: string, visible: boolean, observatory: boolean) -> (),
+	-- Le haut du panneau, sous la colonne de gauche du HUD (boost, créature recherchée).
+	place: (self: TravelBar, top: number) -> (),
 }
 
 local TravelBar = {}
@@ -60,6 +62,9 @@ function TravelBar.new(go: (place: string) -> ()): TravelBar
 				button.BackgroundColor3 = if current then Kit.Colors.Grey else place.color
 			end
 			panel.Size = UDim2.fromOffset(10 + index * 60, 84)
+		end,
+		place = function(_, top: number)
+			panel.Position = UDim2.fromOffset(10, top)
 		end,
 	}
 	return bar
