@@ -18,6 +18,7 @@
 --   game.ServerStorage:SetAttribute("TestBuy", "voidSeed")   achat simulé (nom de l'article)
 --   game.ServerStorage:SetAttribute("TestUnique", 1)         arbres uniques dans le sac
 --   game.ServerStorage:SetAttribute("TestRare", 1)           dorée près du joueur (2 : arc-en-ciel)
+--   game.ServerStorage:SetAttribute("TestBig", 3)            créature de taille ×3 près du joueur
 --   game.ServerStorage:SetAttribute("TestComets", 5)         pluie de comètes dans 5 secondes
 --   game.ServerStorage:SetAttribute("TestBoard", true)       faux classement sur le panneau de l'île
 --   game.ServerStorage:SetAttribute("TestTurbo", 10)         tout va 10 fois plus vite (voir Turbo)
@@ -283,6 +284,7 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 		"TestUnique",
 		"TestSeeds",
 		"TestRare",
+		"TestBig",
 		"TestComets",
 	}
 	for _, name in names do
@@ -300,6 +302,7 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 					or name == "TestUnique"
 					or name == "TestSeeds"
 					or name == "TestRare"
+					or name == "TestBig"
 					or name == "TestComets"
 				then
 					ServerStorage:SetAttribute(name, nil)

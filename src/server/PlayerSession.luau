@@ -45,8 +45,9 @@ export type Session = {
 	spawned: (self: Session) -> (),
 	absent: (self: Session, seconds: number) -> (),
 	resend: (self: Session) -> (),
-	-- Studio : une créature rare ("golden", "rainbow") près du joueur, sur sa planète.
-	spawnRare: (self: Session, variant: string) -> boolean,
+	-- Studio : une créature rare ("golden", "rainbow") ou normale, de la taille voulue (au
+	-- hasard si absente), près du joueur, sur sa planète.
+	spawnRare: (self: Session, variant: string, size: number?) -> boolean,
 	visit: (self: Session, planet: number) -> (),
 	-- Pluie de comètes : directement sur l'île, d'où qu'il soit (planète, observatoire, visite).
 	goIsland: (self: Session) -> (),
@@ -999,12 +1000,12 @@ function PlayerSession.new(
 			return rootPosition()
 		end,
 
-		spawnRare = function(_, variant: string): boolean
+		spawnRare = function(_, variant: string, size: number?): boolean
 			local up = planetUp()
 			if not up or sim.visit then
 				return false
 			end
-			return Creatures.spawnNear(sim, up, variant)
+			return Creatures.spawnNear(sim, up, variant, size)
 		end,
 
 		-- Un produit vient d'être ajouté à la partie (voir Receipts).

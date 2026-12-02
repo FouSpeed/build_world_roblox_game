@@ -528,6 +528,9 @@ StudioTools.watch(function(name: string, value: number)
 		elseif name == "TestRare" then
 			-- 1 : une dorée, 2 : une arc-en-ciel, à quelques pas du joueur sur sa planète.
 			session:spawnRare(if value >= 2 then "rainbow" else "golden")
+		elseif name == "TestBig" then
+			-- Une créature normale de cette taille (×3 : trois fois plus grande), près du joueur.
+			session:spawnRare("normal", value)
 		end
 	end
 end)
