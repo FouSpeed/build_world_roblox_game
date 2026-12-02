@@ -66,6 +66,5 @@ Dernière mise à jour : 2 décembre 2026
   (`docs/analyse-jeu.md`). Rojo marche (`rojo serve`) ; tests en mode Play.
 - 02/12 : chantiers 1 à 3 de la sortie (qualité, v13, sons, ouverture progressive) ; chantier 4
   (créatures au centre, v14) ; chantier 5 (cadeau du jour, carnet, badges) ; 239 tests.
-- 02/12 : chantier 6 (social : aide entre amis, animal qui suit, pourcentages) ; 241 tests.
-- 02/12 : chantier 7 (boutique : pluie dorée, pass grosses créatures) ; 244 tests. Pas essayé
-  par l'utilisateur avant la fusion ; créatures dorées vues seulement dans les tests.
+- 02/12 : chantiers 6 (social) et 7 (boutique : pluie dorée, pass grosses créatures) ; 244 tests.
+  Boutique pas essayée par l'utilisateur ; créatures dorées vues seulement dans les tests.
