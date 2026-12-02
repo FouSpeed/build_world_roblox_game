@@ -17,6 +17,8 @@ local ClientState = require(script.Parent.Parent.ClientState)
 local StorePrices = require(script.Parent.Parent.StorePrices)
 local Window = require(script.Parent.Window)
 local AnimalPage = require(script.Parent.Pages.AnimalPage)
+local BookPage = require(script.Parent.Pages.BookPage)
+local DailyPage = require(script.Parent.Pages.DailyPage)
 local SettingsPage = require(script.Parent.Pages.SettingsPage)
 local StatsPage = require(script.Parent.Pages.StatsPage)
 local MachinePage = require(script.Parent.Pages.MachinePage)
@@ -47,6 +49,10 @@ export type Panels = {
 	openStats: (self: Panels) -> (),
 	-- La réponse du serveur aux statistiques demandées : la fenêtre se met à jour.
 	statsArrived: (self: Panels, stats: any) -> (),
+	-- Le cadeau du jour (bouton 🎁).
+	openDaily: (self: Panels) -> (),
+	-- Le carnet de collection (bouton 📖), sur la page voulue (la dernière ouverte sinon).
+	openBook: (self: Panels, page: string?) -> (),
 	-- Plus de place pour les arbres : planter quand même cette graine ?
 	openPlantExtra: (self: Panels, seed: string) -> (),
 	-- L'arbre tiré est plus rare que le plus faible : les échanger ?
@@ -76,6 +82,7 @@ function Panels.new(actions: Actions): Panels
 	local branch = "harvest"
 	local pedestal = 1 -- planète du socle ouvert
 	local storeTab = "passes"
+	local bookTab = "animals"
 	local window: Window.Window
 	local show: (top: boolean?) -> ()
 
@@ -95,6 +102,8 @@ function Panels.new(actions: Actions): Panels
 			branch = tab
 		elseif opened == "store" then
 			storeTab = tab
+		elseif opened == "book" then
+			bookTab = tab
 		else
 			shopTab = tab
 		end
@@ -149,6 +158,14 @@ function Panels.new(actions: Actions): Panels
 			page = SettingsPage.page()
 		elseif opened == "stats" then
 			page = StatsPage.page()
+		elseif opened == "book" then
+			page = BookPage.page(bookTab, function(key: string)
+				ClientState.send("claimPage", key)
+			end)
+		elseif opened == "daily" then
+			page = DailyPage.page(function()
+				ClientState.send("claimDaily")
+			end)
 		elseif opened == "pedestal" then
 			page = PedestalPage.page(pedestal, close)
 		elseif opened == "store" then
@@ -265,6 +282,13 @@ function Panels.new(actions: Actions): Panels
 			StatsPage.set(nil)
 			ClientState.send("askStats")
 			open("stats")
+		end,
+		openDaily = function(_)
+			open("daily")
+		end,
+		openBook = function(_, page: string?)
+			bookTab = page or bookTab
+			open("book")
 		end,
 		statsArrived = function(_, stats: any)
 			StatsPage.set(stats)

@@ -36,6 +36,12 @@ function Unlocks.skills(data: Data): boolean
 	return Economy.level(data.xp) >= 2 or next(data.skills) ~= nil
 end
 
+-- Les boutons 🎁 (cadeau du jour) et 📖 (carnet) se voient dès le début ; leurs annonces (carte du
+-- cadeau, nouvelle trouvaille) attendent la fin du tutoriel pour ne pas le gêner.
+function Unlocks.announcements(data: Data): boolean
+	return data.tutorial >= 6 or tookOff(data)
+end
+
 -- Les animaux : au premier œuf ouvert.
 function Unlocks.animals(data: Data): boolean
 	return data.eggsTotal > 0 or next(data.animals) ~= nil

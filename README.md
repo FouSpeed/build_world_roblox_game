@@ -81,6 +81,30 @@ changer.
 La tarification gérée par Roblox (*Managed Pricing*, activée par défaut pour les pass) peut faire varier
 le prix selon le pays ; la boutique du jeu affiche toujours le prix que Roblox demande.
 
+## Badges (une seule fois)
+
+Le jeu doit d'abord être publié. Sur [create.roblox.com](https://create.roblox.com) : *Creations*, survoler
+le jeu, menu « ⋯ » → *Create Badge* (une image carrée de 512 × 512 pixels, rognée en rond, un nom et
+une description). Roblox en offre **5 gratuits par jour et par jeu**, puis 100 Robux chacun
+(documentation de Roblox, décembre 2026) : créer les cinq premiers un jour, les cinq autres le
+lendemain. Ensuite, *Engagement* → *Badges*, menu « ⋯ » de chaque badge → *Copy Asset ID*, et coller
+le numéro à la place du `0` dans `src/shared/Config/BadgeConfig.luau`.
+
+Les joueurs qui remplissent déjà la condition reçoivent le badge à leur prochaine partie.
+
+| Ligne de `BadgeConfig` | Nom proposé | Description proposée |
+|---|---|---|
+| `welcome` | Bienvenue ! | Joue à Build a Planet pour la première fois. |
+| `takeoff` | Premier décollage | Termine ta première planète et décolle vers la suivante. |
+| `golden` | Chasseur d'or | Attrape une créature dorée. |
+| `page` | Collectionneur | Complète une page du carnet de collection. |
+| `gifts` | Fidèle | Prends 7 cadeaux du jour. |
+| `nexus` | Jusqu'à Nexus | Atteins Nexus, la planète 11. |
+| `reborn` | Renaissance | Fais ton premier rebirth. |
+| `giant` | Géante ! | Attrape toi-même une créature deux fois plus grande que la normale. |
+| `rainbow` | Arc-en-ciel | Attrape une créature arc-en-ciel. |
+| `book` | Carnet complet | Complète toutes les pages du carnet de collection. |
+
 ## Tester
 
 Tests automatiques (planète, règles, œufs, arbres, sauvegardes, compétences, planètes, visites entre
@@ -122,6 +146,7 @@ game.ServerStorage:SetAttribute("TestCoins", 1000000)
 | `TestRare` | `1` / `2` | Fait apparaître une dorée (`1`) ou une arc-en-ciel (`2`) à quelques pas du joueur |
 | `TestComets` | secondes | Annonce une pluie de comètes, qui commence après ce nombre de secondes |
 | `TestBoard` | `true` / `false` | Faux top 10 sur le panneau du classement de l'île (Studio n'a pas accès au vrai) |
+| `TestDays` | nombre | Fait passer des jours : le cadeau du jour suivant est prêt (pendant la partie) |
 
 Pour retirer un attribut : `game.ServerStorage:SetAttribute("TestCoins", nil)`.
 
