@@ -1,11 +1,27 @@
 --!strict
--- Les créatures à attraper (phase 7) : la seule source de pièces. Une créature par planète ;
+-- Les créatures à attraper (phase 7) : la seule source de pièces. Trois sortes par planète ;
 -- elles se promènent sur les cases posées et réapparaissent peu à peu.
 
 local CreatureConfig = {
 	-- Créature de chaque planète faite à la main, dans l'ordre, puis celle des planètes générées.
 	Kinds = { "butterfly", "firefly", "beetle", "fish", "salamander" },
 	Generated = "cosmic",
+
+	-- Chantier 4 : trois sortes par planète (clé : la créature de la planète ci-dessus, ou
+	-- "comet" pour la planète 11), de la plus courante à la plus rare, tirées selon `Weights`.
+	-- Toutes rapportent autant ; seuls l'allure et la rareté changent.
+	Species = {
+		butterfly = { "butterfly", "ladybug", "snail" },
+		firefly = { "firefly", "bee", "ladybug" },
+		beetle = { "beetle", "frog", "snail" },
+		fish = { "fish", "frog", "bee" },
+		salamander = { "salamander", "beetle", "firefly" },
+		cosmic = { "cosmic", "jelly", "firefly" },
+		comet = { "comet", "cosmic", "jelly" },
+	} :: { [string]: { string } },
+	Weights = { 3, 2, 1 },
+	-- Vitesse de chaque sorte, par rapport à `Speed` (1 si absente).
+	SpeciesSpeed = { snail = 0.5, ladybug = 0.8, jelly = 0.7, bee = 1.4 } :: { [string]: number },
 
 	-- Nombre à la fois, proportionnel à la part de la planète complétée (60 % : trois fois plus
 	-- qu'à 20 %). Planète complète : une créature pour `TilesPerCreature` cases, au plus
@@ -31,11 +47,54 @@ local CreatureConfig = {
 	BaseValue = 15,
 	Growth = 2,
 
-	-- Variantes rares, tirées à l'apparition. Elles ne s'achètent jamais.
+	-- Variantes rares, tirées à l'apparition, de la moins rare à la plus rare. Elles ne
+	-- s'achètent jamais.
 	Variants = {
 		{ Key = "golden", Chance = 1 / 50, Multiplier = 10 },
 		{ Key = "rainbow", Chance = 1 / 500, Multiplier = 50 },
 	},
+
+	-- Taille de chaque créature (chantier 4), tirée à l'apparition : ×exp(N(0, Spread)), sans
+	-- limite. Avec 0,3 : deux sur trois entre ×0,74 et ×1,35, une sur huit sous ×0,7, ×2 une
+	-- fois sur 100 environ, ×3 une fois sur 8 000, ×4 une fois sur 500 000. Elle multiplie les
+	-- pièces (+5 % en moyenne) ; une grosse va moins vite (÷ racine de la taille).
+	-- Au-delà de `Notable`, la taille est montrée à la capture.
+	Size = { Spread = 0.3, Notable = 1.5 },
+	-- Longueur en cm d'une créature de taille ×1, pour l'afficher.
+	Lengths = {
+		butterfly = 6,
+		ladybug = 0.8,
+		snail = 3,
+		firefly = 1.5,
+		bee = 1.4,
+		beetle = 4,
+		frog = 7,
+		fish = 25,
+		salamander = 15,
+		cosmic = 10,
+		jelly = 30,
+		comet = 50,
+	} :: { [string]: number },
+	-- Toutes les sortes, dans l'ordre des statues de l'île et des statistiques.
+	All = { "butterfly", "ladybug", "snail", "firefly", "bee", "beetle", "frog", "fish", "salamander", "cosmic", "jelly", "comet" },
+
+	-- Records de la semaine (la plus grosse de chaque sorte attrapée par un joueur lui-même) :
+	-- un magasin trié de Roblox par sorte et par semaine (lundi 0 h UTC), relu une sorte à la
+	-- fois toutes les `ReadSeconds` secondes (Roblox limite les lectures).
+	Records = { Store = "Biggest_v1", ReadSeconds = 20 },
+
+	-- Combos : une capture du joueur moins de `Window` secondes après la précédente fait monter
+	-- le combo ; chaque palier ajoute `Step` aux pièces, jusqu'à `Max` paliers (+50 %).
+	Combo = { Window = 3, Step = 0.1, Max = 5 },
+
+	-- Chasse à la rare : après `GoldenPity` créatures attrapées sans dorée ni arc-en-ciel, la
+	-- prochaine qui apparaît est dorée (gardé dans la sauvegarde).
+	GoldenPity = 60,
+
+	-- La créature recherchée : une des sortes de la planète ; en attraper `Goals[rang]` (rang
+	-- dans `Species`) rapporte `Reward` créatures normales. La suivante vient `Pause` secondes
+	-- après. Seulement après le premier décollage.
+	Wanted = { Goals = { 5, 4, 3 }, Reward = 10, Pause = 20 },
 
 	-- Les rares s'enfuient (phase 8) : secondes avant de s'envoler (choix de Claude). Pendant les
 	-- `FleeWarning` dernières secondes, elles tremblent et scintillent plus fort.

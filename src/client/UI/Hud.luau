@@ -28,6 +28,7 @@ export type Menus = {
 	rebirth: () -> (),
 	reborn: () -> (), -- le rebirth (retour à la planète 1)
 	settings: () -> (),
+	stats: () -> (), -- les statistiques du joueur (bouton 📊)
 	store: () -> (),
 	auto: () -> (), -- le mode Auto : la fenêtre qui le débloque, puis marche / arrêt
 }
@@ -55,6 +56,8 @@ export type Hud = {
 	rebirthLabel: (self: Hud, text: string) -> (),
 	-- Le bouton Auto : "locked", "off" ou "on" ; nil le cache.
 	auto: (self: Hud, state: string?) -> (),
+	-- La créature recherchée (« 🎯 Coccinelle 2/5 ») ; nil cache le panneau.
+	wanted: (self: Hud, text: string?) -> (),
 }
 
 local Hud = {}
@@ -96,6 +99,10 @@ function Hud.new(menus: Menus): Hud
 	local blocks = resourceRow(3, Kit.Colors.Blocks, "hud.blocks")
 	-- La Poussière d'étoile : une quatrième ligne, dès qu'on en a gagné.
 	local stardust = resourceRow(4, Kit.Colors.Stardust, "hud.stardust")
+	-- Les statistiques : un petit bouton à droite des ressources.
+	local statsButton = Kit.button(root, UDim2.fromOffset(46, 46), UDim2.fromOffset(206, 8), Kit.Colors.Blue, menus.stats)
+	statsButton.Text = "📊"
+	statsButton.TextSize = 24
 	local stardustShown = false
 
 	-- La boutique Robux, sous les ressources, et à côté le bouton du mode Auto ; dessous, le
@@ -107,6 +114,19 @@ function Hud.new(menus: Menus): Hud
 	autoButton.TextSize = 19
 	autoButton.Text = Locale.text("auto.locked")
 	local boostPanel = Kit.frame(root, UDim2.fromOffset(190, 36), UDim2.fromOffset(10, 224))
+	-- La créature recherchée, sous le boost.
+	local wantedPanel = Kit.frame(root, UDim2.fromOffset(190, 36), UDim2.fromOffset(10, 224))
+	wantedPanel.BackgroundColor3 = Color3.fromRGB(60, 120, 70)
+	wantedPanel.Visible = false
+	local wantedText = Kit.label(wantedPanel, UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), 20)
+	wantedText.TextScaled = true
+	local wantedLimit = Instance.new("UITextSizeConstraint")
+	wantedLimit.MaxTextSize = 20
+	wantedLimit.Parent = wantedText
+	local function placeWanted()
+		local below = boostPanel.Position.Y.Offset
+		wantedPanel.Position = UDim2.fromOffset(10, if boostPanel.Visible then below + 42 else below)
+	end
 	local function placeStardust(shown: boolean)
 		stardustShown = shown
 		local extra = if shown then 48 else 0
@@ -114,6 +134,7 @@ function Hud.new(menus: Menus): Hud
 		store.Position = UDim2.fromOffset(10, 172 + extra)
 		autoButton.Position = UDim2.fromOffset(120, 172 + extra)
 		boostPanel.Position = UDim2.fromOffset(10, 224 + extra)
+		placeWanted()
 		for _, child in resources:GetChildren() do
 			if child:GetAttribute("Row") == 4 then
 				(child :: GuiObject).Visible = shown
@@ -232,6 +253,7 @@ function Hud.new(menus: Menus): Hud
 				return
 			end
 			boostPanel.Visible = data.boost > 0
+			placeWanted()
 			if data.boost > 0 then
 				boostText.Text = Locale.text("store.boost.hud", { time = StorePage.boostTime(data.boost) })
 			end
@@ -331,6 +353,15 @@ function Hud.new(menus: Menus): Hud
 
 		rebirthLabel = function(_, text: string)
 			sideButtonList.rebirth.Text = text
+		end,
+
+		wanted = function(_, text: string?)
+			local before = wantedText.Text
+			wantedPanel.Visible = text ~= nil
+			wantedText.Text = text or ""
+			if text and text ~= before then
+				Kit.jump(wantedText)
+			end
 		end,
 
 		auto = function(_, state: string?)

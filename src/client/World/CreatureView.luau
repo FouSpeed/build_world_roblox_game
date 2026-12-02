@@ -16,6 +16,8 @@ local Shapes = require(script.Parent.Shapes)
 type Mover = {
 	built: CreatureModels.Built,
 	variant: string,
+	species: string,
+	size: number,
 	from: Vector3,
 	to: Vector3,
 	duration: number,
@@ -37,10 +39,21 @@ export type CreatureView = {
 		to: Vector3,
 		duration: number,
 		life: number?,
-		starter: boolean?
+		starter: boolean?,
+		species: string?,
+		size: number?
 	) -> (),
-	-- `toward` : où elle s'envole ; `value` : pièces gagnées, montrées au-dessus.
-	remove: (self: CreatureView, id: number, toward: Vector3?, value: number?, variant: string?) -> (),
+	-- `toward` : où elle s'envole ; `value` : pièces gagnées, montrées au-dessus, avec le combo.
+	-- `size` : sa taille, montrée en cm si elle est grosse.
+	remove: (
+		self: CreatureView,
+		id: number,
+		toward: Vector3?,
+		value: number?,
+		variant: string?,
+		combo: number?,
+		size: number?
+	) -> (),
 	-- Une rare s'envole dans un petit nuage, sans rien rapporter.
 	flee: (self: CreatureView, id: number) -> (),
 	update: (self: CreatureView, dt: number) -> (),
@@ -50,6 +63,8 @@ export type CreatureView = {
 	nearest: (self: CreatureView, from: Vector3) -> Vector3?,
 	-- La direction de la dorée garantie, si elle est là (flèche du tutoriel).
 	starter: (self: CreatureView) -> Vector3?,
+	-- La direction de la dorée ou arc-en-ciel la plus proche de `from`, s'il y en a une.
+	rare: (self: CreatureView, from: Vector3) -> Vector3?,
 	-- La créature que vise un rayon de la caméra (un appui à l'écran), s'il y en a une.
 	pick: (self: CreatureView, ray: Ray) -> number?,
 	clear: (self: CreatureView) -> (),
@@ -66,9 +81,10 @@ local VALUE_COLORS = {
 	golden = Color3.fromRGB(255, 190, 20),
 	rainbow = Color3.fromRGB(255, 120, 230),
 }
+local COMBO_COLOR = Color3.fromRGB(255, 150, 40)
 
 -- `frame` donne le repère au sol dans une direction (voir PlanetView) ; `kind` : la créature de
--- cette planète.
+-- cette planète, pour celles dont la sorte n'est pas donnée.
 function CreatureView.new(
 	parent: Instance,
 	frame: (up: Vector3, heading: Vector3?) -> CFrame,
@@ -95,7 +111,7 @@ function CreatureView.new(
 			local shake = math.sin(clock * 55 + mover.phase) * (0.1 + 0.25 * strength)
 			pivot *= CFrame.new(shake, 0, 0) * CFrame.Angles(0, 0, shake * 0.6)
 		end
-		if kind == "cosmic" then
+		if mover.species == "cosmic" then
 			pivot *= CFrame.Angles(0, 0, clock * 1.5 + mover.phase)
 		end
 		built.model:PivotTo(pivot)
@@ -127,12 +143,14 @@ function CreatureView.new(
 		emitter.Parent = mover.built.hitbox
 	end
 
-	local function create(id: number, variant: string, at: Vector3): Mover
-		local built = CreatureModels.build(kind, variant, id)
+	local function create(id: number, variant: string, at: Vector3, species: string, size: number): Mover
+		local built = CreatureModels.build(species, variant, id, size)
 		built.model.Parent = parent
 		local mover: Mover = {
 			built = built,
 			variant = variant,
+			species = species,
+			size = size,
 			from = at,
 			to = at,
 			duration = 0,
@@ -159,23 +177,36 @@ function CreatureView.new(
 		pose(mover)
 	end
 
-	-- « +15 » au-dessus de l'endroit, qui monte et s'efface.
-	local function showValue(at: CFrame, value: number, variant: string)
+	-- « +15 » au-dessus de l'endroit, qui monte et s'efface ; dessus, le combo s'il y en a un.
+	local function showValue(at: CFrame, value: number, variant: string, combo: number?, length: string?)
 		local anchor = Shapes.block(parent, Vector3.one * 0.2, at * CFrame.new(0, 2.5, 0), Color3.new(1, 1, 1))
 		anchor.Transparency = 1
 		local label = Shapes.sign(anchor, `+{Locale.number(value)}`, if variant == "normal" then 3 else 5, 80)
 		label.TextColor3 = VALUE_COLORS[variant] or VALUE_COLORS.normal
+		local fades = { label }
+		local above = if combo and combo >= 2 then Locale.text("creature.combo", { n = combo }) else nil
+		if length then
+			above = if above then `{length} · {above}` else `📏 {length}`
+		end
+		if above then
+			local comboLabel = Shapes.sign(anchor, above, 3.5, 80)
+			comboLabel.TextColor3 = COMBO_COLOR
+			local board = comboLabel.Parent :: BillboardGui
+			board.StudsOffset = Vector3.new(0, 1.3, 0)
+			table.insert(fades, comboLabel)
+		end
 		local rise = TweenService:Create(anchor, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			CFrame = anchor.CFrame * CFrame.new(0, 3, 0),
 		})
-		local fade = TweenService:Create(label, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			TextTransparency = 1,
-		})
+		for _, text in fades do
+			TweenService:Create(text, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				TextTransparency = 1,
+			}):Play()
+		end
 		rise.Completed:Once(function()
 			anchor:Destroy()
 		end)
 		rise:Play()
-		fade:Play()
 	end
 
 	local view: CreatureView
@@ -183,7 +214,17 @@ function CreatureView.new(
 		set = function(_, creatures: { any })
 			view:clear()
 			for _, entry in creatures do
-				view:move(entry.id, entry.variant, entry.from, entry.to, entry.duration, entry.life, entry.starter)
+				view:move(
+					entry.id,
+					entry.variant,
+					entry.from,
+					entry.to,
+					entry.duration,
+					entry.life,
+					entry.starter,
+					entry.species,
+					entry.size
+				)
 			end
 		end,
 
@@ -195,15 +236,25 @@ function CreatureView.new(
 			to: Vector3,
 			duration: number,
 			life: number?,
-			starter: boolean?
+			starter: boolean?,
+			species: string?,
+			size: number?
 		)
-			local mover = movers[id] or create(id, variant, from)
+			local mover = movers[id] or create(id, variant, from, species or kind, size or 1)
 			mover.life = life
 			mover.starter = starter == true
 			start(mover, from, to, duration)
 		end,
 
-		remove = function(_, id: number, toward: Vector3?, value: number?, variant: string?)
+		remove = function(
+			_,
+			id: number,
+			toward: Vector3?,
+			value: number?,
+			variant: string?,
+			combo: number?,
+			size: number?
+		)
 			local mover = movers[id]
 			movers[id] = nil
 			if not mover then
@@ -212,7 +263,8 @@ function CreatureView.new(
 			local model = mover.built.model
 			local at = model:GetPivot()
 			if value and value > 0 then
-				showValue(at, value, variant or "normal")
+				local big = size and size >= CreatureConfig.Size.Notable
+				showValue(at, value, variant or "normal", combo, if big then Locale.length(mover.species, size :: number) else nil)
 			end
 			-- Elle file vers celui qui l'a attrapée en rapetissant, puis disparaît.
 			local goal = if toward then CFrame.new(toward) else at * CFrame.new(0, 3, 0)
@@ -318,15 +370,30 @@ function CreatureView.new(
 			return nil
 		end,
 
+		rare = function(_, from: Vector3): Vector3?
+			local best, bestDot = nil :: Vector3?, -2
+			for _, mover in movers do
+				if mover.variant == "golden" or mover.variant == "rainbow" then
+					local alpha = if mover.duration > 0 then math.min(1, mover.elapsed / mover.duration) else 1
+					local up = mover.from:Lerp(mover.to, alpha).Unit
+					if up:Dot(from) > bestDot then
+						best, bestDot = up, up:Dot(from)
+					end
+				end
+			end
+			return best
+		end,
+
 		pick = function(_, ray: Ray): number?
 			local direction = ray.Direction.Unit
-			local best, bestDistance = nil :: number?, PICK_RADIUS
+			local best, bestDistance = nil :: number?, math.huge
 			for id, mover in movers do
 				local offset = mover.built.model:GetPivot().Position - ray.Origin
 				local along = offset:Dot(direction)
 				if along > 0 then
 					local distance = (offset - direction * along).Magnitude
-					if distance < bestDistance then
+					local radius = PICK_RADIUS * math.max(1, mover.size)
+					if distance < radius and distance < bestDistance then
 						best, bestDistance = id, distance
 					end
 				end

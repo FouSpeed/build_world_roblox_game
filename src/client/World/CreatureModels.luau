@@ -1,7 +1,7 @@
 --!strict
--- Les créatures à attraper, en pièces simples : une par planète. Construites à l'origine,
+-- Les créatures à attraper, en pièces simples : une par sorte. Construites à l'origine,
 -- tournées vers -Z, le sol à y = 0. Les variantes rares sont dorées ou arc-en-ciel, et
--- scintillent.
+-- scintillent. Chacune a sa taille.
 
 local Shapes = require(script.Parent.Shapes)
 
@@ -20,7 +20,8 @@ export type Built = {
 	hops: boolean, -- avance par bonds (poisson)
 }
 
-function CreatureModels.build(kind: string, variant: string, id: number): Built
+-- `size` : sa taille (×1 si absente), qui agrandit tout le modèle.
+function CreatureModels.build(kind: string, variant: string, id: number, size: number?): Built
 	local model = Instance.new("Model")
 	model.Name = kind
 	local wings = {}
@@ -89,6 +90,57 @@ function CreatureModels.build(kind: string, variant: string, id: number): Built
 				block(Vector3.new(0.2, 0.25, 0.2), CFrame.new(x, 0.12, z), Color3.fromRGB(230, 90, 20), true)
 			end
 		end
+	elseif kind == "ladybug" then -- coccinelle : demi-boule rouge à points noirs
+		height = 0
+		ball(1, Vector3.new(0, 0.42, 0.05), Color3.fromRGB(225, 40, 40), true)
+		ball(0.45, Vector3.new(0, 0.3, -0.55), DARK)
+		block(Vector3.new(0.04, 0.5, 1), CFrame.new(0, 0.42, 0.08), DARK)
+		for _, spot in { Vector3.new(0.25, 0.6, -0.1), Vector3.new(-0.25, 0.6, 0.15), Vector3.new(0.22, 0.55, 0.35), Vector3.new(-0.2, 0.55, -0.2) } do
+			ball(0.2, spot, DARK)
+		end
+	elseif kind == "snail" then -- escargot : coquille en spirale sur un corps mou
+		height = 0
+		block(Vector3.new(0.45, 0.3, 1.5), CFrame.new(0, 0.15, 0), Color3.fromRGB(200, 190, 150), true)
+		ball(0.95, Vector3.new(0, 0.7, 0.2), Color3.fromRGB(190, 120, 60), true)
+		ball(0.45, Vector3.new(0.3, 0.72, 0.2), Color3.fromRGB(150, 85, 40))
+		ball(0.45, Vector3.new(-0.3, 0.72, 0.2), Color3.fromRGB(150, 85, 40))
+		block(Vector3.new(0.08, 0.45, 0.08), CFrame.new(0.12, 0.45, -0.65), Color3.fromRGB(200, 190, 150), true)
+		block(Vector3.new(0.08, 0.45, 0.08), CFrame.new(-0.12, 0.45, -0.65), Color3.fromRGB(200, 190, 150), true)
+		ball(0.14, Vector3.new(0.12, 0.7, -0.65), DARK)
+		ball(0.14, Vector3.new(-0.12, 0.7, -0.65), DARK)
+	elseif kind == "bee" then -- abeille : rayée jaune et noir, ailes claires
+		height = 1.7
+		block(Vector3.new(0.55, 0.55, 0.9), CFrame.identity, Color3.fromRGB(255, 205, 40), true)
+		block(Vector3.new(0.57, 0.57, 0.16), CFrame.new(0, 0, 0.05), DARK)
+		block(Vector3.new(0.57, 0.57, 0.16), CFrame.new(0, 0, 0.32), DARK)
+		ball(0.4, Vector3.new(0, 0.02, -0.55), DARK)
+		wing(Vector3.new(0.7, 0.04, 0.45), Vector3.new(0.4, 0.3, 0), 1, Color3.fromRGB(230, 245, 255))
+		wing(Vector3.new(0.7, 0.04, 0.45), Vector3.new(-0.4, 0.3, 0), -1, Color3.fromRGB(230, 245, 255))
+	elseif kind == "frog" then -- grenouille : avance par bonds
+		height = 0.1
+		hops = true
+		block(Vector3.new(0.9, 0.5, 1), CFrame.new(0, 0.3, 0), Color3.fromRGB(90, 200, 70), true)
+		ball(0.35, Vector3.new(0.25, 0.65, -0.35), Color3.fromRGB(90, 200, 70), true)
+		ball(0.35, Vector3.new(-0.25, 0.65, -0.35), Color3.fromRGB(90, 200, 70), true)
+		ball(0.18, Vector3.new(0.25, 0.72, -0.48), DARK)
+		ball(0.18, Vector3.new(-0.25, 0.72, -0.48), DARK)
+		block(Vector3.new(0.3, 0.2, 0.6), CFrame.new(0.5, 0.1, 0.25), Color3.fromRGB(70, 170, 55), true)
+		block(Vector3.new(0.3, 0.2, 0.6), CFrame.new(-0.5, 0.1, 0.25), Color3.fromRGB(70, 170, 55), true)
+	elseif kind == "jelly" then -- méduse de l'espace : une cloche lumineuse et ses filaments
+		height = 2.1
+		local bell = ball(1.1, Vector3.zero, Color3.fromRGB(120, 220, 255), true)
+		bell.Material = Enum.Material.Neon
+		bell.Transparency = 0.25
+		for index = 0, 3 do
+			local angle = index * math.pi / 2 + math.pi / 4
+			local strand = block(
+				Vector3.new(0.08, 0.8, 0.08),
+				CFrame.new(math.cos(angle) * 0.3, -0.55, math.sin(angle) * 0.3),
+				Color3.fromRGB(190, 160, 255),
+				true
+			)
+			strand.Material = Enum.Material.Neon
+		end
 	elseif kind == "comet" then -- planète 11 : une petite comète et sa queue
 		height = 2
 		local head = ball(0.8, Vector3.zero, Color3.fromRGB(170, 235, 255), true)
@@ -131,6 +183,15 @@ function CreatureModels.build(kind: string, variant: string, id: number): Built
 	hitbox:SetAttribute("CreatureId", id)
 	model.PrimaryPart = hitbox
 
+	-- Sa taille : tout est agrandi, ailes et hauteur de vol comprises.
+	local scale = size or 1
+	if math.abs(scale - 1) > 1e-3 then
+		model:ScaleTo(scale)
+		height *= scale
+		for _, entry in wings do
+			entry.base = CFrame.new(entry.base.Position * scale) * entry.base.Rotation
+		end
+	end
 	if variant ~= "normal" then
 		local sparkles = Instance.new("Sparkles")
 		sparkles.SparkleColor = if variant == "golden" then GOLD else Color3.fromRGB(255, 120, 220)

@@ -44,6 +44,10 @@ local WorldConfig = {
 		ObservatoryPortal = Vector3.new(28, 0, -28),
 		-- Le grand panneau du classement (phase 8), face au centre, lisible des deux côtés.
 		LeaderboardPosition = Vector3.new(0, 0, -36),
+		-- Le jardin des records (chantier 4) : une statue par sorte de créature, en cercle autour
+		-- d'un panneau, entre le classement, l'autel et deux portails.
+		RecordsCenter = Vector3.new(-34, 0, -30),
+		RecordsRadius = 14,
 	},
 
 	-- Une plateforme par emplacement, haut dans le ciel et loin des autres. On y arrive tourné

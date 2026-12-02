@@ -2,6 +2,7 @@
 -- Tous les textes affichés au joueur. Les scripts ne manipulent que des clés.
 -- Les valeurs entre accolades sont remplacées : Locale.text("hud.level", { n = 3 }).
 
+local CreatureConfig = require(script.Parent.Config.CreatureConfig)
 local GeneratedPlanetConfig = require(script.Parent.Config.GeneratedPlanetConfig)
 local PlanetCatalog = require(script.Parent.Config.PlanetCatalog)
 local Loot = require(script.Parent.Game.Loot)
@@ -244,6 +245,41 @@ local fr: { [string]: string } = {
 	["creature.fish"] = "poissons volants",
 	["creature.salamander"] = "salamandres",
 	["creature.cosmic"] = "lucioles cosmiques",
+	["creature.ladybug"] = "coccinelles",
+	["creature.snail"] = "escargots",
+	["creature.bee"] = "abeilles",
+	["creature.frog"] = "grenouilles",
+	["creature.jelly"] = "méduses de l'espace",
+	["creature.combo"] = "Combo ×{n} !",
+	["creature.appeared.golden"] = "✨ Une créature dorée est apparue ! Suis la flèche",
+	["creature.appeared.rainbow"] = "🌈 Une créature arc-en-ciel ! Vite, suis la flèche",
+	["creature.wantedDone"] = "🎯 Chasse réussie : +{coins} pièces !",
+	["hud.wanted"] = "🎯 {name} : {n}/{goal}",
+	["creature.record"] = "🏅 Nouveau record perso : {size} ({name}) !",
+	["unit.cm"] = "{n} cm",
+	["records.title"] = "🏆 Records de la semaine",
+	["records.subtitle"] = "La plus grosse de chaque créature",
+	["records.holder"] = "{name} : {size}",
+	["records.mine"] = "Toi ! {size}",
+	["records.none"] = "Personne cette semaine",
+	["stats.title"] = "📊 Mes statistiques",
+	["stats.game"] = "Ma partie",
+	["stats.loading"] = "…",
+	["stats.planet"] = "Planète en cours",
+	["stats.bestPlanet"] = "Planète la plus lointaine",
+	["stats.level"] = "Niveau",
+	["stats.launches"] = "Décollages",
+	["stats.reborn"] = "Rebirths",
+	["stats.playTime"] = "Temps de jeu",
+	["stats.eggs"] = "Œufs ouverts",
+	["stats.stardust"] = "Poussière d'étoile",
+	["stats.creatures"] = "Créatures",
+	["stats.caught"] = "Créatures attrapées",
+	["stats.golden"] = "Dorées",
+	["stats.rainbow"] = "Arc-en-ciel",
+	["stats.speciesCaught"] = "{n} attrapées",
+	["stats.speciesNone"] = "Pas encore attrapée",
+	["stats.biggestHow"] = "📏 La plus grande que tu as attrapée toi-même. La plus grosse de la semaine va sur les statues de l'île !",
 	["tutorial.portal"] = "Prends le portail",
 	["tutorial.buy"] = "Améliore ton composteur sur le panneau près du portail",
 	["tutorial.home"] = "Retourne sur ta planète",
@@ -773,6 +809,41 @@ local en: { [string]: string } = {
 	["creature.fish"] = "flying fish",
 	["creature.salamander"] = "salamanders",
 	["creature.cosmic"] = "cosmic fireflies",
+	["creature.ladybug"] = "ladybugs",
+	["creature.snail"] = "snails",
+	["creature.bee"] = "bees",
+	["creature.frog"] = "frogs",
+	["creature.jelly"] = "space jellyfish",
+	["creature.combo"] = "Combo ×{n}!",
+	["creature.appeared.golden"] = "✨ A golden creature appeared! Follow the arrow",
+	["creature.appeared.rainbow"] = "🌈 A rainbow creature! Quick, follow the arrow",
+	["creature.wantedDone"] = "🎯 Hunt complete: +{coins} coins!",
+	["hud.wanted"] = "🎯 {name}: {n}/{goal}",
+	["creature.record"] = "🏅 New personal record: {size} ({name})!",
+	["unit.cm"] = "{n} cm",
+	["records.title"] = "🏆 Records of the week",
+	["records.subtitle"] = "The biggest of each creature",
+	["records.holder"] = "{name}: {size}",
+	["records.mine"] = "You! {size}",
+	["records.none"] = "Nobody this week",
+	["stats.title"] = "📊 My stats",
+	["stats.game"] = "My game",
+	["stats.loading"] = "…",
+	["stats.planet"] = "Current planet",
+	["stats.bestPlanet"] = "Farthest planet",
+	["stats.level"] = "Level",
+	["stats.launches"] = "Launches",
+	["stats.reborn"] = "Rebirths",
+	["stats.playTime"] = "Play time",
+	["stats.eggs"] = "Eggs opened",
+	["stats.stardust"] = "Stardust",
+	["stats.creatures"] = "Creatures",
+	["stats.caught"] = "Creatures caught",
+	["stats.golden"] = "Golden",
+	["stats.rainbow"] = "Rainbow",
+	["stats.speciesCaught"] = "{n} caught",
+	["stats.speciesNone"] = "Not caught yet",
+	["stats.biggestHow"] = "📏 The biggest you caught yourself. The biggest of the week goes on the island statues!",
 	["tutorial.portal"] = "Take the portal",
 	["tutorial.buy"] = "Upgrade your composter on the board next to the portal",
 	["tutorial.home"] = "Go back to your planet",
@@ -1175,6 +1246,20 @@ function Locale.decimal(value: number): string
 		result = (string.gsub(result, "%.", ","))
 	end
 	return result
+end
+
+-- La longueur d'une créature de cette sorte et de cette taille : « 3,2 cm » (deux décimales
+-- sous 2 cm, pour départager les toutes petites).
+function Locale.length(species: string, size: number): string
+	local cm = (CreatureConfig.Lengths[species] or 5) * size
+	local text = Locale.decimal(cm)
+	if cm < 2 then
+		text = (string.gsub(string.format("%.2f", cm), "0$", ""))
+		if Locale.language == "fr" then
+			text = (string.gsub(text, "%.", ","))
+		end
+	end
+	return Locale.text("unit.cm", { n = text })
 end
 
 -- Une chance de tirage, en pour cent.

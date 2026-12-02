@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CameraConfig = require(Shared.Config.CameraConfig)
+local CreatureConfig = require(Shared.Config.CreatureConfig)
 local MovementConfig = require(Shared.Config.MovementConfig)
 local GameConfig = require(Shared.Config.GameConfig)
 local LootConfig = require(Shared.Config.LootConfig)
@@ -70,6 +71,7 @@ local LeaderboardView = require(script.World.LeaderboardView)
 local Models = require(script.World.Models)
 local ObservatoryView = require(script.World.ObservatoryView)
 local PlanetView = require(script.World.PlanetView)
+local RecordView = require(script.World.RecordView)
 local RelicModels = require(script.World.RelicModels)
 local StandView = require(script.World.StandView)
 local BoardView = require(script.World.BoardView)
@@ -89,6 +91,7 @@ local REVEAL_SECONDS = 4
 local ARRIVAL_SOUND_DELAY = 1.1 -- après le bruit de fusée du décollage
 -- Une créature attrapée : un « pop » plus aigu pour les rares.
 local CATCH_PITCH: { [string]: number } = { golden = 1.25, rainbow = 1.5 }
+local COMBO_PITCH = 0.08 -- et un peu plus aigu à chaque palier de combo
 
 local localPlayer = Players.LocalPlayer
 
@@ -128,6 +131,7 @@ local observatory = ObservatoryView.new()
 local arrow = Models.arrow()
 local card = Card.new()
 task.spawn(LeaderboardView.start) -- le classement de l'île, dès que l'île est là
+task.spawn(RecordView.start) -- et les statues des records de la semaine
 -- La pluie de comètes : mes comètes sur l'île (moi seul les vois) et le bandeau d'annonce.
 local cometFolder = Instance.new("Folder")
 cometFolder.Name = "MyComets"
@@ -303,6 +307,10 @@ hud = Hud.new({
 	settings = function()
 		stopActions()
 		panels:openSettings()
+	end,
+	stats = function()
+		stopActions()
+		panels:openStats()
 	end,
 	store = function()
 		stopActions()
@@ -1076,6 +1084,12 @@ local function noticeText(event: any, current: PlanetView.PlanetView?): string
 		values = { seed = Locale.text(`seed.{values.seed}`) }
 	elseif values and values.pass then
 		values = { name = Locale.text(`store.{values.pass}.name`) }
+	elseif values and values.creature then
+		values = {
+			name = Locale.text(`creature.{values.creature}`),
+			coins = if values.coins then Locale.number(values.coins) else nil,
+			size = if values.size then Locale.length(values.creature, values.size) else nil,
+		}
 	elseif values and values.kind then
 		values = {
 			kind = Locale.text(`tree.{values.kind}`),
@@ -1083,6 +1097,17 @@ local function noticeText(event: any, current: PlanetView.PlanetView?): string
 		}
 	end
 	return Locale.text(event.key, values)
+end
+
+-- La créature recherchée, dans son panneau (nil : aucune pour l'instant).
+local function showWanted(wanted: any)
+	hud:wanted(if wanted
+		then Locale.text("hud.wanted", {
+			name = Locale.text(`creature.{wanted.species}`),
+			n = wanted.count,
+			goal = wanted.goal,
+		})
+		else nil)
 end
 
 -- Avec le ramassage automatique, ce que le joueur ramasse glisse vers lui : renvoie alors
@@ -1115,14 +1140,26 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 	elseif event.type == "animal" then
 		current.animals:move(event.index, event.from, event.to, event.duration, event.load)
 	elseif event.type == "creature" then
-		current.creatures:move(event.id, event.variant, event.from, event.to, event.duration, event.life, event.starter)
+		current.creatures:move(
+			event.id,
+			event.variant,
+			event.from,
+			event.to,
+			event.duration,
+			event.life,
+			event.starter,
+			event.species,
+			event.size
+		)
 	elseif event.type == "creatureGone" and event.by == "flee" then
 		current.creatures:flee(event.id) -- une rare partie trop tôt
 	elseif event.type == "creatureGone" then
 		-- Elle file vers le joueur qui l'a eue (ou vers l'animal), en montrant ce qu'elle rapporte.
 		local toward = if event.by == "player" then attracted(event) else nil
 		if event.by == "player" and toward then -- attrapée par ce joueur
-			Audio.play("pop", CATCH_PITCH[event.variant] or 1)
+			-- Le « pop » monte d'un cran à chaque capture enchaînée (combo).
+			local steps = math.min((event.combo or 1) - 1, CreatureConfig.Combo.Max)
+			Audio.play("pop", (CATCH_PITCH[event.variant] or 1) * (1 + steps * COMBO_PITCH))
 			if event.variant == "rainbow" then
 				Audio.play("rare")
 			end
@@ -1130,13 +1167,15 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 		if not toward and event.toward then
 			toward = (current:frame(event.toward) * CFrame.new(0, 1.5, 0)).Position
 		end
-		current.creatures:remove(event.id, toward, event.value, event.variant)
+		local size = if event.by == "player" then event.size else nil -- montrée pour ses captures
+		current.creatures:remove(event.id, toward, event.value, event.variant, event.combo, size)
 	end
 end
 
 ClientState.connect({
 	snapshot = function(snapshot)
 		buildPlanet(snapshot)
+		showWanted(snapshot.wanted)
 		Audio.refresh() -- la musique démarre avec la partie
 		-- Prêt : le serveur dit où en est la pluie de comètes (une seule fois).
 		if not cometsAsked then
@@ -1283,6 +1322,12 @@ ClientState.connect({
 			else
 				showAnimal(title, event.species, 0)
 			end
+		elseif event.type == "wanted" then
+			showWanted(event.wanted)
+		elseif event.type == "stats" then
+			panels:statsArrived(event)
+		elseif event.type == "wantedDone" then
+			Audio.play("rare") -- la créature recherchée : toutes attrapées
 		elseif event.type == "swapOffer" then
 			panels:openSwap(event)
 		elseif event.type == "extraAsk" then
@@ -1594,6 +1639,9 @@ local function planetTarget(target: string, current: PlanetView.PlanetView, from
 	if target == "starter" then
 		return current.creatures:starter(), 4
 	end
+	if target == "rare" then
+		return current.creatures:rare(from), 4
+	end
 	local best, bestDot = nil :: Vector3?, -2
 	if target == "leaf" then
 		for _, up in current.leaves do
@@ -1857,5 +1905,6 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 		sinceInterface = 0
 		updateInterface()
 	end
-	updateArrow(if placing or removing then nil else advice.target)
+	-- Sans consigne du tutoriel, la flèche montre une dorée ou arc-en-ciel à attraper.
+	updateArrow(if placing or removing then nil else advice.target or "rare")
 end)

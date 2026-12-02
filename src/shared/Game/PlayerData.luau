@@ -15,7 +15,7 @@ local Guests = require(script.Parent.Guests)
 local RebirthTree = require(script.Parent.RebirthTree)
 local Resize = require(script.Parent.Resize)
 
-local VERSION = 13
+local VERSION = 14
 -- Taille des planètes des parties de la version 1, qui ne l'enregistraient pas.
 local V1_TILES_PER_EDGE = { 12, 14 }
 -- Machines retirées en version 6 (phase 7) : prix d'achat et de chaque niveau, remboursés.
@@ -103,6 +103,15 @@ export type Data = {
 	-- Phase 8 : la dorée garantie de la première partie est déjà attrapée (gardée au rebirth).
 	-- Le premier œuf au moins Rare se repère avec `eggsTotal == 0`.
 	starterGolden: boolean,
+	-- Version 14 (chantier 4) : créatures attrapées depuis la dernière dorée ou arc-en-ciel (voir
+	-- CreatureConfig.GoldenPity), et captures par sorte (« ladybug ») et par sorte rare
+	-- (« ladybug/golden »), pour le futur carnet de collection. Gardées au rebirth.
+	creatureLuck: number,
+	creatureCatches: { [string]: number },
+	-- La plus grosse de chaque sorte attrapée par le joueur lui-même (taille, ×1 : normale) : de
+	-- tous les temps, et de la semaine `week` (voir Creatures.week) pour les records de l'île.
+	creatureBiggest: { [string]: number },
+	weekBiggest: { week: number, sizes: { [string]: number } },
 	-- Le mode Auto (pilote automatique), débloqué en aimant le jeu et en le mettant en favori.
 	autoUnlocked: boolean,
 	autoSwap: boolean, -- réglage : échanger sans demander l'arbre le plus faible contre un plus rare
@@ -164,6 +173,10 @@ function PlayerData.template(): Data
 		rebirthTree = {},
 		creatureUpgrades = {},
 		starterGolden = false,
+		creatureLuck = 0,
+		creatureCatches = {},
+		creatureBiggest = {},
+		weekBiggest = { week = 0, sizes = {} },
 		autoUnlocked = false,
 		autoSwap = false,
 		quality = {},
@@ -392,6 +405,10 @@ function PlayerData.migrate(data: Data)
 	if loaded < 7 then
 		data.starterGolden = data.playTime > 60
 	end
+	data.creatureLuck = data.creatureLuck or 0 -- version 13 → 14
+	data.creatureCatches = data.creatureCatches or {}
+	data.creatureBiggest = data.creatureBiggest or {}
+	data.weekBiggest = data.weekBiggest or { week = 0, sizes = {} }
 	data.autoUnlocked = data.autoUnlocked or false
 	data.autoSwap = data.autoSwap or false
 	data.quality = data.quality or {}

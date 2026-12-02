@@ -199,8 +199,9 @@ function Economy.shardsFor(level: number): number
 	return math.floor(CoreConfig.ShardBase * CoreConfig.ShardGrowth ^ (level - 1) + 0.5)
 end
 
--- Pièces que rapporte une créature attrapée sur la planète en cours.
-function Economy.creatureValue(data: PlayerData.Data, variant: string?): number
+-- Pièces que rapporte une créature attrapée sur la planète en cours ; `size` : sa taille (×1
+-- si absente), qui multiplie les pièces.
+function Economy.creatureValue(data: PlayerData.Data, variant: string?, size: number?): number
 	local planet = math.clamp(data.planet, 1, PlanetCatalog.Count + 1)
 	local base = CreatureConfig.BaseValue * CreatureConfig.Growth ^ (planet - 1)
 	-- Sur la planète 11, elles rapportent un peu plus à chaque niveau.
@@ -208,7 +209,7 @@ function Economy.creatureValue(data: PlayerData.Data, variant: string?): number
 	if level then
 		base *= CoreConfig.ValueGrowth ^ (level - 1)
 	end
-	return math.floor(base * Economy.variantMultiplier(variant) * Economy.coinFactor(data) + 0.5)
+	return math.floor(base * Economy.variantMultiplier(variant) * (size or 1) * Economy.coinFactor(data) + 0.5)
 end
 
 -- Pièces rapportées chaque seconde, en moyenne, par les animaux ramasseurs qui attrapent des

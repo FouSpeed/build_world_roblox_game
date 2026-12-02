@@ -359,6 +359,131 @@ suite:test("les créatures rares s'enfuient, les normales restent", function()
 	return `{#state} créatures encore là`
 end)
 
+suite:test("créatures : trois sortes, tailles, combos, dorée garantie et créature recherchée", function()
+	local sim = newSim(11)
+	sim.data.starterGolden = true
+	-- Trois sortes sur la Terre, la première plus souvent ; des tailles autour de ×1, sans limite.
+	local seen: { [string]: number } = {}
+	local logs: { number } = {}
+	local biggest = 0
+	for _ = 1, 100 do
+		for _, creature in sim.creatures do
+			seen[creature.species] = (seen[creature.species] or 0) + 1
+			table.insert(logs, math.log(creature.size))
+			biggest = math.max(biggest, creature.size)
+		end
+		Creatures.reset(sim)
+	end
+	local list = Creatures.species(1)
+	local first, last = seen[list[1]] or 0, seen[list[3]] or 0
+	check(#list == 3 and first > last and last > 0, `{first} {list[1]}, {last} {list[3]}`)
+	local mean, spread = 0, 0
+	for _, value in logs do
+		mean += value / #logs
+	end
+	for _, value in logs do
+		spread += (value - mean) ^ 2 / #logs
+	end
+	spread = math.sqrt(spread)
+	local expected = CreatureConfig.Size.Spread
+	check(math.abs(mean) < 0.05 and math.abs(spread - expected) < 0.05, `tailles : moyenne {mean}, écart {spread}`)
+	check(Economy.creatureValue(sim.data, nil, 2) == CreatureConfig.BaseValue * 2, "pièces pas selon la taille")
+
+	-- Combos : trois captures enchaînées rapportent de plus en plus, puis le combo retombe.
+	local normals = {}
+	for _, creature in sim.creatures do
+		creature.variant, creature.life, creature.size = "normal", nil, 1
+		table.insert(normals, creature)
+	end
+	sim:drain()
+	for index = 1, 3 do
+		sim:catch(normals[index].id, Creatures.position(normals[index]))
+	end
+	local combos, values = {}, {}
+	for _, event in sim:drain() do
+		if event.type == "creatureGone" then
+			table.insert(combos, event.combo)
+			table.insert(values, event.value)
+		end
+	end
+	check(combos[1] == 1 and combos[3] == 3 and values[3] > values[2] and values[2] > values[1], `combos {table.concat(combos, ",")}`)
+	run(sim, CreatureConfig.Combo.Window + 0.2)
+	check(sim.combo == 0, "le combo ne retombe pas")
+
+	-- Les plus grosses du joueur : de tous les temps et de la semaine ; un gros record annoncé.
+	local species = normals[1].species
+	check(sim.data.creatureBiggest[species] == 1, "plus grosse pas notée")
+	check(sim.data.weekBiggest.week == Creatures.week(os.time()) and sim.data.weekBiggest.sizes[species] == 1, "semaine")
+	check(Creatures.spawnNear(sim, composterUp(sim), "normal", 3.5), "pas de grosse créature")
+	local huge: any = nil
+	for _, creature in sim.creatures do
+		huge = if creature.size == 3.5 then creature else huge
+	end
+	assert(huge, "grosse créature introuvable")
+	sim:drain()
+	sim:catch(huge.id, Creatures.position(huge))
+	local announced = false
+	for _, event in sim:drain() do
+		announced = announced or (event.type == "notice" and event.key == "creature.record")
+	end
+	check(announced and sim.data.creatureBiggest[huge.species] == 3.5, "gros record pas annoncé")
+
+	-- Dorée garantie : trop longtemps sans rare, une dorée apparaît ; l'attraper remet à zéro.
+	sim.data.creatureLuck = CreatureConfig.GoldenPity
+	Creatures.reset(sim)
+	local golden = nil
+	for _, creature in sim.creatures do
+		golden = if creature.variant == "golden" then creature else golden
+	end
+	assert(golden, "pas de dorée garantie")
+	check(sim:catch(golden.id, Creatures.position(golden)), "appui refusé")
+	check(sim.data.creatureLuck == 0, "compteur pas remis à zéro")
+	check((sim.data.creatureCatches[`{golden.species}/golden`] or 0) >= 1, "dorée pas notée")
+	check((sim.data.creatureCatches[golden.species] or 0) >= 1, "sorte pas notée")
+
+	-- Créature recherchée : elle arrive, et en attraper assez rapporte la récompense.
+	local up = composterUp(sim)
+	run(sim, CreatureConfig.Wanted.Pause, up)
+	check(sim.wanted == nil, "créature recherchée avant le premier décollage")
+	sim.data.bestPlanet = 2
+	run(sim, CreatureConfig.Wanted.Pause, up)
+	check(sim.wanted ~= nil, "pas de créature recherchée")
+	local wantedSpecies = list[2]
+	sim.wanted = { species = wantedSpecies, count = 0, goal = 2 }
+	local targets = {}
+	for _, creature in sim.creatures do
+		if #targets < 2 then
+			creature.species, creature.variant, creature.life = wantedSpecies, "normal", nil
+			table.insert(targets, creature)
+		end
+	end
+	sim:drain()
+	local coins = sim.data.coins
+	for _, creature in targets do
+		sim:catch(creature.id, Creatures.position(creature))
+	end
+	local reward = Economy.creatureValue(sim.data) * CreatureConfig.Wanted.Reward
+	check(sim.wanted == nil and sim.data.coins - coins >= reward, `+{sim.data.coins - coins} pièces`)
+	local done = false
+	for _, event in sim:drain() do
+		done = done or event.type == "wantedDone"
+	end
+	check(done, "pas d'annonce de la chasse réussie")
+
+	-- « +1 créature » fait aussi arriver les créatures plus vite.
+	local before = Creatures.spawnDelay(sim)
+	sim.data.creatureUpgrades.creatureCount = 3
+	check(Creatures.spawnDelay(sim) < before, "« +1 créature » n'accélère pas")
+
+	-- Une partie en version 13 reçoit les nouveaux champs.
+	local data = PlayerData.template()
+	local old = data :: any
+	old.version, old.creatureLuck, old.creatureCatches = 13, nil, nil
+	PlayerData.migrate(data)
+	check(data.creatureLuck == 0 and data.creatureCatches ~= nil and data.version == 14, "migration v14")
+	return `{first} {list[1]} pour {last} {list[3]}, la plus grosse ×{math.floor(biggest * 100) / 100}`
+end)
+
 suite:test("les animaux ramasseurs attrapent des créatures, en jeu comme hors ligne", function()
 	local sim = newSim()
 	sim.data.animals["collector_epic:0"] = 1
