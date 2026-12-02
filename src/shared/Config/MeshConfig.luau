@@ -38,6 +38,12 @@ local MeshConfig: { [string]: Family } = {
 		Folder = "IslandMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},
+	-- Les 12 animaux, avec leur panier ou leur bloc de terre (make_animals.py).
+	Animals = {
+		Asset = 76008702631007,
+		Folder = "AnimalMeshes",
+		Compass = { Model = "compass", Front = "Front", Right = "Right" },
+	},
 }
 
 return MeshConfig
