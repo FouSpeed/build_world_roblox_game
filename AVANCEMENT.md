@@ -15,8 +15,8 @@ But : graphismes et sons simples, gratuits, peu gourmands pour le PC ; une étap
 1. **Sons** (branche `feature/sons`, en cours) : un son par action. Le serveur annonce chaque
    action réussie (événement `done`, `PlayerSession.handle`), le client joue son son
    (`ACTION_SOUNDS`, `ERROR_NOTICES` dans `init.client.luau`). 4 sons Pro Sound Effects trouvés ;
-   8 fabriqués par `assets/sounds/make_sounds.py`. **L'utilisateur** les envoie sur Roblox et
-   donne les numéros (à 0 dans `Audio.luau`, muets en attendant), puis écoute en jeu.
+   8 fabriqués par `assets/sounds/make_sounds.py`, envoyés par Claude (Open Cloud, compte de
+   l'utilisateur ; le jeu est enregistré sur Roblox, privé). **L'utilisateur** écoute en jeu.
 2. **Interface** épurée et plus jolie (modèle : boutons ronds à icône et nom, rangés à droite) ;
    icônes gratuites ou fabriquées (IA de Studio, dessin).
 3. **Objets** : modèles gratuits sans scripts, ou faits avec Blender.

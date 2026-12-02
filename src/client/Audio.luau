@@ -26,14 +26,14 @@ local EFFECTS: { [string]: Effect } = {
 	plant = { id = 9114083746, volume = 0.5, gap = 0.1 }, -- graine ou arbre planté
 	hatch = { id = 9113959343, volume = 0.55 }, -- œuf qui éclot
 	-- Nos sons (assets/sounds) :
-	buy = { id = 0, volume = 0.45, gap = 0.08 }, -- achat réussi
-	upgrade = { id = 0, volume = 0.45, gap = 0.1 }, -- amélioration, compétence
-	equip = { id = 0, volume = 0.5 }, -- animal mis au travail
-	fuse = { id = 0, volume = 0.5 }, -- fusion d'animaux
-	teleport = { id = 0, volume = 0.4 }, -- voyage vers un autre lieu
-	error = { id = 0, volume = 0.4, gap = 0.4 }, -- action refusée
-	collect = { id = 0, volume = 0.3, gap = 0.04 }, -- feuille ramassée
-	seedDrop = { id = 0, volume = 0.4 }, -- graine tombée du ciel
+	buy = { id = 95293031785153, volume = 0.45, gap = 0.08 }, -- achat réussi
+	upgrade = { id = 132252781949270, volume = 0.45, gap = 0.1 }, -- amélioration, compétence
+	equip = { id = 106030305066057, volume = 0.5 }, -- animal mis au travail
+	fuse = { id = 101868183522774, volume = 0.5 }, -- fusion d'animaux
+	teleport = { id = 72885163151387, volume = 0.4 }, -- voyage vers un autre lieu
+	error = { id = 107797628901903, volume = 0.4, gap = 0.4 }, -- action refusée
+	collect = { id = 108376291224645, volume = 0.3, gap = 0.04 }, -- feuille ramassée
+	seedDrop = { id = 127346606683389, volume = 0.4 }, -- graine tombée du ciel
 }
 local MUSIC_ID = 106345640140355 -- « Soothing Cosmic Drift »
 local MUSIC_VOLUME = 0.22
