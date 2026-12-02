@@ -31,6 +31,13 @@ local MeshConfig: { [string]: Family } = {
 		Folder = "TreeMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},
+	-- Le décor de l'île : rochers, portails, anneau de l'observatoire, socle, pot, statue
+	-- (make_island.py ; posés par client/World/IslandMeshes).
+	Island = {
+		Asset = 97816552967420,
+		Folder = "IslandMeshes",
+		Compass = { Model = "compass", Front = "Front", Right = "Right" },
+	},
 }
 
 return MeshConfig

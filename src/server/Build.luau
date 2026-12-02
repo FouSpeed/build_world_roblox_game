@@ -36,6 +36,41 @@ function Build.decoration(created: Part)
 	created.CastShadow = false
 end
 
+-- Chantier 9 : un bloc que l'objet 3D `mesh` remplace chez les clients (cachés, ils gardent
+-- leurs collisions et servent de secours si l'objet n'est pas chargé).
+function Build.block(created: Part, mesh: string): Part
+	created:SetAttribute("Block", mesh)
+	return created
+end
+
+export type DressOptions = {
+	folder: string?, -- la famille dans ReplicatedStorage (IslandMeshes si absent)
+	scale: number?,
+	neon: { string }?, -- les rôles lumineux
+}
+
+-- Chantier 9 : dit aux clients de poser l'objet 3D `mesh` dans `holder`, au repère `pivot`, avec
+-- la couleur de chaque rôle (voir client/World/IslandMeshes), à la place de ses blocs `mesh`.
+function Build.dress(holder: Instance, mesh: string, pivot: CFrame, colors: { [string]: Color3 }, options: DressOptions?)
+	local dress = Instance.new("Configuration")
+	dress.Name = "Dress"
+	dress:SetAttribute("Mesh", mesh)
+	dress:SetAttribute("Pivot", pivot)
+	if options and options.folder then
+		dress:SetAttribute("Folder", options.folder)
+	end
+	if options and options.scale then
+		dress:SetAttribute("Scale", options.scale)
+	end
+	for role, color in colors do
+		dress:SetAttribute(`Color_{role}`, color)
+	end
+	for _, role in (options and options.neon) or {} do
+		dress:SetAttribute(`Neon_{role}`, true)
+	end
+	dress.Parent = holder
+end
+
 -- Barrière invisible autour d'un sol rond, pour ne pas tomber dans le vide.
 function Build.barrier(parent: Instance, center: Vector3, radius: number, height: number)
 	local segments = 40
@@ -71,11 +106,12 @@ function Build.ringPortal(parent: Instance, name: string, base: CFrame): Model
 		local spot = middle * CFrame.Angles(0, 0, angle)
 		local length = 2 * math.pi * radius / segments + 0.25
 		local outer = Build.part(model, Vector3.new(length, 1.3, 1.6), spot * CFrame.new(0, radius, 0), night)
-		Build.decoration(outer)
+		Build.decoration(Build.block(outer, "ringPortal"))
 		local inner = Build.part(model, Vector3.new(length * 0.86, 0.25, 1.75), spot * CFrame.new(0, radius - 0.72, 0), glow)
 		inner.Material = Enum.Material.Neon
-		Build.decoration(inner)
+		Build.decoration(Build.block(inner, "ringPortal"))
 	end
+	Build.dress(model, "ringPortal", base, { Night = night, Glow = glow }, { neon = { "Glow" } })
 
 	local veil = Build.part(
 		model,
