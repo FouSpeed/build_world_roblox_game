@@ -83,9 +83,10 @@ function StandPanel.new(adornee: BasePart, kind: string, actions: Actions): Stan
 	local board = Instance.new("BillboardGui")
 	board.Name = "StandPanel"
 	board.Size = UDim2.fromOffset(WIDTH, HEIGHT)
-	-- Le bas du panneau est posé juste au-dessus du panneau de la structure.
+	-- Le bas du panneau est posé sur le comptoir (l'enseigne est 8 studs plus haut) : il reste
+	-- bas à l'écran, quitte à cacher l'œuf ou la graine.
 	board.SizeOffset = Vector2.new(0, 0.5)
-	board.StudsOffset = Vector3.new(0, 2, 0)
+	board.StudsOffsetWorldSpace = Vector3.new(0, -8, 0)
 	board.AlwaysOnTop = true
 	board.Active = true
 	board.LightInfluence = 0
