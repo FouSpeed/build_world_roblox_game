@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 2 décembre 2026
+Dernière mise à jour : 2 décembre 2026 (soir)
 
 ## Où on en est
 
@@ -9,12 +9,22 @@ Dernière mise à jour : 2 décembre 2026
   boutique) dans `main` (sauvegarde **v14** + champs des chantiers 5 et 7).
 - `main` envoyé sur GitHub le 02/12 (`44a58b4`). Tests : 244 réussis (02/12).
 
-## Prochaine étape : la publication
+## Prochaine étape : chantier 9, « plus beau et léger » (avant la publication)
 
-- Chantier 8 (faire jouer des enfants) **abandonné** le 02/12 : pas de séance possible. La fiche
-  `docs/fiche-observation-enfants.md` reste si l'occasion revient.
-- **Claude**, si l'utilisateur le veut : la liste des joueurs cache le bouton « Machines ».
-- **L'utilisateur** publie le jeu, puis crée 5 pass, 3 produits et 10 badges (`README.md`).
+But : graphismes et sons simples, gratuits, peu gourmands pour le PC ; une étape à la fois.
+1. **Sons** (branche `feature/sons`, en cours) : un son par action. Le serveur annonce chaque
+   action réussie (événement `done`, `PlayerSession.handle`), le client joue son son
+   (`ACTION_SOUNDS`, `ERROR_NOTICES` dans `init.client.luau`). 4 sons Pro Sound Effects trouvés ;
+   8 fabriqués par `assets/sounds/make_sounds.py`. **L'utilisateur** les envoie sur Roblox et
+   donne les numéros (à 0 dans `Audio.luau`, muets en attendant), puis écoute en jeu.
+2. **Interface** épurée et plus jolie (modèle : boutons ronds à icône et nom, rangés à droite) ;
+   icônes gratuites ou fabriquées (IA de Studio, dessin).
+3. **Objets** : modèles gratuits sans scripts, ou faits avec Blender.
+4. **Œufs et graines** : panneau au-dessus de la structure, grille des chances et boutons
+   Acheter 1 / x5 / Auto (comme l'exemple de l'utilisateur).
+5. **Téléphone** : à la toute fin, vérifier que tout rentre.
+- Puis la publication : **l'utilisateur** publie le jeu, crée 5 pass, 3 produits et 10 badges
+  (`README.md`). Chantier 8 (enfants) abandonné ; fiche `docs/fiche-observation-enfants.md`.
 
 ## Problèmes ouverts
 
@@ -31,7 +41,8 @@ Dernière mise à jour : 2 décembre 2026
 - Manette : E et R utilisent le même bouton X aux structures.
 - Sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité) ;
   nommer le jeu **Build a Planet** (sans « Incremental ») à la publication.
-- Sons : l'utilisateur veut à terme un son à chaque action (achats, plantation, pose, fusion…).
+- Sons : la recherche du Creator Store ne renvoie presque que des sons de joueurs (souvent
+  bloqués dans les autres jeux) ; ne garder que ProSoundEffects, APMOfficial ou nos propres sons.
 - Prix des œufs fixes (150 à 90 000) : les chiffres grossissent peu. Portail de l'observatoire
   ouvert dès le début (seul le bouton 🔭 est caché).
 - Rythme : la Terre en 10,4 min, les planètes 9 et 10 à peine 2× plus rapides (test à la limite).

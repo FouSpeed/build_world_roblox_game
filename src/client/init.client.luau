@@ -542,6 +542,9 @@ local function applyZone()
 	end
 	if arrived then
 		hud:refresh() -- la barre dit chez qui l'on est
+		if from ~= nil then
+			Audio.play("teleport") -- un voyage (pas l'arrivée dans la partie)
+		end
 	end
 	local shown = sky()
 	if not shown or arrived then
@@ -1141,6 +1144,57 @@ local function attracted(event: any): Vector3?
 	return if root and root:IsA("BasePart") then root.Position else nil
 end
 
+-- Le son d'une action réussie (le serveur l'annonce par l'événement `done`). Les actions
+-- absentes ont déjà leur son ailleurs (capture, éclosion, cadeau, rebirth) ou le clic du bouton.
+local ACTION_SOUNDS: { [string]: string } = {
+	buy = "buy",
+	buySeed = "buy",
+	buyAnimal = "buy",
+	buyUpgrade = "buy",
+	buyNode = "buy",
+	upgradeMachine = "upgrade",
+	upgradeBag = "upgrade",
+	upgradeCreature = "upgrade",
+	learn = "upgrade",
+	learnMax = "upgrade",
+	learnAll = "upgrade",
+	placeMachine = "place",
+	autoPlaceMachine = "place",
+	placeRelic = "place",
+	pickUpMachine = "pickup",
+	removeRelic = "pickup",
+	removeTree = "pickup",
+	unequip = "pickup",
+	plantSeed = "plant",
+	plantTree = "plant",
+	plantAll = "plant",
+	plantExtra = "plant",
+	plantExtraAll = "plant",
+	answerSwap = "plant",
+	equip = "equip",
+	equipBest = "equip",
+	fuse = "fuse",
+	fuseAll = "fuse",
+	unlockAuto = "rare",
+}
+
+-- Les messages qui disent qu'une action est refusée : un petit son d'erreur.
+local ERROR_NOTICES: { [string]: boolean } = {
+	["notice.coins"] = true,
+	["notice.stardust"] = true,
+	["notice.points"] = true,
+	["notice.tierLocked"] = true,
+	["notice.far"] = true,
+	["notice.tile"] = true,
+	["notice.spacing"] = true,
+	["notice.noRoom"] = true,
+	["notice.maxOwned"] = true,
+	["notice.treeLimit"] = true,
+	["notice.activeFull"] = true,
+	["notice.voidBlocked"] = true,
+	["notice.bagFull"] = true,
+}
+
 local SEED_NOTICE_GAP = 1.5 -- secondes entre deux annonces de graine trouvée
 local lastSeedNotice = -math.huge
 
@@ -1156,7 +1210,11 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 	elseif event.type == "leaf" then
 		current:addLeaf(event.id, event.up, event.value)
 	elseif event.type == "leafGone" then
-		current:removeLeaf(event.id, attracted(event))
+		local toward = attracted(event)
+		if toward then
+			Audio.play("collect", 0.9 + math.random() * 0.25) -- ramassée par ce joueur
+		end
+		current:removeLeaf(event.id, toward)
 	elseif event.type == "animal" then
 		current.animals:move(event.index, event.from, event.to, event.duration, event.load)
 	elseif event.type == "creature" then
@@ -1326,6 +1384,9 @@ ClientState.connect({
 		local current = view
 		if event.type == "notice" then
 			hud:notice(noticeText(event, current))
+			if ERROR_NOTICES[event.key] then
+				Audio.play("error")
+			end
 			if (event.key == "notice.coins" or event.key == "notice.tierLocked") and autoEgg then
 				setAutoEgg(nil) -- plus assez de pièces (ou œuf fermé) : l'ouverture automatique s'arrête
 			end
@@ -1336,6 +1397,7 @@ ClientState.connect({
 				-- L'œuf tremble et éclate sur sa structure, puis l'animal apparaît ; en automatique,
 				-- le suivant part quand l'œuf est revenu.
 				local tier: string = event.tier
+				Audio.play("hatch")
 				stands:hatch(tier, StandView.rarityColor(event.species), function()
 					showHatch(title, event)
 				end, function()
@@ -1389,8 +1451,12 @@ ClientState.connect({
 			Audio.play("launch")
 			Effects.flash()
 			Effects.shake(1.2, 0.8)
+		elseif event.type == "done" then
+			local sound = ACTION_SOUNDS[event.what or event.action]
+			if sound then
+				Audio.play(sound)
+			end
 		elseif event.type == "seedBought" then
-			Audio.play("pop", 0.85)
 			if standView then
 				standView:sprout(event.seed)
 			end
@@ -1423,6 +1489,7 @@ ClientState.connect({
 			-- Une pluie de graines ne cache pas les autres messages : une annonce par moment.
 			if os.clock() - lastSeedNotice >= SEED_NOTICE_GAP then
 				lastSeedNotice = os.clock()
+				Audio.play("seedDrop")
 				hud:notice(Locale.text("notice.seedDrop", { seed = Locale.text(`seed.{event.seed}`) }))
 			end
 			-- L'animation seulement si la graine tombe sur la planète affichée.

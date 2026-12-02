@@ -19,6 +19,7 @@ local Guests = require(Shared.Game.Guests)
 local Offline = require(Shared.Game.Offline)
 local BuyMax = require(Shared.Game.BuyMax)
 local PlanetSim = require(Shared.Game.PlanetSim)
+local SimCore = require(Shared.Game.SimCore)
 local Store = require(Shared.Game.Store)
 local StoreConfig = require(Shared.Config.StoreConfig)
 
@@ -487,6 +488,7 @@ function PlayerSession.new(
 					or kind == "coreLevel"
 					or kind == "reborn"
 					or kind == "extraRun"
+					or kind == "done" -- le son de l'action
 				then
 					table.insert(announced, event)
 				end
@@ -982,7 +984,16 @@ function PlayerSession.new(
 				return
 			end
 			tokens -= 1
+			local start = #sim.events
 			run(first, second)
+			-- L'action a changé quelque chose (pas seulement un message) : le client joue son son.
+			for index = start + 1, #sim.events do
+				if sim.events[index].type ~= "notice" then
+					local what = if action == "buyMax" and type(first) == "string" then first else nil
+					SimCore.emit(sim, { type = "done", action = action, what = what })
+					break
+				end
+			end
 			flush()
 		end,
 

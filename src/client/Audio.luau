@@ -1,8 +1,9 @@
 --!strict
--- Sons du jeu : bruitages des moments forts et musique de fond calme. Tous viennent de la
--- bibliothèque gratuite de Roblox (Pro Sound Effects, APM Music, DistroKid), utilisable par
--- tout jeu. Joués sur cet écran seulement ; chacun peut être coupé dans les Paramètres
--- (réglage `muted` de la partie).
+-- Sons du jeu : un bruitage par action et une musique de fond calme. Deux origines :
+-- - la bibliothèque gratuite de Roblox (Pro Sound Effects, APM Music), utilisable par tout jeu ;
+-- - nos propres sons, fabriqués par `assets/sounds/make_sounds.py` puis envoyés sur Roblox
+--   (numéro à 0 tant qu'ils ne sont pas envoyés : le son est alors simplement muet).
+-- Joués sur cet écran seulement ; chacun peut être coupé dans les Paramètres (réglage `muted`).
 
 local SoundService = game:GetService("SoundService")
 
@@ -20,6 +21,19 @@ local EFFECTS: { [string]: Effect } = {
 	done = { id = 9048749902, volume = 0.6 }, -- planète terminée
 	launch = { id = 9126010351, volume = 0.7 }, -- décollage
 	arrival = { id = 1848281810, volume = 0.5 }, -- nouvelle planète, rebirth
+	place = { id = 9120871244, volume = 0.45 }, -- machine ou relique posée
+	pickup = { id = 9125715783, volume = 0.5 }, -- objet ramassé ou retiré, animal au repos
+	plant = { id = 9114083746, volume = 0.5, gap = 0.1 }, -- graine ou arbre planté
+	hatch = { id = 9113959343, volume = 0.55 }, -- œuf qui éclot
+	-- Nos sons (assets/sounds) :
+	buy = { id = 0, volume = 0.45, gap = 0.08 }, -- achat réussi
+	upgrade = { id = 0, volume = 0.45, gap = 0.1 }, -- amélioration, compétence
+	equip = { id = 0, volume = 0.5 }, -- animal mis au travail
+	fuse = { id = 0, volume = 0.5 }, -- fusion d'animaux
+	teleport = { id = 0, volume = 0.4 }, -- voyage vers un autre lieu
+	error = { id = 0, volume = 0.4, gap = 0.4 }, -- action refusée
+	collect = { id = 0, volume = 0.3, gap = 0.04 }, -- feuille ramassée
+	seedDrop = { id = 0, volume = 0.4 }, -- graine tombée du ciel
 }
 local MUSIC_ID = 106345640140355 -- « Soothing Cosmic Drift »
 local MUSIC_VOLUME = 0.22
@@ -29,6 +43,9 @@ group.Name = "Effects"
 group.Parent = SoundService
 local templates: { [string]: Sound } = {}
 for key, effect in EFFECTS do
+	if effect.id == 0 then
+		continue -- pas encore envoyé sur Roblox
+	end
 	local sound = Instance.new("Sound")
 	sound.Name = key
 	sound.SoundId = `rbxassetid://{effect.id}`
