@@ -371,9 +371,11 @@ end
 local function publish(session: PlayerSession.Session)
 	local entry = slots[session.slot]
 	-- La planète affichée est celle où se trouve le joueur : un autre le voit marcher dessus.
-	local planet, _, tiles = session.sim:shownPlanet()
+	local planet, surface, tiles = session.sim:shownPlanet()
 	entry:SetAttribute("Planet", planet)
 	entry:SetAttribute("Coarse", CoarsePlanet.encode(tiles, PlanetCatalog.get(planet).TilesPerEdge))
+	-- Son avancement, écrit sous sa planète autour de l'île (100 seulement une fois finie).
+	entry:SetAttribute("Percent", math.floor(surface.placedCount / math.max(1, surface.totalCount) * 100))
 	session.tilesChanged = false
 end
 
@@ -394,6 +396,7 @@ local function release(player: Player)
 			slots[slot]:SetAttribute("OwnerName", "")
 			slots[slot]:SetAttribute("Planet", 0)
 			slots[slot]:SetAttribute("Coarse", "")
+			slots[slot]:SetAttribute("Percent", 0)
 		end
 	end
 end

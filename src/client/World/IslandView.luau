@@ -41,7 +41,11 @@ function IslandView.setup(ownSlot: number)
 				return
 			elseif name and name ~= "" then
 				closed = not Guests.isOpen(localPlayer:GetAttribute("Doors"), slot)
-				label.Text = Locale.text(if closed then "sign.closedPlanet" else "sign.playerPlanet", { name = name })
+				-- Ouvert : son avancement, pour donner envie d'aller voir (et d'aider).
+				label.Text = Locale.text(
+					if closed then "sign.closedPlanet" else "sign.playerPercent",
+					{ name = name, percent = entry:GetAttribute("Percent") or 0 }
+				)
 			else
 				label.Text = Locale.text("sign.free")
 			end
@@ -49,6 +53,7 @@ function IslandView.setup(ownSlot: number)
 			veil.Transparency = if closed then CLOSED_TRANSPARENCY else openTransparency
 		end
 		entry:GetAttributeChangedSignal("OwnerName"):Connect(refresh)
+		entry:GetAttributeChangedSignal("Percent"):Connect(refresh)
 		localPlayer:GetAttributeChangedSignal("Doors"):Connect(refresh)
 		if slot == ownSlot then
 			veil.Color = OWN_VEIL

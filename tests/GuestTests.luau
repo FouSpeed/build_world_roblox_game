@@ -10,6 +10,8 @@ local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local Guests = require(Shared.Game.Guests)
+local Creatures = require(Shared.Game.Creatures)
+local AnimalRules = require(Shared.Game.AnimalRules)
 local PlayerData = require(Shared.Game.PlayerData)
 local SimCore = require(Shared.Game.SimCore)
 local Server = (ServerScriptService :: any).Server
@@ -366,6 +368,9 @@ suite:test("un visiteur ne peut rien modifier, ni chez l'autre ni par erreur che
 	check(visitor.session.zone == "guest", "visite refusée")
 
 	local sim = owner.session.sim
+	-- Les créatures, qu'il a le droit d'attraper pour son ami, sont essayées à part.
+	sim.creatures = {}
+	sim.creatureCount = 0
 	local tile, stand = Helpers.spot(sim)
 	local radius = PlanetCatalog.get(1).Radius
 	visitor.move(WorldConfig.planetCenter(OWNER) + stand * (radius + 3))
@@ -429,6 +434,94 @@ suite:test("un visiteur ne peut rien modifier, ni chez l'autre ni par erreur che
 	check(mine.data.rebirthTree.root == true, "témoin : achat refusé devant l'arbre de rebirth")
 	visitor.act("rebirth")
 	check(mine.data.planet == 2, "témoin : renaissance refusée chez soi")
+end)
+
+-- Une créature ordinaire de la planète de `owner`, et sa direction.
+local function someCreature(owner: any): (any, Vector3)
+	for _, creature in owner.session.sim.creatures do
+		if not creature.starter then
+			return creature, Creatures.position(creature)
+		end
+	end
+	error("aucune créature sur la planète")
+end
+
+-- Les créatures attrapées par un ami, telles que le propriétaire les reçoit.
+local function helpedEvents(owner: any): { any }
+	owner.session:step(0) -- envoie ce qui s'est passé chez lui
+	local found = {}
+	for _, message in owner.sent do
+		for _, event in message.events or {} do
+			if event.type == "creatureGone" and event.by == "friend" then
+				table.insert(found, event)
+			end
+		end
+	end
+	return found
+end
+
+suite:test("un visiteur attrape les créatures de son ami : les pièces pour lui, une part pour soi", function()
+	local _, owner, visitor = visiting()
+	check(visitor.told("notice.helpFriend") ~= nil, "le visiteur n'apprend pas qu'il peut aider")
+	local sim = owner.session.sim
+	local radius = sim.surface.radius
+	local center = WorldConfig.planetCenter(OWNER)
+	local ownerCoins, visitorCoins = sim.data.coins, visitor.session.sim.data.coins
+
+	-- En passant tout près.
+	local creature, up = someCreature(owner)
+	visitor.move(center + up * (radius + 3))
+	visitor.session:step(0.1)
+	check(sim.creatures[creature.id] == nil, "la créature frôlée n'est pas attrapée")
+	local events = helpedEvents(owner)
+	check(#events >= 1, "le propriétaire ne voit pas la capture")
+	local event = events[1]
+	check(event.helper == VISITOR and event.id == creature.id, "capture mal attribuée")
+	check(event.reward >= 1 and event.reward < event.value, `part du visiteur : {event.reward} sur {event.value}`)
+	check(sim.data.coins >= ownerCoins + event.value, "l'ami n'a pas les pièces")
+	check(visitor.session.sim.data.coins >= visitorCoins + event.reward, "le visiteur n'a pas sa part")
+	check(owner.told("notice.friendHelps") ~= nil, "l'ami n'est pas prévenu")
+	check(sim.combo == 0 and sim.data.creatureBiggest[creature.species] == nil, "combo ou record du propriétaire")
+
+	-- En appuyant dessus : seulement à portée.
+	local other, otherUp = someCreature(owner)
+	visitor.move(center - otherUp * (radius + 3)) -- de l'autre côté de la planète
+	visitor.session:step(0.1)
+	visitor.session:handle("catch", other.id)
+	check(sim.creatures[other.id] ~= nil, "attrapée de trop loin")
+	local side = otherUp:Cross(Vector3.yAxis)
+	if side.Magnitude < 0.1 then
+		side = otherUp:Cross(Vector3.xAxis)
+	end
+	local near = (otherUp + side.Unit * 10 / radius).Unit -- à 10 studs : trop loin pour la frôler
+	visitor.move(center + near * (radius + 3))
+	visitor.session:handle("catch", other.id)
+	check(sim.creatures[other.id] == nil, "l'appui à portée n'attrape pas")
+
+	-- La dorée du début reste à celui qui apprend.
+	local starter, starterUp = someCreature(owner)
+	starter.starter = true
+	visitor.move(center + starterUp * (radius + 3))
+	visitor.session:step(0.1)
+	visitor.session:handle("catch", starter.id)
+	check(sim.creatures[starter.id] ~= nil, "le visiteur a pris la dorée du début")
+end)
+
+suite:test("son meilleur animal suit le joueur sur l'île", function()
+	local data = PlayerData.template()
+	check(AnimalRules.best(data) == nil, "aucun animal : rien ne suit")
+	data.animals["collector_common:2"] = 1
+	data.animals["placer_rare:0"] = 2 -- 0,15 contre 0,2 pour la commune à 2 étoiles
+	data.animals["collector_rare:0"] = 0
+	check(AnimalRules.best(data) == "collector_common:2", `meilleur : {AnimalRules.best(data)}`)
+	data.animals["collector_mythic:0"] = 1
+	check(AnimalRules.best(data) == "collector_mythic:0", "le plus fort doit passer devant")
+
+	local server = newServer()
+	local owner = server.join(OWNER, "Léa")
+	owner.session.sim.data.animals["placer_legendary:1"] = 1
+	owner.session:step(0.1)
+	check(owner.attributes.Pet == "placer_legendary:1", `attribut : {owner.attributes.Pet}`)
 end)
 
 suite:test("le visiteur rentre par le portail de la planète ou de l'observatoire", function()

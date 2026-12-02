@@ -1,7 +1,8 @@
 --!strict
 -- Un joueur connecté : exécute ses règles du jeu, vérifie chacune de ses demandes
 -- (lieu, distance, fréquence, solde) et lui envoie ce qui a changé. En visite chez un autre
--- (zone "guest"), il ne peut que regarder : ses demandes liées à un lieu sont refusées.
+-- (zone "guest"), il ne peut que regarder, et aider son ami à attraper ses créatures : ses
+-- autres demandes liées à un lieu sont refusées.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,6 +12,9 @@ local WorldConfig = require(Shared.Config.WorldConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local Creatures = require(Shared.Game.Creatures)
+local CreatureConfig = require(Shared.Config.CreatureConfig)
+local Economy = require(Shared.Game.Economy)
+local AnimalRules = require(Shared.Game.AnimalRules)
 local Guests = require(Shared.Game.Guests)
 local Offline = require(Shared.Game.Offline)
 local BuyMax = require(Shared.Game.BuyMax)
@@ -23,6 +27,7 @@ local GuestHub = require(script.Parent.GuestHub)
 local ACTIONS_PER_SECOND = 8
 local ACTION_BURST = 16
 local SNAPSHOT_INTERVAL = 1 -- une image complète au plus par seconde
+local PET_INTERVAL = 1 -- secondes entre deux mises à jour de l'animal qui suit le joueur
 local MAX_TEXT = 40 -- longueur maximale d'un nom envoyé par le client
 
 -- Ces événements ne font que signaler un changement : le client reçoit la nouvelle liste.
@@ -112,6 +117,8 @@ function PlayerSession.new(
 	local lastSnapshot = -math.huge
 	local tokens = ACTION_BURST
 	local lastEconomy = ""
+	local petTimer = 0
+	local lastPet: string? = nil
 	local welcome: Offline.Summary? = nil -- bilan de l'absence, envoyé une fois
 	local news: { any } = {} -- reliques reçues, pas encore annoncées au joueur
 	local session: Session
@@ -614,6 +621,37 @@ function PlayerSession.new(
 		return session.zone == "planet"
 	end
 
+	-- En visite sur la planète d'un ami, le joueur attrape ses créatures pour lui : celle `id`
+	-- sur laquelle il appuie, ou, sans `id`, celles qu'il frôle. L'ami a les pièces ; lui en
+	-- reçoit une part, comptée comme chez lui. L'ami est prévenu à la première aide.
+	local helped: Session? = nil
+	local function help(id: number?)
+		local owner = hub:ownerOf(session) :: Session?
+		if not owner or Guests.place(owner.zone) ~= "planet" then
+			return
+		end
+		local up = upOn(owner.sim, owner.slot)
+		local function reward(variant: string, size: number): number
+			local value = Economy.creatureValue(sim.data, variant, size) * CreatureConfig.HelperShare
+			return math.max(1, math.floor(value + 0.5))
+		end
+		local gained = 0
+		for _ = 1, if id then 1 else 4 do
+			local got = owner.sim:help(up, id, player.UserId, reward)
+			if got <= 0 then
+				break
+			end
+			gained += got
+		end
+		if gained > 0 then
+			sim.data.coins += gained
+			if helped ~= owner then
+				helped = owner
+				owner:notify("notice.friendHelps", { name = player.DisplayName })
+			end
+		end
+	end
+
 	-- Voyage rapide (bouton) : tout de suite sur l'île, à l'observatoire ou sur sa planète en
 	-- cours, d'où qu'il soit. Une visite chez un autre se termine d'abord par l'île.
 	local function jump(target: string)
@@ -761,6 +799,8 @@ function PlayerSession.new(
 		catch = function(id)
 			if isInteger(id) and onPlanet() then
 				sim:catch(id, planetUp())
+			elseif isInteger(id) and session.zone == "guest" then
+				help(id)
 			end
 		end,
 		-- L'arbre de rebirth : sur l'île, devant son panneau.
@@ -910,6 +950,19 @@ function PlayerSession.new(
 		step = function(_, dt: number)
 			tokens = math.min(ACTION_BURST, tokens + ACTIONS_PER_SECOND * dt)
 			sim:step(dt, planetUp())
+			if session.zone == "guest" then
+				help(nil) -- en visite, il attrape pour son ami celles qu'il frôle
+			end
+			-- Son meilleur animal, qui le suit sur l'île (vu par tous les joueurs).
+			petTimer -= dt
+			if petTimer <= 0 then
+				petTimer = PET_INTERVAL
+				local pet = AnimalRules.best(sim.data) or ""
+				if pet ~= lastPet then
+					lastPet = pet
+					player:SetAttribute("Pet", pet)
+				end
+			end
 			sim.data.lastSeen = os.time()
 			flush()
 		end,
@@ -971,6 +1024,7 @@ function PlayerSession.new(
 		end,
 
 		arrive = function(_, shown: { [string]: any })
+			helped = nil -- l'ami sera prévenu de sa première aide
 			session.zone = "guest"
 			player:SetAttribute("Zone", session.zone)
 			update:FireClient(player, { zone = session.zone, guest = { image = shown } })

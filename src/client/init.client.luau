@@ -73,6 +73,7 @@ local IslandView = require(script.World.IslandView)
 local LeaderboardView = require(script.World.LeaderboardView)
 local Models = require(script.World.Models)
 local ObservatoryView = require(script.World.ObservatoryView)
+local PetFollowers = require(script.World.PetFollowers)
 local PlanetView = require(script.World.PlanetView)
 local RecordView = require(script.World.RecordView)
 local RelicModels = require(script.World.RelicModels)
@@ -132,6 +133,7 @@ local controlled: PlanetView.PlanetView? = nil -- planète sous les pieds du per
 local moveInput = MoveInput.new()
 local camera = PlanetCamera.new(CameraInput.new())
 local distant = DistantPlanets.new()
+local pets = PetFollowers.new()
 local observatory = ObservatoryView.new()
 local arrow = Models.arrow()
 local card = Card.new()
@@ -1169,6 +1171,14 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 	elseif event.type == "creatureGone" then
 		-- Elle file vers le joueur qui l'a eue (ou vers l'animal), en montrant ce qu'elle rapporte.
 		local toward = if event.by == "player" then attracted(event) else nil
+		-- Attrapée par moi en visite, pour un ami : elle vient vers moi avec ma part.
+		local helping = event.by == "friend" and event.helper == localPlayer.UserId
+		local value = if helping then event.reward else event.value
+		if helping then
+			local root = characterReady and characterReady:FindFirstChild("HumanoidRootPart")
+			toward = if root and root:IsA("BasePart") then root.Position else nil
+			Audio.play("pop", CATCH_PITCH[event.variant] or 1)
+		end
 		if event.by == "player" and toward then -- attrapée par ce joueur
 			-- Le « pop » monte d'un cran à chaque capture enchaînée (combo).
 			local steps = math.min((event.combo or 1) - 1, CreatureConfig.Combo.Max)
@@ -1181,7 +1191,7 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 			toward = (current:frame(event.toward) * CFrame.new(0, 1.5, 0)).Position
 		end
 		local size = if event.by == "player" then event.size else nil -- montrée pour ses captures
-		current.creatures:remove(event.id, toward, event.value, event.variant, event.combo, size)
+		current.creatures:remove(event.id, toward, value, event.variant, event.combo, size)
 	end
 end
 
@@ -1612,6 +1622,18 @@ UserInputService.InputEnded:Connect(function(input, processed)
 		end
 		return
 	end
+	-- En visite sur la planète d'un ami, un appui sur une de ses créatures l'attrape pour lui.
+	local visited = guestView
+	if press and not processed and visited and ClientState.zone == "guest" and ground() == visited then
+		if os.clock() - press.time <= 0.35 and (input.Position - press.position).Magnitude <= 14 then
+			local ray = workspace.CurrentCamera:ScreenPointToRay(input.Position.X, input.Position.Y)
+			local id = visited.creatures:pick(ray)
+			if id then
+				ClientState.send("catch", id)
+			end
+		end
+		return
+	end
 	if not press or processed or not current or not character or ClientState.zone ~= "planet" then
 		return
 	end
@@ -1897,6 +1919,7 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 		standView:update(frameTime)
 	end
 	comets:update(frameTime)
+	pets:update(math.min(frameTime, MAX_FRAME_TIME))
 	cometBanner:update(frameTime, ClientState.zone == "island", comets:count())
 	local current = view
 	if not current then
