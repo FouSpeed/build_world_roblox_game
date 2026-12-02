@@ -44,6 +44,12 @@ local MeshConfig: { [string]: Family } = {
 		Folder = "AnimalMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},
+	-- Les 4 reliques, centrées sur l'origine (make_relics.py).
+	Relics = {
+		Asset = 87931223139945,
+		Folder = "RelicMeshes",
+		Compass = { Model = "compass", Front = "Front", Right = "Right" },
+	},
 }
 
 return MeshConfig
