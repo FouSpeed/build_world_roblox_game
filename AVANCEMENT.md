@@ -9,14 +9,12 @@ Dernière mise à jour : 2 décembre 2026
   boutique) dans `main` (sauvegarde **v14** + champs des chantiers 5 et 7).
 - `main` envoyé sur GitHub le 02/12 (`44a58b4`). Tests : 244 réussis (02/12).
 
-## Prochaine étape : chantier 8 de la sortie
+## Prochaine étape : la publication
 
-- **L'utilisateur** fait jouer 3 ou 4 enfants sans rien leur expliquer, avec la fiche
-  `docs/fiche-observation-enfants.md`, et rapporte ses notes (lignes « non », blocages, ennui,
-  réponses 1, 3 et 4).
-- **Claude** corrige ensuite ce qui les bloque, une correction à la fois, chacune essayée.
-- Avant la séance si l'utilisateur le veut : la liste des joueurs cache le bouton « Machines ».
-- Après publication, l'utilisateur crée 5 pass, 3 produits et 10 badges (`README.md`).
+- Chantier 8 (faire jouer des enfants) **abandonné** le 02/12 : pas de séance possible. La fiche
+  `docs/fiche-observation-enfants.md` reste si l'occasion revient.
+- **Claude**, si l'utilisateur le veut : la liste des joueurs cache le bouton « Machines ».
+- **L'utilisateur** publie le jeu, puis crée 5 pass, 3 produits et 10 badges (`README.md`).
 
 ## Problèmes ouverts
 
