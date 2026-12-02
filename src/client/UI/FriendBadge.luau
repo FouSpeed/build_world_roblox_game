@@ -1,5 +1,5 @@
 --!strict
--- Le bonus d'amis à l'écran : « 👥 +20 % » sous le voyage rapide, toujours visible (« +0 % » sans
+-- Le bonus d'amis à l'écran : « 👥 Amis : +20 % » sous le voyage rapide, toujours visible (« +0 % » sans
 -- ami sur le serveur). Un appui montre qui est là et la règle du bonus.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,7 +26,7 @@ function FriendBadge.new(): FriendBadge
 	local button = Kit.button(root, UDim2.fromOffset(190, 42), UDim2.fromOffset(10, 356), Color3.fromRGB(225, 95, 155), function()
 		listPanel.Visible = not listPanel.Visible
 	end)
-	button.TextSize = 24
+	button.TextSize = 21
 	button.Text = Locale.text("friends.badge", { n = 0 }) -- toujours visible, « +0 % » sans ami
 
 	listPanel = Kit.frame(root, UDim2.fromOffset(260, 150), UDim2.fromOffset(10, 404))

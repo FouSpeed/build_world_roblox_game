@@ -16,9 +16,11 @@ local Kit = require(script.Parent.Kit)
 local StorePage = require(script.Parent.Pages.StorePage)
 
 local NOTICE_SECONDS = 2.6
-local QUICK_SIZE = 50 -- les boutons ronds sous les ressources
-local QUICK_HEIGHT = QUICK_SIZE + 30 -- leur rangée, nom compris, et un peu d'air
-local SIDE_SIZE = 62 -- les boutons ronds des menus, à droite
+local ROUND_SIZE = 56 -- tous les boutons ronds à nom, à gauche comme à droite
+local ROW_GAP = 26 -- entre deux rangées : la place du nom
+-- La grille sous les ressources (3 + 2 boutons, aussi large que le panneau), nom compris.
+local QUICK_HEIGHT = ROUND_SIZE * 2 + ROW_GAP + 28
+local SETTINGS_SIZE = 42 -- les paramètres : petit bouton sans nom, à côté des ressources
 
 export type ContextButton = { text: string, color: Color3, run: () -> () }
 
@@ -112,21 +114,22 @@ function Hud.new(menus: Menus): Hud
 	local stardust = resourceRow(4, Kit.Colors.Stardust, "hud.stardust")
 	local stardustShown = false
 
-	-- Sous les ressources, une rangée de boutons ronds : boutique, mode Auto, cadeau du jour,
-	-- carnet et statistiques. Un bouton caché ne laisse pas de trou ; un bouton bat tant que
-	-- quelque chose y attend le joueur.
+	-- Sous les ressources, une grille de boutons ronds (3 puis 2), aussi large que le panneau :
+	-- boutique, mode Auto, cadeau du jour, carnet et statistiques. Un bouton caché ne laisse pas
+	-- de trou ; un bouton bat tant que quelque chose y attend le joueur.
 	local quick = Instance.new("Frame")
-	quick.Size = UDim2.fromOffset(QUICK_SIZE * 5 + 40, QUICK_SIZE + 22)
+	quick.Size = UDim2.fromOffset(190, QUICK_HEIGHT)
 	quick.Position = UDim2.fromOffset(10, 172)
 	quick.BackgroundTransparency = 1
 	quick.Parent = root
-	local quickLayout = Instance.new("UIListLayout")
-	quickLayout.FillDirection = Enum.FillDirection.Horizontal
-	quickLayout.Padding = UDim.new(0, 10)
+	local quickLayout = Instance.new("UIGridLayout")
+	quickLayout.CellSize = UDim2.fromOffset(ROUND_SIZE, ROUND_SIZE)
+	quickLayout.CellPadding = UDim2.fromOffset((190 - ROUND_SIZE * 3) / 2, ROW_GAP)
+	quickLayout.FillDirectionMaxCells = 3
 	quickLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	quickLayout.Parent = quick
 	local function quickButton(order: number, icon: string, nameKey: string, color: Color3, run: () -> ()): Kit.RoundButton
-		local made = Kit.roundButton(quick, QUICK_SIZE, icon, Locale.text(nameKey), color, run)
+		local made = Kit.roundButton(quick, ROUND_SIZE, icon, Locale.text(nameKey), color, run)
 		made.button.LayoutOrder = order
 		return made
 	end
@@ -218,10 +221,19 @@ function Hud.new(menus: Menus): Hud
 	perkLimit.MaxTextSize = 18
 	perkLimit.Parent = perkText
 
-	local hintPanel = Kit.frame(root, UDim2.fromOffset(380, 50), UDim2.new(0.5, 0, 0, 104), Vector2.new(0.5, 0))
+	-- La consigne du tutoriel : un bandeau compact, pour laisser voir la planète ; un texte long
+	-- rétrécit.
+	local hintPanel = Kit.frame(root, UDim2.fromOffset(310, 40), UDim2.new(0.5, 0, 0, 102), Vector2.new(0.5, 0))
 	hintPanel.BackgroundColor3 = Kit.Colors.Orange
+	hintPanel.BackgroundTransparency = 0.08
 	hintPanel.Visible = false
-	local hintText = Kit.label(hintPanel, UDim2.new(1, -16, 1, -4), UDim2.fromOffset(8, 2), 21)
+	local hintCorner = hintPanel:FindFirstChildOfClass("UICorner") :: UICorner
+	hintCorner.CornerRadius = UDim.new(0.5, 0)
+	local hintText = Kit.label(hintPanel, UDim2.new(1, -20, 1, -6), UDim2.fromOffset(10, 3), 19)
+	hintText.TextScaled = true
+	local hintLimit = Instance.new("UITextSizeConstraint")
+	hintLimit.MaxTextSize = 19
+	hintLimit.Parent = hintText
 
 	local noticeText = Kit.label(root, UDim2.fromOffset(520, 60), UDim2.new(0.5, -260, 0.33, 0), 28)
 	local noticeStroke = Instance.new("UIStroke")
@@ -234,14 +246,14 @@ function Hud.new(menus: Menus): Hud
 	-- la liste des joueurs de Roblox, au-dessus du bouton de saut). Ceux qui sont cachés ne
 	-- laissent pas de trou.
 	local side = Instance.new("Frame")
-	side.Size = UDim2.fromOffset(SIDE_SIZE * 2 + 18, SIDE_SIZE * 4 + 3 * 28)
+	side.Size = UDim2.fromOffset(ROUND_SIZE * 2 + 18, ROUND_SIZE * 3 + 3 * ROW_GAP)
 	side.AnchorPoint = Vector2.new(1, 0.5)
 	side.Position = UDim2.new(1, -14, 0.5, -24)
 	side.BackgroundTransparency = 1
 	side.Parent = root
 	local sideLayout = Instance.new("UIGridLayout")
-	sideLayout.CellSize = UDim2.fromOffset(SIDE_SIZE, SIDE_SIZE)
-	sideLayout.CellPadding = UDim2.fromOffset(18, 28) -- la place du nom sous chaque bouton
+	sideLayout.CellSize = UDim2.fromOffset(ROUND_SIZE, ROUND_SIZE)
+	sideLayout.CellPadding = UDim2.fromOffset(18, ROW_GAP)
 	sideLayout.FillDirectionMaxCells = 2
 	sideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	sideLayout.VerticalAlignment = Enum.VerticalAlignment.Center
@@ -250,20 +262,27 @@ function Hud.new(menus: Menus): Hud
 
 	local sideButtonList: { [string]: Kit.RoundButton } = {}
 	local pulses: { [string]: (on: boolean) -> () } = {}
-	local function sideButton(order: number, name: string, icon: string, color: Color3, run: () -> ())
-		local made = Kit.roundButton(side, SIDE_SIZE, icon, Locale.text(`button.{name}`), color, run)
+	local function sideButton(order: number, name: string, icon: string, color: Color3, run: () -> ()): Kit.RoundButton
+		local made = Kit.roundButton(side, ROUND_SIZE, icon, Locale.text(`button.{name}`), color, run)
 		made.button.LayoutOrder = order
 		made.button.Visible = false
 		sideButtonList[name] = made
 		pulses[name] = Kit.pulse(made.button, 1.12)
+		return made
 	end
 	sideButton(1, "machines", "🏭", Kit.Colors.Blue, menus.machines)
 	sideButton(2, "trees", "🌳", Kit.Colors.Green, menus.trees)
 	sideButton(3, "animals", "🐾", Color3.fromRGB(170, 100, 220), menus.animals)
 	sideButton(4, "skills", "⭐", Color3.fromRGB(35, 170, 175), menus.skills)
 	sideButton(5, "rebirth", "🚀", Kit.Colors.Orange, menus.rebirth)
-	sideButton(6, "settings", "⚙️", Color3.fromRGB(225, 95, 155), menus.settings)
-	sideButton(7, "reborn", "♻️", Color3.fromRGB(235, 180, 30), menus.reborn)
+	sideButton(6, "reborn", "♻️", Color3.fromRGB(235, 180, 30), menus.reborn)
+	-- Les paramètres servent rarement : un petit bouton sans nom, en haut à côté des ressources.
+	local settings = sideButton(7, "settings", "⚙️", Kit.Colors.PanelLight, menus.settings)
+	settings.button.Parent = root
+	settings.button.Size = UDim2.fromOffset(SETTINGS_SIZE, SETTINGS_SIZE)
+	settings.button.Position = UDim2.fromOffset(206, 8)
+	settings.icon.TextSize = 24
+	settings.name.Visible = false
 
 	-- Boutons contextuels, en bas au centre, entre le joystick et le saut
 	local actions: { () -> () } = {}
@@ -348,7 +367,7 @@ function Hud.new(menus: Menus): Hud
 			local perk = if guest then nil else Locale.perkLine(if visit then visit.planet else data.planet)
 			perkText.Text = perk or ""
 			progressPanel.Size = UDim2.fromOffset(330, if perk then 114 else 88)
-			hintPanel.Position = UDim2.new(0.5, 0, 0, if perk then 130 else 104)
+			hintPanel.Position = UDim2.new(0.5, 0, 0, if perk then 128 else 102)
 			local level, current, needed = Economy.level(data.xp)
 			levelText.Text = Locale.text("hud.level", { n = level })
 			setXp(current / needed)
