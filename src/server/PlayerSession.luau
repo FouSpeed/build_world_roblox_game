@@ -818,7 +818,7 @@ function PlayerSession.new(
 		end,
 		-- « Max » : le même achat, répété tant qu'il réussit (mêmes vérifications à chaque fois).
 		buyMax = function(name, arg)
-			if type(name) == "string" and MAXABLE[name] then
+			if type(name) == "string" and MAXABLE[name] and Store.canMax(sim.data, name) then
 				BuyMax.run(sim, function()
 					return actions[name](arg) == true
 				end)

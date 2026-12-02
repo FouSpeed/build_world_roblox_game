@@ -16,7 +16,7 @@ Dernière mise à jour : 2 décembre 2026 (nuit, panneau des œufs et des graine
 5. **Téléphone** (Claude, puis l'utilisateur essaie) : vérifier que tout rentre (barre des bonus
    entre joystick et saut, grille de droite au-dessus du saut, colonne de gauche, et le panneau
    des œufs, 344 × 212 pixels fixes, sans mise à l'échelle).
-- Puis la publication : **l'utilisateur** publie le jeu, crée 5 pass, 3 produits et 10 badges
+- Puis la publication : **l'utilisateur** publie le jeu, crée 7 pass, 3 produits et 10 badges
   (`README.md`). Chantier 8 (enfants) abandonné ; fiche `docs/fiche-observation-enfants.md`.
 
 ## Problèmes ouverts

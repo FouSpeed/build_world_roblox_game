@@ -19,6 +19,8 @@ local items: { Item } = {
 	{ Key = "bigCreatures", Pass = true, Id = 0, Price = 149 }, -- grosses créatures
 	{ Key = "pickup", Pass = true, Id = 0, Price = 99 }, -- ramassage automatique
 	{ Key = "offline", Pass = true, Id = 0, Price = 99 }, -- gains hors ligne pendant 12 h
+	{ Key = "seedMax", Pass = true, Id = 0, Price = 99 }, -- bouton « Max » des graines
+	{ Key = "autoEggs", Pass = true, Id = 0, Price = 99 }, -- ouverture automatique des œufs
 	{ Key = "boost", Pass = false, Id = 0, Price = 49 }, -- production ×2 pendant 30 min
 	{ Key = "goldRain", Pass = false, Id = 0, Price = 99 }, -- pluie dorée pour tout le serveur
 	{ Key = "voidSeed", Pass = false, Id = 0, Price = 79 }, -- graine du vide
@@ -55,9 +57,12 @@ local StoreConfig = {
 		RainbowChance = 0.1,
 	},
 
-	-- Articles au résultat tiré au hasard : retirés pour les joueurs concernés par les règles
-	-- Roblox sur l'aléatoire.
-	Random = { voidSeed = true, goldRain = true } :: { [string]: boolean },
+	-- Articles au résultat tiré au hasard, ou qui ne servent qu'à des tirages (œufs et graines) :
+	-- retirés pour les joueurs concernés par les règles Roblox sur l'aléatoire.
+	Random = { voidSeed = true, goldRain = true, seedMax = true, autoEggs = true } :: { [string]: boolean },
+
+	-- Achats que « Max » ne répète que pour qui possède ce pass (les autres « Max » sont libres).
+	MaxPasses = { buySeed = "seedMax" } :: { [string]: string },
 
 	-- La graine du vide : chances en pour cent, total 100, affichées avant l'achat. Aucune
 	-- amélioration ne les change.

@@ -63,7 +63,7 @@ end
 local function passes(): { Row }
 	local rows: { Row } = {}
 	for _, item in StoreConfig.Items do
-		if item.Pass then
+		if item.Pass and Store.offered(ClientState.restricted, item.Key) then
 			table.insert(rows, article(item.Key))
 		end
 	end

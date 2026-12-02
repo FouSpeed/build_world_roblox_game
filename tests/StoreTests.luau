@@ -82,19 +82,21 @@ local function visitSpot(sim: PlanetSim.Sim): (number, Vector3)
 	error("aucune tuile libre")
 end
 
-suite:test("configuration : huit articles aux prix prévus, chances de la graine du vide à 100 %", function()
+suite:test("configuration : dix articles aux prix prévus, chances de la graine du vide à 100 %", function()
 	local prices = {
 		coins = 199,
 		animals = 149,
 		bigCreatures = 149,
 		pickup = 99,
 		offline = 99,
+		seedMax = 99,
+		autoEggs = 99,
 		boost = 49,
 		goldRain = 99,
 		voidSeed = 79,
 	}
 	local products = { boost = true, goldRain = true, voidSeed = true }
-	check(#StoreConfig.Items == 8, "huit articles")
+	check(#StoreConfig.Items == 10, "dix articles")
 	for _, item in StoreConfig.Items do
 		check((prices :: any)[item.Key] == item.Price, `prix de {item.Key}`)
 		check(item.Pass == not (products :: any)[item.Key], `{item.Key} : pass ou produit`)
@@ -348,6 +350,10 @@ suite:test("joueur concerné : plus de graine du vide à vendre ni à planter, r
 	for _, key in { "coins", "animals", "bigCreatures", "pickup", "offline", "boost" } do
 		check(Store.canBuy(data, true, key), `{key} reste en vente`)
 	end
+	for _, key in { "seedMax", "autoEggs" } do
+		check(not Store.canBuy(data, true, key) and not Store.offered(true, key), `{key} retiré (tirages au hasard)`)
+		check(Store.canBuy(data, false, key) and Store.offered(false, key), `{key} en vente pour les autres`)
+	end
 	data.voidSeeds = 2
 	check(not Helpers.plantSeed(sim, "void"), "pas plantable")
 	check(data.voidSeeds == 2, "gardées")
@@ -596,6 +602,17 @@ suite:test("pass : vérifiés chez Roblox, gardés s'il ne répond pas", functio
 		return false
 	end, function() end)
 	check(not left, "joueur parti")
+	return nil
+end)
+
+suite:test("pass des graines au max : seul « Max » des graines le demande", function()
+	local data = PlayerData.template()
+	check(not Store.canMax(data, "buySeed"), "graines au max refusées sans le pass")
+	for _, action in { "upgradeMachine", "upgradeBag", "buyAnimal", "buyUpgrade" } do
+		check(Store.canMax(data, action), `{action} : Max libre`)
+	end
+	data.passes.seedMax = true
+	check(Store.canMax(data, "buySeed"), "permises avec le pass")
 	return nil
 end)
 

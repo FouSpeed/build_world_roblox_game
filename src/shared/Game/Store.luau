@@ -67,6 +67,17 @@ function Store.offlineSeconds(data: PlayerData.Data): number
 	return if Store.owns(data, "offline") then StoreConfig.OfflineSeconds else GameConfig.Offline.MaxSeconds
 end
 
+-- Vrai si « Max » peut répéter cet achat pour ce joueur (les graines demandent leur pass).
+function Store.canMax(data: PlayerData.Data, action: string): boolean
+	local pass = StoreConfig.MaxPasses[action]
+	return pass == nil or Store.owns(data, pass)
+end
+
+-- Vrai si cet article est montré à ce joueur dans la boutique.
+function Store.offered(restricted: boolean, key: string): boolean
+	return not (restricted and StoreConfig.Random[key])
+end
+
 -- Les arbres que peut donner la graine du vide et leurs chances.
 function Store.voidOutcomes(): { Loot.Outcome }
 	local list: { Loot.Outcome } = {}
@@ -80,13 +91,10 @@ end
 -- Roblox sur l'aléatoire, qui retirent de la boutique les articles tirés au hasard.
 function Store.canBuy(data: PlayerData.Data, restricted: boolean, key: string): boolean
 	local item = Store.item(key)
-	if not item then
+	if not item or not Store.offered(restricted, key) then
 		return false
 	end
-	if item.Pass then
-		return not Store.owns(data, key)
-	end
-	return not (restricted and StoreConfig.Random[key])
+	return not (item.Pass and Store.owns(data, key))
 end
 
 -- Nombre de tirages de la taille d'une créature sur l'île de ce joueur (la plus grosse gagne).
