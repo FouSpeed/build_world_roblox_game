@@ -1,21 +1,18 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 2 décembre 2026 (soir, animaux 3D)
+Dernière mise à jour : 2 décembre 2026 (nuit, reliques 3D, objets fusionnés)
 
 ## Où on en est
 
 - Phases **0 à 8**, mode Auto, retours lots 1 et 2, chantiers **1 à 7** et chantier 9 étapes 1
-  (**sons**) et 2 (**interface**) dans `main` (sauvegarde **v14** + champs des chantiers 5 et 7).
-- Branche **`feature/objets`** (pas fusionnée) : les **12 créatures**, la **machine offerte**
-  (6 formes), les **arbres**, le **décor de l'île** et les **12 animaux** en 3D, validés par
-  l'utilisateur le 02/12. Tests : 244 réussis (02/12).
+  (**sons**), 2 (**interface**) et 3 (**objets 3D**) dans `main` (sauvegarde **v14** + champs des
+  chantiers 5 et 7). Objets 3D : créatures, machine offerte, arbres, décor de l'île, animaux et
+  reliques, validés par l'utilisateur le 02/12. Tests : 244 réussis (02/12).
 - `main` sur GitHub le 02/12 (`44a58b4`) ; tout ce qui suit est local. Jeu enregistré sur Roblox
   (privé) ; envois Open Cloud depuis `assets/sounds`, `assets/icons/png`, `assets/models`.
 
 ## Prochaine étape : chantier 9, « plus beau et léger » (avant la publication)
 
-3. **Objets** (en cours, sur `feature/objets`) : créatures, machines, arbres, décor de l'île et
-   animaux faits. Reste : **les reliques** (Claude). Puis fusion dans `main` (avec accord).
 4. **Œufs et graines** : panneau au-dessus de la structure, grille des chances et boutons
    Acheter 1 / x5 / Auto (comme l'exemple de l'utilisateur).
 5. **Téléphone** : à la toute fin, vérifier que tout rentre (barre des bonus entre joystick et
@@ -53,9 +50,12 @@ Dernière mise à jour : 2 décembre 2026 (soir, animaux 3D)
   blocs. Œuf, graine et voiles restent en blocs ; les tableaux (marchand, autel, classement) aussi.
 - 02/12 : **animaux** (`make_animals.py`, famille Animals) : panier ou bloc de terre inclus dans le
   modèle ; Body/Accent aux couleurs d'`AnimalConfig`, taille `Size` ; anneau et étoiles en blocs.
+- 02/12 : **reliques** (`make_relics.py`, famille Relics) : centrées sur l'origine, face vers +Z ;
+  Main à la couleur de `RelicConfig` (`World/RelicMeshes`) ; blocs de `RelicModels` en secours.
 
 ## Historique
 
 - 28/11 : phases 0 à 3. 29/11 : 4 à 6. 30/11 : phase 7 (v6). 01/12 : phase 8, mode Auto, retours.
 - 02/12 : chantiers 1 à 7 (v13, v14, cadeau, carnet, badges, social, boutique) ; 244 tests ; GitHub.
-- 02/12 soir : chantier 9 : sons, interface ; en 3D : créatures, machines, arbres, île, animaux.
+- 02/12 soir : chantier 9 : sons, interface ; en 3D : créatures, machines, arbres, île, animaux,
+  reliques ; `feature/objets` fusionnée dans `main`.
