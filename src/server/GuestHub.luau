@@ -1,7 +1,7 @@
 --!strict
 -- Les visites entre joueurs d'un serveur : qui est chez qui, les portes ouvertes à chacun et
--- les images que le visiteur reçoit de la partie du propriétaire. Un visiteur ne fait que
--- recevoir : ses demandes ne touchent jamais que sa propre partie.
+-- les images que le visiteur reçoit de la partie du propriétaire. Un visiteur regarde et
+-- peut seulement attraper les créatures du propriétaire pour lui (voir PlayerSession).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -114,6 +114,7 @@ function GuestHub.new(isFriend: (owner: Player, visitor: Player) -> boolean): Hu
 			owner:flush()
 			visits[visitor] = { owner = owner, scene = owner:scene() }
 			visitor:arrive(owner:image())
+			visitor:notify("notice.helpFriend", { name = owner.player.DisplayName })
 			owner:notify("notice.guestArrived", { name = visitor.player.DisplayName })
 			return true
 		end,

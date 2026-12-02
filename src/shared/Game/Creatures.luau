@@ -308,10 +308,11 @@ local function progressWanted(sim: Sim, species: string)
 	emitWanted(sim)
 end
 
--- La créature attrapée : ses pièces au joueur. `by` : "player" ou "animal" ; `toward` : où
--- elle s'envole (vers le joueur ou l'animal). Le joueur seul fait monter les combos et
--- avance la créature recherchée.
-local function caught(sim: Sim, creature: Creature, by: string, toward: Vector3?)
+-- La créature attrapée : ses pièces au joueur. `by` : "player", "animal" ou "friend" (un
+-- visiteur qui aide) ; `toward` : où elle s'envole. Le joueur seul fait monter les combos,
+-- bat ses records et avance la créature recherchée. `helper` : pour une aide, qui a aidé et
+-- ce qu'il reçoit (montré sur son écran).
+local function caught(sim: Sim, creature: Creature, by: string, toward: Vector3?, helper: { [string]: any }?)
 	local data = sim.data
 	local value = Economy.creatureValue(data, creature.variant, creature.size)
 	local combo: number? = nil
@@ -364,6 +365,8 @@ local function caught(sim: Sim, creature: Creature, by: string, toward: Vector3?
 		size = creature.size,
 		combo = combo,
 		toward = toward,
+		helper = helper and helper.id,
+		reward = helper and helper.reward,
 	})
 	if by == "player" then
 		progressWanted(sim, creature.species)
@@ -504,6 +507,38 @@ function Creatures.catch(sim: Sim, id: number, playerUp: Vector3?): boolean
 	end
 	caught(sim, creature, "player", playerUp)
 	return true
+end
+
+-- Un visiteur aide le propriétaire de `sim` : il attrape la créature `id` en appuyant dessus,
+-- ou, sans `id`, celle qu'il frôle. Elle rapporte ses pièces au propriétaire ; `reward` dit
+-- ce que reçoit le visiteur (d'après la créature), montré avec elle. Renvoie ce qu'il gagne
+-- (0 : rien d'attrapé).
+function Creatures.help(
+	sim: Sim,
+	helperUp: Vector3?,
+	id: number?,
+	helperId: number,
+	reward: (variant: string, size: number) -> number
+): number
+	if not helperUp or sim.visit or not sim.creatures then
+		return 0
+	end
+	local creature: Creature? = nil
+	if id then
+		creature = sim.creatures[id]
+		local reach = CreatureConfig.TapReach + GameConfig.Reach.Tolerance
+		if creature and sim.surface:distance(Creatures.position(creature), helperUp) > reach then
+			creature = nil
+		end
+	else
+		creature = nearest(sim, helperUp, CreatureConfig.TouchReach)
+	end
+	if not creature or creature.starter then
+		return 0
+	end
+	local gained = reward(creature.variant, creature.size)
+	caught(sim, creature, "friend", helperUp, { id = helperId, reward = gained })
+	return gained
 end
 
 -- Ce que le client doit savoir pour montrer les créatures de la planète en cours.

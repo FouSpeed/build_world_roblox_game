@@ -299,7 +299,8 @@ L'onglet **Lointaines** (planètes générées) vend quatre améliorations **san
 - **Tous les achats d'améliorations** en pièces ou en ressources se font sur l'île commune.
 - Une seule planète est affichée en détail par joueur : celle où il se trouve. Un visiteur voit celle-là. Les planètes observées de loin utilisent un rendu allégé.
 - Les visiteurs autorisés peuvent aussi venir dans l'observatoire.
-- Visites en **lecture seule** : un visiteur ne ramasse, ne pose et ne modifie rien.
+- Visites en **lecture seule** : un visiteur ne ramasse, ne pose et ne modifie rien, sauf les
+  créatures, qu'il attrape pour son ami (voir « Créatures »).
 - Le propriétaire choisit : **tout le monde** (par défaut), **amis** ou **personne**.
 - **Aucun échange** d'animaux ou d'objets entre joueurs.
 
@@ -458,8 +459,10 @@ sont laissés à ton choix (à dire dans le compte rendu de l'étape).
 - La valeur grandit avec le numéro de la planète et le niveau de la planète 11.
 - Les **animaux ramasseurs** attrapent aussi les créatures proches : c'est le revenu sans bouger et hors
   ligne (50 %, 4 heures comme le reste).
-- Le serveur décide des apparitions et vérifie chaque capture (distance, fréquence). Un visiteur n'attrape
-  rien.
+- Le serveur décide des apparitions et vérifie chaque capture (distance, fréquence). Un visiteur
+  attrape **pour son ami** : les pièces vont à l'ami, et le visiteur reçoit la moitié de ce que la
+  créature lui vaudrait chez lui. Ni combo ni record pour personne ; la dorée du début reste au
+  propriétaire.
 - Tout ce qui parlait de « pièces des arbres » vaut pour les **pièces des créatures** : Mains vertes,
   Grande pièce, Terreau doré, Obsidienne, Poussière d'étoile, atout des planètes générées, pass pièces ×2.
 

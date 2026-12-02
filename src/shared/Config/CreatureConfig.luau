@@ -110,6 +110,11 @@ local CreatureConfig = {
 	TouchReach = 7, -- attrapée en passant tout près (comme l'aimant à feuilles)
 	TapReach = 16, -- attrapée en appuyant dessus, à cette distance au plus
 
+	-- Un visiteur aide son ami : la créature rapporte ses pièces au propriétaire, et le visiteur
+	-- reçoit `HelperShare` de ce qu'elle lui vaudrait chez lui. La dorée du début reste à
+	-- celui qui apprend.
+	HelperShare = 0.5,
+
 	-- Les animaux ramasseurs attrapent aussi : une créature pour `1 / AnimalCatch` actions, dans
 	-- ce rayon autour d'eux. Hors ligne, ce sont eux qui rapportent les pièces.
 	AnimalCatch = 0.12,

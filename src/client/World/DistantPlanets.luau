@@ -1,5 +1,6 @@
 --!strict
--- Les planètes vues de loin : forme simplifiée de celle de chaque joueur du serveur.
+-- Les planètes vues de loin : forme simplifiée de celle de chaque joueur du serveur, avec son
+-- nom et son avancement.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -60,7 +61,8 @@ function DistantPlanets.new(): DistantPlanets
 		)
 		anchor.Transparency = 1
 		local owner = entry:GetAttribute("OwnerName")
-		Shapes.sign(anchor, Locale.text("sign.playerPlanet", { name = owner }), 44, 900)
+		local percent = entry:GetAttribute("Percent") or 0
+		Shapes.sign(anchor, Locale.text("sign.playerPercent", { name = owner, percent = percent }), 44, 900)
 
 		models[slot] = model
 		model.Parent = if all or hidden == slot then nil else workspace

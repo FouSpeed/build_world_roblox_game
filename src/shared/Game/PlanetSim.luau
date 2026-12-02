@@ -854,6 +854,17 @@ function PlanetSim.catch(self: Sim, id: number, playerUp: Vector3?): boolean
 	return Creatures.catch(self, id, playerUp)
 end
 
+-- Un visiteur aide le propriétaire de cette partie (voir Creatures.help).
+function PlanetSim.help(
+	self: Sim,
+	helperUp: Vector3?,
+	id: number?,
+	helperId: number,
+	reward: (variant: string, size: number) -> number
+): number
+	return Creatures.help(self, helperUp, id, helperId, reward)
+end
+
 function PlanetSim.creaturesState(self: Sim): { { [string]: any } }
 	return Creatures.state(self)
 end

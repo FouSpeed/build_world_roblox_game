@@ -129,6 +129,22 @@ local function changed(sim: Sim)
 	AnimalRules.sync(sim)
 end
 
+-- Le meilleur animal du joueur (le plus rapide), celui qui le suit sur l'île ; nil s'il n'en a
+-- aucun. À égalité, toujours le même.
+function AnimalRules.best(data: PlayerData.Data): string?
+	local best: string? = nil
+	local bestRate = -math.huge
+	for key, count in data.animals do
+		if count > 0 then
+			local rate = Economy.animalRate(key)
+			if rate > bestRate or (rate == bestRate and best and key < best) then
+				best, bestRate = key, rate
+			end
+		end
+	end
+	return best
+end
+
 -- Les meilleurs animaux à mettre au travail : le plus fort de chaque rôle d'abord (ramasser,
 -- poser), puis les plus forts qui restent.
 function AnimalRules.bestTeam(data: PlayerData.Data): { string }
