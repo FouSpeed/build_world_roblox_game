@@ -33,6 +33,9 @@ export type Menus = {
 	book: () -> (), -- le carnet de collection (bouton 📖)
 	store: () -> (),
 	auto: () -> (), -- le mode Auto : la fenêtre qui le débloque, puis marche / arrêt
+	-- La colonne de gauche a changé de hauteur : `bottom` est le premier pixel libre dessous
+	-- (le panneau « Aller à » s'y place).
+	leftColumn: (bottom: number) -> (),
 }
 
 -- Quels boutons de menu montrer, et lequel faire clignoter ("machines", "trees" ou "skills").
@@ -154,9 +157,21 @@ function Hud.new(menus: Menus): Hud
 	local wantedLimit = Instance.new("UITextSizeConstraint")
 	wantedLimit.MaxTextSize = 20
 	wantedLimit.Parent = wantedText
+	-- Boost et créature recherchée s'empilent sous la boutique ; ce qui suit se range dessous.
+	local lastBottom = -1
 	local function placeWanted()
-		local below = boostPanel.Position.Y.Offset
-		wantedPanel.Position = UDim2.fromOffset(10, if boostPanel.Visible then below + 42 else below)
+		local y = boostPanel.Position.Y.Offset
+		if boostPanel.Visible then
+			y += 42
+		end
+		wantedPanel.Position = UDim2.fromOffset(10, y)
+		if wantedPanel.Visible then
+			y += 42
+		end
+		if y ~= lastBottom then
+			lastBottom = y
+			menus.leftColumn(y)
+		end
 	end
 	local function placeStardust(shown: boolean)
 		stardustShown = shown
@@ -398,6 +413,7 @@ function Hud.new(menus: Menus): Hud
 		wanted = function(_, text: string?)
 			local before = wantedText.Text
 			wantedPanel.Visible = text ~= nil
+			placeWanted()
 			wantedText.Text = text or ""
 			if text and text ~= before then
 				Kit.jump(wantedText)

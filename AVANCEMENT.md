@@ -15,7 +15,10 @@ Dernière mise à jour : 2 décembre 2026
 1-7. ~~Qualité~~, ~~simplifier~~, ~~graphismes et sons~~, ~~créatures au centre~~, ~~revenir
    chaque jour~~, ~~social~~, ~~boutique~~ : faits. Reste à l'utilisateur, après publication :
    créer 5 pass et 3 produits (`README.md`).
-8. **Faire jouer 3 ou 4 enfants** sans rien leur expliquer, puis corriger ce qui les bloque.
+8. **Faire jouer 3 ou 4 enfants** sans rien leur expliquer (fiche :
+   `docs/fiche-observation-enfants.md`), puis corriger ce qui les bloque. Branche
+   `feature/avant-enfants` : « Aller à » et 👥 suivent le boost (plus de chevauchement), à
+   essayer par l'utilisateur puis fusionner.
 
 ## Problèmes ouverts
 
@@ -27,7 +30,8 @@ Dernière mise à jour : 2 décembre 2026
   téléphone, vraie sauvegarde (cadeau du jour compris), manette, anglais.
 - Badges : l'utilisateur crée les 10 badges après publication (5 gratuits par jour, `README.md`).
 - Boutons 🎁 et 📖 : le clic n'a pas pu être essayé par Claude (souris simulée sans effet).
-- Interface : le panneau du boost recouvre le panneau « Aller à » (vu le 02/12, pas corrigé).
+- Interface : la liste des joueurs de Roblox (en haut à droite) recouvre le bouton « Machines »
+  (vu le 02/12, pas corrigé).
 - Avec `TestStore` et l'accès de Studio aux API, les achats d'essai vont dans la vraie sauvegarde.
 - Manette : E et R utilisent le même bouton X aux structures.
 - À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité) ;
@@ -62,6 +66,5 @@ Dernière mise à jour : 2 décembre 2026
   (`docs/analyse-jeu.md`). Rojo marche (`rojo serve`) ; tests en mode Play.
 - 02/12 : chantiers 1 à 3 de la sortie (qualité, v13, sons, ouverture progressive) ; chantier 4
   (créatures au centre, v14) ; chantier 5 (cadeau du jour, carnet, badges) ; 239 tests.
-- 02/12 : chantier 6 (social : aide entre amis, animal qui suit, pourcentages) ; 241 tests.
-- 02/12 : chantier 7 (boutique : pluie dorée, pass grosses créatures) ; 244 tests. Pas essayé
-  par l'utilisateur avant la fusion ; créatures dorées vues seulement dans les tests.
+- 02/12 : chantiers 6 (social) et 7 (boutique : pluie dorée, pass grosses créatures) ; 244 tests.
+  Boutique pas essayée par l'utilisateur ; créatures dorées vues seulement dans les tests.

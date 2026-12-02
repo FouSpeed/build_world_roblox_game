@@ -339,6 +339,10 @@ hud = Hud.new({
 		end
 		autoMenu:open(if autoOn then autoMode else nil)
 	end,
+	leftColumn = function(bottom: number)
+		travelBar:place(bottom)
+		friendBadge:place(bottom + 90) -- sous le voyage rapide (84 de haut)
+	end,
 })
 
 -- Un mode choisi dans la fenêtre du mode Auto, ou nil : arrêté.

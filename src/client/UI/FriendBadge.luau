@@ -13,6 +13,8 @@ local Kit = require(script.Parent.Kit)
 export type FriendBadge = {
 	-- `names` : les amis présents ; `percent` : le bonus qu'ils donnent.
 	set: (self: FriendBadge, names: { string }, percent: number) -> (),
+	-- Le haut du bouton (il suit le voyage rapide quand la colonne de gauche grandit).
+	place: (self: FriendBadge, top: number) -> (),
 }
 
 local FriendBadge = {}
@@ -51,6 +53,10 @@ function FriendBadge.new(): FriendBadge
 			list.Size = UDim2.new(1, -16, 0, lines)
 			rule.Position = UDim2.fromOffset(8, 40 + lines)
 			listPanel.Size = UDim2.fromOffset(260, 88 + lines)
+		end,
+		place = function(_, top: number)
+			button.Position = UDim2.fromOffset(10, top)
+			listPanel.Position = UDim2.fromOffset(10, top + 48)
 		end,
 	}
 end
