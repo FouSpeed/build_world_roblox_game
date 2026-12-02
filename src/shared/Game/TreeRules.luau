@@ -186,7 +186,12 @@ end
 
 -- Achat d'une graine, plantable partout : au hasard (`seed` est un type de graine), ou,
 -- pour les joueurs sans tirage au sort, d'une rareté choisie (`seed` est une rareté).
-function TreeRules.buy(sim: Sim, seed: string): boolean
+-- `count` : 1 ou `LootConfig.Batch` graines, payées ensemble (toutes ou aucune).
+function TreeRules.buy(sim: Sim, seed: string, count: number?): boolean
+	local amount = count or 1
+	if amount ~= 1 and amount ~= LootConfig.Batch then
+		return false
+	end
 	local price: number? = nil
 	if sim.restricted then
 		price = if Loot.rank(seed) > 0 then Economy.directSeedPrice(seed, sim.data.bestPlanet) else nil
@@ -198,11 +203,15 @@ function TreeRules.buy(sim: Sim, seed: string): boolean
 		end
 		price = if tier then tier.SeedPrice else nil
 	end
-	if not price or not pay(sim, price) then
+	if not price or not pay(sim, price * amount) then
 		return false
 	end
-	TreeRules.addSeeds(sim.data, seed, 1)
-	SimCore.notice(sim, "notice.seedBought", { seed = seed })
+	TreeRules.addSeeds(sim.data, seed, amount)
+	if amount == 1 then
+		SimCore.notice(sim, "notice.seedBought", { seed = seed })
+	else
+		SimCore.notice(sim, "notice.seedsBought", { seed = seed, n = amount })
+	end
 	SimCore.emit(sim, { type = "seedBought", seed = seed }) -- la graine germe sur sa structure
 	SimCore.emit(sim, { type = "inventory" })
 	return true

@@ -1,6 +1,7 @@
 --!strict
--- Les structures des œufs et des graines sur l'île (phase 7) : leur panneau (nom, prix, chances,
--- garantie), l'invite pour ouvrir ou acheter, et les animations : l'œuf tourne, tremble puis
+-- Les structures des œufs et des graines sur l'île (phase 7) : leur nom et leur prix de loin,
+-- le panneau de près (StandPanel : chances, garantie, boutons), les touches E / R / T / F
+-- (invites sans bulle quand le panneau est là), et les animations : l'œuf tourne, tremble puis
 -- éclate à la couleur de la rareté ; la graine germe.
 
 local TweenService = game:GetService("TweenService")
@@ -15,6 +16,7 @@ local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
 local Shapes = require(script.Parent.Shapes)
+local StandPanel = require(script.Parent.StandPanel)
 
 export type StandView = {
 	-- Remet à jour les panneaux (prix, garantie, planète, joueur concerné ou non).
@@ -41,34 +43,32 @@ type Stand = {
 	seed: BasePart?,
 	ring: BasePart?,
 	ringBase: CFrame?,
+	board: BillboardGui?, -- le nom et le prix, vus de loin
+	panel: StandPanel.StandPanel?,
+	panelMode: boolean, -- le panneau remplace les bulles des invites
+	near: boolean, -- l'invite principale est montrée : le joueur est devant
+	prompts: { ProximityPrompt },
 	primary: ProximityPrompt?,
 	odds: ProximityPrompt?,
-	max: ProximityPrompt?,
-	auto: ProximityPrompt?,
+	batch: ProximityPrompt?,
+	third: ProximityPrompt?, -- Auto (œufs) ou Max (graines)
 	busy: boolean,
 }
 
--- Ce que font les invites : `open` (E) ouvrir ou acheter ; `odds` (F) toutes les chances ;
--- `buyMax` (R, graines) en acheter autant que possible ; `batch` (R, œufs) en ouvrir 3 ;
--- `auto` (T, œufs) ouvrir en automatique ; `left` : le joueur s'est éloigné de la structure.
+-- Ce que font les boutons et les touches : `open` (E) ouvrir ou acheter 1 ; `odds` (F, « ? »)
+-- toutes les chances ; `batch` (R) en ouvrir ou acheter `LootConfig.Batch` ; `buyMax`
+-- (T, graines) autant que possible ; `auto` (T, œufs) ouvrir en automatique ; `left` : le
+-- joueur s'est éloigné de la structure.
 export type Handlers = {
 	open: (kind: string, tier: string) -> (),
 	odds: (kind: string, tier: string) -> (),
 	buyMax: (kind: string, tier: string) -> (),
-	batch: (tier: string) -> (),
+	batch: (kind: string, tier: string) -> (),
 	auto: (tier: string) -> (),
 	left: (kind: string, tier: string) -> (),
 }
 
 local StandView = {}
-
-local function summary(outcomes: { Loot.Outcome }): string
-	local parts = {}
-	for _, outcome in outcomes do
-		table.insert(parts, `{Locale.text(`rarity.{outcome.rarity}`)} {Locale.percent(outcome.chance)}`)
-	end
-	return table.concat(parts, " · ")
-end
 
 local function addPrompt(parent: Instance, key: Enum.KeyCode, pad: Enum.KeyCode, row: number): ProximityPrompt
 	local prompt = Instance.new("ProximityPrompt")
@@ -82,6 +82,17 @@ local function addPrompt(parent: Instance, key: Enum.KeyCode, pad: Enum.KeyCode,
 	return prompt
 end
 
+-- Devant la structure, son panneau remplace le nom et le prix vus de loin.
+function StandView.showPanel(stand: Stand)
+	local shown = stand.panelMode and stand.near
+	if stand.panel then
+		stand.panel:setVisible(shown)
+	end
+	if stand.board then
+		stand.board.Enabled = not shown
+	end
+end
+
 function StandView.setup(handlers: Handlers): StandView
 	local island = workspace:WaitForChild("Island")
 	local stands: { Stand } = {}
@@ -93,10 +104,15 @@ function StandView.setup(handlers: Handlers): StandView
 			kind = config.Kind,
 			tier = config.Tier,
 			model = model,
+			panelMode = false,
+			near = false,
+			prompts = {},
 			busy = false,
 		}
 		local sign = model:WaitForChild("Sign") :: BasePart
-		stand.label = Shapes.sign(sign, "", 9, 90)
+		local label = Shapes.sign(sign, "", 9, 90)
+		stand.label = label
+		stand.board = label.Parent :: BillboardGui
 		local egg = model:FindFirstChild("Egg")
 		if egg and egg:IsA("BasePart") then
 			stand.egg, stand.eggBase = egg, egg.CFrame
@@ -111,47 +127,59 @@ function StandView.setup(handlers: Handlers): StandView
 		end
 
 		local counter = model:WaitForChild("Counter")
-		local primary = Instance.new("ProximityPrompt")
-		primary.MaxActivationDistance = GameConfig.Reach.Merchant
-		primary.RequiresLineOfSight = false
-		primary.HoldDuration = 0
-		primary.Parent = counter
-		primary.Triggered:Connect(function()
+		local primary = addPrompt(counter, Enum.KeyCode.E, Enum.KeyCode.ButtonX, 0)
+		local function open()
 			handlers.open(stand.kind, stand.tier)
+		end
+		primary.Triggered:Connect(open)
+		-- Le panneau suit l'invite principale : il apparaît devant la structure la plus proche.
+		primary.PromptShown:Connect(function()
+			stand.near = true
+			StandView.showPanel(stand)
 		end)
 		primary.PromptHidden:Connect(function()
+			stand.near = false
+			StandView.showPanel(stand)
 			handlers.left(stand.kind, stand.tier)
 		end)
 		stand.primary = primary
+		table.insert(stand.prompts, primary)
 		if config.Kind ~= "void" then
-			-- Une seconde invite, toujours là : toutes les chances avant d'acheter.
-			local more = addPrompt(counter, Enum.KeyCode.F, Enum.KeyCode.ButtonY, 1)
-			more.ActionText = Locale.text("prompt.odds")
-			more.Triggered:Connect(function()
+			-- F : toutes les chances (le « ? » du panneau).
+			local function odds()
 				handlers.odds(stand.kind, stand.tier)
-			end)
-			stand.odds = more
-			-- Une troisième : graines, autant que les pièces le permettent ; œufs, 3 d'un coup.
-			local max = addPrompt(counter, Enum.KeyCode.R, Enum.KeyCode.ButtonX, 2)
-			if config.Kind == "egg" then
-				max.ActionText = Locale.text("prompt.openBatch", { n = LootConfig.EggBatch })
-				max.Triggered:Connect(function()
-					handlers.batch(stand.tier)
-				end)
-				-- Une quatrième, œufs seulement : un œuf, il éclot, le suivant... (T de nouveau : arrêt).
-				local auto = addPrompt(counter, Enum.KeyCode.T, Enum.KeyCode.ButtonL1, 3)
-				auto.ActionText = Locale.text("prompt.autoOpen")
-				auto.Triggered:Connect(function()
-					handlers.auto(stand.tier)
-				end)
-				stand.auto = auto
-			else
-				max.ActionText = Locale.text("prompt.buyMax")
-				max.Triggered:Connect(function()
-					handlers.buyMax(stand.kind, stand.tier)
-				end)
 			end
-			stand.max = max
+			local more = addPrompt(counter, Enum.KeyCode.F, Enum.KeyCode.ButtonR1, 1)
+			more.ActionText = Locale.text("prompt.odds")
+			more.Triggered:Connect(odds)
+			stand.odds = more
+			-- R : `LootConfig.Batch` œufs ouverts ou graines achetées d'un coup.
+			local function batch()
+				handlers.batch(stand.kind, stand.tier)
+			end
+			local batchPrompt = addPrompt(counter, Enum.KeyCode.R, Enum.KeyCode.ButtonY, 2)
+			batchPrompt.ActionText = Locale.text(
+				if config.Kind == "egg" then "prompt.openBatch" else "prompt.buyBatch",
+				{ n = LootConfig.Batch }
+			)
+			batchPrompt.Triggered:Connect(batch)
+			stand.batch = batchPrompt
+			-- T : œufs, un œuf, il éclot, le suivant... (T de nouveau : arrêt) ; graines, le max.
+			local function third()
+				if config.Kind == "egg" then
+					handlers.auto(stand.tier)
+				else
+					handlers.buyMax(stand.kind, stand.tier)
+				end
+			end
+			local thirdPrompt = addPrompt(counter, Enum.KeyCode.T, Enum.KeyCode.ButtonL1, 3)
+			thirdPrompt.ActionText = Locale.text(if config.Kind == "egg" then "prompt.autoOpen" else "prompt.buyMax")
+			thirdPrompt.Triggered:Connect(third)
+			stand.third = thirdPrompt
+			table.insert(stand.prompts, more)
+			table.insert(stand.prompts, batchPrompt)
+			table.insert(stand.prompts, thirdPrompt)
+			stand.panel = StandPanel.new(sign, config.Kind, { one = open, batch = batch, third = third, odds = odds })
 		end
 		table.insert(stands, stand)
 	end
@@ -192,52 +220,60 @@ function StandView.setup(handlers: Handlers): StandView
 					table.insert(lines, Locale.text(key))
 					prompt.ObjectText = Locale.text(key)
 					prompt.ActionText = Locale.text("prompt.choose")
-				elseif tier and locked then
-					local name = Locale.text(if stand.kind == "egg" then `egg.{tier.Key}` else `seed.{tier.Key}`)
-					table.insert(lines, name)
-					table.insert(lines, Locale.text("stand.locked", { n = tier.Planet }))
-					table.insert(lines, Locale.text("stand.lockedHint", { n = tier.Planet }))
-					prompt.ObjectText = `{name} · {Locale.text("stand.locked", { n = tier.Planet })}`
-					prompt.ActionText = Locale.text(if stand.kind == "egg" then "prompt.open" else "button.buy")
 				elseif tier then
+					-- De loin : le nom et le prix (ou le cadenas) ; de près : le panneau.
 					local name = Locale.text(if stand.kind == "egg" then `egg.{tier.Key}` else `seed.{tier.Key}`)
 					local price = if stand.kind == "egg" then tier.EggPrice else tier.SeedPrice
+					local status = if locked
+						then Locale.text("stand.locked", { n = tier.Planet })
+						else Locale.text("price", { n = Locale.number(price) })
 					table.insert(lines, name)
-					table.insert(lines, Locale.text("price", { n = Locale.number(price) }))
-					if stand.kind == "egg" then
+					table.insert(lines, status)
+					local odds: { Loot.Outcome }
+					local info: string
+					if locked then
+						odds = Loot.rarityOutcomes(tier.Key)
+						info = Locale.text("stand.lockedHint", { n = tier.Planet })
+					elseif stand.kind == "egg" then
 						local opened = data.eggs[tier.Key] or 0
 						local guaranteed = Loot.isGuaranteed(opened)
 						local first = data.eggsTotal == 0
-						table.insert(lines, summary(Loot.rarityOutcomes(tier.Key, guaranteed, first)))
-						table.insert(
-							lines,
-							if first then Locale.text("shop.eggs.first")
-								elseif guaranteed
-								then Locale.text("shop.eggs.guaranteeNext", { rarity = Locale.text(`rarity.{tier.Guarantee}`) })
-								else Locale.text("shop.eggs.guarantee", {
-									rarity = Locale.text(`rarity.{tier.Guarantee}`),
-									n = Loot.untilGuaranteed(opened),
-								})
-						)
+						odds = Loot.rarityOutcomes(tier.Key, guaranteed, first)
+						info = if first then Locale.text("shop.eggs.first")
+							elseif guaranteed
+							then Locale.text("shop.eggs.guaranteeNext", { rarity = Locale.text(`rarity.{tier.Guarantee}`) })
+							else Locale.text("shop.eggs.guarantee", {
+								rarity = Locale.text(`rarity.{tier.Guarantee}`),
+								n = Loot.untilGuaranteed(opened),
+							})
 					else
-						table.insert(lines, summary(Loot.rarityOutcomes(tier.Key)))
-						table.insert(lines, Locale.text("stand.seedAnywhere"))
+						odds = Loot.rarityOutcomes(tier.Key)
+						info = Locale.text("stand.seedAnywhere")
 					end
-					prompt.ObjectText = `{name} · {Locale.text("price", { n = Locale.number(price) })}`
+					if stand.panel then
+						stand.panel:set({ title = `{name} · {status}`, odds = odds, info = info, locked = locked })
+					end
+					prompt.ObjectText = `{name} · {status}`
 					prompt.ActionText = Locale.text(if stand.kind == "egg" then "prompt.open" else "button.buy")
+				end
+				-- Le panneau partout, sauf la graine du vide et les achats directs (bulles habituelles).
+				stand.panelMode = stand.panel ~= nil and not restricted
+				for _, each in stand.prompts do
+					each.Style = if stand.panelMode then Enum.ProximityPromptStyle.Custom else Enum.ProximityPromptStyle.Default
 				end
 				if stand.odds then
 					stand.odds.Enabled = not restricted
 				end
-				if stand.max then
-					stand.max.Enabled = not restricted and not locked
+				if stand.batch then
+					stand.batch.Enabled = not restricted and not locked
 				end
-				if stand.auto then
-					stand.auto.Enabled = not restricted and not locked
+				if stand.third then
+					stand.third.Enabled = not restricted and not locked
 				end
 				if stand.label then
 					stand.label.Text = table.concat(lines, "\n")
 				end
+				StandView.showPanel(stand)
 			end
 		end,
 
@@ -263,8 +299,12 @@ function StandView.setup(handlers: Handlers): StandView
 
 		setAuto = function(_, tier: string?)
 			for _, stand in stands do
-				if stand.auto then
-					stand.auto.ActionText = Locale.text(if stand.tier == tier then "prompt.autoStop" else "prompt.autoOpen")
+				if stand.kind == "egg" and stand.third then
+					local running = stand.tier == tier
+					stand.third.ActionText = Locale.text(if running then "prompt.autoStop" else "prompt.autoOpen")
+					if stand.panel then
+						stand.panel:setAuto(running)
+					end
 				end
 			end
 		end,

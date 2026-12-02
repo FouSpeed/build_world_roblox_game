@@ -248,7 +248,7 @@ local function speciesRank(species: string): number
 	return if rarity then Loot.rank(rarity) else 0
 end
 
--- Ouvre `count` œufs (1 ou `LootConfig.EggBatch`), payés ensemble : tous ou aucun. Refusé aux
+-- Ouvre `count` œufs (1 ou `LootConfig.Batch`), payés ensemble : tous ou aucun. Refusé aux
 -- joueurs sans tirage au sort. Un seul événement : `species` est le plus rare, `all` la liste.
 function AnimalRules.buyEgg(sim: Sim, tierKey: string, count: number?): boolean
 	local amount = count or 1
@@ -260,7 +260,7 @@ function AnimalRules.buyEgg(sim: Sim, tierKey: string, count: number?): boolean
 	if
 		not tier
 		or sim.restricted
-		or (amount ~= 1 and amount ~= LootConfig.EggBatch)
+		or (amount ~= 1 and amount ~= LootConfig.Batch)
 		or not pay(sim, tier.EggPrice * amount)
 	then
 		return false

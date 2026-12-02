@@ -719,8 +719,8 @@ end
 
 -- Arbres et graines (voir TreeRules)
 
-function PlanetSim.buySeed(self: Sim, seed: string): boolean
-	return TreeRules.buy(self, seed)
+function PlanetSim.buySeed(self: Sim, seed: string, count: number?): boolean
+	return TreeRules.buy(self, seed, count)
 end
 
 function PlanetSim.plantSeed(self: Sim, seed: string, tile: number, playerUp: Vector3?): boolean

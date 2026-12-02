@@ -191,20 +191,20 @@ suite:test("un œuf coûte son prix, sans argent rien ne se passe", function()
 	return nil
 end)
 
-suite:test("R ouvre 3 œufs payés ensemble, un seul événement avec le plus rare", function()
+suite:test("x5 ouvre 5 œufs payés ensemble, un seul événement avec le plus rare", function()
 	local sim = Helpers.newSim(7)
 	local price = LootConfig.Tiers[1].EggPrice
-	local batch = LootConfig.EggBatch
+	local batch = LootConfig.Batch
 	sim.data.coins = price * batch - 1
-	check(not sim:buyEgg("simple", batch), "3 œufs sans assez de pièces")
+	check(not sim:buyEgg("simple", batch), "5 œufs sans assez de pièces")
 	check(sim.data.eggsTotal == 0 and sim.data.coins == price * batch - 1, "achat partiel")
 	check(not sim:buyEgg("simple", 2) and not sim:buyEgg("simple", 0), "nombre d'œufs libre")
 	sim:drain()
 	sim.data.coins = price * batch
-	check(sim:buyEgg("simple", batch), "3 œufs refusés")
+	check(sim:buyEgg("simple", batch), "5 œufs refusés")
 	check(sim.data.coins == 0 and sim.data.eggsTotal == batch and sim.data.eggs.simple == batch, "compte")
 	local events = hatched(sim)
-	check(#events == 1 and events[1].all and #events[1].all == batch, "un événement pour 3 œufs")
+	check(#events == 1 and events[1].all and #events[1].all == batch, "un événement pour 5 œufs")
 	local function rank(species: string): number
 		local _, rarity = Loot.parseSpecies(species)
 		return Loot.rank(rarity :: string)
@@ -217,17 +217,31 @@ suite:test("R ouvre 3 œufs payés ensemble, un seul événement avec le plus ra
 	return nil
 end)
 
+suite:test("x5 achète 5 graines payées ensemble", function()
+	local sim = Helpers.newSim(9)
+	local price = LootConfig.Tiers[1].SeedPrice
+	local batch = LootConfig.Batch
+	sim.data.coins = price * batch - 1
+	check(not sim:buySeed("simple", batch), "5 graines sans assez de pièces")
+	check((sim.data.seeds.simple or 0) == 0 and sim.data.coins == price * batch - 1, "achat partiel")
+	check(not sim:buySeed("simple", 2) and not sim:buySeed("simple", 0), "nombre de graines libre")
+	sim.data.coins = price * batch
+	check(sim:buySeed("simple", batch), "5 graines refusées")
+	check(sim.data.coins == 0 and sim.data.seeds.simple == batch, "compte")
+	return nil
+end)
+
 suite:test("pas d'œuf suivant avant que le précédent ait éclos", function()
 	local sim = Helpers.newSim(8)
 	sim.data.coins = 1e9
 	check(sim:openEggs("simple"), "premier œuf refusé")
-	check(not sim:openEggs("simple") and not sim:openEggs("golden", LootConfig.EggBatch), "œuf pendant l'éclosion")
+	check(not sim:openEggs("simple") and not sim:openEggs("golden", LootConfig.Batch), "œuf pendant l'éclosion")
 	check(sim.data.eggsTotal == 1, "œufs comptés pendant l'éclosion")
 	sim:step(LootConfig.HatchSeconds / 2)
 	check(not sim:openEggs("simple"), "éclosion trop courte")
 	sim:step(LootConfig.HatchSeconds / 2 + 0.01)
-	check(sim:openEggs("simple", LootConfig.EggBatch), "œuf refusé après l'éclosion")
-	check(sim.data.eggsTotal == 1 + LootConfig.EggBatch, "total")
+	check(sim:openEggs("simple", LootConfig.Batch), "œuf refusé après l'éclosion")
+	check(sim.data.eggsTotal == 1 + LootConfig.Batch, "total")
 	-- Sans pièces : refusé, et pas de délai pour rien.
 	sim.data.coins = 0
 	sim:step(LootConfig.HatchSeconds + 0.01)

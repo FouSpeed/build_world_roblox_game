@@ -1056,10 +1056,17 @@ local function buildPlanet(snapshot: any)
 						ClientState.send("buyMax", "buySeed", tier)
 					end
 				end,
-				batch = function(tier)
+				batch = function(kind, tier)
+					if ClientState.zone ~= "island" or ClientState.restricted then
+						return
+					end
 					stopActions()
-					setAutoEgg(nil)
-					openEggs(tier, LootConfig.EggBatch)
+					if kind == "egg" then
+						setAutoEgg(nil)
+						openEggs(tier, LootConfig.Batch)
+					else
+						ClientState.send("buySeed", tier, LootConfig.Batch)
+					end
 				end,
 				auto = function(tier)
 					stopActions()
@@ -1108,7 +1115,7 @@ local function noticeText(event: any, current: PlanetView.PlanetView?): string
 	if values and values.machine and current then
 		values = { name = Locale.machineName(values.machine, current.kind.Key) }
 	elseif values and values.seed then
-		values = { seed = Locale.text(`seed.{values.seed}`) }
+		values = { seed = Locale.text(`seed.{values.seed}`), n = values.n }
 	elseif values and values.pass then
 		values = { name = Locale.text(`store.{values.pass}.name`) }
 	elseif values and values.creature then
