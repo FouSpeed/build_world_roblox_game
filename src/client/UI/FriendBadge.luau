@@ -1,6 +1,7 @@
 --!strict
--- Le bonus d'amis à l'écran : « 👥 +20 % » sous le voyage rapide, toujours visible (« +0 % » sans
--- ami sur le serveur). Un appui montre qui est là et la règle du bonus.
+-- Le bonus d'amis : une petite pastille « Amis +20 % » dans la barre des bonus, en bas de
+-- l'écran, toujours visible (« +0 % » sans ami sur le serveur). Un appui montre au-dessus
+-- qui est là et la règle du bonus.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -8,32 +9,30 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
 local Locale = require(Shared.Locale)
 
+local BonusBar = require(script.Parent.BonusBar)
 local Kit = require(script.Parent.Kit)
+
+local PINK = Color3.fromRGB(255, 130, 190)
 
 export type FriendBadge = {
 	-- `names` : les amis présents ; `percent` : le bonus qu'ils donnent.
 	set: (self: FriendBadge, names: { string }, percent: number) -> (),
-	-- Le haut du bouton (il suit le voyage rapide quand la colonne de gauche grandit).
-	place: (self: FriendBadge, top: number) -> (),
 }
 
 local FriendBadge = {}
 
-function FriendBadge.new(): FriendBadge
-	local gui = Kit.screen("Friends", 1)
-	local root = Kit.root(gui)
-	local listPanel: Frame
-	local button = Kit.button(root, UDim2.fromOffset(190, 42), UDim2.fromOffset(10, 356), Color3.fromRGB(225, 95, 155), function()
+function FriendBadge.new(bar: BonusBar.BonusBar): FriendBadge
+	-- Au-dessus de la barre et des boutons du bas, au milieu.
+	local listPanel = Kit.frame(bar.root, UDim2.fromOffset(260, 150), UDim2.new(0.5, 0, 1, -46), Vector2.new(0.5, 1))
+	listPanel.Visible = false
+	bar:add("friends", 1, "friends", PINK, function()
 		listPanel.Visible = not listPanel.Visible
 	end)
-	button.TextSize = 24
-	button.Text = Locale.text("friends.badge", { n = 0 }) -- toujours visible, « +0 % » sans ami
+	bar:set("friends", Locale.text("friends.badge", { n = 0 }))
 
-	listPanel = Kit.frame(root, UDim2.fromOffset(260, 150), UDim2.fromOffset(10, 404))
-	listPanel.Visible = false
 	local title = Kit.label(listPanel, UDim2.new(1, -16, 0, 26), UDim2.fromOffset(8, 6), 20)
 	title.Text = Locale.text("friends.title")
-	title.TextColor3 = Color3.fromRGB(255, 170, 210)
+	title.TextColor3 = PINK
 	local list = Kit.label(listPanel, UDim2.new(1, -16, 0, 70), UDim2.fromOffset(8, 34), 20)
 	list.TextYAlignment = Enum.TextYAlignment.Top
 	list.Text = Locale.text("friends.none")
@@ -46,17 +45,13 @@ function FriendBadge.new(): FriendBadge
 
 	return {
 		set = function(_, names: { string }, percent: number)
-			button.Text = Locale.text("friends.badge", { n = percent })
+			bar:set("friends", Locale.text("friends.badge", { n = percent }))
 			list.Text = if #names > 0 then table.concat(names, "\n") else Locale.text("friends.none")
 			-- Une ligne par ami (jusqu'à 7 sur un serveur de 8), puis la règle.
 			local lines = math.max(1, #names) * 22
 			list.Size = UDim2.new(1, -16, 0, lines)
 			rule.Position = UDim2.fromOffset(8, 40 + lines)
 			listPanel.Size = UDim2.fromOffset(260, 88 + lines)
-		end,
-		place = function(_, top: number)
-			button.Position = UDim2.fromOffset(10, top)
-			listPanel.Position = UDim2.fromOffset(10, top + 48)
 		end,
 	}
 end

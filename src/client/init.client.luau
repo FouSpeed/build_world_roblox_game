@@ -61,6 +61,7 @@ local AutoMenu = require(script.UI.AutoMenu)
 local AutoUnlock = require(script.UI.AutoUnlock)
 local Card = require(script.UI.Card)
 local FriendBadge = require(script.UI.FriendBadge)
+local BonusBar = require(script.UI.BonusBar)
 local CometBanner = require(script.UI.CometBanner)
 local Hud = require(script.UI.Hud)
 local Panels = require(script.UI.Panels)
@@ -149,8 +150,10 @@ local cometBanner = CometBanner.new(function()
 	ClientState.send("goIsland")
 end)
 local cometsAsked = false
--- Bonus d'amis : les amis présents (le serveur les compte) et l'icône qui les montre.
-local friendBadge = FriendBadge.new()
+-- Les bonus en cours, en petit en bas de l'écran (amis, boost, pluie dorée, pass).
+local bonusBar = BonusBar.new()
+-- Bonus d'amis : les amis présents (le serveur les compte) et la pastille qui les montre.
+local friendBadge = FriendBadge.new(bonusBar)
 local friendCount = 0
 -- Voyage rapide entre l'île, l'observatoire et sa planète (le serveur vérifie et déplace).
 local travelBar = TravelBar.new(function(place: string)
@@ -287,7 +290,7 @@ local function autoWorld(floor: PlanetView.PlanetView, up: Vector3): Autopilot.W
 end
 
 local hud: Hud.Hud
-hud = Hud.new({
+hud = Hud.new(bonusBar, {
 	machines = function()
 		stopActions()
 		panels:openMachines()
@@ -341,7 +344,6 @@ hud = Hud.new({
 	end,
 	leftColumn = function(bottom: number)
 		travelBar:place(bottom)
-		friendBadge:place(bottom + 90) -- sous le voyage rapide (84 de haut)
 	end,
 })
 

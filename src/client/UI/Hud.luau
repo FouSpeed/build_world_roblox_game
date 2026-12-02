@@ -1,8 +1,8 @@
 --!strict
 -- Affichage permanent : ressources, progression de la planète, niveau, boutons d'action,
--- bouton de la boutique Robux et temps du boost, consigne du tutoriel et messages courts.
+-- bouton de la boutique Robux, consigne du tutoriel et messages courts ; les bonus en cours
+-- (boost, pluie dorée, pass) dans la barre du bas.
 
-local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -10,13 +10,30 @@ local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local Economy = require(Shared.Game.Economy)
 local Skills = require(Shared.Game.Skills)
+local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
+local BonusBar = require(script.Parent.BonusBar)
 local Kit = require(script.Parent.Kit)
+local Icons = require(script.Parent.Icons)
 local StorePage = require(script.Parent.Pages.StorePage)
 
 local NOTICE_SECONDS = 2.6
+local ROUND_SIZE = 56 -- tous les boutons ronds à nom, à gauche comme à droite
+local ROW_GAP = 26 -- entre deux rangées : la place du nom
+-- La grille sous les ressources (3 + 2 boutons, aussi large que le panneau), nom compris.
+local QUICK_HEIGHT = ROUND_SIZE * 2 + ROW_GAP + 28
+local SETTINGS_SIZE = 42 -- les paramètres : petit bouton sans nom, à côté des ressources
+
+-- Les pass, dans la barre des bonus quand le joueur les possède : icône et couleur.
+local PASS_CHIPS = {
+	{ key = "coins", icon = "coins", color = Color3.fromRGB(255, 205, 50) },
+	{ key = "animals", icon = "animals", color = Color3.fromRGB(200, 140, 250) },
+	{ key = "bigCreatures", icon = "bigCreatures", color = Color3.fromRGB(120, 215, 130) },
+	{ key = "pickup", icon = "pickup", color = Color3.fromRGB(255, 160, 60) },
+	{ key = "offline", icon = "offline", color = Color3.fromRGB(150, 190, 255) },
+}
 
 export type ContextButton = { text: string, color: Color3, run: () -> () }
 
@@ -71,26 +88,41 @@ export type Hud = {
 
 local Hud = {}
 
-function Hud.new(menus: Menus): Hud
+function Hud.new(bonus: BonusBar.BonusBar, menus: Menus): Hud
 	local gui = Kit.screen("Hud", 1)
 	local root = Kit.root(gui)
 
 	-- Ressources, en haut à gauche
 	local resources = Kit.frame(root, UDim2.fromOffset(190, 156), UDim2.fromOffset(10, 8))
-	local function resourceRow(index: number, color: Color3, nameKey: string): TextLabel
+	local function resourceRow(index: number, color: Color3, nameKey: string, icon: string): TextLabel
 		local y = 10 + (index - 1) * 48
-		local dot = Instance.new("Frame")
-		dot.Size = UDim2.fromOffset(26, 26)
-		dot.Position = UDim2.fromOffset(12, y + 8)
-		dot.BackgroundColor3 = color
-		dot.BorderSizePixel = 0
-		dot.Parent = resources
-		Kit.corner(dot, if index >= 3 then 5 else 13)
-		if index == 4 then
-			-- Un losange, pour la Poussière d'étoile.
-			dot.Size = UDim2.fromOffset(21, 21)
-			dot.Position = UDim2.fromOffset(15, y + 10)
-			dot.Rotation = 45
+		local dot: GuiObject
+		local image = Icons.image(icon)
+		if image then
+			-- L'icône blanche, teinte de la couleur de la ressource.
+			local picture = Instance.new("ImageLabel")
+			picture.Size = UDim2.fromOffset(36, 36)
+			picture.Position = UDim2.fromOffset(7, y + 3)
+			picture.BackgroundTransparency = 1
+			picture.Image = image
+			picture.ImageColor3 = color
+			picture.Parent = resources
+			dot = picture
+		else
+			-- En attendant l'image : un rond, un carré ou un losange de couleur.
+			local shape = Instance.new("Frame")
+			shape.Size = UDim2.fromOffset(26, 26)
+			shape.Position = UDim2.fromOffset(12, y + 8)
+			shape.BackgroundColor3 = color
+			shape.BorderSizePixel = 0
+			shape.Parent = resources
+			Kit.corner(shape, if index >= 3 then 5 else 13)
+			if index == 4 then
+				shape.Size = UDim2.fromOffset(21, 21)
+				shape.Position = UDim2.fromOffset(15, y + 10)
+				shape.Rotation = 45
+			end
+			dot = shape
 		end
 		local name = Kit.label(resources, UDim2.fromOffset(130, 17), UDim2.fromOffset(48, y), 16)
 		name.TextXAlignment = Enum.TextXAlignment.Left
@@ -103,53 +135,47 @@ function Hud.new(menus: Menus): Hud
 		end
 		return value
 	end
-	local coins = resourceRow(1, Kit.Colors.Coins, "hud.coins")
-	local leaves = resourceRow(2, Kit.Colors.Leaves, "hud.leaves")
-	local blocks = resourceRow(3, Kit.Colors.Blocks, "hud.blocks")
+	local coins = resourceRow(1, Kit.Colors.Coins, "hud.coins", "coins")
+	local leaves = resourceRow(2, Kit.Colors.Leaves, "hud.leaves", "leaves")
+	local blocks = resourceRow(3, Kit.Colors.Blocks, "hud.blocks", "blocks")
 	-- La Poussière d'étoile : une quatrième ligne, dès qu'on en a gagné.
-	local stardust = resourceRow(4, Kit.Colors.Stardust, "hud.stardust")
-	-- Les statistiques : un petit bouton à droite des ressources.
-	local statsButton = Kit.button(root, UDim2.fromOffset(46, 46), UDim2.fromOffset(206, 8), Kit.Colors.Blue, menus.stats)
-	statsButton.Text = "📊"
-	statsButton.TextSize = 24
-	-- Le cadeau du jour, puis le carnet, sous les statistiques : un bouton bat tant que quelque
-	-- chose y attend le joueur.
-	local function smallButton(y: number, text: string, color: Color3, run: () -> ()): (TextButton, (on: boolean) -> ())
-		local button = Kit.button(root, UDim2.fromOffset(46, 46), UDim2.fromOffset(206, y), color, run)
-		button.Text = text
-		button.TextSize = 24
-		local scale = button:FindFirstChild("Press") :: UIScale -- voir Kit.button
-		local pulse = TweenService:Create(
-			scale,
-			TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-			{ Scale = 1.15 }
-		)
-		return button, function(on: boolean)
-			if on then
-				if pulse.PlaybackState ~= Enum.PlaybackState.Playing then
-					pulse:Play()
-				end
-			else
-				pulse:Cancel()
-				scale.Scale = 1
-			end
-		end
-	end
-	local dailyButton, dailyPulse = smallButton(60, "🎁", Kit.Colors.Green, menus.daily)
-	local bookButton, bookPulse = smallButton(112, "📖", Kit.Colors.Blue, menus.book)
+	local stardust = resourceRow(4, Kit.Colors.Stardust, "hud.stardust", "stardust")
 	local stardustShown = false
 
-	-- La boutique Robux, sous les ressources, et à côté le bouton du mode Auto ; dessous, le
-	-- temps de boost qui reste.
-	local store = Kit.button(root, UDim2.fromOffset(104, 46), UDim2.fromOffset(10, 172), Color3.fromRGB(225, 160, 30), menus.store)
-	store.Text = Locale.text("store.button")
-	store.TextSize = 20
-	local autoButton = Kit.button(root, UDim2.fromOffset(80, 46), UDim2.fromOffset(120, 172), Kit.Colors.Grey, menus.auto)
-	autoButton.TextSize = 19
-	autoButton.Text = Locale.text("auto.locked")
-	local boostPanel = Kit.frame(root, UDim2.fromOffset(190, 36), UDim2.fromOffset(10, 224))
-	-- La créature recherchée, sous le boost.
-	local wantedPanel = Kit.frame(root, UDim2.fromOffset(190, 36), UDim2.fromOffset(10, 224))
+	-- Sous les ressources, une grille de boutons ronds (3 puis 2), aussi large que le panneau :
+	-- boutique, mode Auto, cadeau du jour, carnet et statistiques. Un bouton caché ne laisse pas
+	-- de trou ; un bouton bat tant que quelque chose y attend le joueur.
+	local quick = Instance.new("Frame")
+	quick.Size = UDim2.fromOffset(190, QUICK_HEIGHT)
+	quick.Position = UDim2.fromOffset(10, 172)
+	quick.BackgroundTransparency = 1
+	quick.Parent = root
+	local quickLayout = Instance.new("UIGridLayout")
+	quickLayout.CellSize = UDim2.fromOffset(ROUND_SIZE, ROUND_SIZE)
+	quickLayout.CellPadding = UDim2.fromOffset((190 - ROUND_SIZE * 3) / 2, ROW_GAP)
+	quickLayout.FillDirectionMaxCells = 3
+	quickLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	quickLayout.Parent = quick
+	local function quickButton(order: number, icon: string, nameKey: string, color: Color3, run: () -> ()): Kit.RoundButton
+		local made = Kit.roundButton(quick, ROUND_SIZE, icon, Locale.text(nameKey), color, run)
+		made.button.LayoutOrder = order
+		return made
+	end
+	quickButton(1, "store", "store.button", Color3.fromRGB(225, 160, 30), menus.store)
+	local autoButton = quickButton(2, "auto_locked", "button.auto", Kit.Colors.Grey, menus.auto)
+	local dailyButton = quickButton(3, "daily", "button.daily", Kit.Colors.Green, menus.daily)
+	local bookButton = quickButton(4, "book", "button.book", Kit.Colors.Blue, menus.book)
+	quickButton(5, "stats", "button.stats", Kit.Colors.Blue, menus.stats)
+	local dailyPulse = Kit.pulse(dailyButton.button, 1.15)
+	local bookPulse = Kit.pulse(bookButton.button, 1.15)
+
+	-- Les bonus en cours vont dans la barre du bas : le boost, la pluie dorée du serveur, puis
+	-- les pass achetés (plus bas) ; le bonus d'amis y est déjà (voir FriendBadge).
+	bonus:add("boost", 2, "boost", Kit.Colors.Coins)
+	bonus:add("goldRain", 3, "goldRain", Color3.fromRGB(255, 205, 50))
+
+	-- Sous les boutons, la créature recherchée.
+	local wantedPanel = Kit.frame(root, UDim2.fromOffset(190, 36), UDim2.fromOffset(10, 172 + QUICK_HEIGHT))
 	wantedPanel.BackgroundColor3 = Color3.fromRGB(60, 120, 70)
 	wantedPanel.Visible = false
 	local wantedText = Kit.label(wantedPanel, UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), 20)
@@ -157,13 +183,11 @@ function Hud.new(menus: Menus): Hud
 	local wantedLimit = Instance.new("UITextSizeConstraint")
 	wantedLimit.MaxTextSize = 20
 	wantedLimit.Parent = wantedText
-	-- Boost et créature recherchée s'empilent sous la boutique ; ce qui suit se range dessous.
+	-- Ce qui suit la créature recherchée (le voyage rapide) se range dessous.
 	local lastBottom = -1
+	local wantedTop = 172 + QUICK_HEIGHT
 	local function placeWanted()
-		local y = boostPanel.Position.Y.Offset
-		if boostPanel.Visible then
-			y += 42
-		end
+		local y = wantedTop
 		wantedPanel.Position = UDim2.fromOffset(10, y)
 		if wantedPanel.Visible then
 			y += 42
@@ -177,9 +201,8 @@ function Hud.new(menus: Menus): Hud
 		stardustShown = shown
 		local extra = if shown then 48 else 0
 		resources.Size = UDim2.fromOffset(190, 156 + extra)
-		store.Position = UDim2.fromOffset(10, 172 + extra)
-		autoButton.Position = UDim2.fromOffset(120, 172 + extra)
-		boostPanel.Position = UDim2.fromOffset(10, 224 + extra)
+		quick.Position = UDim2.fromOffset(10, 172 + extra)
+		wantedTop = 172 + QUICK_HEIGHT + extra
 		placeWanted()
 		for _, child in resources:GetChildren() do
 			if child:GetAttribute("Row") == 4 then
@@ -201,9 +224,6 @@ function Hud.new(menus: Menus): Hud
 			Kit.jump(label)
 		end
 	end
-	boostPanel.Visible = false
-	local boostText = Kit.label(boostPanel, UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), 22)
-	boostText.TextColor3 = Kit.Colors.Coins
 
 	-- Progression de la planète et niveau, en haut au centre
 	local progressPanel = Kit.frame(root, UDim2.fromOffset(330, 88), UDim2.new(0.5, 0, 0, 8), Vector2.new(0.5, 0))
@@ -227,10 +247,19 @@ function Hud.new(menus: Menus): Hud
 	perkLimit.MaxTextSize = 18
 	perkLimit.Parent = perkText
 
-	local hintPanel = Kit.frame(root, UDim2.fromOffset(380, 50), UDim2.new(0.5, 0, 0, 104), Vector2.new(0.5, 0))
+	-- La consigne du tutoriel : un bandeau compact, pour laisser voir la planète ; un texte long
+	-- rétrécit.
+	local hintPanel = Kit.frame(root, UDim2.fromOffset(310, 40), UDim2.new(0.5, 0, 0, 102), Vector2.new(0.5, 0))
 	hintPanel.BackgroundColor3 = Kit.Colors.Orange
+	hintPanel.BackgroundTransparency = 0.08
 	hintPanel.Visible = false
-	local hintText = Kit.label(hintPanel, UDim2.new(1, -16, 1, -4), UDim2.fromOffset(8, 2), 21)
+	local hintCorner = hintPanel:FindFirstChildOfClass("UICorner") :: UICorner
+	hintCorner.CornerRadius = UDim.new(0.5, 0)
+	local hintText = Kit.label(hintPanel, UDim2.new(1, -20, 1, -6), UDim2.fromOffset(10, 3), 19)
+	hintText.TextScaled = true
+	local hintLimit = Instance.new("UITextSizeConstraint")
+	hintLimit.MaxTextSize = 19
+	hintLimit.Parent = hintText
 
 	local noticeText = Kit.label(root, UDim2.fromOffset(520, 60), UDim2.new(0.5, -260, 0.33, 0), 28)
 	local noticeStroke = Instance.new("UIStroke")
@@ -238,44 +267,67 @@ function Hud.new(menus: Menus): Hud
 	noticeStroke.Color = Kit.Colors.Panel
 	noticeStroke.Parent = noticeText
 	local noticeToken = 0
+	local function showNotice(text: string)
+		noticeToken += 1
+		local mine = noticeToken
+		noticeText.Text = text
+		noticeText.TextTransparency = 0
+		noticeStroke.Transparency = 0
+		task.delay(NOTICE_SECONDS, function()
+			if mine == noticeToken then
+				noticeText.Text = ""
+			end
+		end)
+	end
 
-	-- Boutons à droite, au-dessus du bouton de saut ; ceux qui sont cachés ne laissent pas
-	-- de trou.
+	-- Les pass, dans la barre des bonus : leur seule icône ; un appui rappelle leur nom.
+	for index, pass in PASS_CHIPS do
+		bonus:add(pass.key, 3 + index, pass.icon, pass.color, function()
+			showNotice(Locale.text(`bonus.{pass.key}`))
+		end)
+	end
+
+	-- Les menus du jeu, à droite : des boutons ronds sur deux colonnes, centrés en hauteur (sous
+	-- la liste des joueurs de Roblox, au-dessus du bouton de saut). Ceux qui sont cachés ne
+	-- laissent pas de trou.
 	local side = Instance.new("Frame")
-	side.Size = UDim2.fromOffset(150, 256)
-	-- Même avec quatre boutons, un petit téléphone les garde au-dessus du saut.
-	side.Position = UDim2.new(1, -160, 0, 56)
+	side.Size = UDim2.fromOffset(ROUND_SIZE * 2 + 18, ROUND_SIZE * 3 + 3 * ROW_GAP)
+	side.AnchorPoint = Vector2.new(1, 0.5)
+	side.Position = UDim2.new(1, -14, 0.5, -24)
 	side.BackgroundTransparency = 1
 	side.Parent = root
-	local sideLayout = Instance.new("UIListLayout")
-	sideLayout.Padding = UDim.new(0, 6)
+	local sideLayout = Instance.new("UIGridLayout")
+	sideLayout.CellSize = UDim2.fromOffset(ROUND_SIZE, ROUND_SIZE)
+	sideLayout.CellPadding = UDim2.fromOffset(18, ROW_GAP)
+	sideLayout.FillDirectionMaxCells = 2
+	sideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	sideLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	sideLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	sideLayout.Parent = side
 
-	local sideButtonList: { [string]: TextButton } = {}
-	local pulses: { [string]: { scale: UIScale, tween: Tween } } = {}
-	local function sideButton(order: number, name: string, color: Color3, run: () -> ())
-		local button = Kit.button(side, UDim2.fromOffset(150, 46), UDim2.new(), color, run)
-		button.LayoutOrder = order
-		button.Text = Locale.text(`button.{name}`)
-		button.TextSize = 22
-		button.Visible = false
-		local scale = button:FindFirstChild("Press") :: UIScale -- voir Kit.button
-		local tween = TweenService:Create(
-			scale,
-			TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-			{ Scale = 1.12 }
-		)
-		sideButtonList[name] = button
-		pulses[name] = { scale = scale, tween = tween }
+	local sideButtonList: { [string]: Kit.RoundButton } = {}
+	local pulses: { [string]: (on: boolean) -> () } = {}
+	local function sideButton(order: number, name: string, icon: string, color: Color3, run: () -> ()): Kit.RoundButton
+		local made = Kit.roundButton(side, ROUND_SIZE, icon, Locale.text(`button.{name}`), color, run)
+		made.button.LayoutOrder = order
+		made.button.Visible = false
+		sideButtonList[name] = made
+		pulses[name] = Kit.pulse(made.button, 1.12)
+		return made
 	end
-	sideButton(1, "machines", Kit.Colors.Blue, menus.machines)
-	sideButton(2, "trees", Kit.Colors.Green, menus.trees)
-	sideButton(3, "animals", Color3.fromRGB(170, 100, 220), menus.animals)
-	sideButton(4, "skills", Color3.fromRGB(35, 170, 175), menus.skills)
-	sideButton(5, "rebirth", Kit.Colors.Orange, menus.rebirth)
-	sideButton(6, "settings", Color3.fromRGB(225, 95, 155), menus.settings)
-	sideButton(7, "reborn", Color3.fromRGB(235, 180, 30), menus.reborn)
+	sideButton(1, "machines", "machines", Kit.Colors.Blue, menus.machines)
+	sideButton(2, "trees", "trees", Kit.Colors.Green, menus.trees)
+	sideButton(3, "animals", "animals", Color3.fromRGB(170, 100, 220), menus.animals)
+	sideButton(4, "skills", "skills", Color3.fromRGB(35, 170, 175), menus.skills)
+	sideButton(5, "rebirth", "rebirth", Kit.Colors.Orange, menus.rebirth)
+	sideButton(6, "reborn", "reborn", Color3.fromRGB(235, 180, 30), menus.reborn)
+	-- Les paramètres servent rarement : un petit bouton sans nom, en haut à côté des ressources.
+	local settings = sideButton(7, "settings", "settings", Kit.Colors.PanelLight, menus.settings)
+	settings.button.Parent = root
+	settings.button.Size = UDim2.fromOffset(SETTINGS_SIZE, SETTINGS_SIZE)
+	settings.button.Position = UDim2.fromOffset(206, 8)
+	settings.icon.TextSize = 24
+	settings.name.Visible = false
 
 	-- Boutons contextuels, en bas au centre, entre le joystick et le saut
 	local actions: { () -> () } = {}
@@ -298,19 +350,17 @@ function Hud.new(menus: Menus): Hud
 			if not kind then
 				return
 			end
-			-- Le boost du joueur et la pluie dorée du serveur partagent le même panneau.
+			-- Les bonus en cours, dans la barre du bas : le temps qui reste au boost du joueur et
+			-- à la pluie dorée du serveur, puis les pass qu'il possède.
 			local rain = StorePage.rainLeft()
-			boostPanel.Visible = data.boost > 0 or rain > 0
-			placeWanted()
-			local parts = {}
-			if data.boost > 0 then
-				table.insert(parts, Locale.text("store.boost.hud", { time = StorePage.boostTime(data.boost) }))
-			end
-			if rain > 0 then
-				table.insert(parts, Locale.text("store.goldRain.hud", { time = StorePage.boostTime(rain) }))
-			end
-			if #parts > 0 then
-				boostText.Text = table.concat(parts, "  ")
+			bonus:set("boost", if data.boost > 0
+				then Locale.text("store.boost.hud", { time = StorePage.boostTime(data.boost) })
+				else nil)
+			bonus:set("goldRain", if rain > 0
+				then Locale.text("store.goldRain.hud", { time = StorePage.boostTime(rain) })
+				else nil)
+			for _, pass in PASS_CHIPS do
+				bonus:set(pass.key, if Store.owns(data, pass.key) then "" else nil)
 			end
 			coins.Text = Locale.number(data.coins)
 			count(coins, data.coins)
@@ -360,31 +410,22 @@ function Hud.new(menus: Menus): Hud
 			local perk = if guest then nil else Locale.perkLine(if visit then visit.planet else data.planet)
 			perkText.Text = perk or ""
 			progressPanel.Size = UDim2.fromOffset(330, if perk then 114 else 88)
-			hintPanel.Position = UDim2.new(0.5, 0, 0, if perk then 130 else 104)
+			hintPanel.Position = UDim2.new(0.5, 0, 0, if perk then 128 else 102)
 			local level, current, needed = Economy.level(data.xp)
 			levelText.Text = Locale.text("hud.level", { n = level })
 			setXp(current / needed)
 			-- Les cristaux restent un bonus caché : seul le nombre de rebirths se voit.
 			crystalText.Text = if data.reborn > 0 then Locale.text("hud.reborn", { n = data.reborn }) else ""
-			-- Le nombre de points à dépenser reste visible sur le bouton.
+			-- Le nombre de points à dépenser reste visible : une pastille sur le bouton.
 			local points = Skills.points(data)
-			sideButtonList.skills.Text = if points > 0
-				then `{Locale.text("button.skills")} ({points})`
-				else Locale.text("button.skills")
-			sideButtonList.skills.TextSize = if points > 0 then 18 else 20
+			local badge = sideButtonList.skills.badge
+			badge.Visible = points > 0
+			badge.Text = if points > 99 then "99+" else tostring(points)
+			badge.Size = UDim2.fromOffset(if points > 9 then 34 else 24, 24)
 		end,
 
 		notice = function(_, text: string)
-			noticeToken += 1
-			local mine = noticeToken
-			noticeText.Text = text
-			noticeText.TextTransparency = 0
-			noticeStroke.Transparency = 0
-			task.delay(NOTICE_SECONDS, function()
-				if mine == noticeToken then
-					noticeText.Text = ""
-				end
-			end)
+			showNotice(text)
 		end,
 
 		hint = function(_, text: string?)
@@ -401,13 +442,13 @@ function Hud.new(menus: Menus): Hud
 					button.BackgroundColor3 = entry.color
 					actions[index] = entry.run
 					local offset = if #buttons > 1 then (index - 1.5) * 222 else 0
-					button.Position = UDim2.new(0.5, offset, 1, -14)
+					button.Position = UDim2.new(0.5, offset, 1, -46) -- au-dessus de la barre des bonus
 				end
 			end
 		end,
 
 		rebirthLabel = function(_, text: string)
-			sideButtonList.rebirth.Text = text
+			sideButtonList.rebirth.name.Text = text
 		end,
 
 		wanted = function(_, text: string?)
@@ -421,43 +462,40 @@ function Hud.new(menus: Menus): Hud
 		end,
 
 		auto = function(_, state: string?)
-			autoButton.Visible = state ~= nil
+			-- Verrouillé : un cadenas sur fond gris ; en marche : le robot sur fond vert.
+			autoButton.button.Visible = state ~= nil
 			if state then
-				autoButton.Text = Locale.text(`auto.{state}`)
-				autoButton.BackgroundColor3 = if state == "on" then Kit.Colors.Green
+				autoButton.setIcon(if state == "locked" then "auto_locked" else "auto")
+				autoButton.button.BackgroundColor3 = if state == "on" then Kit.Colors.Green
 					elseif state == "off" then Kit.Colors.Blue
 					else Kit.Colors.Grey
 			end
 		end,
 
 		daily = function(_, state: string?)
-			dailyButton.Visible = state ~= nil
-			dailyButton.BackgroundColor3 = if state == "ready" then Kit.Colors.Green else Kit.Colors.Blue
+			dailyButton.button.Visible = state ~= nil
+			dailyButton.button.BackgroundColor3 = if state == "ready" then Kit.Colors.Green else Kit.Colors.Blue
 			dailyPulse(state == "ready")
 		end,
 
 		book = function(_, ready: boolean)
-			bookButton.BackgroundColor3 = if ready then Kit.Colors.Green else Kit.Colors.Blue
+			bookButton.button.BackgroundColor3 = if ready then Kit.Colors.Green else Kit.Colors.Blue
 			bookPulse(ready)
 		end,
 
 		sideButtons = function(_, shown: SideButtons)
-			sideButtonList.machines.Visible = shown.planet and shown.machines
-			sideButtonList.trees.Visible = shown.planet
-			sideButtonList.animals.Visible = shown.animals
-			sideButtonList.skills.Visible = shown.skills
-			sideButtonList.rebirth.Visible = shown.rebirth
-			sideButtonList.reborn.Visible = shown.reborn
-			sideButtonList.settings.Visible = shown.settings
-			for name, pulse in pulses do
-				if shown.highlight == name and sideButtonList[name].Visible then
-					if pulse.tween.PlaybackState ~= Enum.PlaybackState.Playing then
-						pulse.tween:Play()
-					end
-				else
-					pulse.tween:Cancel()
-					pulse.scale.Scale = 1
-				end
+			local visible: { [string]: boolean } = {
+				machines = shown.planet and shown.machines,
+				trees = shown.planet,
+				animals = shown.animals,
+				skills = shown.skills,
+				rebirth = shown.rebirth,
+				reborn = shown.reborn,
+				settings = shown.settings,
+			}
+			for name, made in sideButtonList do
+				made.button.Visible = visible[name] == true
+				pulses[name](shown.highlight == name and made.button.Visible)
 			end
 		end,
 	}
