@@ -6,24 +6,25 @@
 local Icons = {}
 
 -- Numéros des images sur Roblox (Creator Store, type Image).
+-- Envoyées le 02/12/2026, toutes acceptées.
 Icons.ids = {
-	store = 0,
-	auto = 0,
-	auto_locked = 0,
-	daily = 0,
-	book = 0,
-	stats = 0,
-	machines = 0,
-	trees = 0,
-	animals = 0,
-	skills = 0,
-	rebirth = 0,
-	reborn = 0,
-	settings = 0,
-	coins = 0,
-	leaves = 0,
-	blocks = 0,
-	stardust = 0,
+	store = 71973889071473,
+	auto = 117672773943754,
+	auto_locked = 103955690719928,
+	daily = 80910744485375,
+	book = 133241319907856,
+	stats = 81922309932962,
+	machines = 134127460431345,
+	trees = 98074691194939,
+	animals = 115196120572177,
+	skills = 134930565394960,
+	rebirth = 108062286690639,
+	reborn = 111999542891599,
+	settings = 127358522834758,
+	coins = 118923806262415,
+	leaves = 103094300898958,
+	blocks = 132961256079939,
+	stardust = 97296855769443,
 } :: { [string]: number }
 
 Icons.emoji = {
