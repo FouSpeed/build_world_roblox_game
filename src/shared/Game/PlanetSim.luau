@@ -728,6 +728,17 @@ function PlanetSim.setAutoSwap(self: Sim, on: boolean)
 	SimCore.emit(self, { type = "inventory" })
 end
 
+-- Les statistiques demandées par le menu 📊 : ce que le client ne reçoit pas d'habitude.
+function PlanetSim.askStats(self: Sim)
+	local data = self.data
+	SimCore.emit(self, {
+		type = "stats",
+		playTime = math.floor(data.playTime),
+		catches = data.creatureCatches,
+		biggest = data.creatureBiggest,
+	})
+end
+
 -- Réglage : qualité de l'affichage pour un type d'appareil (voir Quality).
 function PlanetSim.setQuality(self: Sim, device: any, level: any): boolean
 	if not Quality.choose(self.data.quality, device, level) then

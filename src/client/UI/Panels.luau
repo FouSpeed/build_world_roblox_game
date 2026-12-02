@@ -45,6 +45,8 @@ export type Panels = {
 	openSkills: (self: Panels) -> (),
 	openSettings: (self: Panels) -> (),
 	openStats: (self: Panels) -> (),
+	-- La réponse du serveur aux statistiques demandées : la fenêtre se met à jour.
+	statsArrived: (self: Panels, stats: any) -> (),
 	-- Plus de place pour les arbres : planter quand même cette graine ?
 	openPlantExtra: (self: Panels, seed: string) -> (),
 	-- L'arbre tiré est plus rare que le plus faible : les échanger ?
@@ -260,7 +262,15 @@ function Panels.new(actions: Actions): Panels
 			open("settings")
 		end,
 		openStats = function(_)
+			StatsPage.set(nil)
+			ClientState.send("askStats")
 			open("stats")
+		end,
+		statsArrived = function(_, stats: any)
+			StatsPage.set(stats)
+			if opened == "stats" then
+				show()
+			end
 		end,
 		openStore = function(_, tab: string?)
 			storeTab = tab or storeTab

@@ -839,6 +839,9 @@ function PlayerSession.new(
 				sim:answerSwap(accept)
 			end
 		end,
+		askStats = function()
+			sim:askStats()
+		end,
 		setAutoSwap = function(on)
 			if type(on) == "boolean" then
 				sim:setAutoSwap(on)

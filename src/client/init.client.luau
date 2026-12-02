@@ -1324,6 +1324,8 @@ ClientState.connect({
 			end
 		elseif event.type == "wanted" then
 			showWanted(event.wanted)
+		elseif event.type == "stats" then
+			panels:statsArrived(event)
 		elseif event.type == "wantedDone" then
 			Audio.play("rare") -- la créature recherchée : toutes attrapées
 		elseif event.type == "swapOffer" then

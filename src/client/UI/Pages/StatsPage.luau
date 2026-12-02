@@ -15,13 +15,23 @@ local Window = require(script.Parent.Parent.Window)
 
 local StatsPage = {}
 
+-- Ce que le serveur a envoyé à la demande (temps de jeu, captures, plus grosses) ; nil tant que la
+-- réponse n'est pas arrivée.
+local received: { playTime: number, catches: { [string]: number }, biggest: { [string]: number } }? = nil
+
+function StatsPage.set(stats: any?)
+	received = stats
+end
+
 local function capitalized(text: string): string
 	return string.upper(string.sub(text, 1, 1)) .. string.sub(text, 2)
 end
 
 function StatsPage.page(): Window.Page
 	local data = ClientState.data
+	local stats = received
 	local rows: { Window.Row } = {}
+	local waiting = Locale.text("stats.loading")
 	local function line(key: string, value: string)
 		table.insert(rows, { key = key, title = Locale.text(`stats.{key}`), value = value })
 	end
@@ -32,12 +42,13 @@ function StatsPage.page(): Window.Page
 	line("level", Locale.number((Economy.level(data.xp))))
 	line("launches", Locale.number(data.rebirths))
 	line("reborn", Locale.number(data.reborn))
-	line("playTime", Locale.duration(data.playTime))
+	line("playTime", if stats then Locale.duration(stats.playTime) else waiting)
 	line("eggs", Locale.number(data.eggsTotal))
 	line("stardust", Locale.number(data.stardust))
 
 	-- Les créatures : total, rares, puis sorte par sorte.
-	local catches = data.creatureCatches
+	local catches = if stats then stats.catches else {}
+	local biggestOf = if stats then stats.biggest else {}
 	local total, golden, rainbow = 0, 0, 0
 	for key, count in catches do
 		local variant = string.match(key, "/(%w+)$")
@@ -50,12 +61,12 @@ function StatsPage.page(): Window.Page
 		end
 	end
 	table.insert(rows, { key = "creaturesTitle", title = Locale.text("stats.creatures") })
-	line("caught", Locale.number(total))
-	line("golden", Locale.number(golden))
-	line("rainbow", Locale.number(rainbow))
+	line("caught", if stats then Locale.number(total) else waiting)
+	line("golden", if stats then Locale.number(golden) else waiting)
+	line("rainbow", if stats then Locale.number(rainbow) else waiting)
 	for _, species in CreatureConfig.All do
 		local count = catches[species] or 0
-		local biggest = data.creatureBiggest[species]
+		local biggest = biggestOf[species]
 		table.insert(rows, {
 			key = `species.{species}`,
 			title = capitalized(Locale.text(`creature.{species}`)),
