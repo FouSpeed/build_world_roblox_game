@@ -8,3 +8,6 @@ sourcemap.json
 
 # Outils installés localement
 tools/
+
+# Cache de Python (scripts Blender)
+__pycache__/

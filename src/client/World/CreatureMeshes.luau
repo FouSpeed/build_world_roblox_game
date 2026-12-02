@@ -1,17 +1,17 @@
 --!strict
--- Chantier 9 : les créatures faites par Blender, rangées par le serveur dans
--- ReplicatedStorage.CreatureMeshes (voir CreatureMeshLoader). Le modèle n'a pas de couleurs :
--- chaque pièce a un rôle ("Body", "Wing_R"...) qui dit ici sa couleur, sa lueur et si elle se
--- peint (variantes dorée et arc-en-ciel). Les ailes ("Wing_R", "Wing_L_Spots"...) battent.
+-- Chantier 9 : les créatures faites par Blender (famille "Creatures" de MeshConfig). Chaque
+-- pièce a un rôle qui dit ici sa couleur, sa lueur et si elle se peint (variantes dorée et
+-- arc-en-ciel). Les ailes ("Wing_R", "Wing_L_Spots"...) battent.
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local MeshKit = require(script.Parent.MeshKit)
 
 local CreatureMeshes = {}
 
+type Style = MeshKit.Style
+
+local FOLDER = "CreatureMeshes"
 local DARK = Color3.fromRGB(40, 30, 45)
 local WHITE = Color3.fromRGB(255, 255, 255)
-
-type Style = { color: Color3, paint: boolean?, neon: boolean?, transparency: number? }
 
 local function paint(r: number, g: number, b: number, extra: { neon: boolean?, transparency: number? }?): Style
 	return {
@@ -60,36 +60,26 @@ function CreatureMeshes.build(
 	wings: { { part: BasePart, base: CFrame, side: number } },
 	painted: { BasePart }
 ): boolean
-	local folder = ReplicatedStorage:FindFirstChild("CreatureMeshes")
-	local template = folder and folder:FindFirstChild(kind)
+	local template = MeshKit.template(FOLDER, kind)
 	if not template then
 		return false
 	end
 	local styles = STYLES[kind] or {}
-	for _, source in template:GetChildren() do
-		if not source:IsA("BasePart") then
-			continue
-		end
-		local part = source:Clone()
-		local role = string.gsub(part.Name, "_[RL]", "")
-		local style = styles[role] or COMMON[role] or COMMON.Dark
-		part.Color = style.color
-		if style.neon then
-			part.Material = Enum.Material.Neon
-		end
-		part.Transparency = style.transparency or 0
-		part.Parent = model
+	MeshKit.copy(template, model, CFrame.identity, function(role: string): Style
+		local plain = string.gsub(role, "_[RL]", "")
+		return styles[plain] or COMMON[plain] or COMMON.Dark
+	end, function(part: BasePart, role: string, style: Style)
 		if style.paint then
 			table.insert(painted, part)
 		end
-		local side = if string.find(part.Name, "Wing_R", 1, true)
+		local side = if string.find(role, "Wing_R", 1, true)
 			then 1
-			elseif string.find(part.Name, "Wing_L", 1, true) then -1
+			elseif string.find(role, "Wing_L", 1, true) then -1
 			else 0
 		if side ~= 0 then
 			table.insert(wings, { part = part, base = part.CFrame, side = side })
 		end
-	end
+	end)
 	return true
 end
 

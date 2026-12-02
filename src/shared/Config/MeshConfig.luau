@@ -1,0 +1,30 @@
+--!strict
+-- Chantier 9 : les objets modélisés par Blender (scripts dans assets/models), envoyés sur Roblox
+-- un modèle par famille. Le serveur les charge au démarrage (MeshLoader) et les range dans
+-- ReplicatedStorage, un dossier par famille. Un numéro à 0 : la famille reste en blocs.
+--
+-- `Compass` : le groupe du modèle qui dit comment l'import l'a tourné : sa pièce `Front` doit
+-- se retrouver devant (-Z) et sa pièce `Right` à droite (+X) de son repère "Origin".
+
+export type Family = {
+	Asset: number,
+	Folder: string,
+	Compass: { Model: string, Front: string, Right: string },
+}
+
+local MeshConfig: { [string]: Family } = {
+	-- Les 12 créatures (make_creatures.py).
+	Creatures = {
+		Asset = 113632555569787,
+		Folder = "CreatureMeshes",
+		Compass = { Model = "butterfly", Front = "EyeWhite", Right = "Wing_R" },
+	},
+	-- Les 6 formes de la machine offerte et la feuille posée dessus (make_machines.py).
+	Machines = {
+		Asset = 109658784550506,
+		Folder = "MachineMeshes",
+		Compass = { Model = "compass", Front = "Front", Right = "Right" },
+	},
+}
+
+return MeshConfig

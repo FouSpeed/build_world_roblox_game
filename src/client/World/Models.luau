@@ -8,12 +8,12 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 
+local MachineMeshes = require(script.Parent.MachineMeshes)
 local Shapes = require(script.Parent.Shapes)
 
 local WOOD = Color3.fromRGB(166, 112, 62)
 local DARK_WOOD = Color3.fromRGB(110, 72, 42)
 local METAL = Color3.fromRGB(110, 122, 142)
-local BLUE = Color3.fromRGB(70, 130, 230)
 local ORANGE = Color3.fromRGB(240, 140, 40)
 local DARK = Color3.fromRGB(52, 42, 38)
 
@@ -365,46 +365,14 @@ local function basic(base: CFrame, colors: PlanetCatalog.Colors, style: string):
 	return model
 end
 
-local function composter(base: CFrame, colors: PlanetCatalog.Colors): Model
-	local model = newModel("composter")
-	bin(model, base, 3.2, 2.4, BLUE, METAL)
-	Shapes.pillar(model, 0.8, 2.6, at(base, 1, 1.6, -1), METAL)
-	Shapes.ball(model, 0.9, at(base, 1, 4.5, -1).Position, colors.Leaf).Material = Enum.Material.Neon
-	Shapes.ball(model, 1.4, at(base, -0.3, 2.2, 0.2).Position, colors.TileLight)
-	return model
-end
-
-local function collector(base: CFrame, colors: PlanetCatalog.Colors): Model
-	local model = newModel("collector")
-	Shapes.pillar(model, 2.6, 0.6, base, METAL)
-	Shapes.pillar(model, 0.7, 2.4, at(base, 0, 0.6, 0), METAL)
-	for step = 0, 2 do
-		Shapes.pillar(model, 1.2 + step * 0.8, 0.5, at(base, 0, 3 + step * 0.5, 0), ORANGE)
-	end
-	Shapes.ball(model, 0.8, at(base, 0, 4.9, 0).Position, colors.Leaf).Material = Enum.Material.Neon
-	return model
-end
-
-local function placer(base: CFrame, colors: PlanetCatalog.Colors): Model
-	local model = newModel("placer")
-	Shapes.block(model, Vector3.new(2.4, 0.8, 2.4), at(base, 0, 0.4, 0), METAL)
-	Shapes.block(model, Vector3.new(0.7, 3.2, 0.7), at(base, 0, 2.4, 0), ORANGE)
-	Shapes.block(model, Vector3.new(0.6, 0.6, 2.4), at(base, 0, 3.8, -0.9), ORANGE)
-	Shapes.block(model, Vector3.one * 1.1, at(base, 0, 2.9, -1.9), colors.TileLight)
-	Shapes.ball(model, 0.9, at(base, 0, 4.4, 0).Position, BLUE).Material = Enum.Material.Neon
-	return model
-end
-
 local machines: { [string]: (CFrame, PlanetCatalog.Colors, string) -> Model } = {
 	basic = basic,
-	composter = composter,
-	collector = collector,
-	placer = placer,
 }
 
--- `style` : la forme de la machine offerte de la planète.
+-- `style` : la forme de la machine offerte de la planète. Faite par Blender si les modèles 3D
+-- sont chargés (MachineMeshes), en blocs sinon.
 function Models.machine(kind: string, base: CFrame, colors: PlanetCatalog.Colors, style: string): Model
-	return machines[kind](base, colors, style)
+	return MachineMeshes.build(kind, base, colors, style) or machines[kind](base, colors, style)
 end
 
 function Models.portal(base: CFrame): Model

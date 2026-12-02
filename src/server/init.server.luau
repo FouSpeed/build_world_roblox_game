@@ -26,12 +26,12 @@ local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
 
 local BadgeAwards = require(script.BadgeAwards)
-local CreatureMeshLoader = require(script.CreatureMeshLoader)
 local DataService = require(script.DataService)
 local Friends = require(script.Friends)
 local GuestHub = require(script.GuestHub)
 local IslandBuilder = require(script.IslandBuilder)
 local Leaderboards = require(script.Leaderboards)
+local MeshLoader = require(script.MeshLoader)
 local ObservatoryBuilder = require(script.ObservatoryBuilder)
 local Onboarding = require(script.Onboarding)
 local Passes = require(script.Passes)
@@ -81,7 +81,7 @@ end
 
 IslandBuilder.build()
 ObservatoryBuilder.build()
-CreatureMeshLoader.start()
+MeshLoader.start()
 board.Parent = ReplicatedStorage
 remotes.Parent = ReplicatedStorage
 
