@@ -45,8 +45,10 @@ if RunService:IsStudio() then
 	applyTurbo()
 end
 
+local Audio = require(script.Audio)
 local CameraInput = require(script.CameraInput)
 local ClientState = require(script.ClientState)
+local Effects = require(script.Effects)
 local GraphicsQuality = require(script.GraphicsQuality)
 local MoveInput = require(script.MoveInput)
 local PlanetCamera = require(script.PlanetCamera)
@@ -84,6 +86,9 @@ local REMOVE_REACH = 9 -- distance à laquelle on désigne l'arbre à enlever
 local PORTAL_REARM = 1.5
 local TRAVEL_RETRY = 0.4
 local REVEAL_SECONDS = 4
+local ARRIVAL_SOUND_DELAY = 1.1 -- après le bruit de fusée du décollage
+-- Une créature attrapée : un « pop » plus aigu pour les rares.
+local CATCH_PITCH: { [string]: number } = { golden = 1.25, rainbow = 1.5 }
 
 local localPlayer = Players.LocalPlayer
 
@@ -774,6 +779,14 @@ local function showOffline(offline: any)
 end
 
 -- Un nouvel animal (œuf ou achat) ou une fusion.
+-- Le son d'une trouvaille : un « pop », et une fanfare à partir d'épique. Vrai si elle brille.
+local EPIC_RANK = 3
+local function revealSound(rarity: string?): boolean
+	local special = rarity ~= nil and Loot.rank(rarity) >= EPIC_RANK
+	Audio.play(if special then "rare" else "pop")
+	return special
+end
+
 local function showAnimal(title: string, species: string, stars: number)
 	local role, rarity = Loot.parseSpecies(species)
 	card:show({
@@ -782,6 +795,7 @@ local function showAnimal(title: string, species: string, stars: number)
 		color = LootConfig.RarityColors[rarity :: string],
 		body = `{Locale.text(`rarity.{rarity}`)} · {Locale.text(`role.{role}`)}\n{Locale.text(`role.{role}.desc`)}`,
 		seconds = REVEAL_SECONDS,
+		shine = revealSound(rarity),
 	})
 end
 
@@ -808,6 +822,7 @@ local function showHatch(title: string, event: any)
 		body = "",
 		columns = columns,
 		seconds = REVEAL_SECONDS + 2, -- trois animaux à lire
+		shine = revealSound(best),
 	})
 end
 
@@ -820,6 +835,7 @@ local function showRelic(event: any)
 			planet = Locale.planetName(event.planet),
 		})
 		else Locale.text(if event.level == 1 then "relic.new" else "relic.stronger")
+	Audio.play("rare")
 	local hint = if Relics.placedOn(data, key)
 		then "relic.hint.active"
 		elseif #data.history == 0 then "relic.hint.later"
@@ -828,6 +844,7 @@ local function showRelic(event: any)
 		title = title,
 		name = Locale.text(`relic.{key}`),
 		color = (Relics.get(key) :: any).Color,
+		shine = true,
 		preview = RelicModels.create(key),
 		body = table.concat({
 			Locale.relicBonus(key, Relics.bonusAt(event.level)),
@@ -1096,7 +1113,7 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 	elseif event.type == "leafGone" then
 		current:removeLeaf(event.id, attracted(event))
 	elseif event.type == "animal" then
-		current.animals:move(event.index, event.from, event.to, event.duration)
+		current.animals:move(event.index, event.from, event.to, event.duration, event.load)
 	elseif event.type == "creature" then
 		current.creatures:move(event.id, event.variant, event.from, event.to, event.duration, event.life, event.starter)
 	elseif event.type == "creatureGone" and event.by == "flee" then
@@ -1104,6 +1121,12 @@ local function planetEvent(current: PlanetView.PlanetView, event: any)
 	elseif event.type == "creatureGone" then
 		-- Elle file vers le joueur qui l'a eue (ou vers l'animal), en montrant ce qu'elle rapporte.
 		local toward = if event.by == "player" then attracted(event) else nil
+		if event.by == "player" and toward then -- attrapée par ce joueur
+			Audio.play("pop", CATCH_PITCH[event.variant] or 1)
+			if event.variant == "rainbow" then
+				Audio.play("rare")
+			end
+		end
 		if not toward and event.toward then
 			toward = (current:frame(event.toward) * CFrame.new(0, 1.5, 0)).Position
 		end
@@ -1114,6 +1137,7 @@ end
 ClientState.connect({
 	snapshot = function(snapshot)
 		buildPlanet(snapshot)
+		Audio.refresh() -- la musique démarre avec la partie
 		-- Prêt : le serveur dit où en est la pluie de comètes (une seule fois).
 		if not cometsAsked then
 			cometsAsked = true
@@ -1142,6 +1166,7 @@ ClientState.connect({
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			local toward = if root and root:IsA("BasePart") then root.Position else nil
 			comets:remove(gone.id, toward, gone.value)
+			Audio.play("pop", 1.4)
 		end
 	end,
 	-- Une image complète de celui qu'on visite : à l'arrivée, puis quand il change de lieu.
@@ -1214,6 +1239,7 @@ ClientState.connect({
 	end,
 	inventory = function()
 		GraphicsQuality.refresh()
+		Audio.refresh() -- musique coupée ou remise
 		if standView then
 			standView:refresh() -- garantie des œufs, planète des graines
 		end
@@ -1263,7 +1289,13 @@ ClientState.connect({
 			panels:openExtraAll()
 		elseif event.type == "extraRun" then
 			seedBar:setRunning(event.on == true)
+		elseif event.type == "rebirth" then
+			-- Décollage (ou niveau suivant de Nexus, ou rebirth) : fusée, éclair et secousse.
+			Audio.play("launch")
+			Effects.flash()
+			Effects.shake(1.2, 0.8)
 		elseif event.type == "seedBought" then
+			Audio.play("pop", 0.85)
 			if standView then
 				standView:sprout(event.seed)
 			end
@@ -1272,8 +1304,10 @@ ClientState.connect({
 		elseif event.type == "relic" then
 			showRelic(event)
 		elseif event.type == "arrival" then
+			task.delay(ARRIVAL_SOUND_DELAY, Audio.play, "arrival")
 			showArrival(event.planet)
 		elseif event.type == "reborn" then
+			task.delay(ARRIVAL_SOUND_DELAY, Audio.play, "arrival")
 			card:queue({
 				title = Locale.text("reborn.cardTitle", { n = event.count }),
 				name = Locale.planetName(1),
@@ -1282,6 +1316,7 @@ ClientState.connect({
 			})
 		elseif event.type == "coreLevel" then
 			-- Planète 11 : le niveau vient de monter.
+			task.delay(ARRIVAL_SOUND_DELAY, Audio.play, "arrival")
 			local kind = PlanetCatalog.get(ClientState.data.planet)
 			card:queue({
 				title = Locale.text("core.levelTitle", { level = event.level }),
@@ -1306,10 +1341,12 @@ ClientState.connect({
 				local kind = PlanetCatalog.get(ClientState.data.planet)
 				local tree = Models.tree(CFrame.identity, kind, event.kind, 0.3)
 				tree.WorldPivot = CFrame.new((tree:GetBoundingBox()).Position)
+				Audio.play("rare")
 				card:queue({
 					title = Locale.text("reveal.tree"),
 					name = Locale.text(`tree.{event.kind}`),
 					color = LootConfig.RarityColors[event.kind] or kind.Colors.Foliage,
+					shine = true,
 					preview = tree,
 					body = Locale.text("reveal.treeBody"),
 				})
@@ -1686,6 +1723,8 @@ local function updateInterface()
 	if complete and not busy and not guest and announcedDone ~= ClientState.data.planet then
 		announcedDone = ClientState.data.planet
 		panels:openPlanetDone()
+		Audio.play("done")
+		Effects.confetti()
 	end
 	hud:rebirthLabel(Locale.text(
 		if PlanetCatalog.coreLevel(ClientState.data.planet) then "button.coreLevel" else "button.rebirth"

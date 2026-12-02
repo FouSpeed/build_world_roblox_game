@@ -12,6 +12,7 @@ local PlanetMotor = require(Shared.Movement.PlanetMotor)
 local SphereMath = require(Shared.Planet.SphereMath)
 
 local CameraInput = require(script.Parent.CameraInput)
+local Effects = require(script.Parent.Effects)
 
 export type PlanetCamera = {
 	-- À appeler en arrivant sur une planète de rayon `radius` centrée en `center`.
@@ -105,6 +106,7 @@ function PlanetCamera.new(input: CameraInput.CameraInput): PlanetCamera
 			camera.CameraType = Enum.CameraType.Scriptable
 			camera.FieldOfView = CameraConfig.FieldOfView
 			camera.CFrame = CFrame.fromMatrix(focus + back * distance, right, back:Cross(right), back)
+				* Effects.shakeOffset() -- décollage (voir Effects)
 			camera.Focus = CFrame.new(focus)
 		end,
 	}

@@ -73,21 +73,33 @@ function Hud.new(menus: Menus): Hud
 		dot.BackgroundColor3 = color
 		dot.BorderSizePixel = 0
 		dot.Parent = resources
-		Kit.corner(dot, if index == 3 then 5 else 13)
+		Kit.corner(dot, if index >= 3 then 5 else 13)
+		if index == 4 then
+			-- Un losange, pour la Poussière d'étoile.
+			dot.Size = UDim2.fromOffset(21, 21)
+			dot.Position = UDim2.fromOffset(15, y + 10)
+			dot.Rotation = 45
+		end
 		local name = Kit.label(resources, UDim2.fromOffset(130, 17), UDim2.fromOffset(48, y), 16)
 		name.TextXAlignment = Enum.TextXAlignment.Left
 		name.TextColor3 = Kit.Colors.Soft
 		name.Text = Locale.text(nameKey)
 		local value = Kit.label(resources, UDim2.fromOffset(130, 28), UDim2.fromOffset(48, y + 15), 26)
 		value.TextXAlignment = Enum.TextXAlignment.Left
+		for _, part in { dot, name, value } :: { GuiObject } do
+			part:SetAttribute("Row", index)
+		end
 		return value
 	end
 	local coins = resourceRow(1, Kit.Colors.Coins, "hud.coins")
 	local leaves = resourceRow(2, Kit.Colors.Leaves, "hud.leaves")
 	local blocks = resourceRow(3, Kit.Colors.Blocks, "hud.blocks")
+	-- La Poussière d'étoile : une quatrième ligne, dès qu'on en a gagné.
+	local stardust = resourceRow(4, Kit.Colors.Stardust, "hud.stardust")
+	local stardustShown = false
 
-	-- La boutique Robux, sous les ressources, et le temps de boost qui reste.
-	-- La boutique Robux, sous les ressources, et à côté le bouton du mode Auto.
+	-- La boutique Robux, sous les ressources, et à côté le bouton du mode Auto ; dessous, le
+	-- temps de boost qui reste.
 	local store = Kit.button(root, UDim2.fromOffset(104, 46), UDim2.fromOffset(10, 172), Color3.fromRGB(225, 160, 30), menus.store)
 	store.Text = Locale.text("store.button")
 	store.TextSize = 20
@@ -95,6 +107,33 @@ function Hud.new(menus: Menus): Hud
 	autoButton.TextSize = 19
 	autoButton.Text = Locale.text("auto.locked")
 	local boostPanel = Kit.frame(root, UDim2.fromOffset(190, 36), UDim2.fromOffset(10, 224))
+	local function placeStardust(shown: boolean)
+		stardustShown = shown
+		local extra = if shown then 48 else 0
+		resources.Size = UDim2.fromOffset(190, 156 + extra)
+		store.Position = UDim2.fromOffset(10, 172 + extra)
+		autoButton.Position = UDim2.fromOffset(120, 172 + extra)
+		boostPanel.Position = UDim2.fromOffset(10, 224 + extra)
+		for _, child in resources:GetChildren() do
+			if child:GetAttribute("Row") == 4 then
+				(child :: GuiObject).Visible = shown
+			end
+		end
+	end
+	placeStardust(false)
+
+	-- Les compteurs qui montent « sautent » (pas plus d'une fois par moment).
+	local JUMP_GAP = 0.5
+	local lastValues: { [TextLabel]: number } = {}
+	local lastJump: { [TextLabel]: number } = {}
+	local function count(label: TextLabel, value: number)
+		local before = lastValues[label]
+		lastValues[label] = value
+		if before and value > before and os.clock() - (lastJump[label] or 0) >= JUMP_GAP then
+			lastJump[label] = os.clock()
+			Kit.jump(label)
+		end
+	end
 	boostPanel.Visible = false
 	local boostText = Kit.label(boostPanel, UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), 22)
 	boostText.TextColor3 = Kit.Colors.Coins
@@ -154,8 +193,7 @@ function Hud.new(menus: Menus): Hud
 		button.Text = Locale.text(`button.{name}`)
 		button.TextSize = 22
 		button.Visible = false
-		local scale = Instance.new("UIScale")
-		scale.Parent = button
+		local scale = button:FindFirstChild("Press") :: UIScale -- voir Kit.button
 		local tween = TweenService:Create(
 			scale,
 			TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
@@ -198,9 +236,16 @@ function Hud.new(menus: Menus): Hud
 				boostText.Text = Locale.text("store.boost.hud", { time = StorePage.boostTime(data.boost) })
 			end
 			coins.Text = Locale.number(data.coins)
+			count(coins, data.coins)
 			leaves.Text = `{Locale.number(data.leaves)} / {Locale.number(Economy.bagCapacity(data))}`
 			leaves.TextColor3 = if data.leaves >= Economy.bagCapacity(data) then Kit.Colors.Red else Kit.Colors.Text
 			blocks.Text = Locale.number(data.blocks)
+			local hasStardust = data.stardust > 0 or #data.history > 0
+			if hasStardust ~= stardustShown then
+				placeStardust(hasStardust)
+			end
+			stardust.Text = Locale.number(data.stardust)
+			count(stardust, data.stardust)
 
 			local visit = ClientState.visit
 			local guest = ClientState.guest

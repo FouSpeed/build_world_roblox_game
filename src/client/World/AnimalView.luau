@@ -1,16 +1,27 @@
 --!strict
 -- Les animaux au travail sur la planète : le serveur annonce chaque trajet, le client les
--- fait marcher image par image.
+-- fait marcher image par image. Un ramasseur porte sur son dos un tas de feuilles qui
+-- grossit avec ce qu'il a ramassé.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AnimalConfig = require(Shared.Config.AnimalConfig)
 local PlayerData = require(Shared.Game.PlayerData)
 
 local AnimalModels = require(script.Parent.AnimalModels)
 
 local HOP_HEIGHT = 0.45
 local HOPS_PER_SECOND = 3
+
+-- Le tas de feuilles : jusqu'à LEAF_PILE feuilles, posées l'une sur l'autre.
+local LEAF_PILE = 4
+local LEAF_COLORS = {
+	Color3.fromRGB(255, 160, 40),
+	Color3.fromRGB(240, 120, 40),
+	Color3.fromRGB(250, 195, 60),
+	Color3.fromRGB(225, 95, 45),
+}
 
 type Walker = {
 	key: string,
@@ -20,15 +31,58 @@ type Walker = {
 	duration: number,
 	elapsed: number,
 	heading: Vector3,
+	leaves: { BasePart }, -- le tas, vide jusqu'au premier ramassage
 }
 
 export type AnimalView = {
 	set: (self: AnimalView, animals: { any }) -> (),
-	move: (self: AnimalView, index: number, from: Vector3, to: Vector3, duration: number) -> (),
+	move: (self: AnimalView, index: number, from: Vector3, to: Vector3, duration: number, load: number?) -> (),
 	update: (self: AnimalView, dt: number) -> (),
 }
 
 local AnimalView = {}
+
+-- Les feuilles du tas, construites une fois sur le dos de l'animal (repère de son pivot).
+local function buildPile(model: Model): { BasePart }
+	local box, size = model:GetBoundingBox()
+	local top = model:GetPivot():ToObjectSpace(box * CFrame.new(0, size.Y / 2, 0)).Position
+	local width = math.clamp(math.min(size.X, size.Z) * 0.55, 0.5, 1.2)
+	local leaves = {}
+	for index = 1, LEAF_PILE do
+		local leaf = Instance.new("Part")
+		leaf.Name = "CarriedLeaf"
+		leaf.Anchored = true
+		leaf.CanCollide = false
+		leaf.CanQuery = false
+		leaf.CanTouch = false
+		leaf.CastShadow = false
+		leaf.Material = Enum.Material.SmoothPlastic
+		leaf.Color = LEAF_COLORS[index]
+		leaf.Size = Vector3.new(width, 0.14, width * 0.7)
+		local offset = CFrame.new(top + Vector3.new(0, 0.05 + (index - 1) * 0.15, 0))
+			* CFrame.Angles(0, index * 0.9, math.rad((index % 2) * 10 - 5))
+		leaf.CFrame = model:GetPivot() * offset
+		leaf.Transparency = 1
+		leaf.Parent = model
+		table.insert(leaves, leaf)
+	end
+	return leaves
+end
+
+-- Montre autant de feuilles que le sac est rempli (une dès la première ramassée).
+local function showLoad(walker: Walker, load: number?)
+	local amount = load or 0
+	if amount <= 0 and #walker.leaves == 0 then
+		return
+	end
+	if #walker.leaves == 0 then
+		walker.leaves = buildPile(walker.model)
+	end
+	local shown = if amount <= 0 then 0 else math.clamp(math.ceil(amount / AnimalConfig.CarryLeaves * LEAF_PILE), 1, LEAF_PILE)
+	for index, leaf in walker.leaves do
+		leaf.Transparency = if index <= shown then 0 else 1
+	end
+end
 
 -- `frame` donne le repère au sol dans une direction (voir PlanetView).
 function AnimalView.new(parent: Instance, frame: (up: Vector3, heading: Vector3?) -> CFrame): AnimalView
@@ -44,7 +98,7 @@ function AnimalView.new(parent: Instance, frame: (up: Vector3, heading: Vector3?
 		walker.model:PivotTo(frame(up, walker.heading) * CFrame.new(0, hop, 0))
 	end
 
-	local function start(walker: Walker, from: Vector3, to: Vector3, duration: number)
+	local function start(walker: Walker, from: Vector3, to: Vector3, duration: number, load: number?)
 		walker.from = from
 		walker.to = to
 		walker.duration = duration
@@ -53,6 +107,7 @@ function AnimalView.new(parent: Instance, frame: (up: Vector3, heading: Vector3?
 		if direction.Magnitude > 1e-4 then
 			walker.heading = direction
 		end
+		showLoad(walker, load)
 		pose(walker)
 	end
 
@@ -80,10 +135,11 @@ function AnimalView.new(parent: Instance, frame: (up: Vector3, heading: Vector3?
 						duration = 0,
 						elapsed = 0,
 						heading = Vector3.zAxis,
+						leaves = {},
 					}
 				end
 				local ready = walker :: Walker
-				start(ready, animal.from, animal.to, animal.duration)
+				start(ready, animal.from, animal.to, animal.duration, animal.load)
 				table.insert(walkers, ready)
 			end
 			for _, walker in old do
@@ -91,10 +147,10 @@ function AnimalView.new(parent: Instance, frame: (up: Vector3, heading: Vector3?
 			end
 		end,
 
-		move = function(_, index: number, from: Vector3, to: Vector3, duration: number)
+		move = function(_, index: number, from: Vector3, to: Vector3, duration: number, load: number?)
 			local walker = walkers[index]
 			if walker then
-				start(walker, from, to, duration)
+				start(walker, from, to, duration, load)
 			end
 		end,
 

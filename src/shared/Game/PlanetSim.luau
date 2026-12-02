@@ -737,6 +737,17 @@ function PlanetSim.setQuality(self: Sim, device: any, level: any): boolean
 	return true
 end
 
+-- Réglage : couper ou remettre la musique ("music") ou les bruitages ("effects").
+local SOUND_KINDS = { music = true, effects = true }
+function PlanetSim.setMuted(self: Sim, kind: any, muted: any): boolean
+	if type(kind) ~= "string" or not SOUND_KINDS[kind] or type(muted) ~= "boolean" then
+		return false
+	end
+	self.data.muted[kind] = if muted then true else nil
+	SimCore.emit(self, { type = "inventory" })
+	return true
+end
+
 function PlanetSim.removeTree(self: Sim, id: number): boolean
 	return TreeRules.remove(self, id)
 end

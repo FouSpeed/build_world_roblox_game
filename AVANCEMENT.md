@@ -5,14 +5,13 @@ Dernière mise à jour : 2 décembre 2026
 ## Où on en est
 
 - Phases **0 à 8**, mode Auto, aide `TestTurbo`, retours de jeu lots 1 et 2 validés, dans `main`
-  (sauvegarde **v13**, pas envoyés sur GitHub depuis `e514bab`). Tests : 221 réussis (02/12).
-- Sortie, chantiers **1 (qualité haute / basse)** et **2 (simplifier ce qu'on voit)** validés et
-  fusionnés dans `main`.
+  (sauvegarde **v13**, pas envoyés sur GitHub depuis `e514bab`). Tests : 222 réussis (02/12).
+- Sortie, chantiers **1 (qualité)**, **2 (simplifier ce qu'on voit)** et **3 (graphismes et sons)**
+  validés et fusionnés dans `main`.
 
 ## Prochaine étape : préparer la sortie (une branche et une session par chantier, dans cet ordre)
 
-1-2. ~~Qualité haute / basse~~, ~~simplifier ce qu'on voit~~ : faits (téléphone à mesurer plus tard).
-3. **Graphismes et sons** ensemble (sons gratuits de Roblox), animations aux moments forts.
+1-3. ~~Qualité~~, ~~simplifier ce qu'on voit~~, ~~graphismes et sons~~ : faits.
 4. **Créatures au centre** : plus de variété, petits combos, chasse à la rare.
 5. **Revenir chaque jour** : cadeau quotidien, série de connexions, badges ; carnet de collection
    (animaux, arbres, créatures rares) avec une récompense par page.
@@ -32,12 +31,17 @@ Dernière mise à jour : 2 décembre 2026
 - Manette : E et R utilisent le même bouton X aux structures.
 - À faire sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité) ;
   nommer le jeu **Build a Planet** (sans « Incremental ») à la publication.
-- Le ramasseur ne montre pas les feuilles qu'il porte (pour les graphismes).
-- La Poussière d'étoile ne se voit qu'au marchand et en visite : pas de compteur à l'écran sinon.
+- Sons : pas encore un son pour chaque action (achats, plantation, pose de blocs, fusion…).
+  L'utilisateur veut à terme un son à chaque action ; à faire dans un chantier plus tard.
 - Prix des œufs fixes (150 à 90 000) : les chiffres grossissent peu. Portail de l'observatoire
   ouvert dès le début (seul le bouton 🔭 est caché).
 
 ## Décisions récentes
+- 02/12 : **graphismes et sons** : sons gratuits de Roblox (Pro Sound Effects, APM, DistroKid ;
+  liste dans `src/client/Audio.luau`), musique calme en boucle, réglages Musique et Bruitages
+  (`muted`, sans changer de version). Fanfare et rayons dès **épique** (pas rare : trop souvent
+  avec les œufs automatiques). Flash et secousse au décollage, confettis à la planète terminée.
+  Le ramasseur porte 1 à 4 feuilles ; compteur de Poussière dès la première gagnée.
 - 02/12 : **v13, moins de bonus mais plus forts** : compétences 9 → 5 (+10 %, sac +15 %, une
   seule page) ; reliques 6 → 4 (+25 % à +125 %, 4 socles) ; marchand 28 → 7 (+20 %, deux « tout
   +5 % » sans fin). Tout est rendu (points, Poussière d'étoile, niveaux de reliques). Chaque
@@ -56,4 +60,4 @@ Dernière mise à jour : 2 décembre 2026
 - 01/12 : retours lot 1 (v8) ; lot 2, chantiers 1 à 10 (v9 à v12) ; 213 tests. Analyse du concept
   (`docs/analyse-jeu.md`). Rojo marche (`rojo serve`) ; tests en mode Play.
 - 02/12 : propositions de l'analyse validées ; chantiers 1 (qualité) et 2 (simplifier, v13) de la
-  sortie ; 221 tests.
+  sortie ; 221 tests. Puis chantier 3 (graphismes et sons) ; 222 tests.
