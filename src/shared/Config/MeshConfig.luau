@@ -1,0 +1,55 @@
+--!strict
+-- Chantier 9 : les objets modélisés par Blender (scripts dans assets/models), envoyés sur Roblox
+-- un modèle par famille. Le serveur les charge au démarrage (MeshLoader) et les range dans
+-- ReplicatedStorage, un dossier par famille. Un numéro à 0 : la famille reste en blocs.
+--
+-- `Compass` : le groupe du modèle qui dit comment l'import l'a tourné : sa pièce `Front` doit
+-- se retrouver devant (-Z) et sa pièce `Right` à droite (+X) de son repère "Origin".
+
+export type Family = {
+	Asset: number,
+	Folder: string,
+	Compass: { Model: string, Front: string, Right: string },
+}
+
+local MeshConfig: { [string]: Family } = {
+	-- Les 12 créatures (make_creatures.py).
+	Creatures = {
+		Asset = 113632555569787,
+		Folder = "CreatureMeshes",
+		Compass = { Model = "butterfly", Front = "EyeWhite", Right = "Wing_R" },
+	},
+	-- Les 6 formes de la machine offerte et la feuille posée dessus (make_machines.py).
+	Machines = {
+		Asset = 109658784550506,
+		Folder = "MachineMeshes",
+		Compass = { Model = "compass", Front = "Front", Right = "Right" },
+	},
+	-- Les 5 formes d'arbre, l'arbre du vide et le fruit (make_trees.py).
+	Trees = {
+		Asset = 117229078837809,
+		Folder = "TreeMeshes",
+		Compass = { Model = "compass", Front = "Front", Right = "Right" },
+	},
+	-- Le décor de l'île : rochers, portails, anneau de l'observatoire, socle, pot, statue
+	-- (make_island.py ; posés par client/World/IslandMeshes).
+	Island = {
+		Asset = 97816552967420,
+		Folder = "IslandMeshes",
+		Compass = { Model = "compass", Front = "Front", Right = "Right" },
+	},
+	-- Les 12 animaux, avec leur panier ou leur bloc de terre (make_animals.py).
+	Animals = {
+		Asset = 76008702631007,
+		Folder = "AnimalMeshes",
+		Compass = { Model = "compass", Front = "Front", Right = "Right" },
+	},
+	-- Les 4 reliques, centrées sur l'origine (make_relics.py).
+	Relics = {
+		Asset = 87931223139945,
+		Folder = "RelicMeshes",
+		Compass = { Model = "compass", Front = "Front", Right = "Right" },
+	},
+}
+
+return MeshConfig

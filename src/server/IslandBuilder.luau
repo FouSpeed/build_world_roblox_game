@@ -2,6 +2,8 @@
 -- L'île commune, construite avec des pièces Roblox simples : sol, barrière invisible,
 -- étals des deux marchands, un portail par planète, celui de l'observatoire et un peu de
 -- décor. Les panneaux écrits sont ajoutés par chaque client, dans sa langue.
+-- Chantier 9 : les clients remplacent rochers, arbres, portails, socles et statues par leurs
+-- objets 3D (Build.dress, client/World/IslandMeshes) ; les blocs restent pour les collisions.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -21,6 +23,11 @@ local WOOD = Color3.fromRGB(150, 98, 55)
 local GOLD = Color3.fromRGB(240, 196, 60)
 
 local part, disc, decoration = Build.part, Build.disc, Build.decoration
+local block, dress = Build.block, Build.dress
+
+local function darker(color: Color3, amount: number): Color3
+	return color:Lerp(Color3.new(0, 0, 0), amount)
+end
 
 local function buildGround(parent: Instance)
 	local radius, thickness = island.Radius, island.Thickness
@@ -108,9 +115,11 @@ local function buildStands(parent: Instance)
 			return base * CFrame.new(x, y, z)
 		end
 
-		part(model, Vector3.new(1, 5.5, 5.5), at(0, 0.5, 0) * CFrame.Angles(0, 0, math.pi / 2), colors.accent, Enum.PartType.Cylinder)
+		block(part(model, Vector3.new(1, 5.5, 5.5), at(0, 0.5, 0) * CFrame.Angles(0, 0, math.pi / 2), colors.accent, Enum.PartType.Cylinder), "stand")
 		local counter = part(model, Vector3.new(2.6, 4.2, 4.2), at(0, 2.1, 0) * CFrame.Angles(0, 0, math.pi / 2), colors.main, Enum.PartType.Cylinder)
 		counter.Name = "Counter"
+		block(counter, "stand")
+		dress(model, "stand", base, { Main = colors.main, Accent = colors.accent, Gem = colors.accent }, { neon = { "Gem" } })
 
 		if stand.Kind == "egg" then
 			-- Un bloc habillé d'une sphère étirée : la forme d'un œuf.
@@ -135,9 +144,17 @@ local function buildStands(parent: Instance)
 			end
 		else
 			-- Le pot géant (ou le socle de la graine du vide) et sa graine.
-			local pot = part(model, Vector3.new(2.6, 3.4, 3.4), at(0, 5.5, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(196, 104, 62), Enum.PartType.Cylinder)
-			decoration(pot)
-			decoration(part(model, Vector3.new(0.3, 3.1, 3.1), at(0, 6.8, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(96, 64, 40), Enum.PartType.Cylinder))
+			local potColor = if stand.Kind == "void" then colors.main else Color3.fromRGB(196, 104, 62)
+			local soil = Color3.fromRGB(96, 64, 40)
+			local pot = part(model, Vector3.new(2.6, 3.4, 3.4), at(0, 5.5, 0) * CFrame.Angles(0, 0, math.pi / 2), potColor, Enum.PartType.Cylinder)
+			decoration(block(pot, "pot"))
+			decoration(block(part(model, Vector3.new(0.3, 3.1, 3.1), at(0, 6.8, 0) * CFrame.Angles(0, 0, math.pi / 2), soil, Enum.PartType.Cylinder), "pot"))
+			dress(model, "pot", base, {
+				Stem = colors.accent,
+				Pot = potColor,
+				Rim = darker(potColor, 0.15),
+				Soil = soil,
+			})
 			local seed = part(model, Vector3.new(1.4, 1.8, 1.4), at(0, 7.6, 0), colors.main)
 			seed.Name = "Seed"
 			local mesh = Instance.new("SpecialMesh")
@@ -145,7 +162,6 @@ local function buildStands(parent: Instance)
 			mesh.Parent = seed
 			decoration(seed)
 			if stand.Kind == "void" then
-				pot.Color = colors.main
 				seed.Material = Enum.Material.Neon
 				seed.Color = colors.accent
 				local ring = part(model, Vector3.new(0.2, 5, 5), at(0, 7.6, 0) * CFrame.Angles(0, math.pi / 2, 0), colors.accent, Enum.PartType.Cylinder)
@@ -171,9 +187,15 @@ local function buildPortal(parent: Instance, slot: number)
 	local frame = Color3.fromRGB(180, 150, 240)
 
 	for _, x in { -4, 4 } do
-		part(model, Vector3.new(1.4, 9, 1.4), base * CFrame.new(x, 4.5, 0), frame)
+		block(part(model, Vector3.new(1.4, 9, 1.4), base * CFrame.new(x, 4.5, 0), frame), "portal")
 	end
-	part(model, Vector3.new(10.4, 1.4, 1.6), base * CFrame.new(0, 9.4, 0), frame)
+	block(part(model, Vector3.new(10.4, 1.4, 1.6), base * CFrame.new(0, 9.4, 0), frame), "portal")
+	dress(model, "portal", base, {
+		Stone = frame,
+		StoneDark = darker(frame, 0.3),
+		Rune = Color3.fromRGB(225, 210, 255),
+		Crystal = Color3.fromRGB(90, 255, 220),
+	}, { neon = { "Rune", "Crystal" } })
 
 	local veil = part(model, Vector3.new(6.6, 8, 0.3), base * CFrame.new(0, 4.2, 0), Color3.fromRGB(110, 90, 200))
 	veil.Name = "Veil"
@@ -208,9 +230,11 @@ local function buildRecords(parent: Instance)
 		local statue = Instance.new("Model")
 		statue.Name = species
 		local upright = CFrame.Angles(0, 0, math.pi / 2) -- l'axe des cylindres à la verticale
-		part(statue, Vector3.new(3, 4, 4), base * CFrame.new(0, 1.5, 0) * upright, STONE, Enum.PartType.Cylinder)
+		block(part(statue, Vector3.new(3, 4, 4), base * CFrame.new(0, 1.5, 0) * upright, STONE, Enum.PartType.Cylinder), "pedestal")
 		local top = part(statue, Vector3.new(0.4, 4.6, 4.6), base * CFrame.new(0, 3.2, 0) * upright, GOLD, Enum.PartType.Cylinder)
 		top.Name = "Top"
+		block(top, "pedestal")
+		dress(statue, "pedestal", base, { Stone = STONE, StoneDark = darker(STONE, 0.25), Gold = GOLD })
 		statue.Parent = model
 	end
 	model.Parent = parent
@@ -223,23 +247,32 @@ local function buildDecor(parent: Instance)
 		local angle = (index - 0.5) / 16 * math.pi * 2 + math.pi / 8
 		local direction = Vector3.new(math.sin(angle), 0, math.cos(angle))
 		local position = direction * random:NextNumber(68, 74)
+		local holder = Instance.new("Model")
 		if index % 2 == 0 then
-			part(parent, Vector3.new(1.4, 5, 1.4), CFrame.new(position + Vector3.yAxis * 2.5), WOOD)
-			decoration(part(
-				parent,
-				Vector3.one * random:NextNumber(5, 7),
-				CFrame.new(position + Vector3.yAxis * 6.5),
-				Color3.fromRGB(58, 160, 70),
-				Enum.PartType.Ball
-			))
+			-- Un arbre : en 3D, l'arbre feuillu des planètes (TreeMeshes), à la taille de la boule.
+			holder.Name = "Tree"
+			local leaves = Color3.fromRGB(58, 160, 70)
+			local size = random:NextNumber(5, 7)
+			block(part(holder, Vector3.new(1.4, 5, 1.4), CFrame.new(position + Vector3.yAxis * 2.5), WOOD), "leafy")
+			decoration(block(part(holder, Vector3.one * size, CFrame.new(position + Vector3.yAxis * 6.5), leaves, Enum.PartType.Ball), "leafy"))
+			dress(holder, "leafy", CFrame.new(position) * CFrame.Angles(0, angle * 3, 0), {
+				Trunk = WOOD,
+				Foliage = leaves,
+				FoliageDark = darker(leaves, 0.12),
+			}, { folder = "TreeMeshes", scale = size / 5.5 })
 		else
-			part(
-				parent,
-				Vector3.new(random:NextNumber(2, 4), random:NextNumber(1.5, 3), random:NextNumber(2, 4)),
-				CFrame.new(position + Vector3.yAxis) * CFrame.Angles(0, random:NextNumber(0, 6), 0.2),
-				STONE
-			)
+			-- Un rocher : en 3D, l'un des trois cailloux, à la taille du bloc.
+			holder.Name = "Rock"
+			local mesh = `rock{(index // 2) % 3 + 1}`
+			local size = Vector3.new(random:NextNumber(2, 4), random:NextNumber(1.5, 3), random:NextNumber(2, 4))
+			local turn = random:NextNumber(0, 6)
+			block(part(holder, size, CFrame.new(position + Vector3.yAxis) * CFrame.Angles(0, turn, 0.2), STONE), mesh)
+			dress(holder, mesh, CFrame.new(position) * CFrame.Angles(0, turn, 0), {
+				Rock = STONE,
+				RockLight = STONE:Lerp(Color3.new(1, 1, 1), 0.2),
+			}, { scale = (size.X + size.Y + size.Z) / 8 })
 		end
+		holder.Parent = parent
 	end
 end
 

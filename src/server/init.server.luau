@@ -31,6 +31,7 @@ local Friends = require(script.Friends)
 local GuestHub = require(script.GuestHub)
 local IslandBuilder = require(script.IslandBuilder)
 local Leaderboards = require(script.Leaderboards)
+local MeshLoader = require(script.MeshLoader)
 local ObservatoryBuilder = require(script.ObservatoryBuilder)
 local Onboarding = require(script.Onboarding)
 local Passes = require(script.Passes)
@@ -80,6 +81,7 @@ end
 
 IslandBuilder.build()
 ObservatoryBuilder.build()
+MeshLoader.start()
 board.Parent = ReplicatedStorage
 remotes.Parent = ReplicatedStorage
 

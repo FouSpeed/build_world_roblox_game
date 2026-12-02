@@ -1,5 +1,6 @@
 --!strict
--- Les six reliques : de petits trésors faits de quelques pièces, dont la forme dit le bonus.
+-- Les reliques : faites par Blender (RelicMeshes), ou ici en blocs tant que le modèle n'est pas
+-- chargé. De petits trésors dont la forme dit le bonus.
 -- Chaque modèle est construit autour de l'origine, face vers +Z, et se déplace avec PivotTo.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Relics = require(Shared.Game.Relics)
 
+local RelicMeshes = require(script.Parent.RelicMeshes)
 local Shapes = require(script.Parent.Shapes)
 
 local GOLD = Color3.fromRGB(255, 205, 50)
@@ -152,7 +154,10 @@ function RelicModels.create(key: string): Model
 	local relic = assert(Relics.get(key), `Relique inconnue : {key}`)
 	local model = Instance.new("Model")
 	model.Name = `Relic_{key}`
-	builders[key](model, relic.Color)
+	-- La relique faite par Blender ; les blocs seulement si elle n'est pas chargée.
+	if not RelicMeshes.build(key, model) then
+		builders[key](model, relic.Color)
+	end
 	model.WorldPivot = CFrame.new()
 	return model
 end

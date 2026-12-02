@@ -1,5 +1,6 @@
 --!strict
--- Les animaux, assemblés avec des pièces simples d'après leur apparence (AnimalConfig).
+-- Les animaux : faits par Blender (AnimalMeshes), ou en pièces simples d'après leur apparence
+-- (AnimalConfig) tant que le modèle n'est pas chargé.
 -- Construits debout à l'origine, tournés vers -Z, pieds au sol.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +10,7 @@ local AnimalConfig = require(Shared.Config.AnimalConfig)
 local LootConfig = require(Shared.Config.LootConfig)
 local Loot = require(Shared.Game.Loot)
 
+local AnimalMeshes = require(script.Parent.AnimalMeshes)
 local Shapes = require(script.Parent.Shapes)
 
 local BLACK = Color3.fromRGB(25, 20, 30)
@@ -38,6 +40,29 @@ function AnimalModels.build(species: string, stars: number): Model
 		ring.Transparency = if Loot.rank(rarity) >= 3 then 0.15 else 0.45
 	end
 
+	-- L'animal fait par Blender ; les blocs seulement s'il n'est pas chargé.
+	if not AnimalMeshes.build(species, model) then
+		AnimalModels.blocks(model, look, role, block, ball)
+	end
+
+	local anchor = Shapes.block(model, Vector3.one * 0.2, CFrame.new(0, 4.2 * s, 0), BLACK)
+	anchor.Transparency = 1
+	if stars > 0 then
+		Shapes.sign(anchor, string.rep("★", stars), 2.6, 60).TextColor3 = Color3.fromRGB(255, 220, 60)
+	end
+
+	model.WorldPivot = CFrame.identity
+	return model
+end
+
+-- L'animal en blocs (secours) : pattes, corps, tête, oreilles, extra et ce qu'il porte.
+function AnimalModels.blocks(
+	model: Model,
+	look: AnimalConfig.Look,
+	role: string?,
+	block: (size: Vector3, position: Vector3, color: Color3, angles: CFrame?) -> Part,
+	ball: (diameter: number, position: Vector3, color: Color3) -> Part
+)
 	-- Pattes, corps, tête et yeux
 	for _, x in { -0.6, 0.6 } do
 		for _, z in { -0.5, 0.7 } do
@@ -104,15 +129,6 @@ function AnimalModels.build(species: string, stars: number): Model
 		leaf.Material = Enum.Material.Neon
 		leaf.Transparency = 0.1
 	end
-
-	local anchor = Shapes.block(model, Vector3.one * 0.2, CFrame.new(0, 4.2 * s, 0), BLACK)
-	anchor.Transparency = 1
-	if stars > 0 then
-		Shapes.sign(anchor, string.rep("★", stars), 2.6, 60).TextColor3 = Color3.fromRGB(255, 220, 60)
-	end
-
-	model.WorldPivot = CFrame.identity
-	return model
 end
 
 return AnimalModels
