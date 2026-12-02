@@ -36,6 +36,11 @@ function Unlocks.skills(data: Data): boolean
 	return Economy.level(data.xp) >= 2 or next(data.skills) ~= nil
 end
 
+-- Le cadeau du jour : une fois le tutoriel fini (ou déjà décollé).
+function Unlocks.daily(data: Data): boolean
+	return data.tutorial >= 6 or tookOff(data)
+end
+
 -- Les animaux : au premier œuf ouvert.
 function Unlocks.animals(data: Data): boolean
 	return data.eggsTotal > 0 or next(data.animals) ~= nil

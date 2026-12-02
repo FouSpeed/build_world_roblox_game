@@ -34,6 +34,7 @@ local Relics = require(Shared.Game.Relics)
 local Locale = require(Shared.Locale)
 local Turbo = require(Shared.Game.Turbo)
 local Unlocks = require(Shared.Game.Unlocks)
+local Daily = require(Shared.Game.Daily)
 
 Locale.setLanguage(LocalizationService.RobloxLocaleId)
 
@@ -79,6 +80,7 @@ local Window = require(script.UI.Window)
 local RebirthTreeView = require(script.World.RebirthTreeView)
 local PlanetShopPage = require(script.UI.Pages.PlanetShopPage)
 local SkyShopPage = require(script.UI.Pages.SkyShopPage)
+local DailyPage = require(script.UI.Pages.DailyPage)
 
 local MAX_FRAME_TIME = 0.1 -- au-delà, le jeu ralentit au lieu de faire un grand saut
 local INTERFACE_INTERVAL = 0.2
@@ -311,6 +313,10 @@ hud = Hud.new({
 	stats = function()
 		stopActions()
 		panels:openStats()
+	end,
+	daily = function()
+		stopActions()
+		panels:openDaily()
 	end,
 	store = function()
 		stopActions()
@@ -1328,6 +1334,18 @@ ClientState.connect({
 			panels:statsArrived(event)
 		elseif event.type == "wantedDone" then
 			Audio.play("rare") -- la créature recherchée : toutes attrapées
+		elseif event.type == "dailyClaimed" then
+			-- Le cadeau du jour : ce qu'il contenait, des confettis et la fanfare.
+			local parts = {}
+			if event.coins > 0 then
+				table.insert(parts, Locale.text("daily.coins", { n = Locale.number(event.coins) }))
+			end
+			if event.boost > 0 then
+				table.insert(parts, Locale.text("daily.boost", { time = Locale.duration(event.boost) }))
+			end
+			hud:notice(Locale.text("daily.got", { gift = table.concat(parts, " + ") }))
+			Audio.play("rare")
+			Effects.confetti()
 		elseif event.type == "swapOffer" then
 			panels:openSwap(event)
 		elseif event.type == "extraAsk" then
@@ -1739,6 +1757,7 @@ local advice: Tutorial.Advice = { text = nil, target = nil, highlight = nil }
 local sinceInterface = INTERFACE_INTERVAL
 local sinceTrees = 0
 local announcedDone: number? = nil -- planète dont la fin a déjà été annoncée
+local announcedDaily: number? = nil -- jour dont le cadeau a déjà été annoncé par une carte
 
 local function updateInterface()
 	local current = view
@@ -1802,6 +1821,34 @@ local function updateInterface()
 	})
 	hud:context(contextButtons())
 	hud:auto(if not autoUnlocked() then "locked" elseif autoOn then "on" else "off")
+
+	-- Le cadeau du jour : le bouton 🎁 bat tant qu'il attend ; une carte l'annonce une fois par jour.
+	local data = ClientState.data
+	local now = DailyPage.now()
+	local dailyReady = Daily.available(data, now)
+	hud:daily(if not Unlocks.daily(data) then nil elseif dailyReady then "ready" else "done")
+	if dailyReady and Unlocks.daily(data) and not guest and not busy and announcedDaily ~= Daily.today(now) then
+		announcedDaily = Daily.today(now)
+		local streak = Daily.current(data, now)
+		card:queue({
+			title = Locale.text("daily.cardTitle"),
+			body = Locale.text("daily.cardBody", {
+				n = Daily.index(streak),
+				gift = DailyPage.describe(Daily.gift(streak)),
+			}),
+			tag = "daily",
+			action = {
+				text = Locale.text("daily.open"),
+				run = function()
+					stopActions()
+					panels:openDaily()
+				end,
+			},
+		})
+	end
+	if not dailyReady then
+		card:close("daily") -- déjà pris (depuis le menu 🎁) : la carte n'a plus lieu d'être
+	end
 
 	local humanoid = characterReady and characterReady:FindFirstChildOfClass("Humanoid")
 	if humanoid then

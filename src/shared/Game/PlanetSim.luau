@@ -13,6 +13,7 @@ local RebirthConfig = require(script.Parent.Parent.Config.RebirthConfig)
 local RebirthTree = require(script.Parent.RebirthTree)
 local AnimalRules = require(script.Parent.AnimalRules)
 local Creatures = require(script.Parent.Creatures)
+local Daily = require(script.Parent.Daily)
 local Economy = require(script.Parent.Economy)
 local Guests = require(script.Parent.Guests)
 local Offline = require(script.Parent.Offline)
@@ -737,6 +738,17 @@ function PlanetSim.askStats(self: Sim)
 		catches = data.creatureCatches,
 		biggest = data.creatureBiggest,
 	})
+end
+
+-- Le cadeau du jour (voir Daily). `now` : la date (os.time par défaut). Faux s'il est déjà pris.
+function PlanetSim.claimDaily(self: Sim, now: number?): boolean
+	local given = Daily.claim(self.data, now or os.time())
+	if not given then
+		return false
+	end
+	SimCore.emit(self, { type = "inventory" })
+	SimCore.emit(self, { type = "dailyClaimed", streak = given.streak, coins = given.coins, boost = given.boost })
+	return true
 end
 
 -- Réglage : qualité de l'affichage pour un type d'appareil (voir Quality).

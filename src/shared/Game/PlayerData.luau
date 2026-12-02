@@ -119,6 +119,9 @@ export type Data = {
 	quality: { [string]: string },
 	-- Réglage : sons coupés ("music", "effects" ; absent = joué).
 	muted: { [string]: boolean },
+	-- Chantier 5 : le cadeau du jour (voir Daily). `day` : jour (UTC) du dernier cadeau pris, 0 :
+	-- jamais ; `streak` : jours de suite à ce moment-là.
+	daily: { day: number, streak: number },
 }
 
 local PlayerData = {
@@ -181,6 +184,7 @@ function PlayerData.template(): Data
 		autoSwap = false,
 		quality = {},
 		muted = {},
+		daily = { day = 0, streak = 0 },
 	}
 end
 
@@ -413,6 +417,7 @@ function PlayerData.migrate(data: Data)
 	data.autoSwap = data.autoSwap or false
 	data.quality = data.quality or {}
 	data.muted = data.muted or {}
+	data.daily = data.daily or { day = 0, streak = 0 }
 	mergeSeeds(data) -- sans effet sur une partie déjà convertie
 	local history = {}
 	for _, past in data.history do

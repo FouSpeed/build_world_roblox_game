@@ -531,6 +531,8 @@ StudioTools.watch(function(name: string, value: number)
 		elseif name == "TestBig" then
 			-- Une créature normale de cette taille (×3 : trois fois plus grande), près du joueur.
 			session:spawnRare("normal", value)
+		elseif name == "TestDays" then
+			StudioTools.passDays(session.sim, value)
 		end
 	end
 end)

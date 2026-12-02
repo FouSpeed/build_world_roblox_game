@@ -29,6 +29,7 @@ export type Menus = {
 	reborn: () -> (), -- le rebirth (retour à la planète 1)
 	settings: () -> (),
 	stats: () -> (), -- les statistiques du joueur (bouton 📊)
+	daily: () -> (), -- le cadeau du jour (bouton 🎁)
 	store: () -> (),
 	auto: () -> (), -- le mode Auto : la fenêtre qui le débloque, puis marche / arrêt
 }
@@ -58,6 +59,8 @@ export type Hud = {
 	auto: (self: Hud, state: string?) -> (),
 	-- La créature recherchée (« 🎯 Coccinelle 2/5 ») ; nil cache le panneau.
 	wanted: (self: Hud, text: string?) -> (),
+	-- Le bouton 🎁 : "ready" (cadeau à prendre, il bat), "done" (pris aujourd'hui) ; nil le cache.
+	daily: (self: Hud, state: string?) -> (),
 }
 
 local Hud = {}
@@ -103,6 +106,17 @@ function Hud.new(menus: Menus): Hud
 	local statsButton = Kit.button(root, UDim2.fromOffset(46, 46), UDim2.fromOffset(206, 8), Kit.Colors.Blue, menus.stats)
 	statsButton.Text = "📊"
 	statsButton.TextSize = 24
+	-- Le cadeau du jour, sous les statistiques : il bat tant que le cadeau attend.
+	local dailyButton = Kit.button(root, UDim2.fromOffset(46, 46), UDim2.fromOffset(206, 60), Kit.Colors.Green, menus.daily)
+	dailyButton.Text = "🎁"
+	dailyButton.TextSize = 24
+	dailyButton.Visible = false
+	local dailyScale = dailyButton:FindFirstChild("Press") :: UIScale -- voir Kit.button
+	local dailyPulse = TweenService:Create(
+		dailyScale,
+		TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Scale = 1.15 }
+	)
 	local stardustShown = false
 
 	-- La boutique Robux, sous les ressources, et à côté le bouton du mode Auto ; dessous, le
@@ -371,6 +385,19 @@ function Hud.new(menus: Menus): Hud
 				autoButton.BackgroundColor3 = if state == "on" then Kit.Colors.Green
 					elseif state == "off" then Kit.Colors.Blue
 					else Kit.Colors.Grey
+			end
+		end,
+
+		daily = function(_, state: string?)
+			dailyButton.Visible = state ~= nil
+			dailyButton.BackgroundColor3 = if state == "ready" then Kit.Colors.Green else Kit.Colors.Blue
+			if state == "ready" then
+				if dailyPulse.PlaybackState ~= Enum.PlaybackState.Playing then
+					dailyPulse:Play()
+				end
+			else
+				dailyPulse:Cancel()
+				dailyScale.Scale = 1
 			end
 		end,
 

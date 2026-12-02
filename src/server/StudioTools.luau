@@ -22,6 +22,8 @@
 --   game.ServerStorage:SetAttribute("TestComets", 5)         pluie de comètes dans 5 secondes
 --   game.ServerStorage:SetAttribute("TestBoard", true)       faux classement sur le panneau de l'île
 --   game.ServerStorage:SetAttribute("TestTurbo", 10)         tout va 10 fois plus vite (voir Turbo)
+--   game.ServerStorage:SetAttribute("TestDays", 1)           un jour passe : cadeau du jour prêt
+--                                                            (2 : un jour manqué, la série repart)
 
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -208,6 +210,15 @@ function StudioTools.advance(sim: PlanetSim.Sim, target: number)
 	end
 end
 
+-- Fait comme si `days` jours étaient passés depuis le dernier cadeau du jour pris.
+function StudioTools.passDays(sim: PlanetSim.Sim, days: number)
+	local daily = sim.data.daily
+	if daily.day > 0 then
+		sim.data.daily = { day = daily.day - math.floor(days), streak = daily.streak }
+		SimCore.emit(sim, { type = "inventory" })
+	end
+end
+
 function StudioTools.giveRelics(sim: PlanetSim.Sim, count: number)
 	for _ = 1, count do
 		sim:giveRelic()
@@ -286,6 +297,7 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 		"TestRare",
 		"TestBig",
 		"TestComets",
+		"TestDays",
 	}
 	for _, name in names do
 		ServerStorage:GetAttributeChangedSignal(name):Connect(function()
@@ -304,6 +316,7 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 					or name == "TestRare"
 					or name == "TestBig"
 					or name == "TestComets"
+					or name == "TestDays"
 				then
 					ServerStorage:SetAttribute(name, nil)
 				end

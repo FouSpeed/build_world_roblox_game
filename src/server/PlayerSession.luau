@@ -294,6 +294,7 @@ function PlayerSession.new(
 			autoSwap = data.autoSwap,
 			quality = data.quality,
 			muted = data.muted,
+			daily = data.daily,
 		}
 	end
 
@@ -841,6 +842,10 @@ function PlayerSession.new(
 		end,
 		askStats = function()
 			sim:askStats()
+		end,
+		-- Le cadeau du jour : de partout, une fois par jour (le serveur vérifie la date).
+		claimDaily = function()
+			sim:claimDaily()
 		end,
 		setAutoSwap = function(on)
 			if type(on) == "boolean" then
