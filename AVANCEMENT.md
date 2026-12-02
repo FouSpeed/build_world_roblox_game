@@ -7,17 +7,16 @@ Dernière mise à jour : 2 décembre 2026 (soir)
 - Phases **0 à 8**, mode Auto, retours de jeu lots 1 et 2, chantiers de sortie **1 à 7**
   (qualité, simplifier, graphismes et sons, créatures au centre, revenir chaque jour, social,
   boutique) dans `main` (sauvegarde **v14** + champs des chantiers 5 et 7).
-- `main` envoyé sur GitHub le 02/12 (`44a58b4`). Tests : 244 réussis (02/12).
+- Chantier 9, étape 1 (**sons**) validée et fusionnée le 02/12.
+- `main` envoyé sur GitHub le 02/12 (`44a58b4`, sans les sons). Tests : 244 réussis (02/12).
+- Le jeu est enregistré sur Roblox (privé) : réglages MCP de Studio et envois Open Cloud possibles.
 
 ## Prochaine étape : chantier 9, « plus beau et léger » (avant la publication)
 
 But : graphismes et sons simples, gratuits, peu gourmands pour le PC ; une étape à la fois.
-1. **Sons** (branche `feature/sons`, en cours) : un son par action. Le serveur annonce chaque
-   action réussie (événement `done`, `PlayerSession.handle`), le client joue son son
-   (`ACTION_SOUNDS`, `ERROR_NOTICES` dans `init.client.luau`). 4 sons Pro Sound Effects trouvés ;
-   8 fabriqués par `assets/sounds/make_sounds.py`, envoyés par Claude (Open Cloud, compte de
-   l'utilisateur ; le jeu est enregistré sur Roblox, privé). **L'utilisateur** écoute en jeu.
-2. **Interface** épurée et plus jolie (modèle : boutons ronds à icône et nom, rangés à droite) ;
+1. ~~Sons~~ : fait. Le serveur annonce chaque action réussie (événement `done`), le client joue
+   son son (`ACTION_SOUNDS`, `ERROR_NOTICES`) ; 8 sons faits par `assets/sounds/make_sounds.py`.
+2. **Interface** (prochaine) épurée et plus jolie (modèle : boutons ronds à icône et nom, rangés à droite) ;
    icônes gratuites ou fabriquées (IA de Studio, dessin).
 3. **Objets** : modèles gratuits sans scripts, ou faits avec Blender.
 4. **Œufs et graines** : panneau au-dessus de la structure, grille des chances et boutons
@@ -66,3 +65,4 @@ But : graphismes et sons simples, gratuits, peu gourmands pour le PC ; une étap
   série, carnet 📖 à 5 pages, 10 badges, social, boutique) ; 244 tests.
 - 02/12 : panneaux « Aller à » / 👥 qui ne chevauchent plus le boost ; fiche d'observation pour
   les enfants ; `main` envoyé sur GitHub.
+- 02/12 soir : chantier 9 lancé (plus beau et léger) ; étape 1 : un son par action.
