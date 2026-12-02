@@ -38,6 +38,13 @@ GLYPHS = {
     "settings": "settings",
     "leaves": "eco",
     "stardust": "auto_awesome",
+    # La barre des bonus, en bas de l'écran.
+    "friends": "group",
+    "boost": "bolt",
+    "goldRain": "water_drop",
+    "pickup": "back_hand",
+    "offline": "bedtime",
+    "bigCreatures": "zoom_out_map",
 }
 
 

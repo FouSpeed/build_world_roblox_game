@@ -1,6 +1,7 @@
 --!strict
 -- Affichage permanent : ressources, progression de la planète, niveau, boutons d'action,
--- bouton de la boutique Robux et temps du boost, consigne du tutoriel et messages courts.
+-- bouton de la boutique Robux, consigne du tutoriel et messages courts ; les bonus en cours
+-- (boost, pluie dorée, pass) dans la barre du bas.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,9 +10,11 @@ local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local Economy = require(Shared.Game.Economy)
 local Skills = require(Shared.Game.Skills)
+local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
+local BonusBar = require(script.Parent.BonusBar)
 local Kit = require(script.Parent.Kit)
 local Icons = require(script.Parent.Icons)
 local StorePage = require(script.Parent.Pages.StorePage)
@@ -22,6 +25,15 @@ local ROW_GAP = 26 -- entre deux rangées : la place du nom
 -- La grille sous les ressources (3 + 2 boutons, aussi large que le panneau), nom compris.
 local QUICK_HEIGHT = ROUND_SIZE * 2 + ROW_GAP + 28
 local SETTINGS_SIZE = 42 -- les paramètres : petit bouton sans nom, à côté des ressources
+
+-- Les pass, dans la barre des bonus quand le joueur les possède : icône et couleur.
+local PASS_CHIPS = {
+	{ key = "coins", icon = "coins", color = Color3.fromRGB(255, 205, 50) },
+	{ key = "animals", icon = "animals", color = Color3.fromRGB(200, 140, 250) },
+	{ key = "bigCreatures", icon = "bigCreatures", color = Color3.fromRGB(120, 215, 130) },
+	{ key = "pickup", icon = "pickup", color = Color3.fromRGB(255, 160, 60) },
+	{ key = "offline", icon = "offline", color = Color3.fromRGB(150, 190, 255) },
+}
 
 export type ContextButton = { text: string, color: Color3, run: () -> () }
 
@@ -76,7 +88,7 @@ export type Hud = {
 
 local Hud = {}
 
-function Hud.new(menus: Menus): Hud
+function Hud.new(bonus: BonusBar.BonusBar, menus: Menus): Hud
 	local gui = Kit.screen("Hud", 1)
 	local root = Kit.root(gui)
 
@@ -157,9 +169,12 @@ function Hud.new(menus: Menus): Hud
 	local dailyPulse = Kit.pulse(dailyButton.button, 1.15)
 	local bookPulse = Kit.pulse(bookButton.button, 1.15)
 
-	-- Dessous, le temps de boost qui reste.
-	local boostPanel = Kit.frame(root, UDim2.fromOffset(190, 36), UDim2.fromOffset(10, 172 + QUICK_HEIGHT))
-	-- La créature recherchée, sous le boost.
+	-- Les bonus en cours vont dans la barre du bas : le boost, la pluie dorée du serveur, puis
+	-- les pass achetés (plus bas) ; le bonus d'amis y est déjà (voir FriendBadge).
+	bonus:add("boost", 2, "boost", Kit.Colors.Coins)
+	bonus:add("goldRain", 3, "goldRain", Color3.fromRGB(255, 205, 50))
+
+	-- Sous les boutons, la créature recherchée.
 	local wantedPanel = Kit.frame(root, UDim2.fromOffset(190, 36), UDim2.fromOffset(10, 172 + QUICK_HEIGHT))
 	wantedPanel.BackgroundColor3 = Color3.fromRGB(60, 120, 70)
 	wantedPanel.Visible = false
@@ -168,13 +183,11 @@ function Hud.new(menus: Menus): Hud
 	local wantedLimit = Instance.new("UITextSizeConstraint")
 	wantedLimit.MaxTextSize = 20
 	wantedLimit.Parent = wantedText
-	-- Boost et créature recherchée s'empilent sous la boutique ; ce qui suit se range dessous.
+	-- Ce qui suit la créature recherchée (le voyage rapide) se range dessous.
 	local lastBottom = -1
+	local wantedTop = 172 + QUICK_HEIGHT
 	local function placeWanted()
-		local y = boostPanel.Position.Y.Offset
-		if boostPanel.Visible then
-			y += 42
-		end
+		local y = wantedTop
 		wantedPanel.Position = UDim2.fromOffset(10, y)
 		if wantedPanel.Visible then
 			y += 42
@@ -189,7 +202,7 @@ function Hud.new(menus: Menus): Hud
 		local extra = if shown then 48 else 0
 		resources.Size = UDim2.fromOffset(190, 156 + extra)
 		quick.Position = UDim2.fromOffset(10, 172 + extra)
-		boostPanel.Position = UDim2.fromOffset(10, 172 + QUICK_HEIGHT + extra)
+		wantedTop = 172 + QUICK_HEIGHT + extra
 		placeWanted()
 		for _, child in resources:GetChildren() do
 			if child:GetAttribute("Row") == 4 then
@@ -211,9 +224,6 @@ function Hud.new(menus: Menus): Hud
 			Kit.jump(label)
 		end
 	end
-	boostPanel.Visible = false
-	local boostText = Kit.label(boostPanel, UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), 22)
-	boostText.TextColor3 = Kit.Colors.Coins
 
 	-- Progression de la planète et niveau, en haut au centre
 	local progressPanel = Kit.frame(root, UDim2.fromOffset(330, 88), UDim2.new(0.5, 0, 0, 8), Vector2.new(0.5, 0))
@@ -257,6 +267,25 @@ function Hud.new(menus: Menus): Hud
 	noticeStroke.Color = Kit.Colors.Panel
 	noticeStroke.Parent = noticeText
 	local noticeToken = 0
+	local function showNotice(text: string)
+		noticeToken += 1
+		local mine = noticeToken
+		noticeText.Text = text
+		noticeText.TextTransparency = 0
+		noticeStroke.Transparency = 0
+		task.delay(NOTICE_SECONDS, function()
+			if mine == noticeToken then
+				noticeText.Text = ""
+			end
+		end)
+	end
+
+	-- Les pass, dans la barre des bonus : leur seule icône ; un appui rappelle leur nom.
+	for index, pass in PASS_CHIPS do
+		bonus:add(pass.key, 3 + index, pass.icon, pass.color, function()
+			showNotice(Locale.text(`bonus.{pass.key}`))
+		end)
+	end
 
 	-- Les menus du jeu, à droite : des boutons ronds sur deux colonnes, centrés en hauteur (sous
 	-- la liste des joueurs de Roblox, au-dessus du bouton de saut). Ceux qui sont cachés ne
@@ -321,19 +350,17 @@ function Hud.new(menus: Menus): Hud
 			if not kind then
 				return
 			end
-			-- Le boost du joueur et la pluie dorée du serveur partagent le même panneau.
+			-- Les bonus en cours, dans la barre du bas : le temps qui reste au boost du joueur et
+			-- à la pluie dorée du serveur, puis les pass qu'il possède.
 			local rain = StorePage.rainLeft()
-			boostPanel.Visible = data.boost > 0 or rain > 0
-			placeWanted()
-			local parts = {}
-			if data.boost > 0 then
-				table.insert(parts, Locale.text("store.boost.hud", { time = StorePage.boostTime(data.boost) }))
-			end
-			if rain > 0 then
-				table.insert(parts, Locale.text("store.goldRain.hud", { time = StorePage.boostTime(rain) }))
-			end
-			if #parts > 0 then
-				boostText.Text = table.concat(parts, "  ")
+			bonus:set("boost", if data.boost > 0
+				then Locale.text("store.boost.hud", { time = StorePage.boostTime(data.boost) })
+				else nil)
+			bonus:set("goldRain", if rain > 0
+				then Locale.text("store.goldRain.hud", { time = StorePage.boostTime(rain) })
+				else nil)
+			for _, pass in PASS_CHIPS do
+				bonus:set(pass.key, if Store.owns(data, pass.key) then "" else nil)
 			end
 			coins.Text = Locale.number(data.coins)
 			count(coins, data.coins)
@@ -398,16 +425,7 @@ function Hud.new(menus: Menus): Hud
 		end,
 
 		notice = function(_, text: string)
-			noticeToken += 1
-			local mine = noticeToken
-			noticeText.Text = text
-			noticeText.TextTransparency = 0
-			noticeStroke.Transparency = 0
-			task.delay(NOTICE_SECONDS, function()
-				if mine == noticeToken then
-					noticeText.Text = ""
-				end
-			end)
+			showNotice(text)
 		end,
 
 		hint = function(_, text: string?)
@@ -424,7 +442,7 @@ function Hud.new(menus: Menus): Hud
 					button.BackgroundColor3 = entry.color
 					actions[index] = entry.run
 					local offset = if #buttons > 1 then (index - 1.5) * 222 else 0
-					button.Position = UDim2.new(0.5, offset, 1, -14)
+					button.Position = UDim2.new(0.5, offset, 1, -46) -- au-dessus de la barre des bonus
 				end
 			end
 		end,

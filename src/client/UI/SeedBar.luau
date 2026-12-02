@@ -116,12 +116,13 @@ function SeedBar.new(pick: (Entry) -> (), plantAll: () -> ()): SeedBar
 	local gui = Kit.screen("SeedBar", 1)
 	local root = Kit.root(gui)
 
-	-- Au-dessus des boutons du bas (planter, annuler), entre le joystick et le saut.
+	-- Au-dessus des boutons du bas (planter, annuler) et de la barre des bonus, entre le
+	-- joystick et le saut.
 	-- « Planter tout » reste fixe à gauche ; les cases défilent à côté, avec des flèches quand
 	-- elles ne tiennent pas toutes (une liste centrée qui déborde cacherait ses premières cases).
 	local bar = Instance.new("Frame")
 	bar.Size = UDim2.fromOffset(BAR_WIDTH, 74)
-	bar.Position = UDim2.new(0.5, 0, 1, -92)
+	bar.Position = UDim2.new(0.5, 0, 1, -124)
 	bar.AnchorPoint = Vector2.new(0.5, 1)
 	bar.BackgroundTransparency = 1
 	bar.Visible = false

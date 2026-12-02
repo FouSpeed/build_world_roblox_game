@@ -25,6 +25,13 @@ Icons.ids = {
 	leaves = 103094300898958,
 	blocks = 132961256079939,
 	stardust = 97296855769443,
+	-- La barre des bonus.
+	friends = 112827513273388,
+	boost = 88767142796984,
+	goldRain = 109836160804337,
+	pickup = 86046185996873,
+	offline = 117982310432308,
+	bigCreatures = 125130742420396,
 } :: { [string]: number }
 
 Icons.emoji = {
@@ -45,6 +52,12 @@ Icons.emoji = {
 	leaves = "🍂",
 	blocks = "🧱",
 	stardust = "✨",
+	friends = "👥",
+	boost = "⚡",
+	goldRain = "🌟",
+	pickup = "✋",
+	offline = "🌙",
+	bigCreatures = "🦖",
 } :: { [string]: string }
 
 -- L'image de l'icône, ou nil si elle n'est pas encore envoyée.
