@@ -20,6 +20,8 @@ export type Content = {
 	odds: { Loot.Outcome },
 	info: string,
 	locked: boolean,
+	-- Le troisième bouton demande un pass que le joueur n'a pas : cadenas, et la boutique au clic.
+	passLocked: boolean,
 }
 
 export type Actions = {
@@ -180,11 +182,11 @@ function StandPanel.new(adornee: BasePart, kind: string, actions: Actions): Stan
 	end
 
 	local colors = { Kit.Colors.Green, Kit.Colors.Blue, Kit.Colors.Orange }
-	local thirdText = if kind == "egg" then Locale.text("stand.auto") else Locale.text("button.buyMax")
+	local thirdKey = if kind == "egg" then "stand.auto" else "button.buyMax"
 	local buttons = {
 		button(1, "E", Locale.text("stand.buyOne"), colors[1], actions.one),
 		button(2, "R", Locale.text("stand.batch", { n = LootConfig.Batch }), colors[2], actions.batch),
-		button(3, "T", thirdText, colors[3], actions.third),
+		button(3, "T", Locale.text(thirdKey), colors[3], actions.third),
 	}
 
 	local function refreshHints()
@@ -200,6 +202,13 @@ function StandPanel.new(adornee: BasePart, kind: string, actions: Actions): Stan
 
 	local locked = false
 	local running = false
+	local passLocked = false
+
+	-- Le texte du troisième bouton : Auto, Arrêter ou Max, avec un cadenas sans le pass.
+	local function thirdText()
+		local key = if running and kind == "egg" then "stand.autoStop" else thirdKey
+		buttons[3].Text = (if passLocked then "🔒 " else "") .. Locale.text(key)
+	end
 
 	local function paintButtons()
 		for index, b in buttons do
@@ -208,6 +217,8 @@ function StandPanel.new(adornee: BasePart, kind: string, actions: Actions): Stan
 		end
 		if running and not locked then
 			buttons[3].BackgroundColor3 = Kit.Colors.Red
+		elseif passLocked and not locked then
+			buttons[3].BackgroundColor3 = Kit.Colors.Stardust
 		end
 	end
 
@@ -225,6 +236,8 @@ function StandPanel.new(adornee: BasePart, kind: string, actions: Actions): Stan
 				end
 			end
 			locked = content.locked
+			passLocked = content.passLocked
+			thirdText()
 			paintButtons()
 		end,
 
@@ -234,9 +247,7 @@ function StandPanel.new(adornee: BasePart, kind: string, actions: Actions): Stan
 
 		setAuto = function(_, on: boolean)
 			running = on
-			if kind == "egg" then
-				buttons[3].Text = Locale.text(if on then "stand.autoStop" else "stand.auto")
-			end
+			thirdText()
 			paintButtons()
 		end,
 	}

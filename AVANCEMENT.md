@@ -1,14 +1,14 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 2 décembre 2026 (nuit, panneau des œufs et des graines fusionné)
+Dernière mise à jour : 2 décembre 2026 (nuit, pass Graines au max et Œufs automatiques)
 
 ## Où on en est
 
 - Phases **0 à 8**, mode Auto, retours lots 1 et 2, chantiers **1 à 7** et chantier 9 étapes 1
-  (**sons**), 2 (**interface**), 3 (**objets 3D**) et 4 (**panneau des œufs et des graines**) dans
+  (**sons**), 2 (**interface**), 3 (**objets 3D**) et 4 (**panneau des œufs et des graines**), plus 2 pass (Max des graines, Auto des œufs), dans
   `main` (sauvegarde **v14** + champs des chantiers 5 et 7). Panneau validé par l'utilisateur le
-  02/12. Tests : 245 réussis (02/12).
-- `main` sur GitHub le 02/12 (`44a58b4`) ; tout ce qui suit est local. Jeu enregistré sur Roblox
+  02/12. Tests : 246 réussis (02/12).
+- `main` sur GitHub le 02/12 (tout envoyé, pass compris). Jeu enregistré sur Roblox
   (privé) ; envois Open Cloud depuis `assets/sounds`, `assets/icons/png`, `assets/models`.
 
 ## Prochaine étape : chantier 9, « plus beau et léger » (avant la publication)
@@ -16,7 +16,7 @@ Dernière mise à jour : 2 décembre 2026 (nuit, panneau des œufs et des graine
 5. **Téléphone** (Claude, puis l'utilisateur essaie) : vérifier que tout rentre (barre des bonus
    entre joystick et saut, grille de droite au-dessus du saut, colonne de gauche, et le panneau
    des œufs, 344 × 212 pixels fixes, sans mise à l'échelle).
-- Puis la publication : **l'utilisateur** publie le jeu, crée 5 pass, 3 produits et 10 badges
+- Puis la publication : **l'utilisateur** publie le jeu, crée 7 pass, 3 produits et 10 badges
   (`README.md`). Chantier 8 (enfants) abandonné ; fiche `docs/fiche-observation-enfants.md`.
 
 ## Problèmes ouverts
@@ -41,18 +41,15 @@ Dernière mise à jour : 2 décembre 2026 (nuit, panneau des œufs et des graine
 
 ## Décisions récentes
 
+- 02/12 : **pass `seedMax` et `autoEggs`** (99 R$) : sans eux, Max des graines et Auto des œufs
+  ont un cadenas violet et ouvrent la boutique ; le serveur refuse Max des graines sans le pass
+  (`Store.canMax`) ; Auto reste vérifié côté client. Retirés pour les joueurs concernés
+  (`StoreConfig.Random`). Pas de pastille dans la barre des bonus.
 - 02/12 : **panneau des œufs et des graines** (`World/StandPanel`, BillboardGui cliquable dans
-  `PlayerGui`) : de près, nom et prix, une case par rareté (chance arrondie ; « ? » ou F : chances
-  exactes), garantie, boutons Acheter 1 (E) / x5 (R) / Auto pour les œufs ou Max pour les graines
-  (T). Bas du panneau sur le comptoir (l'enseigne est 8 studs plus haut). Les invites restent
-  pour les touches, sans bulle (`Custom`) ; bulles habituelles pour la graine du vide et l'achat
-  direct. `LootConfig.Batch` = 5 (œufs et graines payés ensemble). Manette : X, Y, L1, R1.
-- 02/12 : **objets 3D** : un script Blender 5.3 par famille (`assets/models`, `blender_kit.py`) →
-  un `.glb` en **un** modèle, numéro dans `MeshConfig.luau` ; `MeshLoader` le range dans
-  `ReplicatedStorage` ; le client colore les pièces par rôle (`World/MeshKit`) ; blocs en secours.
-  Décor de l'île : le serveur garde les blocs et laisse une « Dress » que `World/IslandMeshes`
-  pose. Œuf, graine, voiles et tableaux restent en blocs. Animaux et reliques : couleurs de
-  `AnimalConfig` / `RelicConfig`.
+  `PlayerGui`) : raretés, garantie, Acheter 1 (E) / x5 (R) / Auto ou Max (T), « ? » ou F ;
+  invites sans bulle (`Custom`). `LootConfig.Batch` = 5. Manette : X, Y, L1, R1.
+- 02/12 : **objets 3D** : un script Blender par famille (`assets/models`) → un `.glb`, numéro dans
+  `MeshConfig.luau`, rangé par `MeshLoader`, coloré par `World/MeshKit` ; blocs en secours.
 
 ## Historique
 
@@ -61,3 +58,4 @@ Dernière mise à jour : 2 décembre 2026 (nuit, panneau des œufs et des graine
 - 02/12 soir : chantier 9 : sons, interface ; en 3D : créatures, machines, arbres, île, animaux,
   reliques ; `feature/objets` fusionnée dans `main`.
 - 02/12 nuit : panneau des œufs et des graines (x5, Max) ; `feature/oeufs-graines` fusionnée.
+- 02/12 nuit : pass Graines au max et Œufs automatiques ; `feature/pass-max-auto` fusionnée.

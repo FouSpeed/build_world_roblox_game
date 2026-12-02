@@ -31,6 +31,7 @@ local SimCore = require(Shared.Game.SimCore)
 local PlayerData = require(Shared.Game.PlayerData)
 local RelicConfig = require(Shared.Config.RelicConfig)
 local Relics = require(Shared.Game.Relics)
+local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
 local Turbo = require(Shared.Game.Turbo)
 local Unlocks = require(Shared.Game.Unlocks)
@@ -1053,7 +1054,11 @@ local function buildPlanet(snapshot: any)
 				buyMax = function(kind, tier)
 					if ClientState.zone == "island" and not ClientState.restricted and kind == "seed" then
 						stopActions()
-						ClientState.send("buyMax", "buySeed", tier)
+						if Store.owns(ClientState.data, "seedMax") then
+							ClientState.send("buyMax", "buySeed", tier)
+						else
+							panels:openStore() -- sans le pass : la boutique, où il est en vente
+						end
 					end
 				end,
 				batch = function(kind, tier)
@@ -1073,6 +1078,10 @@ local function buildPlanet(snapshot: any)
 					if autoEgg == tier then
 						setAutoEgg(nil)
 					elseif ClientState.zone == "island" and not ClientState.restricted then
+						if not Store.owns(ClientState.data, "autoEggs") then
+							panels:openStore() -- sans le pass : la boutique, où il est en vente
+							return
+						end
 						setAutoEgg(tier)
 						openEggs(tier, 1) -- s'il éclot déjà, la suite part à la fin de l'éclosion
 					end

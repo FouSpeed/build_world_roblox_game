@@ -57,7 +57,7 @@ Le jeu doit d'abord être publié. Sur [create.roblox.com](https://create.roblox
 jeu → *Monetization*. Les noms de menus viennent de la documentation Roblox (novembre 2026) et peuvent
 changer.
 
-1. **Passes** → *Create pass*, cinq fois (le formulaire demande un nom et une image). Ouvrir ensuite
+1. **Passes** → *Create pass*, sept fois (le formulaire demande un nom et une image). Ouvrir ensuite
    chaque pass, page *Sales* : le mettre en vente et fixer son prix.
 2. **Developer Products** → *Create developer product*, trois fois.
 3. Pour chaque article : menu « ⋯ » → *Copy Asset ID*, puis coller le numéro à la place du `0` dans
@@ -70,6 +70,8 @@ changer.
 | Grosses créatures | Pass | `bigCreatures` | 149 |
 | Ramassage automatique | Pass | `pickup` | 99 |
 | Hors ligne 12 heures | Pass | `offline` | 99 |
+| Graines au max (bouton Max des graines) | Pass | `seedMax` | 99 |
+| Œufs automatiques (bouton Auto des œufs) | Pass | `autoEggs` | 99 |
 | Production ×2, 30 minutes | Produit développeur | `boost` | 49 |
 | Pluie dorée pour tout le serveur | Produit développeur | `goldRain` | 99 |
 | Graine du vide | Produit développeur | `voidSeed` | 79 |

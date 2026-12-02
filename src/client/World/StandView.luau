@@ -12,6 +12,7 @@ local GameConfig = require(Shared.Config.GameConfig)
 local LootConfig = require(Shared.Config.LootConfig)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local Loot = require(Shared.Game.Loot)
+local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -251,7 +252,15 @@ function StandView.setup(handlers: Handlers): StandView
 						info = Locale.text("stand.seedAnywhere")
 					end
 					if stand.panel then
-						stand.panel:set({ title = `{name} · {status}`, odds = odds, info = info, locked = locked })
+						-- Auto (œufs) et Max (graines) demandent leur pass.
+						local pass = if stand.kind == "egg" then "autoEggs" else "seedMax"
+						stand.panel:set({
+							title = `{name} · {status}`,
+							odds = odds,
+							info = info,
+							locked = locked,
+							passLocked = not Store.owns(data, pass),
+						})
 					end
 					prompt.ObjectText = `{name} · {status}`
 					prompt.ActionText = Locale.text(if stand.kind == "egg" then "prompt.open" else "button.buy")
