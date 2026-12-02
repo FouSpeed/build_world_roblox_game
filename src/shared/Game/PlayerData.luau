@@ -108,6 +108,8 @@ export type Data = {
 	autoSwap: boolean, -- réglage : échanger sans demander l'arbre le plus faible contre un plus rare
 	-- Réglage : qualité de l'affichage choisie par type d'appareil ("touch", "computer"), voir Quality.
 	quality: { [string]: string },
+	-- Réglage : sons coupés ("music", "effects" ; absent = joué).
+	muted: { [string]: boolean },
 }
 
 local PlayerData = {
@@ -165,6 +167,7 @@ function PlayerData.template(): Data
 		autoUnlocked = false,
 		autoSwap = false,
 		quality = {},
+		muted = {},
 	}
 end
 
@@ -392,6 +395,7 @@ function PlayerData.migrate(data: Data)
 	data.autoUnlocked = data.autoUnlocked or false
 	data.autoSwap = data.autoSwap or false
 	data.quality = data.quality or {}
+	data.muted = data.muted or {}
 	mergeSeeds(data) -- sans effet sur une partie déjà convertie
 	local history = {}
 	for _, past in data.history do

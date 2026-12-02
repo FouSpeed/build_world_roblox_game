@@ -292,6 +292,7 @@ function PlayerSession.new(
 			autoUnlocked = data.autoUnlocked,
 			autoSwap = data.autoSwap,
 			quality = data.quality,
+			muted = data.muted,
 		}
 	end
 
@@ -468,6 +469,7 @@ function PlayerSession.new(
 				local kind = event.type
 				if
 					kind == "notice"
+					or kind == "rebirth" -- le client joue le décollage
 					or kind == "relic"
 					or kind == "arrival"
 					or kind == "coreLevel"
@@ -842,6 +844,9 @@ function PlayerSession.new(
 		end,
 		setQuality = function(device, level)
 			sim:setQuality(device, level) -- vérifie le type d'appareil et le niveau
+		end,
+		setMuted = function(kind, muted)
+			sim:setMuted(kind, muted) -- vérifie la sorte de son et la valeur
 		end,
 		-- Mode Auto : J'aime et favori acceptés dans la fenêtre du client.
 		unlockAuto = function()

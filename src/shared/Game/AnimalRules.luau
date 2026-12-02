@@ -55,6 +55,7 @@ function AnimalRules.state(sim: Sim): { { [string]: any } }
 			from = worker.up,
 			to = worker.to,
 			duration = math.max(0, worker.duration - worker.elapsed),
+			load = worker.load, -- les feuilles que porte un ramasseur, montrées sur son dos
 		})
 	end
 	return list
@@ -368,7 +369,14 @@ function AnimalRules.walk(
 	worker.elapsed = 0
 	-- Le boost les fait aussi marcher plus vite, sinon le trajet annulerait son effet.
 	worker.duration = surface:distance(worker.up, to) / (AnimalConfig.WalkSpeed * Store.boostFactor(sim.data))
-	SimCore.emit(sim, { type = event, index = index, from = worker.from, to = to, duration = worker.duration })
+	SimCore.emit(sim, {
+		type = event,
+		index = index,
+		from = worker.from,
+		to = to,
+		duration = worker.duration,
+		load = (worker :: any).load, -- feuilles portées (ramasseur), nil pour une créature
+	})
 end
 
 -- Les cibles déjà choisies par les autres animaux.

@@ -2,6 +2,10 @@
 -- Briques de l'interface : gros boutons, textes lisibles et mise à l'échelle selon la
 -- taille de l'écran (téléphone d'abord).
 
+local TweenService = game:GetService("TweenService")
+
+local Audio = require(script.Parent.Parent.Audio)
+
 local Kit = {}
 
 Kit.Colors = {
@@ -17,6 +21,7 @@ Kit.Colors = {
 	Coins = Color3.fromRGB(255, 205, 50),
 	Leaves = Color3.fromRGB(255, 160, 40),
 	Blocks = Color3.fromRGB(150, 105, 70),
+	Stardust = Color3.fromRGB(190, 150, 255),
 }
 
 Kit.Font = Enum.Font.FredokaOne
@@ -110,8 +115,33 @@ function Kit.button(parent: Instance, size: UDim2, position: UDim2, color: Color
 	stroke.Transparency = 0.6
 	stroke.Thickness = 2
 	stroke.Parent = button
-	button.Activated:Connect(onClick)
+	-- Appuyé : un clic et un petit rebond. L'échelle « Press » sert aussi au clignotement des
+	-- boutons à suivre (voir Hud).
+	local press = Instance.new("UIScale")
+	press.Name = "Press"
+	press.Parent = button
+	button.Activated:Connect(function()
+		Audio.play("click")
+		press.Scale = 0.88
+		TweenService:Create(press, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+			:Play()
+		onClick()
+	end)
 	return button
+end
+
+-- Un compteur qui vient de monter « saute » un instant.
+function Kit.jump(label: GuiObject)
+	local scale = label:FindFirstChild("Jump") :: UIScale?
+	if not scale then
+		local made = Instance.new("UIScale")
+		made.Name = "Jump"
+		made.Parent = label
+		scale = made
+	end
+	local jump = scale :: UIScale
+	jump.Scale = 1.18
+	TweenService:Create(jump, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 
 -- Barre de progression ; `set` attend une valeur de 0 à 1.

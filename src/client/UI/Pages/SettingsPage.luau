@@ -10,6 +10,7 @@ local Guests = require(Shared.Game.Guests)
 local Quality = require(Shared.Game.Quality)
 local Locale = require(Shared.Locale)
 
+local Audio = require(script.Parent.Parent.Parent.Audio)
 local ClientState = require(script.Parent.Parent.Parent.ClientState)
 local GraphicsQuality = require(script.Parent.Parent.Parent.GraphicsQuality)
 local Kit = require(script.Parent.Parent.Kit)
@@ -41,6 +42,27 @@ function SettingsPage.page(): Window.Page
 		detail = Locale.text(`settings.quality.{GraphicsQuality.device()}`),
 		buttons = qualityButtons,
 	})
+
+	-- Son : musique et bruitages, chacun activé ou coupé.
+	table.insert(rows, { key = "soundTitle", title = Locale.text("settings.sound") })
+	for _, kind in { "music", "effects" } do
+		local playing = not Audio.muted(kind)
+		table.insert(rows, {
+			key = kind,
+			title = Locale.text(`settings.{kind}`),
+			detail = Locale.text(`settings.{kind}.desc`),
+			accent = if playing then Kit.Colors.Green else nil,
+			buttons = {
+				{
+					text = Locale.text(if playing then "settings.on" else "settings.off"),
+					color = if playing then Kit.Colors.Green else Kit.Colors.Grey,
+					run = function()
+						Audio.setMuted(kind, playing)
+					end,
+				},
+			},
+		})
+	end
 
 	table.insert(rows, { key = "treesTitle", title = Locale.text("settings.trees") })
 	local on = data.autoSwap == true

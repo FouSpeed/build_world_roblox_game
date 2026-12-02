@@ -2,6 +2,7 @@
 -- Une carte au milieu de l'écran : le résultat d'un œuf, une fusion, le bilan d'une
 -- absence ou une relique reçue. Elle se ferme avec son bouton, ou seule au bout d'un moment.
 
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -24,6 +25,7 @@ export type Content = {
 	tag: string?, -- pour refermer cette sorte de carte quand elle n'a plus lieu d'être
 	preview: Model?, -- objet construit autour de l'origine, montré dans la carte
 	columns: { Column }?, -- plusieurs animaux côte à côte, à la place de `name` et `body`
+	shine: boolean?, -- une trouvaille rare : des rayons de sa couleur tournent derrière la carte
 }
 
 export type Card = {
@@ -41,6 +43,59 @@ local Card = {}
 function Card.new(): Card
 	local gui = Kit.screen("Card", 5)
 	local root = Kit.root(gui)
+
+	-- Les rayons d'une trouvaille rare, derrière la carte : des barres qui passent par le
+	-- centre et tournent lentement.
+	local RAY_COUNT, RAY_SPEED = 9, 25 -- degrés par seconde
+	local rays = Instance.new("Frame")
+	rays.AnchorPoint = Vector2.new(0.5, 0.5)
+	rays.Position = UDim2.fromScale(0.5, 0.5)
+	rays.Size = UDim2.fromOffset(0, 0)
+	rays.BackgroundTransparency = 1
+	rays.Visible = false
+	rays.ZIndex = 0
+	rays.Parent = root
+	local rayBars: { Frame } = {}
+	for index = 1, RAY_COUNT do
+		local bar = Instance.new("Frame")
+		bar.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar.Size = UDim2.fromOffset(46, 760)
+		bar.BorderSizePixel = 0
+		bar.BackgroundTransparency = 0.6
+		bar.ZIndex = 0
+		bar:SetAttribute("Base", (index - 1) * 180 / RAY_COUNT)
+		bar.Parent = rays
+		local fade = Instance.new("UIGradient")
+		fade.Rotation = 90
+		fade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		fade.Parent = bar
+		table.insert(rayBars, bar)
+	end
+	local turning: RBXScriptConnection? = nil
+	local function shine(color: Color3?)
+		if turning then
+			turning:Disconnect()
+			turning = nil
+		end
+		rays.Visible = color ~= nil
+		if not color then
+			return
+		end
+		for _, bar in rayBars do
+			bar.BackgroundColor3 = color
+		end
+		local started = os.clock()
+		turning = RunService.RenderStepped:Connect(function()
+			local turn = (os.clock() - started) * RAY_SPEED
+			for _, bar in rayBars do
+				bar.Rotation = (bar:GetAttribute("Base") :: number) + turn
+			end
+		end)
+	end
 
 	local panel = Kit.frame(root, UDim2.fromOffset(420, 300), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
 	panel.BackgroundTransparency = 0.02
@@ -127,6 +182,7 @@ function Card.new(): Card
 			current = nil
 		end
 		panel.Visible = false
+		shine(nil)
 		local following = table.remove(waiting, 1)
 		if following then
 			present(following)
@@ -198,6 +254,7 @@ function Card.new(): Card
 			body.Visible = true
 		end
 		stroke.Color = content.color or Kit.Colors.Orange
+		shine(if content.shine then content.color or Kit.Colors.Coins else nil)
 		panel.Visible = true
 		pop.Scale = 0.6
 		TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
