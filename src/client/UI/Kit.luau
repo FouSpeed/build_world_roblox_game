@@ -5,6 +5,7 @@
 local TweenService = game:GetService("TweenService")
 
 local Audio = require(script.Parent.Parent.Audio)
+local Icons = require(script.Parent.Icons)
 
 local Kit = {}
 
@@ -130,14 +131,15 @@ function Kit.button(parent: Instance, size: UDim2, position: UDim2, color: Color
 	return button
 end
 
--- Bouton rond : un disque coloré (léger dégradé), son icône au milieu, son nom dessous et une
--- pastille rouge pour un nombre (cachée au départ). L'icône est un emoji pour l'instant : un
--- ImageLabel pourra la remplacer sans toucher au reste.
+-- Bouton rond : un disque coloré (léger dégradé), son icône au milieu (voir Icons), son nom
+-- dessous et une pastille rouge pour un nombre (cachée au départ).
 export type RoundButton = {
 	button: TextButton, -- porte l'échelle « Press » (voir Kit.button)
-	icon: TextLabel,
+	image: ImageLabel, -- l'icône en image…
+	icon: TextLabel, -- … ou son emoji, tant que l'image n'est pas envoyée
 	name: TextLabel,
 	badge: TextLabel,
+	setIcon: (icon: string) -> (),
 }
 
 function Kit.roundButton(parent: Instance, size: number, icon: string, name: string, color: Color3, onClick: () -> ()): RoundButton
@@ -156,7 +158,17 @@ function Kit.roundButton(parent: Instance, size: number, icon: string, name: str
 	local iconLabel = Kit.label(button, UDim2.fromScale(1, 1), UDim2.new(), math.floor(size * 0.55))
 	iconLabel.Name = "Icon"
 	iconLabel.TextWrapped = false
-	iconLabel.Text = icon
+	local imageLabel = Instance.new("ImageLabel")
+	imageLabel.Name = "Image"
+	imageLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+	imageLabel.Position = UDim2.fromScale(0.5, 0.5)
+	imageLabel.Size = UDim2.fromScale(0.66, 0.66)
+	imageLabel.BackgroundTransparency = 1
+	imageLabel.Parent = button
+	local function setIcon(which: string)
+		Icons.show(imageLabel, iconLabel, which)
+	end
+	setIcon(icon)
 
 	-- Le nom, sous le disque, déborde un peu sur les côtés et rétrécit s'il est long.
 	local nameLabel = Kit.label(button, UDim2.new(1, 26, 0, 18), UDim2.new(0.5, 0, 1, 3), 16)
@@ -187,7 +199,7 @@ function Kit.roundButton(parent: Instance, size: number, icon: string, name: str
 	ring.Color = Color3.new(1, 1, 1)
 	ring.Parent = badge
 
-	return { button = button, icon = iconLabel, name = nameLabel, badge = badge }
+	return { button = button, image = imageLabel, icon = iconLabel, name = nameLabel, badge = badge, setIcon = setIcon }
 end
 
 -- Fait battre un bouton (son échelle « Press ») ; renvoie de quoi lancer ou arrêter.

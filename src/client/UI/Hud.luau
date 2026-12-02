@@ -13,6 +13,7 @@ local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
 local Kit = require(script.Parent.Kit)
+local Icons = require(script.Parent.Icons)
 local StorePage = require(script.Parent.Pages.StorePage)
 
 local NOTICE_SECONDS = 2.6
@@ -81,20 +82,35 @@ function Hud.new(menus: Menus): Hud
 
 	-- Ressources, en haut à gauche
 	local resources = Kit.frame(root, UDim2.fromOffset(190, 156), UDim2.fromOffset(10, 8))
-	local function resourceRow(index: number, color: Color3, nameKey: string): TextLabel
+	local function resourceRow(index: number, color: Color3, nameKey: string, icon: string): TextLabel
 		local y = 10 + (index - 1) * 48
-		local dot = Instance.new("Frame")
-		dot.Size = UDim2.fromOffset(26, 26)
-		dot.Position = UDim2.fromOffset(12, y + 8)
-		dot.BackgroundColor3 = color
-		dot.BorderSizePixel = 0
-		dot.Parent = resources
-		Kit.corner(dot, if index >= 3 then 5 else 13)
-		if index == 4 then
-			-- Un losange, pour la Poussière d'étoile.
-			dot.Size = UDim2.fromOffset(21, 21)
-			dot.Position = UDim2.fromOffset(15, y + 10)
-			dot.Rotation = 45
+		local dot: GuiObject
+		local image = Icons.image(icon)
+		if image then
+			-- L'icône blanche, teinte de la couleur de la ressource.
+			local picture = Instance.new("ImageLabel")
+			picture.Size = UDim2.fromOffset(36, 36)
+			picture.Position = UDim2.fromOffset(7, y + 3)
+			picture.BackgroundTransparency = 1
+			picture.Image = image
+			picture.ImageColor3 = color
+			picture.Parent = resources
+			dot = picture
+		else
+			-- En attendant l'image : un rond, un carré ou un losange de couleur.
+			local shape = Instance.new("Frame")
+			shape.Size = UDim2.fromOffset(26, 26)
+			shape.Position = UDim2.fromOffset(12, y + 8)
+			shape.BackgroundColor3 = color
+			shape.BorderSizePixel = 0
+			shape.Parent = resources
+			Kit.corner(shape, if index >= 3 then 5 else 13)
+			if index == 4 then
+				shape.Size = UDim2.fromOffset(21, 21)
+				shape.Position = UDim2.fromOffset(15, y + 10)
+				shape.Rotation = 45
+			end
+			dot = shape
 		end
 		local name = Kit.label(resources, UDim2.fromOffset(130, 17), UDim2.fromOffset(48, y), 16)
 		name.TextXAlignment = Enum.TextXAlignment.Left
@@ -107,11 +123,11 @@ function Hud.new(menus: Menus): Hud
 		end
 		return value
 	end
-	local coins = resourceRow(1, Kit.Colors.Coins, "hud.coins")
-	local leaves = resourceRow(2, Kit.Colors.Leaves, "hud.leaves")
-	local blocks = resourceRow(3, Kit.Colors.Blocks, "hud.blocks")
+	local coins = resourceRow(1, Kit.Colors.Coins, "hud.coins", "coins")
+	local leaves = resourceRow(2, Kit.Colors.Leaves, "hud.leaves", "leaves")
+	local blocks = resourceRow(3, Kit.Colors.Blocks, "hud.blocks", "blocks")
 	-- La Poussière d'étoile : une quatrième ligne, dès qu'on en a gagné.
-	local stardust = resourceRow(4, Kit.Colors.Stardust, "hud.stardust")
+	local stardust = resourceRow(4, Kit.Colors.Stardust, "hud.stardust", "stardust")
 	local stardustShown = false
 
 	-- Sous les ressources, une grille de boutons ronds (3 puis 2), aussi large que le panneau :
@@ -133,11 +149,11 @@ function Hud.new(menus: Menus): Hud
 		made.button.LayoutOrder = order
 		return made
 	end
-	quickButton(1, "🛒", "store.button", Color3.fromRGB(225, 160, 30), menus.store)
-	local autoButton = quickButton(2, "🔒", "button.auto", Kit.Colors.Grey, menus.auto)
-	local dailyButton = quickButton(3, "🎁", "button.daily", Kit.Colors.Green, menus.daily)
-	local bookButton = quickButton(4, "📖", "button.book", Kit.Colors.Blue, menus.book)
-	quickButton(5, "📊", "button.stats", Kit.Colors.Blue, menus.stats)
+	quickButton(1, "store", "store.button", Color3.fromRGB(225, 160, 30), menus.store)
+	local autoButton = quickButton(2, "auto_locked", "button.auto", Kit.Colors.Grey, menus.auto)
+	local dailyButton = quickButton(3, "daily", "button.daily", Kit.Colors.Green, menus.daily)
+	local bookButton = quickButton(4, "book", "button.book", Kit.Colors.Blue, menus.book)
+	quickButton(5, "stats", "button.stats", Kit.Colors.Blue, menus.stats)
 	local dailyPulse = Kit.pulse(dailyButton.button, 1.15)
 	local bookPulse = Kit.pulse(bookButton.button, 1.15)
 
@@ -270,14 +286,14 @@ function Hud.new(menus: Menus): Hud
 		pulses[name] = Kit.pulse(made.button, 1.12)
 		return made
 	end
-	sideButton(1, "machines", "🏭", Kit.Colors.Blue, menus.machines)
-	sideButton(2, "trees", "🌳", Kit.Colors.Green, menus.trees)
-	sideButton(3, "animals", "🐾", Color3.fromRGB(170, 100, 220), menus.animals)
-	sideButton(4, "skills", "⭐", Color3.fromRGB(35, 170, 175), menus.skills)
-	sideButton(5, "rebirth", "🚀", Kit.Colors.Orange, menus.rebirth)
-	sideButton(6, "reborn", "♻️", Color3.fromRGB(235, 180, 30), menus.reborn)
+	sideButton(1, "machines", "machines", Kit.Colors.Blue, menus.machines)
+	sideButton(2, "trees", "trees", Kit.Colors.Green, menus.trees)
+	sideButton(3, "animals", "animals", Color3.fromRGB(170, 100, 220), menus.animals)
+	sideButton(4, "skills", "skills", Color3.fromRGB(35, 170, 175), menus.skills)
+	sideButton(5, "rebirth", "rebirth", Kit.Colors.Orange, menus.rebirth)
+	sideButton(6, "reborn", "reborn", Color3.fromRGB(235, 180, 30), menus.reborn)
 	-- Les paramètres servent rarement : un petit bouton sans nom, en haut à côté des ressources.
-	local settings = sideButton(7, "settings", "⚙️", Kit.Colors.PanelLight, menus.settings)
+	local settings = sideButton(7, "settings", "settings", Kit.Colors.PanelLight, menus.settings)
 	settings.button.Parent = root
 	settings.button.Size = UDim2.fromOffset(SETTINGS_SIZE, SETTINGS_SIZE)
 	settings.button.Position = UDim2.fromOffset(206, 8)
@@ -431,7 +447,7 @@ function Hud.new(menus: Menus): Hud
 			-- Verrouillé : un cadenas sur fond gris ; en marche : le robot sur fond vert.
 			autoButton.button.Visible = state ~= nil
 			if state then
-				autoButton.icon.Text = if state == "locked" then "🔒" else "🤖"
+				autoButton.setIcon(if state == "locked" then "auto_locked" else "auto")
 				autoButton.button.BackgroundColor3 = if state == "on" then Kit.Colors.Green
 					elseif state == "off" then Kit.Colors.Blue
 					else Kit.Colors.Grey
