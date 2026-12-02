@@ -36,8 +36,9 @@ function Unlocks.skills(data: Data): boolean
 	return Economy.level(data.xp) >= 2 or next(data.skills) ~= nil
 end
 
--- Le cadeau du jour : une fois le tutoriel fini (ou déjà décollé).
-function Unlocks.daily(data: Data): boolean
+-- Les boutons 🎁 (cadeau du jour) et 📖 (carnet) se voient dès le début ; leurs annonces (carte du
+-- cadeau, nouvelle trouvaille) attendent la fin du tutoriel pour ne pas le gêner.
+function Unlocks.announcements(data: Data): boolean
 	return data.tutorial >= 6 or tookOff(data)
 end
 

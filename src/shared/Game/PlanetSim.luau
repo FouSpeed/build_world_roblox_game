@@ -12,6 +12,8 @@ local PlanetSurface = require(script.Parent.Parent.Planet.PlanetSurface)
 local RebirthConfig = require(script.Parent.Parent.Config.RebirthConfig)
 local RebirthTree = require(script.Parent.RebirthTree)
 local AnimalRules = require(script.Parent.AnimalRules)
+local Collection = require(script.Parent.Collection)
+local CollectionConfig = require(script.Parent.Parent.Config.CollectionConfig)
 local Creatures = require(script.Parent.Creatures)
 local Daily = require(script.Parent.Daily)
 local Economy = require(script.Parent.Economy)
@@ -26,6 +28,7 @@ local SimCore = require(script.Parent.SimCore)
 local Skills = require(script.Parent.Skills)
 local Store = require(script.Parent.Store)
 local TreeRules = require(script.Parent.TreeRules)
+local Unlocks = require(script.Parent.Unlocks)
 local Visit = require(script.Parent.Visit)
 
 export type Leaf = SimCore.Leaf
@@ -147,7 +150,10 @@ function PlanetSim.new(data: PlayerData.Data, seed: number?): Sim
 		nextLeafId = 1,
 		bagNoticeCooldown = 0,
 		eggCooldown = 0,
+		bookTimer = 0,
 	} :: any, PlanetSim)
+	-- Une ancienne partie remplit son carnet avec ce qu'elle a déjà, sans annonce.
+	Collection.update(data)
 	load(self)
 	return self
 end
@@ -347,6 +353,25 @@ local function stepMachines(self: Sim, dt: number)
 	end
 end
 
+-- Le carnet de collection : relevé de temps en temps ; une trouvaille est annoncée (une seule
+-- annonce pour plusieurs à la fois), une fois le carnet ouvert au joueur.
+local function stepBook(self: Sim, dt: number)
+	self.bookTimer -= dt
+	if self.bookTimer > 0 then
+		return
+	end
+	self.bookTimer = CollectionConfig.CheckSeconds
+	local news = Collection.update(self.data)
+	if #news == 0 then
+		return
+	end
+	SimCore.emit(self, { type = "inventory" })
+	if Unlocks.announcements(self.data) then
+		local first = news[1]
+		SimCore.emit(self, { type = "collected", page = first.page, name = first.name, count = #news })
+	end
+end
+
 function PlanetSim.step(self: Sim, dt: number, playerUp: Vector3?)
 	local data = self.data
 	data.playTime += dt
@@ -365,6 +390,7 @@ function PlanetSim.step(self: Sim, dt: number, playerUp: Vector3?)
 	Creatures.step(self, dt, if self.visit then nil else playerUp)
 	stepMachines(self, dt)
 	rewardPlanets(self)
+	stepBook(self, dt)
 	-- Le temps du boost ne s'écoule qu'en jeu.
 	if data.boost > 0 then
 		data.boost = math.max(0, data.boost - dt)
@@ -748,6 +774,16 @@ function PlanetSim.claimDaily(self: Sim, now: number?): boolean
 	end
 	SimCore.emit(self, { type = "inventory" })
 	SimCore.emit(self, { type = "dailyClaimed", streak = given.streak, coins = given.coins, boost = given.boost })
+	return true
+end
+
+-- Prend la récompense d'une page complète du carnet (voir Collection). Faux sinon.
+function PlanetSim.claimPage(self: Sim, page: string): boolean
+	if not Collection.claim(self.data, page) then
+		return false
+	end
+	SimCore.emit(self, { type = "inventory" })
+	SimCore.emit(self, { type = "pageClaimed", page = page })
 	return true
 end
 

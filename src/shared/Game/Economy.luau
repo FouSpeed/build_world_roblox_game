@@ -9,6 +9,7 @@ local RebirthTree = require(script.Parent.RebirthTree)
 local FriendBonus = require(script.Parent.FriendBonus)
 local CoreConfig = require(script.Parent.Parent.Config.CoreConfig)
 local CreatureConfig = require(script.Parent.Parent.Config.CreatureConfig)
+local Collection = require(script.Parent.Collection)
 local LootConfig = require(script.Parent.Parent.Config.LootConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local Loot = require(script.Parent.Loot)
@@ -109,9 +110,10 @@ end
 -- Créatures : la seule source de pièces (phase 7)
 
 -- Tous les bonus de pièces : cristaux, compétence, améliorations, relique, atout de la planète,
--- pass et boost (qui se multiplient).
+-- pages du carnet, pass et boost (qui se multiplient).
 function Economy.coinFactor(data: PlayerData.Data): number
 	return Economy.coinMultiplier(data)
+		* Collection.factor(data)
 		* Skills.factor(data, "greenHands")
 		* PlanetUpgrades.factor(data, "coins")
 		* Relics.factor(data, "coins")

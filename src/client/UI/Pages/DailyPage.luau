@@ -1,5 +1,5 @@
 --!strict
--- Le menu « Cadeau du jour » (bouton 🎁) : la série, puis les 7 cadeaux du tour, avec celui
+-- Le menu « Cadeau du jour » (bouton 🎁) : les cadeaux déjà pris, puis les 7 du tour, avec celui
 -- d'aujourd'hui à prendre. Le serveur vérifie la date ; l'heure montrée est celle du serveur.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -37,17 +37,17 @@ function DailyPage.page(claim: () -> ()): Window.Page
 	local data = ClientState.data
 	local now = DailyPage.now()
 	local ready = Daily.available(data, now)
-	local streak = Daily.streak(data, now)
+	local taken = Daily.taken(data)
 	-- La place du cadeau d'aujourd'hui dans le tour (à prendre, ou déjà pris).
 	local today = Daily.index(Daily.current(data, now))
 	local rows: { Window.Row } = {}
 
 	table.insert(rows, {
-		key = "streak",
-		title = if streak > 1
-			then Locale.text("daily.streak", { n = streak })
-			elseif streak == 1 then Locale.text("daily.streakOne")
-			else Locale.text("daily.streakNone"),
+		key = "taken",
+		title = if taken > 1
+			then Locale.text("daily.taken", { n = taken })
+			elseif taken == 1 then Locale.text("daily.takenOne")
+			else Locale.text("daily.takenNone"),
 		accent = Kit.Colors.Coins,
 	})
 	for day, gift in DailyConfig.Gifts do

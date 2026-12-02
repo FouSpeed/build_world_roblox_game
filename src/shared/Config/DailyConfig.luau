@@ -1,7 +1,7 @@
 --!strict
 -- Le cadeau du jour (chantier 5 de la sortie) : un par jour, à prendre dans la fenêtre 🎁.
--- Les cadeaux suivent la série de jours de suite : jour 1, jour 2… jour 7, puis on recommence
--- au jour 1 (la série, elle, continue de compter). Un jour manqué : la série repart à 1.
+-- Les cadeaux se suivent : jour 1, jour 2… jour 7, puis on recommence au jour 1. Un jour manqué
+-- ne fait rien perdre (choix de l'utilisateur) : le joueur reprend au cadeau suivant.
 
 -- `Coins` : des pièces, comptées en créatures normales de la planète en cours (le cadeau suit
 -- l'avancée du joueur). `Boost` : des secondes de boost (production ×2), comme celui de la

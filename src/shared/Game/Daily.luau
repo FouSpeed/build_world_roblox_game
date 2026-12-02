@@ -1,5 +1,5 @@
 --!strict
--- Le cadeau du jour et la série de connexions (voir DailyConfig). `now` est une date en secondes
+-- Le cadeau du jour (voir DailyConfig) : un par jour, sans série à garder. `now` est une date en secondes
 -- (os.time sur le serveur, l'heure du serveur sur le client) : le serveur décide, le client ne
 -- fait qu'afficher.
 
@@ -24,24 +24,18 @@ function Daily.available(data: Data, now: number): boolean
 	return Daily.today(now) > data.daily.day
 end
 
--- La série telle qu'on la montre : 0 si elle est cassée (aucun cadeau hier ni aujourd'hui).
-function Daily.streak(data: Data, now: number): number
-	if data.daily.day >= Daily.today(now) - 1 then
-		return data.daily.streak
-	end
-	return 0
+-- Le nombre de cadeaux déjà pris.
+function Daily.taken(data: Data): number
+	return data.daily.streak
 end
 
--- Le jour de la série du cadeau d'aujourd'hui : celui à prendre, ou celui déjà pris.
+-- Le numéro du cadeau d'aujourd'hui : celui à prendre, ou celui déjà pris. Un jour manqué ne
+-- fait rien perdre : le joueur reprend au cadeau suivant.
 function Daily.current(data: Data, now: number): number
-	local today = Daily.today(now)
-	local day = data.daily.day
-	if day >= today then
+	if data.daily.day >= Daily.today(now) then
 		return math.max(1, data.daily.streak)
-	elseif day == today - 1 then
-		return data.daily.streak + 1
 	end
-	return 1
+	return data.daily.streak + 1
 end
 
 -- La place (1 à 7) d'un jour de la série dans le tour des cadeaux.

@@ -23,7 +23,7 @@ suite:test("le premier cadeau : jour 1, des pièces, une seule fois par jour", f
 	local sim = Helpers.newSim()
 	local data = sim.data
 	check(Daily.available(data, START), "pas de cadeau pour une nouvelle partie")
-	check(Daily.streak(data, START) == 0, "série avant le premier cadeau")
+	check(Daily.taken(data) == 0, "cadeaux pris avant le premier")
 	check(Daily.current(data, START) == 1, "le premier cadeau n'est pas le jour 1")
 	local expected = (DailyConfig.Gifts[1].Coins or 0) * Economy.creatureValue(data)
 	local before = data.coins
@@ -41,21 +41,20 @@ suite:test("le premier cadeau : jour 1, des pièces, une seule fois par jour", f
 	check(claimed, "le client n'est pas prévenu")
 end)
 
-suite:test("le lendemain la série monte ; un jour manqué la fait repartir à 1", function()
+suite:test("le lendemain le cadeau suivant ; un jour manqué ne fait rien perdre", function()
 	local sim = Helpers.newSim()
 	local data = sim.data
 	check(sim:claimDaily(START), "jour 1")
 	check(Daily.available(data, START + DAY), "rien le lendemain")
-	check(Daily.streak(data, START + DAY) == 1, "série cassée trop tôt")
+	check(Daily.current(data, START + DAY) == 2, "pas le jour 2 le lendemain")
 	check(sim:claimDaily(START + DAY), "jour 2 refusé")
-	check(data.daily.streak == 2, "série pas montée")
+	check(Daily.taken(data) == 2, "cadeaux pris mal comptés")
 	check(data.boost == DailyConfig.Gifts[2].Boost, "le jour 2 donne du boost")
-	-- Deux jours plus tard : un jour manqué.
-	local later = START + 3 * DAY
-	check(Daily.streak(data, later) == 0, "série montrée alors qu'elle est cassée")
-	check(Daily.current(data, later) == 1, "la série ne repart pas à 1")
+	-- Trois jours plus tard : deux jours manqués, le joueur reprend au jour 3.
+	local later = START + 4 * DAY
+	check(Daily.current(data, later) == 3, "un jour manqué fait perdre la suite")
 	check(sim:claimDaily(later), "cadeau refusé après un jour manqué")
-	check(data.daily.streak == 1, "série pas remise à 1")
+	check(Daily.taken(data) == 3, "cadeau du jour 3 pas compté")
 end)
 
 suite:test("le 7e jour : le grand cadeau, puis un nouveau tour", function()
@@ -70,7 +69,7 @@ suite:test("le 7e jour : le grand cadeau, puis un nouveau tour", function()
 	check(data.boost == seventh.Boost, "boost du 7e jour")
 	check(Daily.index(8) == 1 and Daily.index(14) == 7 and Daily.index(15) == 1, "tour des cadeaux")
 	check(sim:claimDaily(START + 7 * DAY), "jour 8 refusé")
-	check(data.daily.streak == 8, "la série continue de compter après 7")
+	check(data.daily.streak == 8, "les cadeaux pris continuent de compter après 7")
 	check(Daily.gift(data.daily.streak) == DailyConfig.Gifts[1], "le 8e jour n'est pas le cadeau du jour 1")
 end)
 
@@ -85,11 +84,11 @@ suite:test("les cadeaux suivent la planète, chaque jour donne quelque chose", f
 	check(Daily.coins(data, DailyConfig.Gifts[1]) > early, "plus de pièces plus loin")
 end)
 
-suite:test("caché pendant le tutoriel ; une ancienne sauvegarde reçoit une série vide", function()
+suite:test("annonces après le tutoriel ; une ancienne sauvegarde reçoit un compteur vide", function()
 	local data = PlayerData.template()
-	check(not Unlocks.daily(data), "montré dès le début")
+	check(not Unlocks.announcements(data), "annoncé pendant le tutoriel")
 	data.tutorial = 6
-	check(Unlocks.daily(data), "pas montré après le tutoriel")
+	check(Unlocks.announcements(data), "pas annoncé après le tutoriel")
 	local old = PlayerData.template()
 	;(old :: any).daily = nil
 	PlayerData.migrate(old)

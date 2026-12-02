@@ -120,8 +120,12 @@ export type Data = {
 	-- Réglage : sons coupés ("music", "effects" ; absent = joué).
 	muted: { [string]: boolean },
 	-- Chantier 5 : le cadeau du jour (voir Daily). `day` : jour (UTC) du dernier cadeau pris, 0 :
-	-- jamais ; `streak` : jours de suite à ce moment-là.
+	-- jamais ; `streak` : cadeaux pris en tout (un jour manqué ne le remet pas à zéro).
 	daily: { day: number, streak: number },
+	-- Le carnet de collection (voir Collection) : trouvailles (« animals:collector_rare ») et pages
+	-- dont la récompense est prise. Gardés au rebirth.
+	collected: { [string]: boolean },
+	collectionClaimed: { [string]: boolean },
 }
 
 local PlayerData = {
@@ -185,6 +189,8 @@ function PlayerData.template(): Data
 		quality = {},
 		muted = {},
 		daily = { day = 0, streak = 0 },
+		collected = {},
+		collectionClaimed = {},
 	}
 end
 
@@ -418,6 +424,8 @@ function PlayerData.migrate(data: Data)
 	data.quality = data.quality or {}
 	data.muted = data.muted or {}
 	data.daily = data.daily or { day = 0, streak = 0 }
+	data.collected = data.collected or {}
+	data.collectionClaimed = data.collectionClaimed or {}
 	mergeSeeds(data) -- sans effet sur une partie déjà convertie
 	local history = {}
 	for _, past in data.history do

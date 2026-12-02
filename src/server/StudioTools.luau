@@ -23,7 +23,6 @@
 --   game.ServerStorage:SetAttribute("TestBoard", true)       faux classement sur le panneau de l'île
 --   game.ServerStorage:SetAttribute("TestTurbo", 10)         tout va 10 fois plus vite (voir Turbo)
 --   game.ServerStorage:SetAttribute("TestDays", 1)           un jour passe : cadeau du jour prêt
---                                                            (2 : un jour manqué, la série repart)
 
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")

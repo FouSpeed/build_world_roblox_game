@@ -295,6 +295,8 @@ function PlayerSession.new(
 			quality = data.quality,
 			muted = data.muted,
 			daily = data.daily,
+			collected = data.collected,
+			collectionClaimed = data.collectionClaimed,
 		}
 	end
 
@@ -846,6 +848,12 @@ function PlayerSession.new(
 		-- Le cadeau du jour : de partout, une fois par jour (le serveur vérifie la date).
 		claimDaily = function()
 			sim:claimDaily()
+		end,
+		-- La récompense d'une page complète du carnet (vérifiée par Collection).
+		claimPage = function(page)
+			if isName(page) then
+				sim:claimPage(page)
+			end
 		end,
 		setAutoSwap = function(on)
 			if type(on) == "boolean" then

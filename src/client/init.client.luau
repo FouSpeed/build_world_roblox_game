@@ -35,6 +35,8 @@ local Locale = require(Shared.Locale)
 local Turbo = require(Shared.Game.Turbo)
 local Unlocks = require(Shared.Game.Unlocks)
 local Daily = require(Shared.Game.Daily)
+local Collection = require(Shared.Game.Collection)
+local CollectionConfig = require(Shared.Config.CollectionConfig)
 
 Locale.setLanguage(LocalizationService.RobloxLocaleId)
 
@@ -81,6 +83,7 @@ local RebirthTreeView = require(script.World.RebirthTreeView)
 local PlanetShopPage = require(script.UI.Pages.PlanetShopPage)
 local SkyShopPage = require(script.UI.Pages.SkyShopPage)
 local DailyPage = require(script.UI.Pages.DailyPage)
+local BookPage = require(script.UI.Pages.BookPage)
 
 local MAX_FRAME_TIME = 0.1 -- au-delà, le jeu ralentit au lieu de faire un grand saut
 local INTERFACE_INTERVAL = 0.2
@@ -317,6 +320,10 @@ hud = Hud.new({
 	daily = function()
 		stopActions()
 		panels:openDaily()
+	end,
+	book = function()
+		stopActions()
+		panels:openBook()
 	end,
 	store = function()
 		stopActions()
@@ -1346,6 +1353,16 @@ ClientState.connect({
 			hud:notice(Locale.text("daily.got", { gift = table.concat(parts, " + ") }))
 			Audio.play("rare")
 			Effects.confetti()
+		elseif event.type == "collected" then
+			-- Une nouvelle trouvaille dans le carnet (plusieurs : un seul message).
+			hud:notice(if event.count > 1
+				then Locale.text("book.newMany", { n = event.count })
+				else Locale.text("book.new", { name = BookPage.name(event.page, event.name) }))
+			Audio.play("pop")
+		elseif event.type == "pageClaimed" then
+			hud:notice(Locale.text("book.pageTaken", { n = math.floor(CollectionConfig.Bonus * 100 + 0.5) }))
+			Audio.play("rare")
+			Effects.confetti()
 		elseif event.type == "swapOffer" then
 			panels:openSwap(event)
 		elseif event.type == "extraAsk" then
@@ -1822,12 +1839,14 @@ local function updateInterface()
 	hud:context(contextButtons())
 	hud:auto(if not autoUnlocked() then "locked" elseif autoOn then "on" else "off")
 
-	-- Le cadeau du jour : le bouton 🎁 bat tant qu'il attend ; une carte l'annonce une fois par jour.
+	-- Le cadeau du jour : le bouton 🎁, toujours là, bat tant qu'il attend ; après le tutoriel, une
+	-- carte l'annonce une fois par jour.
 	local data = ClientState.data
 	local now = DailyPage.now()
 	local dailyReady = Daily.available(data, now)
-	hud:daily(if not Unlocks.daily(data) then nil elseif dailyReady then "ready" else "done")
-	if dailyReady and Unlocks.daily(data) and not guest and not busy and announcedDaily ~= Daily.today(now) then
+	hud:daily(if dailyReady then "ready" else "done")
+	hud:book(Collection.anyClaimable(data))
+	if dailyReady and Unlocks.announcements(data) and not guest and not busy and announcedDaily ~= Daily.today(now) then
 		announcedDaily = Daily.today(now)
 		local streak = Daily.current(data, now)
 		card:queue({
