@@ -1,0 +1,18 @@
+{
+  "clips_dir": "C:/Users/felmy/Videos/Captures",
+  "crop": [2, 88, 4, 76],
+  "fit": "contain",
+  "fps": 30,
+  "game_audio": 0.35,
+  "end_seconds": 3.0,
+  "shots": [
+    {"file": "Construire une planète - Roblox Studio 2026-12-03 11-57-24.mp4", "start": 3.0, "duration": 4.0, "caption": {"en": "BUILD YOUR PLANET", "fr": "CONSTRUIS TA PLANÈTE"}, "color": "yellow"},
+    {"file": "Construire une planète - Roblox Studio 2026-12-03 11-58-45.mp4", "start": 2.5, "duration": 4.5, "caption": {"en": "TILE BY TILE", "fr": "TUILE APRÈS TUILE"}, "color": "white"},
+    {"file": "Construire une planète - Roblox Studio 2026-12-03 12-00-47.mp4", "start": 1.5, "duration": 4.0, "caption": {"en": "CATCH RARE CREATURES!", "fr": "ATTRAPE LES RARES !"}, "color": "rainbow"},
+    {"file": "Construire une planète - Roblox Studio 2026-12-03 12-03-25.mp4", "start": 1.5, "duration": 4.0, "caption": {"en": "HATCH PETS", "fr": "FAIS ÉCLORE DES ANIMAUX"}, "color": "pink"},
+    {"file": "Construire une planète - Roblox Studio 2026-12-03 12-06-12.mp4", "start": 3.2, "duration": 2.6, "caption": {"en": "FILL IT TO 100%", "fr": "REMPLIS-LA À 100 %"}, "color": "white"},
+    {"file": "Construire une planète - Roblox Studio 2026-12-03 12-06-12.mp4", "start": 8.4, "duration": 2.8, "caption": {"en": "TAKE OFF: 11 PLANETS", "fr": "DÉCOLLE : 11 PLANÈTES"}, "color": "gold"},
+    {"file": "Construire une planète - Roblox Studio 2026-12-03 12-09-29.mp4", "start": 5.3, "duration": 3.7, "caption": {"en": "COMET RAIN!", "fr": "PLUIE DE COMÈTES !"}, "color": "cyan"},
+    {"file": "Construire une planète - Roblox Studio 2026-12-03 12-10-32.mp4", "start": 1.0, "duration": 4.0, "caption": {"en": "HOW FAR WILL YOU GO?", "fr": "JUSQU'OÙ IRAS-TU ?"}, "color": "yellow"}
+  ]
+}

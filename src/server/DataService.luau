@@ -16,10 +16,20 @@ local store = ProfileStore.New(GameConfig.DataStoreName, PlayerData.template())
 
 local DataService = {}
 
+-- Dans Studio, l'attribut TestMock de ServerStorage (posé avant de lancer la partie) donne une
+-- partie neuve en mémoire : la vraie sauvegarde n'est ni lue ni modifiée (tournage, essais).
+local function source(): any
+	local ServerStorage = game:GetService("ServerStorage")
+	if game:GetService("RunService"):IsStudio() and ServerStorage:GetAttribute("TestMock") == true then
+		return store.Mock
+	end
+	return store
+end
+
 -- Attend la partie du joueur. Renvoie nil si elle ne peut pas être ouverte.
 function DataService.load(player: Player): any
 	local ok, profile = pcall(function()
-		return store:StartSessionAsync(`player_{player.UserId}`, {
+		return source():StartSessionAsync(`player_{player.UserId}`, {
 			Cancel = function()
 				return player.Parent ~= Players
 			end,

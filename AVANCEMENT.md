@@ -17,6 +17,10 @@ Dernière mise à jour : 3 décembre 2026 (miniatures, icônes et description)
 - Fait le 03/12 (`feature/miniatures`) : 7 miniatures, 3 icônes, description (fr + en), voir
   `docs/description-roblox.md`. Anglais envoyé, 5 miniatures d'accueil en test. **Reste à la main**
   (l'outil ne peut pas) : description, icône et miniatures **françaises** (langue source).
+- Fait le 03/12 (`feature/video`) : vidéo promo de 31 s en vrai jeu, fr et en
+  (`assets/video/out`, non suivie par Git ; refaire : `docs/tournage-video.md`), **validée** par
+  l'utilisateur. **À envoyer à la main** sur le Creator Dashboard (3 envois par mois). Interface
+  du jeu en français.
 - Open Cloud (MCP de Studio) tout autorisé ; Claude demande avant chaque action sur Roblox.
 - Plus tard : questionnaire de maturité (objets aléatoires payants), nom **Build a Planet**
   (sans « Incremental »), passage en public.
