@@ -45,7 +45,8 @@ function Store.boostFactor(data: PlayerData.Data): number
 	return if Store.boosted(data) then StoreConfig.Boost.Factor else 1
 end
 
--- Pièces des arbres apportées par le pass « pièces ×2 » (le boost est compté à part).
+-- Pièces des créatures (seule source de pièces) doublées par le pass « pièces ×2 » (le boost
+-- est compté à part).
 function Store.coinFactor(data: PlayerData.Data): number
 	return if Store.owns(data, "coins") then StoreConfig.CoinFactor else 1
 end
