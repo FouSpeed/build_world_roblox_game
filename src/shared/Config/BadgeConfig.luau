@@ -10,11 +10,11 @@
 export type Badge = { Key: string, Id: number }
 
 local badges: { Badge } = {
-	{ Key = "welcome", Id = 0 }, -- jouer pour la première fois
-	{ Key = "takeoff", Id = 0 }, -- premier décollage
-	{ Key = "golden", Id = 0 }, -- première créature dorée
-	{ Key = "page", Id = 0 }, -- première page du carnet prise
-	{ Key = "gifts", Id = 0 }, -- 7 cadeaux du jour pris
+	{ Key = "welcome", Id = 3494843106507567 }, -- jouer pour la première fois
+	{ Key = "takeoff", Id = 615518680448103 }, -- premier décollage
+	{ Key = "golden", Id = 2286572714503516 }, -- première créature dorée
+	{ Key = "page", Id = 685375788716298 }, -- première page du carnet prise
+	{ Key = "gifts", Id = 2681106910327786 }, -- 7 cadeaux du jour pris
 	{ Key = "nexus", Id = 0 }, -- arrivée sur Nexus (planète 11)
 	{ Key = "reborn", Id = 0 }, -- premier rebirth
 	{ Key = "giant", Id = 0 }, -- une créature de taille ×2 attrapée soi-même

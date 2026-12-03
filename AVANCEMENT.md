@@ -14,13 +14,13 @@ Dernière mise à jour : 3 décembre 2026 (images des pass, publication en prép
 ## Prochaine étape : préparer la publication (le jeu reste privé)
 
 - Fait le 03/12 : 7 pass et 3 produits sur Roblox, en vente (prix fixes, sans essai), numéros
-  dans `StoreConfig`, images dans `assets/icons/pass`. Reste : les 10 badges (5 gratuits par
-  jour), leurs images 512 × 512 à faire, numéros dans `BadgeConfig`.
+  dans `StoreConfig`, images dans `assets/icons/pass`. Badges : 5 créés le 03/12 (welcome,
+  takeoff, golden, page, gifts) ; **reste à créer le 04/12** nexus, reborn, giant, rainbow, book
+  (images dans `assets/icons/badge`, coût attendu 0), puis numéros dans `BadgeConfig`.
 - Open Cloud (MCP de Studio) tout autorisé ; Claude demande avant chaque action sur Roblox.
 - Plus tard : questionnaire de maturité (objets aléatoires payants), nom **Build a Planet**
   (sans « Incremental »), passage en public.
-- Téléphone : vu dans l'émulateur de Studio, l'utilisateur s'en contente (03/12).
-  Chantier 8 (enfants) abandonné ; fiche `docs/fiche-observation-enfants.md`.
+- Téléphone : émulateur de Studio suffisant (03/12). Chantier 8 (enfants) abandonné.
 
 ## Problèmes ouverts
 
