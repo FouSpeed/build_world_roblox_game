@@ -57,8 +57,10 @@ Le jeu doit d'abord être publié. Sur [create.roblox.com](https://create.roblox
 jeu → *Monetization*. Les noms de menus viennent de la documentation Roblox (novembre 2026) et peuvent
 changer.
 
-1. **Passes** → *Create pass*, sept fois (le formulaire demande un nom et une image). Ouvrir ensuite
-   chaque pass, page *Sales* : le mettre en vente et fixer son prix.
+1. **Passes** → *Create pass*, sept fois (le formulaire demande un nom et une image). Les images sont
+   dans `assets/icons/pass/`, au nom de la ligne de `StoreConfig` (512 × 512, refaites par
+   `python -P assets/icons/make_pass_images.py`). Ouvrir ensuite chaque pass, page *Sales* : le mettre
+   en vente et fixer son prix.
 2. **Developer Products** → *Create developer product*, trois fois.
 3. Pour chaque article : menu « ⋯ » → *Copy Asset ID*, puis coller le numéro à la place du `0` dans
    `src/shared/Config/StoreConfig.luau`.
