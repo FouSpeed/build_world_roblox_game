@@ -32,3 +32,15 @@ Localisation → Français pour la version française. Limite de Roblox : 1 000 
 🏆 Fais des rebirths, grimpe dans les classements et deviens le meilleur bâtisseur de planètes !
 
 👍 Mets un pouce et ⭐ ajoute le jeu à tes favoris !
+
+## Sur Roblox (03/12)
+
+- Langue source du jeu : **français**. L'anglais est une traduction (ajoutée le 03/12).
+- Envoyé par Open Cloud : description anglaise, 7 miniatures anglaises de la page du jeu, icône
+  anglaise (`icon_planet`).
+- Page d'accueil (test de miniatures de Roblox, 5 actives au plus) : les 7 miniatures anglaises
+  sont envoyées. Actives : 1_build, 2_levels, 3_rare, 5_pets, 6_planets. En réserve :
+  4_comets (98be516e…) et 7_friends (7a42d932…).
+- À faire à la main sur le Creator Dashboard (l'outil de Studio ne sait pas) : la description
+  française ci-dessus, l'icône `assets/thumbnails/out/icons/icon_planet.png` et les 7 miniatures
+  de `assets/thumbnails/out/fr`.

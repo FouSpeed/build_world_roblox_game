@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 3 décembre 2026 (images des pass, publication en préparation)
+Dernière mise à jour : 3 décembre 2026 (miniatures, icônes et description)
 
 ## Où on en est
 
@@ -17,6 +17,11 @@ Dernière mise à jour : 3 décembre 2026 (images des pass, publication en prép
   dans `StoreConfig`, images dans `assets/icons/pass`. Badges : 5 créés le 03/12 (welcome,
   takeoff, golden, page, gifts) ; **reste à créer le 04/12** nexus, reborn, giant, rainbow, book
   (images dans `assets/icons/badge`, coût attendu 0), puis numéros dans `BadgeConfig`.
+- Fait le 03/12 (`feature/miniatures`) : 7 miniatures (fr + en), 3 icônes, description
+  (`assets/thumbnails`, `docs/description-roblox.md`). Sur Roblox : la langue **source est le
+  français** ; anglais ajouté, description, miniatures et icône **anglaises** envoyées ; 7 miniatures
+  d'accueil envoyées, 5 actives (test de Roblox). **Reste à la main** (l'outil ne peut pas) : version
+  française (source) de la description, de l'icône et des 7 miniatures, sur le Creator Dashboard.
 - Open Cloud (MCP de Studio) tout autorisé ; Claude demande avant chaque action sur Roblox.
 - Plus tard : questionnaire de maturité (objets aléatoires payants), nom **Build a Planet**
   (sans « Incremental »), passage en public.
