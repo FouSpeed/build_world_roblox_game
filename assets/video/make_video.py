@@ -40,7 +40,9 @@ def setup(fps, frames):
     ff = sc.render.ffmpeg
     ff.format = "MPEG4"
     ff.codec = "H264"
-    ff.constant_rate_factor = "HIGH"
+    ff.constant_rate_factor = "NONE"  # débit fixe : Roblox conseille 15 Mb/s (100 Mo et 60 s au plus)
+    ff.video_bitrate = 15000
+    ff.minrate, ff.maxrate, ff.buffersize = 0, 16000, 2000
     ff.ffmpeg_preset = "GOOD"
     ff.gopsize = fps
     ff.audio_codec = "AAC"
@@ -51,12 +53,13 @@ def setup(fps, frames):
     return sc
 
 
-def fit(strip, crop, sw, sh):
-    """Recadre et agrandit le plan pour remplir 1920 x 1080."""
+def fit(strip, crop, sw, sh, mode="fill"):
+    """Recadre le plan, puis l'agrandit pour remplir 1920 x 1080 (fill : les bords trop larges
+    sont coupés) ou pour y tenir en entier (contain : bandes noires, discrètes sur l'espace)."""
     l, t, r, b = crop
     strip.crop.min_x, strip.crop.max_x, strip.crop.max_y, strip.crop.min_y = l, r, t, b
     vw, vh = sw - l - r, sh - t - b
-    s = max(W / vw, H / vh)
+    s = (min if mode == "contain" else max)(W / vw, H / vh)
     strip.transform.scale_x = strip.transform.scale_y = s
     strip.transform.offset_x = -(l - r) / 2 * s
     strip.transform.offset_y = -(b - t) / 2 * s
@@ -92,7 +95,7 @@ def build(plan, lang, name):
         el = mv.elements[0] if hasattr(mv, "elements") and len(mv.elements) else None
         sw = el.orig_width if el and el.orig_width else W
         sh = el.orig_height if el and el.orig_height else H
-        fit(mv, plan["crop"], sw, sh)
+        fit(mv, plan["crop"], sw, sh, plan.get("fit", "fill"))
         if k > 0:
             key_alpha(mv, [(at, 0.0), (at + FADE, 1.0)])
         vol = plan.get("game_audio", 0)

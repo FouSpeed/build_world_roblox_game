@@ -31,6 +31,16 @@ notre musique. Roblox veut du **vrai gameplay** (angles de caméra libres permis
 | P6 | Pluie de comètes | pluie dans 20 s | aller sur l'île, attraper les comètes |
 | P7 | Le Nexus | planète 11, bien remplie, beaucoup d'arbres | caméra libre : grand tour lent autour |
 
+## Tournage du 03/12 (fait par Claude)
+
+Claude a tout filmé seul : enregistreur de Windows lancé par script (Win + Alt + R, Studio au
+premier plan, souris dans le coin), partie préparée par les attributs `Test…`, caméra posée par
+script (`Scriptable`) pour P1, P6 et P7. Vidéos de 1920 x 1020 à 30 images/s : on garde tout le
+jeu (`"fit": "contain"`, fines bandes noires) au lieu de couper les côtés, sinon l'interface est
+tranchée. Le décollage est coupé en deux plans (100 %, puis arrivée sur la planète suivante).
+Les fenêtres (cartes, fin de planète) sont masquées pendant P5 à P7. Limite : l'interface du jeu
+est en français dans les deux versions (langue de Studio).
+
 ## Après
 
 Ranger les vidéos (ou laisser dans `Vidéos\Captures`) et dire à Claude lesquelles sont P1 à P7.
