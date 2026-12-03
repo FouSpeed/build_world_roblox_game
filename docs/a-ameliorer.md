@@ -49,3 +49,9 @@ fusionnée dans `main`.
 - [ ] **Planète du désert** : orientation aléatoire des cactus.
 - [ ] **Grandes planètes** : carreaux plus grands (pas plus nombreux), si ça ne pèse pas sur les
   performances.
+
+## Promotion (tout à la fin)
+
+- [ ] **Vidéos courtes** (Reels, Shorts, TikTok) pour faire connaître le jeu, quelques-unes.
+  Faites malin, pas comme une pub : par exemple « j'ai découvert un nouveau super jeu », une
+  réaction en direct, un moment fort (œuf rare, planète qui grandit). Idée à peaufiner.
