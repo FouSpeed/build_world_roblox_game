@@ -1,0 +1,16 @@
+{
+  "clips_dir": "C:/Users/felmy/Videos/Captures",
+  "crop": [0, 0, 0, 0],
+  "fps": 60,
+  "game_audio": 0.35,
+  "end_seconds": 3.0,
+  "shots": [
+    {"file": "P1.mp4", "start": 1.0, "duration": 3.5, "caption": {"en": "BUILD YOUR PLANET", "fr": "CONSTRUIS TA PLANÈTE"}, "color": "yellow"},
+    {"file": "P2.mp4", "start": 1.0, "duration": 4.0, "caption": {"en": "TILE BY TILE", "fr": "TUILE APRÈS TUILE"}, "color": "white"},
+    {"file": "P3.mp4", "start": 1.0, "duration": 4.0, "caption": {"en": "CATCH RARE CREATURES!", "fr": "ATTRAPE LES RARES !"}, "color": "rainbow"},
+    {"file": "P4.mp4", "start": 1.0, "duration": 4.0, "caption": {"en": "HATCH PETS", "fr": "FAIS ÉCLORE DES ANIMAUX"}, "color": "pink"},
+    {"file": "P5.mp4", "start": 1.0, "duration": 4.0, "caption": {"en": "TAKE OFF: 11 PLANETS", "fr": "DÉCOLLE : 11 PLANÈTES"}, "color": "gold"},
+    {"file": "P6.mp4", "start": 1.0, "duration": 4.0, "caption": {"en": "COMET RAIN!", "fr": "PLUIE DE COMÈTES !"}, "color": "cyan"},
+    {"file": "P7.mp4", "start": 1.0, "duration": 3.5, "caption": {"en": "HOW FAR WILL YOU GO?", "fr": "JUSQU'OÙ IRAS-TU ?"}, "color": "yellow"}
+  ]
+}

@@ -322,4 +322,5 @@ def main():
     print("miniatures et icônes écrites dans", OUT)
 
 
-main()
+if __name__ == "__main__":
+    main()

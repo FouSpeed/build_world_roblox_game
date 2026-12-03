@@ -14,3 +14,8 @@ __pycache__/
 
 # Rendus intermédiaires des miniatures (refaits par make_scenes.py)
 assets/thumbnails/renders/
+
+# Fichiers produits par les scripts de la vidéo (refaits à la demande)
+assets/video/out/
+assets/video/titles/
+assets/video/music.wav
