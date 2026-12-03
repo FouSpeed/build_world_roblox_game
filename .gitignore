@@ -11,3 +11,6 @@ tools/
 
 # Cache de Python (scripts Blender)
 __pycache__/
+
+# Rendus intermédiaires des miniatures (refaits par make_scenes.py)
+assets/thumbnails/renders/

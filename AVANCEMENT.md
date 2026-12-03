@@ -1,15 +1,12 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 3 décembre 2026 (images des pass, publication en préparation)
+Dernière mise à jour : 3 décembre 2026 (miniatures, icônes et description)
 
 ## Où on en est
 
-- Phases **0 à 8**, mode Auto, retours lots 1 et 2, chantiers **1 à 7** et chantier 9 étapes 1
-  (**sons**), 2 (**interface**), 3 (**objets 3D**) et 4 (**panneau des œufs et des graines**), plus 2 pass (Max des graines, Auto des œufs), dans
-  `main` (sauvegarde **v14** + champs des chantiers 5 et 7). Panneau validé par l'utilisateur le
-  02/12. Tests : 246 réussis (02/12).
-- `main` sur GitHub le 02/12 (tout envoyé, pass compris). Jeu enregistré sur Roblox
-  (privé) ; envois Open Cloud depuis `assets/sounds`, `assets/icons/png`, `assets/models`.
+- Phases 0 à 8, mode Auto, chantiers 1 à 7 et 9 (sons, interface, objets 3D, panneau des œufs),
+  pass Max des graines et Auto des œufs : dans `main` (sauvegarde v14). 246 tests réussis (02/12).
+- Jeu enregistré sur Roblox (privé, nom déjà « Build a Planet », classé 13+ faute de questionnaire).
 
 ## Prochaine étape : préparer la publication (le jeu reste privé)
 
@@ -17,6 +14,9 @@ Dernière mise à jour : 3 décembre 2026 (images des pass, publication en prép
   dans `StoreConfig`, images dans `assets/icons/pass`. Badges : 5 créés le 03/12 (welcome,
   takeoff, golden, page, gifts) ; **reste à créer le 04/12** nexus, reborn, giant, rainbow, book
   (images dans `assets/icons/badge`, coût attendu 0), puis numéros dans `BadgeConfig`.
+- Fait le 03/12 (`feature/miniatures`) : 7 miniatures, 3 icônes, description (fr + en), voir
+  `docs/description-roblox.md`. Anglais envoyé, 5 miniatures d'accueil en test. **Reste à la main**
+  (l'outil ne peut pas) : description, icône et miniatures **françaises** (langue source).
 - Open Cloud (MCP de Studio) tout autorisé ; Claude demande avant chaque action sur Roblox.
 - Plus tard : questionnaire de maturité (objets aléatoires payants), nom **Build a Planet**
   (sans « Incremental »), passage en public.
