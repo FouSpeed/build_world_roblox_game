@@ -10,6 +10,9 @@ Dernière mise à jour : 3 décembre 2026 (miniatures, icônes et description)
 
 ## Prochaine étape : préparer la publication (le jeu reste privé)
 
+- **Liste d'améliorations** (tutoriel, Index, téléportation, arbre, œufs, mode Auto payant, décor…)
+  dans `docs/a-ameliorer.md`, pour plus tard : une ligne par session.
+
 - Fait le 03/12 : 7 pass et 3 produits sur Roblox, en vente (prix fixes, sans essai), numéros
   dans `StoreConfig`, images dans `assets/icons/pass`. Badges : 5 créés le 03/12 (welcome,
   takeoff, golden, page, gifts) ; **reste à créer le 04/12** nexus, reborn, giant, rainbow, book
