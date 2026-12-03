@@ -13,10 +13,12 @@ Dernière mise à jour : 3 décembre 2026 (images des pass, publication en prép
 
 ## Prochaine étape : préparer la publication (le jeu reste privé)
 
-- Images des 7 pass faites (`assets/icons/pass`, validées le 03/12). **L'utilisateur** crée les
-  7 pass et 3 produits, puis les 10 badges (5 par jour) ; Claude colle les numéros dans
-  `StoreConfig`/`BadgeConfig`. Images des badges (512 × 512) encore à faire.
-- Plus tard : questionnaire de maturité, nom **Build a Planet**, passage en public.
+- Fait le 03/12 : 7 pass et 3 produits sur Roblox, en vente (prix fixes, sans essai), numéros
+  dans `StoreConfig`, images dans `assets/icons/pass`. Reste : les 10 badges (5 gratuits par
+  jour), leurs images 512 × 512 à faire, numéros dans `BadgeConfig`.
+- Open Cloud (MCP de Studio) tout autorisé ; Claude demande avant chaque action sur Roblox.
+- Plus tard : questionnaire de maturité (objets aléatoires payants), nom **Build a Planet**
+  (sans « Incremental »), passage en public.
 - Téléphone : vu dans l'émulateur de Studio, l'utilisateur s'en contente (03/12).
   Chantier 8 (enfants) abandonné ; fiche `docs/fiche-observation-enfants.md`.
 
@@ -30,8 +32,6 @@ Dernière mise à jour : 3 décembre 2026 (images des pass, publication en prép
   essayé. Boutons 🎁, 📖 et ceux du panneau des œufs : clic jamais essayé par Claude.
 - `TestStore`/`TestBuy` avec l'accès de Studio aux API : les achats d'essai vont dans la vraie
   sauvegarde (un boost de 30 min et 100 de poussière d'étoile ajoutés le 02/12).
-- Sur create.roblox.com : déclarer les objets aléatoires payants (questionnaire de maturité) ;
-  nommer le jeu **Build a Planet** (sans « Incremental ») à la publication.
 - Sons : seulement ProSoundEffects, APMOfficial ou les nôtres (les autres sont bloqués ailleurs).
 - Prix des œufs fixes (150 à 90 000) ; observatoire ouvert dès le début ; Terre en 10,4 min,
   planètes 9 et 10 à peine 2× plus rapides (test à la limite).
@@ -54,7 +54,7 @@ Dernière mise à jour : 3 décembre 2026 (images des pass, publication en prép
 
 - 28/11 : phases 0 à 3. 29/11 : 4 à 6. 30/11 : phase 7 (v6). 01/12 : phase 8, mode Auto, retours.
 - 02/12 : chantiers 1 à 7 (v13, v14, cadeau, carnet, badges, social, boutique) ; 244 tests ; GitHub.
-- 02/12 soir : chantier 9 : sons, interface, objets 3D ; `feature/objets` fusionnée.
-- 02/12 nuit : panneau des œufs et des graines (x5, Max), pass Graines au max et Œufs
-  automatiques ; `feature/oeufs-graines` et `feature/pass-max-auto` fusionnées.
-- 03/12 : téléphone laissé à l'émulateur ; images des 7 pass (`feature/images-pass`).
+- 02/12 soir et nuit : chantier 9 (sons, interface, objets 3D, panneau des œufs et des
+  graines), pass Graines au max et Œufs automatiques ; trois branches fusionnées.
+- 03/12 : téléphone laissé à l'émulateur ; textes des pass corrigés ; pass et produits créés
+  (`feature/images-pass`).
