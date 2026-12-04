@@ -53,7 +53,7 @@ Faits le 04/12, dans un écran au premier plan (`UI/EggScreen`), pas dans le mon
 
 ## Deuxième liste (4 décembre 2026), dans l'ordre validé
 
-- [ ] **1. Tutoriels** : relire tous les textes (des incohérences ont été relevées) et vérifier que
+- [x] **1. Tutoriels** : relire tous les textes (des incohérences ont été relevées) et vérifier que
   chaque nouveauté débloquée a son tutoriel.
 - [ ] **2. Écran de chargement** jusqu'à ce que tout soit prêt ; à la première visite, demander
   qualité basse ou haute.
