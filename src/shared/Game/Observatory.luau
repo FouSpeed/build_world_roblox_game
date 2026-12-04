@@ -6,14 +6,12 @@ local RelicConfig = require(script.Parent.Parent.Config.RelicConfig)
 local Economy = require(script.Parent.Economy)
 local PlayerData = require(script.Parent.PlayerData)
 
--- Toutes les planètes se montrent d'un coup, en deux arcs l'un au-dessus de l'autre : les plus
--- anciennes (et plus petites) en bas, les plus récentes au-dessus et un peu plus loin.
-local SINGLE_ROW = 6 -- jusque-là, un seul arc
-local GAP = math.rad(3.5) -- entre deux planètes voisines
-local ROWS = {
-	{ distance = 600, elevation = math.rad(3) },
-	{ distance = 800, elevation = math.rad(22) }, -- assez loin pour les plus grandes
-}
+-- Les planètes font le tour de la plateforme, toutes à la même distance.
+local DISTANCE = 700
+-- Le bord de la plateforme cache ce qui est trop bas : le dessous de chaque planète reste à cet
+-- angle sous le regard, et son centre au moins à `LOWEST` au-dessus.
+local BOTTOM = math.rad(-4)
+local LOWEST = math.rad(3)
 -- Les socles des reliques : à des places fixes, près du bord de la plateforme.
 local PEDESTAL_RADIUS = 27
 local PEDESTAL_SPACING = math.rad(20)
@@ -42,31 +40,26 @@ function Observatory.entries(planet: number, history: { { planet: number } }): {
 	return list
 end
 
--- Place des planètes de rayons `radii` (dans l'ordre des entrées), vues de la plateforme : de
--- gauche à droite quand on regarde vers -Z. Jusqu'à six, un seul arc ; au-delà, l'arc du bas
--- prend la première moitié (une de plus si leur nombre est impair). Chaque arc est centré et
--- ses planètes s'écartent selon leur taille.
+-- Place des planètes de rayons `radii` (dans l'ordre des entrées), vues de la plateforme : la
+-- première devant (vers -Z), les suivantes vers la droite, jusqu'à faire le tour. L'écart entre
+-- les bords de deux voisines est le même partout.
 function Observatory.layout(radii: { number }): { Vector3 }
-	local count = #radii
-	local lower = if count <= SINGLE_ROW then count else math.ceil(count / 2)
+	local widths: { number } = {}
+	local total = 0
+	for index, radius in radii do
+		widths[index] = 2 * math.asin(math.min(1, radius / DISTANCE))
+		total += widths[index]
+	end
+	local gap = (2 * math.pi - total) / math.max(1, #radii)
 	local places: { Vector3 } = {}
-	for row, range in { { 1, lower }, { lower + 1, count } } do
-		local first, last = range[1], range[2]
-		local setting = ROWS[row]
-		local widths: { number } = {}
-		local total = GAP * math.max(0, last - first)
-		for index = first, last do
-			widths[index] = 2 * math.asin(math.min(1, radii[index] / setting.distance))
-			total += widths[index]
+	local azimuth = 0
+	for index in radii do
+		if index > 1 then
+			azimuth += widths[index - 1] / 2 + gap + widths[index] / 2
 		end
-		local flat = math.cos(setting.elevation)
-		local azimuth = -total / 2
-		for index = first, last do
-			local middle = azimuth + widths[index] / 2
-			places[index] = Vector3.new(math.sin(middle) * flat, math.sin(setting.elevation), -math.cos(middle) * flat)
-				* setting.distance
-			azimuth += widths[index] + GAP
-		end
+		local elevation = math.max(LOWEST, widths[index] / 2 + BOTTOM)
+		local flat = math.cos(elevation)
+		places[index] = Vector3.new(math.sin(azimuth) * flat, math.sin(elevation), -math.cos(azimuth) * flat) * DISTANCE
 	end
 	return places
 end
