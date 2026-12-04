@@ -45,7 +45,7 @@ Faits le 04/12, dans un écran au premier plan (`UI/EggScreen`), pas dans le mon
 - [x] **Accueil plus aéré** : œufs et graines en deux quartiers, allées de sable (04/12).
 - [x] **Retour par le portail** : tous les joueurs arrivent au même point, au milieu de l'île
   principale, et non chacun devant son portail.
-- [ ] **Pluie de comètes** : le décor change (ambiance propre pendant la pluie).
+- [x] **Pluie de comètes** : le décor change (nuit violette, aurore, étoiles filantes ; 04/12).
 - [ ] **Ciel plus vivant**.
 - [ ] **Planète du désert** : orientation aléatoire des cactus.
 - [ ] **Grandes planètes** : carreaux plus grands (pas plus nombreux), si ça ne pèse pas sur les

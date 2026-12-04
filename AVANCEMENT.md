@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (accueil aéré validé)
+Dernière mise à jour : 4 décembre 2026 (décor des comètes validé)
 
 ## Où on en est
 
@@ -8,18 +8,19 @@ Dernière mise à jour : 4 décembre 2026 (accueil aéré validé)
   réussis (04/12).
 - **À republier** (04/12) : retour sur l'île au milieu, écran des œufs, tutoriel de la poussière,
   gain hors ligne, **Sommaire**, **Index**, **Voyage**, **compteurs**, **arbre des compétences**,
-  **mode Auto payant**, **île des records**, **accueil aéré**.
+  **mode Auto payant**, **île des records**, **accueil aéré**,
+  **décor des comètes**.
 - Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire). `main` pas sur GitHub.
 
 ## Prochaine étape
 
-- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **pluie de comètes** (décor propre). Une ligne par session.
+- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **ciel plus vivant**. Une ligne par session.
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 8 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
     envoi de la vidéo (`assets/video/out`, `docs/tournage-video.md`), traduction des badges.
   - Plus tard : questionnaire de maturité (objets aléatoires payants), passage en public.
-- Open Cloud (MCP de Studio) tout autorisé ; Claude demande avant chaque action sur Roblox.
+- Open Cloud tout autorisé ; Claude demande avant chaque action sur Roblox.
 
 ## Problèmes ouverts
 
@@ -28,12 +29,13 @@ Dernière mise à jour : 4 décembre 2026 (accueil aéré validé)
   sauvegarde, manette, anglais à l'écran, pastilles des pass et du boost, objets 3D sur serveur, compteurs au toucher.
 - Mode Auto : le 👍 n'est pas vérifiable par un script ; `PromptSetFavorite` jamais essayé.
 - `TestStore`/`TestBuy` avec l'accès de Studio aux API : les achats vont dans la vraie sauvegarde.
-- Sons : seulement ProSoundEffects, APMOfficial ou les nôtres.
+- Sons : seulement ProSoundEffects, APMOfficial ou les nôtres. Emojis dans les fenêtres.
 - Prix des œufs fixes ; Terre en 10,4 min, planètes 9 et 10 à peine 2× plus rapides.
-- Emojis dans les fenêtres. Captures de Studio parfois blanches. Studio a fermé 2 fois (02/12).
 
 ## Décisions récentes
 
+- 04/12 : **décor de la pluie de comètes** (`World/CometSky`, validé) : nuit violette-rose et
+  aurore dès l'annonce, étoiles filantes et lueurs pendant la pluie, sur l'île et les planètes.
 - 04/12 : **accueil aéré** : même taille d'île ; en se tournant vers les socles, œufs à gauche,
   graines à droite (simple au bord, rare près de l'allée), graine du vide au bout ; allées de sable
   depuis l'arrivée, sauf vers les portails.
@@ -51,9 +53,8 @@ Dernière mise à jour : 4 décembre 2026 (accueil aéré validé)
 
 ## Historique
 
-- 28/11-01/12 : phases 0 à 8, mode Auto. 02/12 : chantiers 1 à 7 et 9 (v14) ; GitHub ; pass
+- 28/11-02/12 : phases 0 à 8, mode Auto. 02/12 : chantiers 1 à 7 et 9 (v14) ; GitHub ; pass
   `seedMax` et `autoEggs`, panneau des œufs (`World/StandPanel`), objets 3D (`assets/models`).
-- 03/12 : pass et produits créés, miniatures, vidéo ; téléphone laissé à l'émulateur ; chantier 8
-  (enfants) abandonné.
-- 04/12 : badges, boutique en ligne vérifiée, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage, compteurs,
-  arbre des compétences, mode Auto payant, île des records, accueil aéré.
+- 03/12 : pass, produits, miniatures, vidéo ; téléphone laissé à l'émulateur ; chantier 8 abandonné.
+- 04/12 : badges, boutique en ligne, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage, compteurs,
+  compétences, Auto payant, île des records, accueil aéré.
