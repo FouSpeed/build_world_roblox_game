@@ -42,7 +42,7 @@ Faits le 04/12, dans un écran au premier plan (`UI/EggScreen`), pas dans le mon
 
 - [x] **Petite île du classement de la semaine** (créatures), reliée à l'île principale, pour
   alléger celle-ci.
-- [ ] **Accueil plus aéré** : à vérifier, espacer les éléments.
+- [x] **Accueil plus aéré** : œufs et graines en deux quartiers, allées de sable (04/12).
 - [x] **Retour par le portail** : tous les joueurs arrivent au même point, au milieu de l'île
   principale, et non chacun devant son portail.
 - [ ] **Pluie de comètes** : le décor change (ambiance propre pendant la pluie).

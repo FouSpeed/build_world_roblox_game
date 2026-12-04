@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (île des records validée)
+Dernière mise à jour : 4 décembre 2026 (accueil aéré validé)
 
 ## Où on en est
 
@@ -9,12 +9,12 @@ Dernière mise à jour : 4 décembre 2026 (île des records validée)
 - **À republier** (04/12) : retour sur l'île au milieu, écran des œufs, tutoriel de la poussière
   d'étoile, annonce du gain hors ligne, **Sommaire**,
   **Index**, **bouton Voyage**, **compteurs agrandis**, **arbre des compétences**, **mode Auto payant**,
-  **île des records**.
+  **île des records**, **accueil aéré**.
 - Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire). `main` pas sur GitHub.
 
 ## Prochaine étape
 
-- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **accueil plus aéré**. Une ligne par session.
+- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **pluie de comètes** (décor propre). Une ligne par session.
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 8 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
@@ -36,6 +36,9 @@ Dernière mise à jour : 4 décembre 2026 (île des records validée)
 
 ## Décisions récentes
 
+- 04/12 : **accueil aéré** : même taille d'île ; en se tournant vers les socles, œufs à gauche,
+  graines à droite (simple au bord, rare près de l'allée), graine du vide au bout ; allées de sable
+  depuis l'arrivée, sauf vers les portails.
 - 04/12 : **île des records** : au sud-ouest, pont en bois, ambiance podium de fête, 12 statues en fer
   à cheval face au pont, arche, lanternes, coupe dorée, arbres et rochers ; pièces Roblox simples.
 - 04/12 : **mode Auto payant** : favori + 👍 = créatures seulement ; pass `auto` (149 R$) = blocs,
@@ -56,4 +59,4 @@ Dernière mise à jour : 4 décembre 2026 (île des records validée)
 - 03/12 : pass et produits créés, miniatures, vidéo ; téléphone laissé à l'émulateur ; chantier 8
   (enfants) abandonné.
 - 04/12 : badges, boutique en ligne vérifiée, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage, compteurs,
-  arbre des compétences, mode Auto payant, île des records.
+  arbre des compétences, mode Auto payant, île des records, accueil aéré.
