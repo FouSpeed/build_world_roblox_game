@@ -8,7 +8,7 @@ Dernière mise à jour : 4 décembre 2026 (planète 7 validée)
   de la deuxième liste, planètes 6 et 7. 260 tests sur 260 (04/12, avant le sol lilas).
 - **En ligne : la version 63** (04/12, publiée par l'utilisateur). Le cercle des planètes, le décor et
   les planètes 6 et 7 sont dans `main`, **pas republiés**.
-- Jeu privé sur Roblox (classé 13+ faute de questionnaire). GitHub : sans les changements depuis la version 56.
+- Jeu privé sur Roblox (classé 13+ faute de questionnaire). GitHub : à jour (envoyé le 04/12).
 
 ## Prochaine étape
 
