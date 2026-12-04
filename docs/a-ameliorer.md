@@ -51,7 +51,7 @@ Faits le 04/12, dans un écran au premier plan (`UI/EggScreen`), pas dans le mon
 - [x] **Grandes planètes** : carreaux plus grands (pas plus nombreux), si ça ne pèse pas sur les
   performances (04/12).
 
-## Deuxième liste (4 décembre 2026), dans l'ordre proposé (à valider)
+## Deuxième liste (4 décembre 2026), dans l'ordre validé
 
 - [ ] **1. Tutoriels** : relire tous les textes (des incohérences ont été relevées) et vérifier que
   chaque nouveauté débloquée a son tutoriel.

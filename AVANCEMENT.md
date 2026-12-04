@@ -6,16 +6,16 @@ Dernière mise à jour : 4 décembre 2026 (équilibrage des arbres et des rebirt
 
 - Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9. Tous les
   tests passent (04/12).
-- **En ligne : la version 61** (04/12, 21 h 42), avec tout, sur la branche
-  `feature/corrige-panneau-arbre` (**à fusionner**). La 60 était cassée (faute dans le client).
+- **En ligne : la version 61** (04/12, 21 h 42), avec tout (correction fusionnée dans `main`).
+  La 60 était cassée (faute dans le client).
   Bonus des arbres et rebirth renforcé : pas encore essayés par l'utilisateur.
 - Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire).
 - GitHub : envoyé le 04/12, sans les derniers changements (arbres, rebirth, correction).
 
 ## Prochaine étape
 
-- Utilisateur : vérifier que le jeu publié démarre, valider la fusion et l'ordre de la deuxième
-  liste de `docs/a-ameliorer.md` (7 points), puis le n° 1 (tutoriels).
+- Utilisateur : vérifier que le jeu publié démarre. En cours : la deuxième
+  liste de `docs/a-ameliorer.md` (7 points, ordre validé), en commençant par les tutoriels.
 - Avant l'ouverture au public (le jeu reste privé) :
   - Sur roblox.com, faits : 8 pass, 3 produits ; 10 badges, miniatures, description et icône en
     français et en anglais (badges et miniatures françaises envoyés le 04/12).
