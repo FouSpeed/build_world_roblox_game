@@ -975,6 +975,16 @@ local function showStardust()
 	})
 end
 
+-- La présentation d'un système qui vient de s'ouvrir (clés `intro.<key>.…`).
+local function showIntro(key: string, color: Color3)
+	card:queue({
+		title = Locale.text(`intro.{key}.title`),
+		name = Locale.text(`intro.{key}.name`),
+		color = color,
+		body = Locale.text(`intro.{key}.body`),
+	})
+end
+
 -- Dessine en détail la planète montrée par une image du serveur : la sienne ou celle d'un
 -- autre.
 local function drawPlanet(
@@ -1567,6 +1577,10 @@ ClientState.connect({
 			Effects.shake(1.2, 0.8)
 			if Unlocks.stardustCard(ClientState.data) then
 				task.delay(ARRIVAL_SOUND_DELAY, showStardust)
+				task.delay(ARRIVAL_SOUND_DELAY, showIntro, "observatory", Color3.fromRGB(120, 180, 255))
+			end
+			if Unlocks.rebirthCard(ClientState.data) then
+				task.delay(ARRIVAL_SOUND_DELAY, showIntro, "rebirth", Color3.fromRGB(255, 205, 70))
 			end
 		elseif event.type == "done" then
 			local sound = ACTION_SOUNDS[event.what or event.action]
@@ -1930,6 +1944,9 @@ local function updateArrow(target: string?)
 		elseif ClientState.zone == "island" then
 			if target == "islandPortal" then
 				goal = WorldConfig.portalCFrame(ClientState.slot) * CFrame.new(0, 12.5, 0)
+			elseif target == "eggStand" then
+				-- La première structure de la liste est l'œuf le moins cher.
+				goal = CFrame.new(WorldConfig.standCFrame(1).Position + Vector3.new(0, 16, 0))
 			elseif target == "planetMerchant" then
 				goal = CFrame.new(WorldConfig.Island.PlanetMerchantPosition + Vector3.new(0, 18.5, 0))
 			end

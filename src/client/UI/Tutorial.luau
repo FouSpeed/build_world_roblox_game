@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local Economy = require(Shared.Game.Economy)
 local PlayerData = require(Shared.Game.PlayerData)
@@ -15,7 +16,7 @@ local Locale = require(Shared.Locale)
 local ClientState = require(script.Parent.Parent.ClientState)
 
 -- `target` : "leaf", "composter", "ghost", "portal", "creature", "starter" sur la planète ; "islandPortal",
--- "planetMerchant" sur l'île. `highlight` : bouton de menu à faire clignoter.
+-- "planetMerchant", "eggStand" sur l'île. `highlight` : bouton de menu à faire clignoter.
 export type Advice = { text: string?, target: string?, highlight: string? }
 
 local Tutorial = {}
@@ -74,6 +75,13 @@ function Tutorial.advice(starter: boolean?): Advice
 		-- La première fois qu'un point attend d'être dépensé.
 		if next(data.skills) == nil and Skills.points(data) > 0 then
 			return advise("tutorial.skills", nil, nil, "skills")
+		end
+		-- Le premier œuf, dès que les pièces suffisent (pas là où les tirages sont interdits).
+		if data.eggsTotal == 0 and not ClientState.restricted and data.coins >= LootConfig.Tiers[1].EggPrice then
+			if onIsland then
+				return advise("tutorial.eggBuy", "eggStand")
+			end
+			return advise("tutorial.eggGo", "portal")
 		end
 		return advise(nil, nil)
 	end

@@ -53,6 +53,11 @@ function Unlocks.altar(data: Data): boolean
 	return data.reborn > 0 or PlanetCatalog.coreLevel(data.bestPlanet) ~= nil
 end
 
+-- La carte qui présente le rebirth : à l'arrivée au premier niveau de Nexus, jamais rené.
+function Unlocks.rebirthCard(data: Data): boolean
+	return data.reborn == 0 and PlanetCatalog.coreLevel(data.planet) == 1
+end
+
 -- Les compétences : au premier niveau gagné, quand il y a un point à dépenser.
 function Unlocks.skills(data: Data): boolean
 	return Economy.level(data.xp) >= 2 or next(data.skills) ~= nil
