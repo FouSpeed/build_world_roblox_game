@@ -6,16 +6,15 @@ Dernière mise à jour : 4 décembre 2026 (équilibrage des arbres et des rebirt
 
 - Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9. Tous les
   tests passent (04/12).
-- **En ligne : la version 61** (04/12, 21 h 42), avec tout (correction fusionnée dans `main`).
-  La 60 était cassée (faute dans le client).
-  Bonus des arbres et rebirth renforcé : pas encore essayés par l'utilisateur.
+- **En ligne : la version 63** (04/12, publiée par l'utilisateur) : tutoriels et écran de chargement.
+  Le cercle des planètes à l'observatoire est dans `main`, **pas republié**.
 - Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire).
-- GitHub : envoyé le 04/12, sans les derniers changements (arbres, rebirth, correction).
+- GitHub : envoyé le 04/12, sans les changements depuis la version 56.
 
 ## Prochaine étape
 
-- Utilisateur : vérifier que le jeu publié démarre. En cours : la deuxième
-  liste de `docs/a-ameliorer.md` (7 points). 1 (tutoriels) et 2 (chargement, `src/first`) faits et validés, pas republiés ; ensuite 3 (cercle à l'observatoire).
+- Deuxième liste (`docs/a-ameliorer.md`) : 1 à 3 faits et validés. Ensuite le 4 (planètes qui
+  paraissent vides vues de l'observatoire), questions de style d'abord. Une branche par point.
 - Avant l'ouverture au public (le jeu reste privé) :
   - Sur roblox.com, faits : 8 pass, 3 produits ; 10 badges, miniatures, description et icône en
     français et en anglais (badges et miniatures françaises envoyés le 04/12).
@@ -44,6 +43,10 @@ Dernière mise à jour : 4 décembre 2026 (équilibrage des arbres et des rebirt
 
 ## Décisions récentes
 
+- 04/12 : **chargement** : ciel étoilé, planète qui se remplit, barre et astuces (`src/first`) ;
+  qualité demandée à la première visite, avec un conseil selon l'appareil.
+- 04/12 : **observatoire** : planètes en cercle à 420 studs (au-delà de 500 environ, Roblox ne les
+  affiche plus en qualité automatique).
 - 04/12 : **arbres** : chaque arbre planté accélère le vidage du sac sur sa planète (2 à 60 % selon
   la rareté, +100 % au plus). Réduire les feuilles : essayé et écarté.
 - 04/12 : **rebirth** : course +25 % (+50 % au plus) et vidage +50 % à chaque rebirth ; case « Pose

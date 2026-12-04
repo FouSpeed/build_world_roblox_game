@@ -57,7 +57,7 @@ Faits le 04/12, dans un écran au premier plan (`UI/EggScreen`), pas dans le mon
   chaque nouveauté débloquée a son tutoriel.
 - [x] **2. Écran de chargement** jusqu'à ce que tout soit prêt ; à la première visite, demander
   qualité basse ou haute.
-- [ ] **3. Observatoire** : planètes disposées en cercle tout autour, au lieu de deux lignes.
+- [x] **3. Observatoire** : planètes disposées en cercle tout autour, au lieu de deux lignes.
 - [ ] **4. Planètes vides d'un côté** : elles paraissent vides vues de l'observatoire.
 - [ ] **5. Planètes 5 à 9** : animaux et textures différents, pour casser la répétition.
 - [ ] **6. Événements sur les planètes** : au moins 2 différents par planète (exemple : boss à
