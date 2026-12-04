@@ -55,7 +55,7 @@ Faits le 04/12, dans un écran au premier plan (`UI/EggScreen`), pas dans le mon
 
 - [x] **1. Tutoriels** : relire tous les textes (des incohérences ont été relevées) et vérifier que
   chaque nouveauté débloquée a son tutoriel.
-- [ ] **2. Écran de chargement** jusqu'à ce que tout soit prêt ; à la première visite, demander
+- [x] **2. Écran de chargement** jusqu'à ce que tout soit prêt ; à la première visite, demander
   qualité basse ou haute.
 - [ ] **3. Observatoire** : planètes disposées en cercle tout autour, au lieu de deux lignes.
 - [ ] **4. Planètes vides d'un côté** : elles paraissent vides vues de l'observatoire.
