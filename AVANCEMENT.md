@@ -15,7 +15,7 @@ Dernière mise à jour : 4 décembre 2026 (équilibrage des arbres et des rebirt
 ## Prochaine étape
 
 - Utilisateur : vérifier que le jeu publié démarre. En cours : la deuxième
-  liste de `docs/a-ameliorer.md` (7 points). 1 (tutoriels) fait et validé, pas republié ; ensuite 2 (écran de chargement).
+  liste de `docs/a-ameliorer.md` (7 points). 1 (tutoriels) et 2 (chargement, `src/first`) faits et validés, pas republiés ; ensuite 3 (cercle à l'observatoire).
 - Avant l'ouverture au public (le jeu reste privé) :
   - Sur roblox.com, faits : 8 pass, 3 produits ; 10 badges, miniatures, description et icône en
     français et en anglais (badges et miniatures françaises envoyés le 04/12).
