@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (téléportation validée)
+Dernière mise à jour : 4 décembre 2026 (compteurs validés)
 
 ## Où on en est
 
@@ -8,14 +8,13 @@ Dernière mise à jour : 4 décembre 2026 (téléportation validée)
   réussis (04/12).
 - **À republier** (04/12) : retour sur l'île au milieu, écran des œufs, tutoriel de la poussière
   d'étoile, annonce du gain hors ligne, **Sommaire**,
-  **Index**, **bouton Voyage**.
-- Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire).
-- `main` n'est pas envoyé sur GitHub (seulement à la demande).
+  **Index**, **bouton Voyage**, **compteurs agrandis**.
+- Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire). `main` pas sur GitHub.
 
 ## Prochaine étape
 
-- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **agrandir certains éléments** (l'argent et
-  les autres compteurs ; liste à faire avec l'utilisateur). Une ligne par session.
+- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **améliorations en arbre de
+  compétences** (une racine, puis des branches). Une ligne par session.
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 7 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
@@ -27,7 +26,7 @@ Dernière mise à jour : 4 décembre 2026 (téléportation validée)
 
 - Jamais essayés pour de vrai : classements et records entre serveurs, bonus d'amis et visites à
   plus de 2, aide entre amis à 2 joueurs, boutique, remise des badges, vrai téléphone, vraie
-  sauvegarde, manette, anglais à l'écran, pastilles des pass et du boost, objets 3D sur serveur.
+  sauvegarde, manette, anglais à l'écran, pastilles des pass et du boost, objets 3D sur serveur, compteurs au toucher.
 - Mode Auto : le 👍 n'est pas vérifiable par un script ; `PromptSetFavorite` jamais essayé.
 - `TestStore`/`TestBuy` avec l'accès de Studio aux API : les achats vont dans la vraie sauvegarde.
 - Sons : seulement ProSoundEffects, APMOfficial ou les nôtres.
@@ -37,6 +36,7 @@ Dernière mise à jour : 4 décembre 2026 (téléportation validée)
 
 ## Décisions récentes
 
+- 04/12 : **compteurs** (validés) : en haut à gauche sans noms, 36 sur ordinateur (26 au toucher).
 - 04/12 : **Voyage** : 6e bouton rond (spirale) qui ouvre une bulle à côté avec les 3 destinations
   en autocollants (`assets/icons/make_travel.py`, `UI/TravelBar`) ; remplace le panneau « Aller à ».
 - 04/12 : **Index** (ex-Carnet) : grille de 3 cases par ligne, dessins « autocollant » corps entier
@@ -56,4 +56,4 @@ Dernière mise à jour : 4 décembre 2026 (téléportation validée)
 - 02/12 : chantiers 1 à 7 et 9 (v14, social, boutique, sons, interface, 3D) ; GitHub.
 - 03/12 : pass et produits créés, miniatures, vidéo ; téléphone laissé à l'émulateur ; chantier 8
   (enfants) abandonné.
-- 04/12 : badges, boutique en ligne vérifiée, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage.
+- 04/12 : badges, boutique en ligne vérifiée, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage, compteurs.
