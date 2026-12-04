@@ -821,8 +821,16 @@ suite:test("les structures des œufs et des graines ont leur place sur l'île", 
 		kinds[stand.Kind] = (kinds[stand.Kind] or 0) + 1
 		local here = WorldConfig.standCFrame(index).Position
 		check(here.Magnitude + 4 < island.Radius, "hors de l'île")
+		-- Deux quartiers : les œufs d'un côté, les graines de l'autre, une allée au milieu.
+		if stand.Kind == "egg" then
+			check(here.X >= 10, "œuf hors de son quartier")
+		elseif stand.Kind == "seed" then
+			check(here.X <= -10, "graine hors de son quartier")
+		else
+			check(math.abs(here.X) < 0.01, "graine du vide pas au bout de l'allée")
+		end
 		for other = index + 1, #island.Stands do
-			check((WorldConfig.standCFrame(other).Position - here).Magnitude >= 9, "structures collées")
+			check((WorldConfig.standCFrame(other).Position - here).Magnitude >= 14, "structures collées")
 		end
 		for _, place in others do
 			check((place - here).Magnitude >= 12, `structure {index} trop près d'un marchand ou d'un portail`)

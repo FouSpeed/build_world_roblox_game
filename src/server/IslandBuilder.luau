@@ -35,6 +35,46 @@ local function darker(color: Color3, amount: number): Color3
 	return color:Lerp(Color3.new(0, 0, 0), amount)
 end
 
+-- Une allée de sable au sol, de `from` à `to`, un peu sous les ronds de sable.
+local function buildPath(parent: Instance, from: Vector3, to: Vector3, width: number)
+	local middle = (from + to) / 2 - Vector3.yAxis * 0.05
+	local size = Vector3.new(width, 0.2, (to - from).Magnitude + 0.4)
+	local path = part(parent, size, CFrame.lookAt(middle, middle + (to - from)), PATH)
+	path.Name = "Path"
+	decoration(path)
+end
+
+-- Les allées partent de l'arrivée vers chaque endroit de l'île (pas vers les portails).
+local function buildPaths(parent: Instance)
+	local spawn = island.SpawnPosition
+	local function around(degrees: number): Vector3
+		local angle = math.rad(degrees)
+		return Vector3.new(math.sin(angle), 0, math.cos(angle)) * island.StandPathRadius
+	end
+	-- L'allée du milieu, jusqu'à la graine du vide, et l'arc qui passe devant les socles.
+	local widest = 0
+	for index, stand in island.Stands do
+		widest = math.max(widest, math.abs(stand.Angle))
+		if stand.Kind == "void" then
+			buildPath(parent, spawn, WorldConfig.standCFrame(index).Position, 7)
+		end
+	end
+	local steps = 24
+	for step = 1, steps do
+		local from = -widest + (step - 1) * widest * 2 / steps
+		buildPath(parent, around(from), around(from + widest * 2 / steps), 5)
+	end
+	for _, place in {
+		island.LeaderboardPosition + Vector3.zAxis * 4,
+		island.PlanetMerchantPosition,
+		island.AltarPosition,
+		island.ObservatoryPortal,
+		RECORDS_DIRECTION * (island.Radius - 6),
+	} do
+		buildPath(parent, spawn, place, 5)
+	end
+end
+
 local function buildGround(parent: Instance)
 	local radius, thickness = island.Radius, island.Thickness
 	disc(parent, Vector3.zero, radius, 2, 0, GRASS).Name = "Ground"
@@ -45,6 +85,7 @@ local function buildGround(parent: Instance)
 	decoration(disc(parent, island.AltarPosition, 9, 0.2, 0.09, PATH))
 	decoration(disc(parent, island.SpawnPosition, 7, 0.2, 0.08, PATH))
 	decoration(disc(parent, island.ObservatoryPortal, 7, 0.2, 0.07, PATH))
+	buildPaths(parent)
 
 	-- Ouverte vers le pont de la petite île.
 	Build.barrier(parent, Vector3.zero, radius, island.WallHeight, {
