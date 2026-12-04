@@ -34,6 +34,13 @@ Dernière mise à jour : 4 décembre 2026 (décor des comètes validé)
 
 ## Décisions récentes
 
+- 04/12 : **ciel vivant** (en cours, branche `feature/ciel-vivant`) : nuit bleue étoilée en images ;
+  lune, soleil, planètes et images plates **abandonnés** ; voyageurs 3D style film de SF (vaisseau,
+  fusée, soucoupe, satellite, astéroïde) qui passent près toutes les 2 à 4 min ; appui = bonus
+  vérifié par le serveur (pièces, production ×2, créature dorée, feuilles, blocs).
+  Codé et essayé avec des formes provisoires (257 tests). **Reste** : envoyer sur Roblox les engins
+  (`MeshConfig.Travelers.Asset`) et le ciel (`World/NightSky`, textures locales : **ne pas publier**
+  avant), puis essai par l'utilisateur.
 - 04/12 : **décor de la pluie de comètes** (`World/CometSky`, validé) : nuit violette-rose et
   aurore dès l'annonce, étoiles filantes et lueurs pendant la pluie, sur l'île et les planètes.
 - 04/12 : **accueil aéré** : même taille d'île ; en se tournant vers les socles, œufs à gauche,

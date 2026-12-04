@@ -4,12 +4,13 @@
 -- aussi depuis les planètes (`up` = le haut du joueur).
 
 local Lighting = game:GetService("Lighting")
-local TweenService = game:GetService("TweenService")
+
+local ShootingStar = require(script.Parent.ShootingStar)
 
 local FADE_IN, FADE_OUT = 8, 3 -- secondes pour installer puis retirer le décor
 local AMBIENT = Color3.fromRGB(198, 170, 232)
--- Le ciel noir ne se teinte pas : on l'éclaircit un peu, puis on colore le tout en violet.
-local LIFT = 0.12
+-- Le bleu de nuit se teinte mal tel quel : on l'éclaircit un peu, puis on colore le tout en violet.
+local LIFT = 0.04
 local TINT = Color3.fromRGB(225, 192, 255)
 
 -- L'aurore : des rideaux de rayons verticaux, loin dans le ciel.
@@ -33,17 +34,6 @@ export type CometSky = {
 type Ray3 = { bottom: Attachment, top: Attachment, beam: Beam, angle: number, wave: number }
 
 local CometSky = {}
-
-local function ghost(parent: Instance, size: Vector3): Part
-	local part = Instance.new("Part")
-	part.Anchored = true
-	part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
-	part.CastShadow = false
-	part.Transparency = 1
-	part.Size = size
-	part.Parent = parent
-	return part
-end
 
 function CometSky.new(parent: Instance): CometSky
 	local phase = "idle"
@@ -71,7 +61,7 @@ function CometSky.new(parent: Instance): CometSky
 		tint = Instance.new("ColorCorrectionEffect")
 		tint.Parent = Lighting
 
-		anchor = ghost(made, Vector3.one)
+		anchor = ShootingStar.ghost(made, Vector3.one)
 		for curtain = 1, CURTAINS do
 			for index = 1, RAYS do
 				local bottom, top = Instance.new("Attachment"), Instance.new("Attachment")
@@ -94,7 +84,7 @@ function CometSky.new(parent: Instance): CometSky
 			end
 		end
 
-		dust = ghost(made, Vector3.new(70, 30, 70))
+		dust = ShootingStar.ghost(made, Vector3.new(70, 30, 70))
 		emitter = Instance.new("ParticleEmitter")
 		emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		emitter.Color = ColorSequence.new(Color3.fromRGB(255, 190, 250), Color3.fromRGB(150, 220, 255))
@@ -150,29 +140,7 @@ function CometSky.new(parent: Instance): CometSky
 		local side = if random:NextNumber() < 0.5 then -1 else 1
 		local goal = start + at.RightVector * side * 130 - at.UpVector * 60
 
-		local head = ghost(into, Vector3.one * 4.5)
-		head.Shape = Enum.PartType.Ball
-		head.Material = Enum.Material.Neon
-		head.Color = STAR_COLORS[random:NextInteger(1, #STAR_COLORS)]
-		head.Transparency = 0
-		head.Position = start
-		local high, low = Instance.new("Attachment"), Instance.new("Attachment")
-		high.Position, low.Position = Vector3.new(0, 2.2, 0), Vector3.new(0, -2.2, 0)
-		high.Parent, low.Parent = head, head
-		local trail = Instance.new("Trail")
-		trail.Attachment0, trail.Attachment1 = high, low
-		trail.Color = ColorSequence.new(head.Color)
-		trail.Transparency = NumberSequence.new(0, 1)
-		trail.Lifetime = 0.6
-		trail.LightEmission, trail.LightInfluence = 1, 0
-		trail.FaceCamera = true
-		trail.Parent = head
-
-		local fly = TweenService:Create(head, TweenInfo.new(0.9, Enum.EasingStyle.Linear), { Position = goal })
-		fly.Completed:Once(function()
-			head:Destroy()
-		end)
-		fly:Play()
+		ShootingStar.fly(into, start, goal, STAR_COLORS[random:NextInteger(1, #STAR_COLORS)])
 	end
 
 	local sky: CometSky

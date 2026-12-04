@@ -42,6 +42,7 @@ export type Listeners = {
 	event: (event: any) -> (),
 	comets: (message: any) -> (), -- pluie de comètes : phase, comètes ajoutées ou attrapées
 	friends: (names: { string }) -> (), -- amis présents sur le serveur (bonus d'amis)
+	traveler: (message: any) -> (), -- voyageur du ciel : départ, ou bonus reçu
 }
 
 local ClientState = {
@@ -217,6 +218,9 @@ function ClientState.connect(listeners: Listeners)
 		end
 		if message.comets then
 			listeners.comets(message.comets)
+		end
+		if message.traveler then
+			listeners.traveler(message.traveler)
 		end
 		if message.friends then
 			listeners.friends(message.friends)

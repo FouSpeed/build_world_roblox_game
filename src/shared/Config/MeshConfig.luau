@@ -44,6 +44,12 @@ local MeshConfig: { [string]: Family } = {
 		Folder = "AnimalMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},
+	-- Les 5 voyageurs du ciel (make_travelers.py). Pas encore envoyé : ils ne se montrent pas.
+	Travelers = {
+		Asset = 0,
+		Folder = "TravelerMeshes",
+		Compass = { Model = "compass", Front = "Front", Right = "Right" },
+	},
 	-- Les 4 reliques, centrées sur l'origine (make_relics.py).
 	Relics = {
 		Asset = 87931223139945,

@@ -76,6 +76,7 @@ local DistantPlanets = require(script.World.DistantPlanets)
 local IslandMeshes = require(script.World.IslandMeshes)
 local IslandView = require(script.World.IslandView)
 local LeaderboardView = require(script.World.LeaderboardView)
+local NightSky = require(script.World.NightSky)
 local Models = require(script.World.Models)
 local ObservatoryView = require(script.World.ObservatoryView)
 local PetFollowers = require(script.World.PetFollowers)
@@ -84,6 +85,7 @@ local RecordView = require(script.World.RecordView)
 local RelicModels = require(script.World.RelicModels)
 local StandView = require(script.World.StandView)
 local BoardView = require(script.World.BoardView)
+local TravelerView = require(script.World.TravelerView)
 local Window = require(script.UI.Window)
 local RebirthTreeView = require(script.World.RebirthTreeView)
 local PlanetShopPage = require(script.UI.Pages.PlanetShopPage)
@@ -152,6 +154,11 @@ cometFolder.Name = "MyComets"
 cometFolder.Parent = workspace
 local comets = CometView.new(cometFolder)
 local cometSky = CometSky.new(cometFolder)
+-- Le ciel de tous les jours, derrière le décor des comètes.
+local nightSky = NightSky.new(cometFolder)
+nightSky:setLow(GraphicsQuality.low())
+-- Le voyageur du ciel : un engin passe près de moi, un appui dessus donne un bonus.
+local travelerView = TravelerView.new(cometFolder)
 local cometBanner = CometBanner.new(function()
 	ClientState.send("goIsland")
 end)
@@ -581,6 +588,7 @@ local function applyZone()
 		guestView = nil
 	end
 	if arrived then
+		travelerView:clear() -- il passait là où l'on n'est plus
 		hud:refresh() -- la barre dit chez qui l'on est
 		if from ~= nil then
 			Audio.play("teleport") -- un voyage (pas l'arrivée dans la partie)
@@ -627,6 +635,7 @@ end
 -- Qualité changée dans les paramètres : les planètes se redessinent d'elles-mêmes (voir
 -- PlanetRenderer), le ciel de l'observatoire est redessiné ici.
 GraphicsQuality.changed:Connect(function()
+	nightSky:setLow(GraphicsQuality.low())
 	if sky() and not ground() then
 		showSky()
 	end
@@ -1357,10 +1366,45 @@ ClientState.connect({
 		FriendBonus.set(ClientState.data, friendCount) -- vitesses et prix affichés comme au serveur
 		friendBadge:set(names, FriendBonus.percent(ClientState.data))
 	end,
+	traveler = function(message)
+		if message.gone then
+			travelerView:caught(message.gone)
+			local given = message.given
+			local what = if given.coins
+				then "coins"
+				elseif given.boost then "boost"
+				elseif given.creature then "creature"
+				elseif given.leaves then "leaves"
+				else "blocks"
+			hud:notice(Locale.text(`traveler.{what}`, {
+				name = Locale.text(`traveler.{message.kind}`),
+				n = Locale.number(given.coins or given.leaves or given.blocks or 0),
+				time = Locale.duration(given.boost or 0),
+			}))
+			Audio.play("rare")
+			return
+		end
+		local character = characterReady
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			local shown = travelerView:spawn(
+				message.id,
+				message.kind,
+				message.mirrored,
+				workspace.CurrentCamera.CFrame,
+				root.Position,
+				root.CFrame.UpVector
+			)
+			if shown then
+				hud:notice(Locale.text("traveler.coming"))
+			end
+		end
+	end,
 	comets = function(message)
 		if message.phase then
 			cometBanner:set(message.phase, message.left or 0)
 			cometSky:set(message.phase)
+			nightSky:setCalm(message.phase ~= "idle")
 			if message.phase ~= "shower" then
 				comets:clear() -- la pluie est finie : les comètes restantes disparaissent
 			end
@@ -1756,6 +1800,18 @@ UserInputService.InputEnded:Connect(function(input, processed)
 	local press = presses[input]
 	presses[input] = nil
 	local current, character = view, controller
+	local tap = press
+		and not processed
+		and os.clock() - press.time <= 0.35
+		and (input.Position - press.position).Magnitude <= 14
+	if tap then
+		-- Un appui sur le voyageur qui passe, où que l'on soit (le serveur vérifie).
+		local id = travelerView:pick(Vector2.new(input.Position.X, input.Position.Y))
+		if id then
+			ClientState.send("catchTraveler", id)
+			return
+		end
+	end
 	if press and not processed and ClientState.zone == "island" then
 		-- Sur l'île, un appui sur une de mes comètes l'attrape (le serveur vérifie la distance).
 		if os.clock() - press.time <= 0.35 and (input.Position - press.position).Magnitude <= 14 then
@@ -2086,6 +2142,8 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 		standView:update(frameTime)
 	end
 	comets:update(frameTime)
+	nightSky:update(frameTime)
+	travelerView:update(frameTime)
 	local body = characterReady and characterReady:FindFirstChild("HumanoidRootPart")
 	if body and body:IsA("BasePart") then
 		cometSky:update(frameTime, body.Position, body.CFrame.UpVector)
