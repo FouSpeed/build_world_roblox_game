@@ -9,14 +9,14 @@ local Lighting = game:GetService("Lighting")
 local ShootingStar = require(script.Parent.ShootingStar)
 
 local FACES = {
-	SkyboxRt = "rbxasset://zz_sky/face_rt.png",
-	SkyboxLf = "rbxasset://zz_sky/face_lf.png",
-	SkyboxUp = "rbxasset://zz_sky/face_up.png",
-	SkyboxDn = "rbxasset://zz_sky/face_dn.png",
-	SkyboxFt = "rbxasset://zz_sky/face_ft.png",
-	SkyboxBk = "rbxasset://zz_sky/face_bk.png",
+	SkyboxRt = "rbxassetid://131564991498168",
+	SkyboxLf = "rbxassetid://89787915954464",
+	SkyboxUp = "rbxassetid://124962388654943",
+	SkyboxDn = "rbxassetid://129425936099415",
+	SkyboxFt = "rbxassetid://96543081233305",
+	SkyboxBk = "rbxassetid://71954798449471",
 }
-local SPARKLE = "rbxasset://zz_sky/sparkle.png" -- une étoile à quatre branches
+local SPARKLE = "rbxassetid://77465628033073" -- une étoile à quatre branches
 
 local TURN = 0.2 -- degrés par seconde : un tour du ciel en une demi-heure
 local FAR = 1500 -- distance des étoiles, derrière tout le reste du monde

@@ -13,14 +13,14 @@ local TravelerFlight = {}
 TravelerFlight.DURATION = TravelerConfig.Duration -- secondes pour la traversée
 -- La taille de chaque engin (le vaisseau fait alors 23 studs de long), et sa demi-largeur,
 -- pour savoir si un appui le touche.
-TravelerFlight.SCALE = { ship = 1.2, rocket = 1.15, saucer = 1.1, satellite = 1, asteroid = 1.1 }
+TravelerFlight.SCALE = { ship = 1.2, rocket = 1.15, saucer = 1.1, satellite = 1, asteroid = 0.85 }
 TravelerFlight.REACH = { ship = 12, rocket = 12, saucer = 11, satellite = 13, asteroid = 11 }
 
 -- Points du trajet : à droite, en avant et en haut du joueur (studs), dans son repère au départ.
 -- Il vient de loin à gauche, passe devant et au-dessus de lui, et remonte au loin à droite.
 -- La caméra regarde vers le sol : au loin, il reste bas, sinon il sortirait du haut de l'écran.
-local NEAR = Vector3.new(0, 11, -30) -- le passage au plus près, vu de la caméra
-local MIN_HEIGHT = 9
+local NEAR = Vector3.new(0, 8, -30) -- le passage au plus près, vu de la caméra
+local MIN_HEIGHT = 6
 local CLOSEST = Vector3.new(0, 15, 18) -- ce passage dans le trajet ci-dessous
 local ROUTE = {
 	Vector3.new(-330, 0, 420), -- (avant le départ : donne sa direction au début)
@@ -37,7 +37,7 @@ local BANK_GAIN, BANK_MAX = 0.75, math.rad(48)
 export type Path = { points: { Vector3 }, up: Vector3 }
 
 -- Le trajet est posé devant la caméra à l'instant du départ : au plus près, l'engin passe à
--- `NEAR` d'elle (dans le tiers haut de l'écran), mais jamais à moins de `MIN_HEIGHT` studs
+-- `NEAR` d'elle (au tiers de l'écran, sous le panneau du haut), mais jamais à moins de `MIN_HEIGHT` studs
 -- au-dessus du joueur (`feet`). La caméra regarde vers le sol : plus haut, on ne le verrait pas.
 function TravelerFlight.path(view: CFrame, feet: Vector3, up: Vector3, mirrored: boolean): Path
 	local ahead = (view.LookVector - up * view.LookVector:Dot(up)).Unit
@@ -151,7 +151,7 @@ end
 
 local function glow(root: BasePart, color: Color3, range: number)
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = color, math.min(60, range), 2
+	light.Color, light.Range, light.Brightness = color, range, 0.6
 	light.Parent = root
 end
 
@@ -204,11 +204,11 @@ function TravelerFlight.rig(model: Model, kind: string, scale: number): Rig
 		smoke.Size = NumberSequence.new(1.8 * scale, 5.5 * scale)
 		smoke.Transparency = NumberSequence.new(0.55, 1)
 		smoke.Color = ColorSequence.new(Color3.fromRGB(190, 196, 214))
-		glow(root, Color3.fromRGB(140, 220, 255), 40)
+		glow(root, Color3.fromRGB(140, 220, 255), 18)
 	elseif kind == "saucer" then
 		-- Pas de flamme : un faisceau sous le ventre, et elle tourne sur elle-même.
 		engine(Vector3.new(0, -2, 0), 5, 7, -Vector3.yAxis)
-		glow(root, Color3.fromRGB(110, 255, 220), 30)
+		glow(root, Color3.fromRGB(110, 255, 220), 16)
 		spin = function(clock: number): CFrame
 			return CFrame.Angles(math.sin(clock * 2.1) * 0.12, 0, math.sin(clock * 1.6) * 0.14)
 				* CFrame.Angles(0, clock * 2.2, 0)
