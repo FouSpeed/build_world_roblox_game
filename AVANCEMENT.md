@@ -52,8 +52,7 @@ Dernière mise à jour : 4 décembre 2026 (mode Auto payant validé)
 
 ## Historique
 
-- 28/11 : phases 0 à 3. 29/11 : 4 à 6. 30/11 : phase 7 (v6). 01/12 : phase 8, mode Auto, retours.
-- 02/12 : chantiers 1 à 7 et 9 (v14, social, boutique, sons, interface, 3D) ; GitHub.
+- 28/11-01/12 : phases 0 à 8, mode Auto. 02/12 : chantiers 1 à 7 et 9 (v14) ; GitHub.
 - 03/12 : pass et produits créés, miniatures, vidéo ; téléphone laissé à l'émulateur ; chantier 8
   (enfants) abandonné.
 - 04/12 : badges, boutique en ligne vérifiée, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage, compteurs,
