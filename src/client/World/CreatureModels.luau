@@ -25,6 +25,9 @@ local MOTION: { [string]: { height: number, hops: boolean? } } = {
 	jelly = { height = 2.1 },
 	comet = { height = 2 },
 	cosmic = { height = 1.8 },
+	gummy = { height = 0, hops = true },
+	sugarmouse = { height = 0 },
+	cupcake = { height = 1.8 },
 }
 
 -- Un modèle et ce qui s'anime : ailes (battent), parties colorées (arc-en-ciel), hauteur de vol.
@@ -162,6 +165,43 @@ function CreatureModels.build(kind: string, variant: string, id: number, size: n
 			tail.Material = Enum.Material.Neon
 			tail.Transparency = 0.15 * index
 		end
+	elseif kind == "gummy" then -- ourson gélifié, un peu transparent
+		local jelly = Color3.fromRGB(235, 55, 80)
+		for _, part in
+			{
+				block(Vector3.new(0.7, 0.8, 0.5), CFrame.new(0, 0.55, 0), jelly, true),
+				ball(0.75, Vector3.new(0, 1.2, -0.05), jelly, true),
+				ball(0.3, Vector3.new(0.28, 1.55, 0), jelly, true),
+				ball(0.3, Vector3.new(-0.28, 1.55, 0), jelly, true),
+				ball(0.35, Vector3.new(0.42, 0.65, -0.1), jelly, true),
+				ball(0.35, Vector3.new(-0.42, 0.65, -0.1), jelly, true),
+				ball(0.4, Vector3.new(0.23, 0.18, -0.1), jelly, true),
+				ball(0.4, Vector3.new(-0.23, 0.18, -0.1), jelly, true),
+			}
+		do
+			part.Transparency = 0.15
+		end
+		ball(0.12, Vector3.new(0.14, 1.3, -0.4), DARK)
+		ball(0.12, Vector3.new(-0.14, 1.3, -0.4), DARK)
+	elseif kind == "sugarmouse" then -- souris en sucre : corps blanc, oreilles et queue roses
+		local sugar, pink = Color3.fromRGB(252, 246, 250), Color3.fromRGB(255, 140, 185)
+		ball(0.75, Vector3.new(0, 0.38, 0.15), sugar, true)
+		ball(0.5, Vector3.new(0, 0.35, -0.35), sugar, true)
+		ball(0.35, Vector3.new(0.25, 0.7, -0.25), pink)
+		ball(0.35, Vector3.new(-0.25, 0.7, -0.25), pink)
+		ball(0.14, Vector3.new(0, 0.32, -0.62), pink)
+		ball(0.1, Vector3.new(0.13, 0.45, -0.56), DARK)
+		ball(0.1, Vector3.new(-0.13, 0.45, -0.56), DARK)
+		block(Vector3.new(0.08, 0.08, 0.8), CFrame.new(0, 0.2, 0.85), pink)
+	elseif kind == "cupcake" then -- cupcake volant : caissette, glaçage, cerise et ailes
+		block(Vector3.new(0.7, 0.45, 0.7), CFrame.new(0, -0.2, 0), Color3.fromRGB(110, 205, 235))
+		ball(0.85, Vector3.new(0, 0.12, 0), Color3.fromRGB(255, 150, 200), true)
+		ball(0.55, Vector3.new(0, 0.45, 0), Color3.fromRGB(255, 185, 218), true)
+		ball(0.25, Vector3.new(0, 0.77, 0), Color3.fromRGB(215, 25, 55))
+		ball(0.12, Vector3.new(0.17, -0.15, -0.36), DARK)
+		ball(0.12, Vector3.new(-0.17, -0.15, -0.36), DARK)
+		wing(Vector3.new(0.65, 0.05, 0.45), Vector3.new(0.65, 0, 0.1), 1, Color3.fromRGB(255, 255, 255))
+		wing(Vector3.new(0.65, 0.05, 0.45), Vector3.new(-0.65, 0, 0.1), -1, Color3.fromRGB(255, 255, 255))
 	else -- cosmic : une petite étoile lumineuse
 		local color = Color3.fromRGB(190, 120, 255)
 		local a = block(Vector3.new(1.2, 0.3, 0.3), CFrame.identity, color, true)

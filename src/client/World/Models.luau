@@ -124,7 +124,25 @@ local function charred(model: Model, base: CFrame, colors: PlanetCatalog.Colors,
 	return { Vector3.new(0.95, 2.4, 0.4), Vector3.new(-0.55, 5.6, 0.95), Vector3.new(0.2, 7.5, 0) }
 end
 
+-- Bonbons : une sucette géante à spirale, et deux petites autour.
+local function lollipop(model: Model, base: CFrame, colors: PlanetCatalog.Colors, foliage: Color3, s: number): { Vector3 }
+	local function candy(x: number, y: number, diameter: number, color: Color3)
+		Shapes.pillar(model, 0.45 * s, y * s, base * CFrame.new(x * s, 0, 0), colors.Trunk)
+		local disc = base * CFrame.new(x * s, y * s, 0) * CFrame.Angles(math.pi / 2, 0, 0)
+		for ring, paint in { color, Color3.new(1, 1, 1), color } do
+			local width = diameter * (1 - (ring - 1) * 0.32) * s
+			local thick = (0.7 + (ring - 1) * 0.12) * s
+			Shapes.pillar(model, width, thick, disc * CFrame.new(0, -thick / 2, 0), paint)
+		end
+	end
+	candy(0, 6, 4.6, foliage)
+	candy(2.2, 2.6, 2, colors.Detail :: Color3)
+	candy(-2.2, 3.4, 2, colors.DetailAlt :: Color3)
+	return { Vector3.new(1.9, 6.8, 0), Vector3.new(-1.7, 7.3, 0), Vector3.new(0, 8.5, 0) }
+end
+
 local treeShapes: { [string]: Shape } = {
+	candy = lollipop,
 	desert = cactus,
 	ocean = pine,
 	lava = charred,
@@ -254,7 +272,10 @@ function Models.distantTree(parent: Instance, base: CFrame, planet: PlanetCatalo
 		return
 	end
 	local shape = planet.Look.Tree
-	if shape == "desert" then
+	if shape == "candy" then
+		pillar(0, 0, 0.8, 6, colors.Trunk)
+		ball(0, 6.4, 4.4, color)
+	elseif shape == "desert" then
 		pillar(0, 0, 2.6, 8.5, color)
 		pillar(2.8, 3.2, 1.8, 3.6, color)
 		pillar(-2.8, 4.4, 1.8, 3, color)

@@ -71,11 +71,17 @@ function PlanetGenerator.traits(index: number): Traits
 		Machine = pick(Config.Machines),
 		Air = pick(Config.Airs),
 	}
+	local colors = palette(index, random)
+	local theme = Config.Themes[index]
+	if theme then
+		look.Tree, look.Ground, look.Air = theme.Look, theme.Look, theme.Look
+		colors = theme.Colors
+	end
 	return {
 		name = name,
 		perk = perk,
 		look = look,
-		colors = palette(index, random),
+		colors = colors,
 		leavesPerBlock = PlanetGenerator.leavesPerBlock(index),
 	}
 end

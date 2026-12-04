@@ -238,6 +238,10 @@ function PlanetCatalog.get(index: number): PlanetKind
 	-- Planètes 6 à 10 : chacune un atout différent, dans l'ordre de la liste.
 	kind.Perk = GeneratedPlanetConfig.Perks[index - GeneratedPlanetConfig.First + 1] or traits.perk
 	kind.Look = traits.look
+	local theme = GeneratedPlanetConfig.Themes[index]
+	if theme then
+		kind.Creature = theme.Look
+	end
 	kind.LeavesPerBlock = LEAVES_PER_BLOCK[index]
 	shaped(kind, TILES_PER_EDGE[index])
 	generated[index] = kind

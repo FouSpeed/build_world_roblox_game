@@ -334,7 +334,7 @@ function PlanetView.new(
 		trees = trees,
 		machines = machines,
 		leaves = {},
-		animals = AnimalView.new(animalFolder, frame),
+		animals = AnimalView.new(animalFolder, frame, kind.Look.Ground),
 		creatures = CreatureView.new(creatureFolder, frame, kind.Creature),
 
 		portalUp = function(_)

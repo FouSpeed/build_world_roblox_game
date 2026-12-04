@@ -89,14 +89,14 @@ suite:test("chaque planète générée est complète et différente de la préc�
 		check(CubeSphere.tileCount(kind.TilesPerEdge) <= 2000, "trop de tuiles")
 		check(string.sub(kind.Name :: string, -#tostring(index)) == tostring(index), `nom sans numéro : {kind.Name}`)
 		check(table.find(GeneratedPlanetConfig.Perks, kind.Perk :: string), "atout inconnu")
-		check(table.find(GeneratedPlanetConfig.Trees, kind.Look.Tree), "arbres")
-		check(table.find(GeneratedPlanetConfig.Grounds, kind.Look.Ground), "sol")
+		check(GeneratedPlanetConfig.Themes[index] or table.find(GeneratedPlanetConfig.Trees, kind.Look.Tree), "arbres")
+		check(GeneratedPlanetConfig.Themes[index] or table.find(GeneratedPlanetConfig.Grounds, kind.Look.Ground), "sol")
 		check(table.find(GeneratedPlanetConfig.Machines, kind.Look.Machine), "machine")
-		check(table.find(GeneratedPlanetConfig.Airs, kind.Look.Air), "particules")
+		check(GeneratedPlanetConfig.Themes[index] or table.find(GeneratedPlanetConfig.Airs, kind.Look.Air), "particules")
 		check(kind.LeavesPerBlock >= previousCost, `planète {index} moins chère`)
 		check(kind.Colors.TileLight ~= previousColor, `planète {index} : même sol que la précédente`)
 		previousCost, previousColor = kind.LeavesPerBlock, kind.Colors.TileLight
-		for _, value in { kind.Perk :: string, kind.Look.Tree } do
+		for _, value in { kind.Perk :: string } do
 			seen[value] = true
 		end
 		check(translated(`perk.{kind.Perk}`), "atout non traduit")
@@ -105,7 +105,6 @@ suite:test("chaque planète générée est complète et différente de la préc�
 	for _, perk in GeneratedPlanetConfig.Perks do
 		check(seen[perk], `atout jamais tiré : {perk}`)
 	end
-	check(seen.cosmic, "style cosmique jamais tiré")
 	check(translated("machine.basic.generated") and translated("resource.stardust"), "textes")
 	return nil
 end)

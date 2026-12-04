@@ -77,6 +77,10 @@ function TreeMeshes.build(
 	glowing: boolean,
 	scale: number
 ): boolean
+	-- Les sucettes géantes n'ont pas de modèle Blender : les blocs de Models.
+	if planet.Look.Tree == "candy" and kind ~= "unique" then
+		return false
+	end
 	local name = if kind == "unique" then "void" else SHAPES[planet.Look.Tree] or "leafy"
 	local template = MeshKit.template(FOLDER, name)
 	local fruitTemplate = MeshKit.template(FOLDER, "fruit")
