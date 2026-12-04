@@ -32,6 +32,25 @@ local GeneratedPlanetConfig = {
 	-- parcourt dans cet ordre, pour que deux planètes qui se suivent diffèrent.
 	Hues = { 0.76, 0.5, 0.92, 0.41, 0.6, 0.12 },
 
+	-- Les planètes à thème (docs/a-ameliorer.md, point 5) : sol, arbre, particules, couleurs et
+	-- créatures à elles. Le nom et l'atout restent ceux du tirage.
+	Themes = {
+		[6] = {
+			Look = "candy",
+			Colors = {
+				TileLight = Color3.fromRGB(255, 236, 214),
+				TileDark = Color3.fromRGB(255, 160, 196),
+				Side = Color3.fromRGB(132, 82, 62),
+				Core = Color3.fromRGB(214, 48, 110),
+				Trunk = Color3.fromRGB(248, 244, 240),
+				Foliage = Color3.fromRGB(255, 105, 168),
+				Leaf = Color3.fromRGB(88, 222, 196),
+				Detail = Color3.fromRGB(110, 214, 255),
+				DetailAlt = Color3.fromRGB(255, 214, 70),
+			},
+		},
+	} :: { [number]: { Look: string, Colors: { [string]: Color3 } } },
+
 	-- Le nom : un début, une fin et le numéro (« Zorvia 6 »), le même dans toutes les langues.
 	NameStarts = {
 		"Zor", "Lum", "Nov", "Kal", "Myr", "Pix", "Orb", "Vel", "Quin", "Tib",

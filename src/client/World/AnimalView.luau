@@ -10,6 +10,7 @@ local AnimalConfig = require(Shared.Config.AnimalConfig)
 local PlayerData = require(Shared.Game.PlayerData)
 
 local AnimalModels = require(script.Parent.AnimalModels)
+local Shapes = require(script.Parent.Shapes)
 
 local HOP_HEIGHT = 0.45
 local HOPS_PER_SECOND = 3
@@ -41,6 +42,21 @@ export type AnimalView = {
 }
 
 local AnimalView = {}
+
+-- L'allure de la planète : sur la planète Bonbons, chaque animal porte une cerise sur sa crème.
+local function dress(model: Model, theme: string?)
+	if theme ~= "candy" then
+		return
+	end
+	local box, size = model:GetBoundingBox()
+	local top = box * CFrame.new(0, size.Y / 2, -size.Z * 0.3)
+	local function ball(diameter: number, lift: number, color: Color3)
+		local part = Shapes.ball(model, diameter, (top * CFrame.new(0, lift, 0)).Position, color)
+		part.Name = "Costume"
+	end
+	ball(0.55, 0.05, Color3.fromRGB(255, 245, 235))
+	ball(0.3, 0.4, Color3.fromRGB(215, 25, 55))
+end
 
 -- Les feuilles du tas, construites une fois sur le dos de l'animal (repère de son pivot).
 local function buildPile(model: Model): { BasePart }
@@ -85,7 +101,11 @@ local function showLoad(walker: Walker, load: number?)
 end
 
 -- `frame` donne le repère au sol dans une direction (voir PlanetView).
-function AnimalView.new(parent: Instance, frame: (up: Vector3, heading: Vector3?) -> CFrame): AnimalView
+function AnimalView.new(
+	parent: Instance,
+	frame: (up: Vector3, heading: Vector3?) -> CFrame,
+	theme: string?
+): AnimalView
 	local walkers: { Walker } = {}
 
 	local function pose(walker: Walker)
@@ -126,6 +146,7 @@ function AnimalView.new(parent: Instance, frame: (up: Vector3, heading: Vector3?
 				if not walker then
 					local species, stars = PlayerData.parseAnimal(animal.key)
 					local model = AnimalModels.build(species, stars)
+					dress(model, theme)
 					model.Parent = parent
 					walker = {
 						key = animal.key,

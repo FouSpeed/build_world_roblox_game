@@ -42,15 +42,21 @@ end
 -- le même que celui de assets/icons/make_index.py.
 local cells: { [string]: number } = {}
 local nextCell = 0
+-- Les créatures pas encore dessinées sur la planche empruntent la case d'une autre.
+local standIns: { [string]: string } = { gummy = "frog", sugarmouse = "snail", cupcake = "jelly" }
 for _, page in CollectionConfig.Pages do
 	for _, entry in pages[page.Key] do
-		cells[entry.key] = nextCell
-		nextCell += 1
+		if not standIns[entry.name] then
+			cells[entry.key] = nextCell
+			nextCell += 1
+		end
 	end
 end
 
 function Collection.cell(key: string): number?
-	return cells[key]
+	local page, name = string.match(key, "^(%a+):(.+)$")
+	local standIn = name and standIns[name]
+	return cells[if standIn then `{page}:{standIn}` else key]
 end
 
 -- Les lignes d'une page, dans l'ordre du carnet.

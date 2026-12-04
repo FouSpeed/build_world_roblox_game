@@ -13,8 +13,13 @@ Dernière mise à jour : 4 décembre 2026 (décor des planètes validé)
 
 ## Prochaine étape
 
-- Deuxième liste (`docs/a-ameliorer.md`) : le point 5 (animaux et textures des planètes 5 à 9),
-  questions de style d'abord. Une branche par point.
+- **Point 5** (nouvelle branche) : la planète 6 « Bonbons » est dans `main`, pas republiée ; tests
+  passés, **validée par l'utilisateur** (04/12). Reste : planètes 7 à 10.
+- DA validée (04/12) : planètes 6 à 10 = Bonbons, Champignons géants, Cristal, Nuages, Jouets ;
+  3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des œufs : mêmes
+  pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`).
+- Pour les 4 suivantes : statues de l'île à réorganiser (27 ne tiennent pas sur l'arc), dessins de
+  l'Index à faire (les nouvelles empruntent une case, `standIns` dans `Collection`).
 - Point 7 : le graphisme du décor des planètes est aussi à améliorer (demandé le 04/12).
 - Avant l'ouverture au public (le jeu reste privé) :
   - Faits sur roblox.com : pass, produits, badges, miniatures, description et icône (fr et en).

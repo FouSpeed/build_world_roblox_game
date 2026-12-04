@@ -30,6 +30,7 @@ local KINDS: { [string]: { string } } = {
 	desert = { "rock", "dune", "dune", "shrub" },
 	ocean = { "ice", "ice", "mound", "pond" },
 	lava = { "spike", "spike", "boulder", "pool" },
+	candy = { "lollipop", "gumdrop", "gumdrop", "candycane" },
 	cosmic = { "crystal", "crystal", "rock", "mushroom" },
 }
 

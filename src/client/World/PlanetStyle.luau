@@ -112,6 +112,17 @@ local motifs: { [string]: Motif } = {
 			end
 		end,
 	},
+	-- Bonbons : des vermicelles de sucre de toutes les couleurs.
+	candy = {
+		share = 0.24,
+		draw = function(parent, colors, spot, random)
+			local list = { colors.Foliage, colors.Leaf, colors.Detail :: Color3, colors.DetailAlt :: Color3 }
+			for _ = 1, random:NextInteger(4, 6) do
+				local mark = spot(random:NextNumber(-1.6, 1.6), random:NextNumber(-1.6, 1.6), random:NextNumber(0, math.pi))
+				line(parent, mark, 0.75, 0.22, list[random:NextInteger(1, #list)])
+			end
+		end,
+	},
 	-- Style cosmique : des petites étoiles à huit branches.
 	cosmic = {
 		share = 0.17,
@@ -175,6 +186,17 @@ type Air = {
 }
 
 local air: { [string]: Air } = {
+	candy = {
+		texture = SPARKLE,
+		colors = { Color3.fromRGB(255, 160, 205), Color3.fromRGB(150, 235, 255) },
+		size = 0.4,
+		rate = 22,
+		lifetime = NumberRange.new(3, 5),
+		speed = NumberRange.new(0.3, 0.9),
+		glow = 0.5,
+		lift = -0.7,
+		wind = 0.3,
+	},
 	desert = {
 		texture = SMOKE,
 		colors = { Color3.fromRGB(255, 220, 150), Color3.fromRGB(214, 158, 90) },

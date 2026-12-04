@@ -35,6 +35,24 @@ local function shard(parent: Instance, base: CFrame, size: Vector3, tilt: number
 end
 
 local draws: { [string]: Draw } = {
+	lollipop = function(parent, base, size, colors)
+		Shapes.pillar(parent, 0.18 * size, 1.4 * size, base, colors.Trunk)
+		ball(parent, base, Vector3.new(0, 1.7, 0) * size, 0.9 * size, colors.Foliage)
+		ball(parent, base, Vector3.new(0, 1.7, -0.4) * size, 0.4 * size, WHITE)
+	end,
+	gumdrop = function(parent, base, size, colors)
+		local list = { colors.Leaf, colors.Detail :: Color3, colors.DetailAlt :: Color3 }
+		ball(parent, base, Vector3.new(0, 0.2, 0) * size, 1.1 * size, list[1 + math.floor(size * 40) % 3])
+	end,
+	candycane = function(parent, base, size, _colors)
+		local red = Color3.fromRGB(220, 35, 60)
+		for stripe = 0, 4 do
+			local spot = base * CFrame.new(0, stripe * 0.35 * size, 0)
+			Shapes.pillar(parent, 0.3 * size, 0.35 * size, spot, if stripe % 2 == 0 then red else WHITE)
+		end
+		ball(parent, base, Vector3.new(0.2, 1.85, 0) * size, 0.34 * size, red)
+		ball(parent, base, Vector3.new(0.48, 1.75, 0) * size, 0.32 * size, WHITE)
+	end,
 	bush = function(parent, base, size, colors)
 		ball(parent, base, Vector3.new(0, 0.45, 0) * size, 1.3 * size, colors.Foliage)
 		ball(parent, base, Vector3.new(0.6, 0.3, 0.2) * size, 0.9 * size, colors.Foliage:Lerp(WHITE, 0.15))
