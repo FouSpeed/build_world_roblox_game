@@ -1,13 +1,15 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (écran d'ouverture des œufs)
+Dernière mise à jour : 4 décembre 2026 (tutoriel de la poussière d'étoile)
 
 ## Où on en est
 
 - Phases 0 à 8, mode Auto, chantiers 1 à 7 et 9 (sons, interface, objets 3D, panneau des œufs),
-  pass Max des graines et Auto des œufs : dans `main` (sauvegarde v14). 246 tests réussis (04/12).
+  pass Max des graines et Auto des œufs : dans `main` (sauvegarde v14). 247 tests réussis (04/12).
 - 04/12 : retour sur l'île au milieu (planète, visite, observatoire), fusionné ; à republier.
 - 04/12 (`feature/ouverture-oeufs`) : écran d'ouverture des œufs, **validé** ; à republier.
+- 04/12 (`feature/tuto-poussiere`) : carte et flèche de la poussière d'étoile, **validées** ; à
+  republier.
 - Jeu enregistré sur Roblox (privé, nom déjà « Build a Planet », classé 13+ faute de questionnaire).
 
 ## Prochaine étape : préparer la publication (le jeu reste privé)
@@ -52,6 +54,9 @@ Dernière mise à jour : 4 décembre 2026 (écran d'ouverture des œufs)
 
 ## Décisions récentes
 
+- 04/12 : **tutoriel de la poussière d'étoile** en deux temps : carte avec schéma au premier
+  décollage, puis flèche vers le marchand des planètes dès 90, jusqu'au premier achat (sans
+  changer la sauvegarde ; les anciens joueurs n'ont que la flèche).
 - 04/12 : **ouverture des œufs à l'écran**, pas dans le monde (`UI/EggScreen`) : jeu grisé,
   cartoon, environ 2 s, animal en 3D à la place de l'œuf ; x5 côte à côte ; clic pour fermer ;
   Auto avec bouton « Arrêter ». Sons ProSoundEffects (toc, craquement).
