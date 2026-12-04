@@ -1,6 +1,6 @@
 # À améliorer (liste du 3 décembre 2026)
 
-Retours de l'utilisateur après essai du jeu. **Rien n'est commencé.** Une ligne à la fois, chacune
+Retours de l'utilisateur après essai du jeu. Une ligne à la fois, chacune
 sur sa branche `feature/...`, testée par l'utilisateur avant la suivante. Cocher `[x]` une fois
 fusionnée dans `main`.
 
@@ -42,7 +42,7 @@ fusionnée dans `main`.
 - [ ] **Petite île du classement de la semaine** (créatures), reliée à l'île principale, pour
   alléger celle-ci.
 - [ ] **Accueil plus aéré** : à vérifier, espacer les éléments.
-- [ ] **Retour par le portail** : tous les joueurs arrivent au même point, au milieu de l'île
+- [x] **Retour par le portail** : tous les joueurs arrivent au même point, au milieu de l'île
   principale, et non chacun devant son portail.
 - [ ] **Pluie de comètes** : le décor change (ambiance propre pendant la pluie).
 - [ ] **Ciel plus vivant**.
