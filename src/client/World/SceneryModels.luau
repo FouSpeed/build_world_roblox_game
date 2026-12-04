@@ -53,6 +53,24 @@ local draws: { [string]: Draw } = {
 		ball(parent, base, Vector3.new(0.2, 1.85, 0) * size, 0.34 * size, red)
 		ball(parent, base, Vector3.new(0.48, 1.75, 0) * size, 0.32 * size, WHITE)
 	end,
+	toadstool = function(parent, base, size, colors)
+		Shapes.pillar(parent, 0.3 * size, 0.7 * size, base, colors.Trunk)
+		local cap = base * CFrame.new(0, 0.75 * size, 0)
+		Shapes.ellipsoid(parent, Vector3.new(1.2, 0.7, 1.2) * size, cap, colors.Foliage)
+		for _, dot in { Vector3.new(0, 0.34, 0), Vector3.new(0.38, 0.22, 0.15), Vector3.new(-0.2, 0.22, -0.38) } do
+			ball(parent, cap, dot * size, 0.18 * size, WHITE)
+		end
+	end,
+	moss = function(parent, base, size, colors)
+		Shapes.ellipsoid(parent, Vector3.new(1.6, 0.7, 1.4) * size, base, colors.TileDark:Lerp(BLACK, 0.12))
+		Shapes.ellipsoid(parent, Vector3.new(0.9, 0.6, 0.9) * size, base * CFrame.new(0.7 * size, 0, 0.3 * size), colors.Detail :: Color3)
+	end,
+	fern = function(parent, base, size, colors)
+		local green = colors.TileDark:Lerp(BLACK, 0.28)
+		for leaf = 0, 4 do
+			shard(parent, base, Vector3.new(0.34, 1.3, 0.1) * size, 0.75, leaf * math.pi * 2 / 5, green)
+		end
+	end,
 	bush = function(parent, base, size, colors)
 		ball(parent, base, Vector3.new(0, 0.45, 0) * size, 1.3 * size, colors.Foliage)
 		ball(parent, base, Vector3.new(0.6, 0.3, 0.2) * size, 0.9 * size, colors.Foliage:Lerp(WHITE, 0.15))

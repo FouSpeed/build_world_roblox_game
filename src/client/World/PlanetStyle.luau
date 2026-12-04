@@ -123,6 +123,21 @@ local motifs: { [string]: Motif } = {
 			end
 		end,
 	},
+	-- Champignons : des brins d'herbe en éventail et quelques petits points crème.
+	mushroom = {
+		share = 0.24,
+		draw = function(parent, colors, spot, random)
+			local x, z = random:NextNumber(-0.9, 0.9), random:NextNumber(-0.9, 0.9)
+			for blade = -1, 1 do
+				local mark = spot(x + blade * 0.3, z, math.pi / 2 + blade * 0.45)
+				line(parent, mark, 1 - math.abs(blade) * 0.3, 0.16, colors.Detail :: Color3)
+			end
+			for _ = 1, random:NextInteger(1, 3) do
+				local mark = spot(random:NextNumber(-1.5, 1.5), random:NextNumber(-1.5, 1.5), 0)
+				disc(parent, mark, random:NextNumber(0.25, 0.5), 0.1, colors.DetailAlt :: Color3)
+			end
+		end,
+	},
 	-- Style cosmique : des petites étoiles à huit branches.
 	cosmic = {
 		share = 0.17,
@@ -195,6 +210,18 @@ local air: { [string]: Air } = {
 		speed = NumberRange.new(0.3, 0.9),
 		glow = 0.5,
 		lift = -0.7,
+		wind = 0.3,
+	},
+	-- Des spores claires qui montent doucement.
+	mushroom = {
+		texture = SPARKLE,
+		colors = { Color3.fromRGB(255, 248, 205), Color3.fromRGB(240, 205, 255) },
+		size = 0.34,
+		rate = 20,
+		lifetime = NumberRange.new(3, 5),
+		speed = NumberRange.new(0.2, 0.7),
+		glow = 0.6,
+		lift = 0.45,
 		wind = 0.3,
 	},
 	desert = {

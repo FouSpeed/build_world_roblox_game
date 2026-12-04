@@ -431,7 +431,7 @@ local function buildRecords(parent: Instance)
 		local angle = math.rad(degrees)
 		return base * CFrame.new(math.sin(angle) * distance, 0, math.cos(angle) * distance)
 	end
-	buildTrophy(model, edge(0, radius - 4.5))
+	buildTrophy(model, edge(0, radius - 4))
 	for _, side in { -1, 1 } do
 		for _, degrees in { 22, 68, 118 } do
 			local foot = edge(side * degrees, radius - 2.5)

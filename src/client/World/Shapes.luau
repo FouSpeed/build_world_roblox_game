@@ -34,6 +34,15 @@ function Shapes.ball(parent: Instance, diameter: number, position: Vector3, colo
 	return part
 end
 
+-- Boule aplatie ou étirée aux dimensions de `size` (chapeaux de champignon, mousse).
+function Shapes.ellipsoid(parent: Instance, size: Vector3, cframe: CFrame, color: Color3): Part
+	local part = Shapes.block(parent, size, cframe, color)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = part
+	return part
+end
+
 -- Cylindre debout sur `base` (le "haut" de `base` est l'axe du cylindre).
 function Shapes.pillar(parent: Instance, diameter: number, height: number, base: CFrame, color: Color3): Part
 	local part = Instance.new("Part")

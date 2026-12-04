@@ -1,26 +1,27 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (décor des planètes validé)
+Dernière mise à jour : 4 décembre 2026 (planète 7 validée)
 
 ## Où on en est
 
 - Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9, points 1 à 4
-  de la deuxième liste. Tous les tests passent (04/12).
-- **En ligne : la version 63** (04/12, publiée par l'utilisateur). Le cercle des planètes à
-  l'observatoire et le décor des planètes sont dans `main`, **pas republiés**.
-- Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire).
-- GitHub : envoyé le 04/12, sans les changements depuis la version 56.
+  de la deuxième liste, planètes 6 et 7. 260 tests sur 260 (04/12, avant le sol lilas).
+- **En ligne : la version 63** (04/12, publiée par l'utilisateur). Le cercle des planètes, le décor et
+  les planètes 6 et 7 sont dans `main`, **pas republiés**.
+- Jeu privé sur Roblox (classé 13+ faute de questionnaire). GitHub : sans les changements depuis la version 56.
 
 ## Prochaine étape
 
-- **Point 5** (nouvelle branche) : la planète 6 « Bonbons » est dans `main`, pas republiée ; tests
-  passés, **validée par l'utilisateur** (04/12). Reste : planètes 7 à 10.
-- DA validée (04/12) : planètes 6 à 10 = Bonbons, Champignons géants, Cristal, Nuages, Jouets ;
-  3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des œufs : mêmes
-  pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`).
-- Pour les 4 suivantes : statues de l'île à réorganiser (27 ne tiennent pas sur l'arc), dessins de
-  l'Index à faire (les nouvelles empruntent une case, `standIns` dans `Collection`).
-- Point 7 : le graphisme du décor des planètes est aussi à améliorer (demandé le 04/12).
+- **Point 5** (nouvelle branche) : planète 8 « Cristal » (Claude : questions de style d'abord), puis 9
+  « Nuages » et 10 « Jouets ». Dans Studio, `TestPlanet` choisit la planète d'arrivée (réglé sur 7).
+- DA validée (04/12) : 3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des
+  œufs : mêmes pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`). Éviter un sol
+  qui rappelle une autre planète.
+- Les nouvelles créatures empruntent une case de l'Index (`standIns` dans `Collection`) : dessins à
+  faire. Les statues ont déjà la place pour les 27.
+- **À améliorer** (demandé le 04/12) :
+  - plus un arbre est rare, plus il doit être stylé (aujourd'hui seule la couleur change) ;
+  - point 7 : le graphisme du décor des planètes.
 - Avant l'ouverture au public (le jeu reste privé) :
   - Faits sur roblox.com : pass, produits, badges, miniatures, description et icône (fr et en).
   - **À la main, au moment du passage en public** : envoi de la vidéo (`assets/video/out`,
@@ -41,6 +42,7 @@ Dernière mise à jour : 4 décembre 2026 (décor des planètes validé)
   case d'un objet du décor.
 - Mode Auto : le 👍 n'est pas vérifiable par un script ; `PromptSetFavorite` jamais essayé.
 - `TestStore`/`TestBuy` avec l'accès de Studio aux API : les achats vont dans la vraie sauvegarde.
+- Le tas de feuilles des animaux flotte au-dessus de leur dos (mesuré jusqu'au repère des étoiles).
 - Sons : seulement ProSoundEffects, APMOfficial ou les nôtres. Emojis dans les fenêtres.
 - Équilibrage (joueur automatique, sans pass) : Terre en 10 min ; planètes 8 à 10 ralentissent
   (13,6 à 16,9 min) ; aucun œuf acheté sur Terre. 1er rebirth vers 150 min, 2e vers 260 min de plus
@@ -48,14 +50,10 @@ Dernière mise à jour : 4 décembre 2026 (décor des planètes validé)
 
 ## Décisions récentes
 
-- 04/12 : **décor** : naturel selon le thème, nuages, anneau ou lune ; visible aussi en marchant
-  (`Planet/Scenery`, `World/SceneryModels`).
-- 04/12 : **observatoire** : planètes en cercle à 420 studs (au-delà de 500 environ, Roblox ne les
-  affiche plus en qualité automatique).
-- 04/12 : **chargement** : écran étoilé (`src/first`), qualité demandée à la première visite.
-- 04/12 : **arbres** : chaque arbre planté accélère le vidage du sac (2 à 60 %, +100 % au plus).
-- 04/12 : **rebirth** : course +25 % (+50 % au plus) et vidage +50 % à chaque fois.
-- 04/12 : **mode Auto payant** (pass `auto`, 149 R$) ; `autoEggs` à part. Ciel à images plates abandonné.
+- 04/12 : **planète 7** : conte joyeux (sol lilas, chapeaux rouges à pois) ; champignon sauteur,
+  hérisson, papillon de nuit ; mini chapeau sur les animaux. Costumes posés sur la tête.
+- 04/12 : statues des records sur **deux rangées** (île de même taille).
+- 04/12 : **décor** selon le thème, nuages, anneau ou lune (`Planet/Scenery`, `World/SceneryModels`).
 
 ## Historique
 
@@ -63,3 +61,5 @@ Dernière mise à jour : 4 décembre 2026 (décor des planètes validé)
 - 03/12 : pass, produits, miniatures, vidéo ; chantier 8 abandonné.
 - 04/12 : badges, boutique en ligne, œufs, tutoriels, Sommaire, Index, Voyage, arbre des compétences,
   comètes, accueil aéré, île des records, grands carreaux, voyageurs (`Config/TravelerConfig`).
+- 04/12 : observatoire en cercle, écran de chargement, vidage par les arbres, rebirth renforcé, Auto
+  payant, planètes 6 et 7.

@@ -844,12 +844,14 @@ suite:test("la petite île des records tient ses statues, à l'écart de l'île 
 	local island, records = WorldConfig.Island, WorldConfig.Records
 	local center = WorldConfig.recordsCFrame().Position
 	check(math.abs(center.Magnitude - records.Radius - island.Radius - records.BridgeLength) < 0.01, "pont de la mauvaise longueur")
-	local count = #CreatureConfig.All
-	for index = 1, count do
-		local here = WorldConfig.statueCFrame(index, count).Position
-		check((here - center).Magnitude + 4 < records.Radius, "statue hors de la petite île")
-		if index < count then
-			check((WorldConfig.statueCFrame(index + 1, count).Position - here).Magnitude >= 6, "statues collées")
+	-- Les créatures d'aujourd'hui, et les 27 prévues après la planète 10.
+	for _, count in { #CreatureConfig.All, 27 } do
+		for index = 1, count do
+			local here = WorldConfig.statueCFrame(index, count).Position
+			check((here - center).Magnitude + 4 < records.Radius, "statue hors de la petite île")
+			for other = index + 1, count do
+				check((WorldConfig.statueCFrame(other, count).Position - here).Magnitude >= 6, `statues collées ({count})`)
+			end
 		end
 	end
 	-- Le pont passe entre les portails.

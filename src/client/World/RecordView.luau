@@ -56,6 +56,11 @@ function RecordView.start()
 		-- Vus du pont, les noms du fond sont posés plus haut pour passer au-dessus des premiers.
 		local depth = WorldConfig.recordsCFrame():PointToObjectSpace(top.Position).Z
 		local raise = math.max(0, depth + WorldConfig.Records.StatueRadius * 0.7) * 0.18
+		-- La rangée du dehors passe au-dessus de celle du dedans.
+		local out = (top.Position - WorldConfig.recordsCFrame().Position) * Vector3.new(1, 0, 1)
+		if out.Magnitude > WorldConfig.Records.InnerStatueRadius + 2 then
+			raise += 2.5
+		end
 		local name = Shapes.sign(top, Locale.text(`creature.{species}`), 6, 90)
 		name.TextColor3 = NAME_COLOR;
 		(name.Parent :: BillboardGui).StudsOffset = Vector3.new(0, 7.5 + raise, 0)

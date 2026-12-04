@@ -28,6 +28,9 @@ local MOTION: { [string]: { height: number, hops: boolean? } } = {
 	gummy = { height = 0, hops = true },
 	sugarmouse = { height = 0 },
 	cupcake = { height = 1.8 },
+	shroomling = { height = 0, hops = true },
+	hedgehog = { height = 0 },
+	moth = { height = 1.7 },
 }
 
 -- Un modèle et ce qui s'anime : ailes (battent), parties colorées (arc-en-ciel), hauteur de vol.
@@ -202,6 +205,52 @@ function CreatureModels.build(kind: string, variant: string, id: number, size: n
 		ball(0.12, Vector3.new(-0.17, -0.15, -0.36), DARK)
 		wing(Vector3.new(0.65, 0.05, 0.45), Vector3.new(0.65, 0, 0.1), 1, Color3.fromRGB(255, 255, 255))
 		wing(Vector3.new(0.65, 0.05, 0.45), Vector3.new(-0.65, 0, 0.1), -1, Color3.fromRGB(255, 255, 255))
+	elseif kind == "shroomling" then -- petit champignon à pattes : chapeau rouge à pois
+		local cream, red = Color3.fromRGB(244, 232, 204), Color3.fromRGB(222, 48, 42)
+		local boot = Color3.fromRGB(124, 88, 60)
+		ball(0.3, Vector3.new(0.18, 0.13, -0.05), boot)
+		ball(0.3, Vector3.new(-0.18, 0.13, -0.05), boot)
+		block(Vector3.new(0.55, 0.6, 0.5), CFrame.new(0, 0.5, 0), cream)
+		table.insert(painted, Shapes.ellipsoid(model, Vector3.new(1.15, 0.75, 1.15), CFrame.new(0, 1.05, 0), red))
+		ball(0.2, Vector3.new(0, 1.41, 0), cream)
+		ball(0.2, Vector3.new(0.38, 1.24, -0.25), cream)
+		ball(0.2, Vector3.new(-0.4, 1.24, 0.15), cream)
+		ball(0.12, Vector3.new(0.13, 0.57, -0.27), DARK)
+		ball(0.12, Vector3.new(-0.13, 0.57, -0.27), DARK)
+	elseif kind == "hedgehog" then -- hérisson : dos brun à piquants, museau clair
+		local brown, tan = Color3.fromRGB(122, 82, 52), Color3.fromRGB(232, 196, 148)
+		ball(0.85, Vector3.new(0, 0.46, 0.15), brown, true)
+		ball(0.5, Vector3.new(0, 0.34, -0.33), tan)
+		ball(0.14, Vector3.new(0, 0.34, -0.6), DARK)
+		ball(0.1, Vector3.new(0.14, 0.45, -0.52), DARK)
+		ball(0.1, Vector3.new(-0.14, 0.45, -0.52), DARK)
+		for _, x in { 0.25, -0.25 } do
+			ball(0.2, Vector3.new(x, 0.1, -0.15), tan)
+			ball(0.2, Vector3.new(x, 0.1, 0.4), tan)
+		end
+		-- Les piquants, en rangées sur le dos, penchés vers l'arrière.
+		local center = Vector3.new(0, 0.46, 0.15)
+		for _, lift in { 0.35, 0.85 } do
+			for turn = -2, 2 do
+				local out = Vector3.new(math.sin(turn * 0.6) * math.cos(lift), math.sin(lift), math.cos(turn * 0.6) * math.cos(lift))
+				local spot = CFrame.lookAt(center + out * 0.48, center + out * 2)
+				block(Vector3.new(0.1, 0.1, 0.3), spot, Color3.fromRGB(80, 52, 36), true)
+			end
+		end
+	elseif kind == "moth" then -- papillon de nuit : corps duveteux, quatre ailes pâles
+		local fluff, dust = Color3.fromRGB(242, 232, 214), Color3.fromRGB(196, 168, 216)
+		ball(0.5, Vector3.new(0, 0, -0.25), fluff, true)
+		ball(0.42, Vector3.new(0, -0.02, 0.1), fluff, true)
+		ball(0.32, Vector3.new(0, -0.04, 0.38), fluff, true)
+		ball(0.13, Vector3.new(0.14, 0.05, -0.47), DARK)
+		ball(0.13, Vector3.new(-0.14, 0.05, -0.47), DARK)
+		for _, side in { 1, -1 } do
+			wing(Vector3.new(0.95, 0.06, 0.65), Vector3.new(side * 0.65, 0.05, -0.2), side, dust)
+			wing(Vector3.new(0.65, 0.06, 0.5), Vector3.new(side * 0.5, 0, 0.35), side, fluff)
+			local feeler = CFrame.new(side * 0.17, 0.35, -0.5) * CFrame.Angles(-0.5, 0, -side * 0.45)
+			block(Vector3.new(0.06, 0.45, 0.06), feeler, DARK)
+			ball(0.14, feeler:PointToWorldSpace(Vector3.new(0, 0.24, 0)), fluff)
+		end
 	else -- cosmic : une petite étoile lumineuse
 		local color = Color3.fromRGB(190, 120, 255)
 		local a = block(Vector3.new(1.2, 0.3, 0.3), CFrame.identity, color, true)

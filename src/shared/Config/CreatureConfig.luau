@@ -19,10 +19,11 @@ local CreatureConfig = {
 		cosmic = { "cosmic", "jelly", "firefly" },
 		comet = { "comet", "cosmic", "jelly" },
 		candy = { "gummy", "sugarmouse", "cupcake" },
+		mushroom = { "shroomling", "hedgehog", "moth" },
 	} :: { [string]: { string } },
 	Weights = { 3, 2, 1 },
 	-- Vitesse de chaque sorte, par rapport à `Speed` (1 si absente).
-	SpeciesSpeed = { sugarmouse = 1.3, snail = 0.5, ladybug = 0.8, jelly = 0.7, bee = 1.4 } :: { [string]: number },
+	SpeciesSpeed = { hedgehog = 0.8, moth = 1.2, sugarmouse = 1.3,snail = 0.5, ladybug = 0.8, jelly = 0.7, bee = 1.4 } :: { [string]: number },
 
 	-- Nombre à la fois, proportionnel à la part de la planète complétée (60 % : trois fois plus
 	-- qu'à 20 %). Planète complète : une créature pour `TilesPerCreature` cases, au plus
@@ -78,9 +79,12 @@ local CreatureConfig = {
 		gummy = 5,
 		sugarmouse = 8,
 		cupcake = 7,
+		shroomling = 12,
+		hedgehog = 22,
+		moth = 9,
 	} :: { [string]: number },
 	-- Toutes les sortes, dans l'ordre des statues de l'île et des statistiques.
-	All = { "butterfly", "ladybug", "snail", "firefly", "bee", "beetle", "frog", "fish", "salamander", "cosmic", "jelly", "comet", "gummy", "sugarmouse", "cupcake" },
+	All = { "butterfly", "ladybug", "snail", "firefly", "bee", "beetle", "frog", "fish", "salamander", "cosmic", "jelly", "comet", "gummy", "sugarmouse", "cupcake", "shroomling", "hedgehog", "moth" },
 
 	-- Records de la semaine (la plus grosse de chaque sorte attrapée par un joueur lui-même) :
 	-- un magasin trié de Roblox par sorte et par semaine (lundi 0 h UTC), relu une sorte à la

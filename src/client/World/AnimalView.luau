@@ -43,19 +43,53 @@ export type AnimalView = {
 
 local AnimalView = {}
 
--- L'allure de la planète : sur la planète Bonbons, chaque animal porte une cerise sur sa crème.
-local function dress(model: Model, theme: string?)
-	if theme ~= "candy" then
+-- Le dessus de la tête, dans le repère de l'animal (construit à l'origine). La boîte englobante
+-- ne convient pas : elle monte jusqu'au repère invisible des étoiles.
+local function headTop(model: Model, species: string): CFrame
+	local s = AnimalConfig.Looks[species].Size
+	local highest, front = 2.9 * s, -0.8 * s
+	local found = false
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") and part.Transparency < 0.9 then
+			local box, half = part.CFrame, part.Size / 2
+			local top = box.Position.Y
+				+ math.abs(box.RightVector.Y) * half.X
+				+ math.abs(box.UpVector.Y) * half.Y
+				+ math.abs(box.LookVector.Y) * half.Z
+			local reachX = math.abs(box.RightVector.X) * half.X + math.abs(box.UpVector.X) * half.Y + math.abs(box.LookVector.X) * half.Z
+			local reachZ = math.abs(box.RightVector.Z) * half.X + math.abs(box.UpVector.Z) * half.Y + math.abs(box.LookVector.Z) * half.Z
+			if math.abs(box.Position.X) <= reachX and math.abs(box.Position.Z - front) <= reachZ then
+				highest = if found then math.max(highest, top) else top
+				found = true
+			end
+		end
+	end
+	return CFrame.new(0, highest - 0.1 * s, front)
+end
+
+-- L'allure de la planète : une cerise sur sa crème (Bonbons), un petit chapeau (Champignons).
+local function dress(model: Model, species: string, theme: string?)
+	if theme ~= "candy" and theme ~= "mushroom" then
 		return
 	end
-	local box, size = model:GetBoundingBox()
-	local top = box * CFrame.new(0, size.Y / 2, -size.Z * 0.3)
-	local function ball(diameter: number, lift: number, color: Color3)
-		local part = Shapes.ball(model, diameter, (top * CFrame.new(0, lift, 0)).Position, color)
+	local top = headTop(model, species)
+	local function ball(diameter: number, offset: Vector3, color: Color3)
+		local part = Shapes.ball(model, diameter, top:PointToWorldSpace(offset), color)
 		part.Name = "Costume"
 	end
-	ball(0.55, 0.05, Color3.fromRGB(255, 245, 235))
-	ball(0.3, 0.4, Color3.fromRGB(215, 25, 55))
+	if theme == "candy" then
+		ball(0.55, Vector3.new(0, 0.05, 0), Color3.fromRGB(255, 245, 235))
+		ball(0.3, Vector3.new(0, 0.4, 0), Color3.fromRGB(215, 25, 55))
+		return
+	end
+	local cream = Color3.fromRGB(255, 244, 222)
+	local stem = Shapes.pillar(model, 0.3, 0.28, top * CFrame.new(0, -0.05, 0), cream)
+	stem.Name = "Costume"
+	local cap = Shapes.ellipsoid(model, Vector3.new(0.9, 0.52, 0.9), top * CFrame.new(0, 0.32, 0), Color3.fromRGB(222, 48, 42))
+	cap.Name = "Costume"
+	ball(0.17, Vector3.new(0, 0.57, 0), cream)
+	ball(0.16, Vector3.new(0.28, 0.48, -0.15), cream)
+	ball(0.16, Vector3.new(-0.22, 0.48, 0.22), cream)
 end
 
 -- Les feuilles du tas, construites une fois sur le dos de l'animal (repère de son pivot).
@@ -146,7 +180,7 @@ function AnimalView.new(
 				if not walker then
 					local species, stars = PlayerData.parseAnimal(animal.key)
 					local model = AnimalModels.build(species, stars)
-					dress(model, theme)
+					dress(model, species, theme)
 					model.Parent = parent
 					walker = {
 						key = animal.key,
