@@ -32,6 +32,18 @@ Icons.ids = {
 	pickup = 86046185996873,
 	offline = 117982310432308,
 	bigCreatures = 125130742420396,
+	-- Le Sommaire (envoyées le 04/12/2026).
+	guide = 129815414269372,
+	seed = 115383542275518,
+	composter = 110339856340684,
+	planet = 136734561894704,
+	egg = 71560465412045,
+	creature = 107855367029216,
+	relic = 132604898208462,
+	pedestal = 139349603833259,
+	comet = 127643083307414,
+	trophy = 74754829637313,
+	favorite = 72814122912942,
 } :: { [string]: number }
 
 Icons.emoji = {
@@ -58,6 +70,17 @@ Icons.emoji = {
 	pickup = "✋",
 	offline = "🌙",
 	bigCreatures = "🦖",
+	guide = "📋",
+	seed = "🌰",
+	composter = "♻️",
+	planet = "🪐",
+	egg = "🥚",
+	creature = "🦋",
+	relic = "🏺",
+	pedestal = "🏛️",
+	comet = "☄️",
+	trophy = "🏆",
+	favorite = "👍",
 } :: { [string]: string }
 
 -- L'image de l'icône, ou nil si elle n'est pas encore envoyée.

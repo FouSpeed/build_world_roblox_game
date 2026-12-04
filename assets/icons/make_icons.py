@@ -45,6 +45,17 @@ GLYPHS = {
     "pickup": "back_hand",
     "offline": "bedtime",
     "bigCreatures": "zoom_out_map",
+    # Le Sommaire : sa pastille et les schémas de ses pages.
+    "guide": "format_list_numbered",
+    "seed": "spa",
+    "composter": "recycling",
+    "planet": "public",
+    "egg": "egg",
+    "creature": "emoji_nature",
+    "relic": "diamond",
+    "pedestal": "account_balance",
+    "trophy": "emoji_events",
+    "favorite": "thumb_up",
 }
 
 
@@ -93,6 +104,26 @@ def cube() -> Image.Image:
     return image
 
 
+def comet() -> Image.Image:
+    """Une comète : une boule en bas à gauche et trois traînées qui montent vers la droite."""
+    side = BOX * BIG
+    image = Image.new("L", (side, side), 0)
+    draw = ImageDraw.Draw(image)
+
+    def trail(start: tuple[float, float], end: tuple[float, float], width: float) -> None:
+        a, b = (start[0] * side, start[1] * side), (end[0] * side, end[1] * side)
+        half = width * side / 2
+        draw.line((a, b), fill=255, width=int(width * side))
+        for x, y in (a, b):
+            draw.ellipse((x - half, y - half, x + half, y + half), fill=255)
+
+    draw.ellipse((0, side * 0.42, side * 0.58, side - 1), fill=255)
+    trail((0.28, 0.54), (0.92, 0.07), 0.11)
+    trail((0.40, 0.70), (0.93, 0.35), 0.09)
+    trail((0.13, 0.46), (0.52, 0.08), 0.09)
+    return image
+
+
 def finish(shape: Image.Image, name: str, shaded: bool = False) -> None:
     """Réduit l'icône dans sa place, la centre, ajoute l'ombre et l'enregistre.
 
@@ -130,7 +161,8 @@ def main() -> None:
         finish(glyph(table[icon]), name)
     finish(coin(glyph(table["star"])), "coins", shaded=True)
     finish(cube(), "blocks", shaded=True)
-    print(f"{len(GLYPHS) + 2} icônes dans {OUT}")
+    finish(comet(), "comet")
+    print(f"{len(GLYPHS) + 3} icônes dans {OUT}")
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ local Window = require(script.Parent.Window)
 local AnimalPage = require(script.Parent.Pages.AnimalPage)
 local BookPage = require(script.Parent.Pages.BookPage)
 local DailyPage = require(script.Parent.Pages.DailyPage)
+local GuidePage = require(script.Parent.Pages.GuidePage)
 local SettingsPage = require(script.Parent.Pages.SettingsPage)
 local StatsPage = require(script.Parent.Pages.StatsPage)
 local MachinePage = require(script.Parent.Pages.MachinePage)
@@ -53,6 +54,8 @@ export type Panels = {
 	openDaily: (self: Panels) -> (),
 	-- Le carnet de collection (bouton 📖), sur la page voulue (la dernière ouverte sinon).
 	openBook: (self: Panels, page: string?) -> (),
+	-- Le Sommaire (pastille en bas à droite), sur sa liste.
+	openGuide: (self: Panels) -> (),
 	-- Plus de place pour les arbres : planter quand même cette graine ?
 	openPlantExtra: (self: Panels, seed: string) -> (),
 	-- L'arbre tiré est plus rare que le plus faible : les échanger ?
@@ -83,6 +86,7 @@ function Panels.new(actions: Actions): Panels
 	local pedestal = 1 -- planète du socle ouvert
 	local storeTab = "passes"
 	local bookTab = "animals"
+	local guideEntry: string? = nil -- point du Sommaire ouvert (nil : la liste)
 	local window: Window.Window
 	local show: (top: boolean?) -> ()
 
@@ -161,6 +165,14 @@ function Panels.new(actions: Actions): Panels
 		elseif opened == "book" then
 			page = BookPage.page(bookTab, function(key: string)
 				ClientState.send("claimPage", key)
+			end)
+		elseif opened == "guide" then
+			page = GuidePage.page(guideEntry, function(key: string)
+				guideEntry = key
+				show(true)
+			end, function()
+				guideEntry = nil
+				show(true)
 			end)
 		elseif opened == "daily" then
 			page = DailyPage.page(function()
@@ -285,6 +297,10 @@ function Panels.new(actions: Actions): Panels
 		end,
 		openDaily = function(_)
 			open("daily")
+		end,
+		openGuide = function(_)
+			guideEntry = nil
+			open("guide")
 		end,
 		openBook = function(_, page: string?)
 			bookTab = page or bookTab

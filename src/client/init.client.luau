@@ -376,6 +376,12 @@ hud = Hud.new(bonusBar, {
 	end,
 })
 
+-- Le Sommaire : sa pastille est toujours là, en bas à droite.
+bonusBar:pin("guide", Color3.fromRGB(130, 200, 255), Locale.text("guide.button"), function()
+	stopActions()
+	panels:openGuide()
+end)
+
 -- Un mode choisi dans la fenêtre du mode Auto, ou nil : arrêté.
 autoMenu = AutoMenu.new(function(mode: string?)
 	pilot = Autopilot.new()

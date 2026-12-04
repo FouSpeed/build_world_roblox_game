@@ -99,6 +99,26 @@ function Card.rays(parent: GuiObject): (color: Color3?) -> ()
 	return shine
 end
 
+-- Dessine un schéma (trois cases reliées par des flèches) dans `schema`, large de 420.
+function Card.drawSchema(schema: Frame, steps: { Step })
+	schema:ClearAllChildren()
+	for index, step in steps do
+		local x = 15 + (index - 1) * 140
+		local image = Instance.new("ImageLabel")
+		image.Size = UDim2.fromOffset(64, 64)
+		image.Position = UDim2.fromOffset(x + 23, 0)
+		image.BackgroundTransparency = 1
+		image.ImageColor3 = step.color
+		image.Parent = schema
+		local emoji = Kit.label(schema, image.Size, image.Position, 48)
+		Icons.show(image, emoji, step.icon)
+		Kit.label(schema, UDim2.fromOffset(110, 56), UDim2.fromOffset(x, 70), 17).Text = step.text
+		if index > 1 then
+			Kit.label(schema, UDim2.fromOffset(30, 64), UDim2.fromOffset(x - 30, 0), 34).Text = "➜"
+		end
+	end
+end
+
 function Card.new(): Card
 	local gui = Kit.screen("Card", 5)
 	local root = Kit.root(gui)
@@ -138,25 +158,6 @@ function Card.new(): Card
 	schema.Position = UDim2.fromOffset(0, 108)
 	schema.BackgroundTransparency = 1
 	schema.Parent = panel
-
-	local function drawSchema(steps: { Step })
-		schema:ClearAllChildren()
-		for index, step in steps do
-			local x = 15 + (index - 1) * 140
-			local image = Instance.new("ImageLabel")
-			image.Size = UDim2.fromOffset(64, 64)
-			image.Position = UDim2.fromOffset(x + 23, 0)
-			image.BackgroundTransparency = 1
-			image.ImageColor3 = step.color
-			image.Parent = schema
-			local emoji = Kit.label(schema, image.Size, image.Position, 48)
-			Icons.show(image, emoji, step.icon)
-			Kit.label(schema, UDim2.fromOffset(110, 56), UDim2.fromOffset(x, 70), 17).Text = step.text
-			if index > 1 then
-				Kit.label(schema, UDim2.fromOffset(30, 64), UDim2.fromOffset(x - 30, 0), 34).Text = "➜"
-			end
-		end
-	end
 
 	local token = 0
 	local current: Content? = nil
@@ -218,7 +219,7 @@ function Card.new(): Card
 		schema.Visible = steps ~= nil
 		if steps then
 			-- Le schéma prend la place du haut, le texte passe dessous.
-			drawSchema(steps)
+			Card.drawSchema(schema, steps)
 			top, height = 240, 72
 		end
 		panel.Size = UDim2.fromOffset(420, if preview then 420 elseif steps then 396 else 300)

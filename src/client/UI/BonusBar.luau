@@ -3,6 +3,8 @@
 -- pass achetés. Chaque bonus est une pastille (icône teintée et texte court) ; une pastille
 -- cachée ne laisse pas de trou.
 
+local UserInputService = game:GetService("UserInputService")
+
 local Audio = require(script.Parent.Parent.Audio)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
@@ -16,6 +18,8 @@ export type BonusBar = {
 	add: (self: BonusBar, key: string, order: number, icon: string, color: Color3, onClick: (() -> ())?) -> (),
 	-- Le texte de la pastille ; nil la cache, "" n'y laisse que l'icône (une pastille ronde).
 	set: (self: BonusBar, key: string, text: string?) -> (),
+	-- Une pastille toujours là, à part, en bas à droite (le Sommaire).
+	pin: (self: BonusBar, icon: string, color: Color3, text: string, onClick: () -> ()) -> (),
 }
 
 local BonusBar = {}
@@ -40,13 +44,9 @@ function BonusBar.new(): BonusBar
 
 	local labels: { [string]: TextLabel } = {}
 
-	return {
-		root = root,
-
-		add = function(_, key: string, order: number, icon: string, color: Color3, onClick: (() -> ())?)
+	local function makeChip(parent: Instance, key: string, icon: string, color: Color3, onClick: (() -> ())?): (TextButton, TextLabel)
 			local chip = Instance.new("TextButton")
 			chip.Name = key
-			chip.LayoutOrder = order
 			chip.AutomaticSize = Enum.AutomaticSize.X
 			chip.Size = UDim2.fromOffset(0, HEIGHT)
 			chip.BackgroundColor3 = Kit.Colors.Panel
@@ -54,8 +54,7 @@ function BonusBar.new(): BonusBar
 			chip.BorderSizePixel = 0
 			chip.AutoButtonColor = onClick ~= nil
 			chip.Text = ""
-			chip.Visible = false
-			chip.Parent = bar
+			chip.Parent = parent
 			Kit.corner(chip, HEIGHT // 2)
 			local ring = Instance.new("UIStroke")
 			ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -89,7 +88,6 @@ function BonusBar.new(): BonusBar
 			label.AutomaticSize = Enum.AutomaticSize.X
 			label.TextWrapped = false
 			label.LayoutOrder = 2
-			labels[key] = label
 
 			if onClick then
 				chip.Activated:Connect(function()
@@ -97,6 +95,38 @@ function BonusBar.new(): BonusBar
 					onClick()
 				end)
 			end
+			return chip, label
+	end
+
+	return {
+		root = root,
+
+		add = function(_, key: string, order: number, icon: string, color: Color3, onClick: (() -> ())?)
+			local chip, label = makeChip(bar, key, icon, color, onClick)
+			chip.LayoutOrder = order
+			chip.Visible = false
+			labels[key] = label
+		end,
+
+		pin = function(_, icon: string, color: Color3, text: string, onClick: () -> ())
+			local chip, label = makeChip(root, icon, icon, color, onClick)
+			label.Text = text
+			chip.AnchorPoint = Vector2.new(1, 1)
+			-- Au toucher, le bouton de saut de Roblox occupe le coin : la pastille se met à sa
+			-- gauche (sa place dépend de la taille de l'écran).
+			local scale = root:FindFirstChildOfClass("UIScale") :: UIScale
+			local function place()
+				local right = 10
+				local screen = gui.AbsoluteSize
+				if UserInputService.TouchEnabled and screen.X > 0 then
+					local small = math.min(screen.X, screen.Y) <= 500
+					right = ((if small then 95 else 170) + 12) / scale.Scale
+				end
+				chip.Position = UDim2.new(1, -right, 1, -8)
+			end
+			scale:GetPropertyChangedSignal("Scale"):Connect(place)
+			gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+			place()
 		end,
 
 		set = function(_, key: string, text: string?)
