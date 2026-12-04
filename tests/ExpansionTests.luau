@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local PlanetUpgradeConfig = require(Shared.Config.PlanetUpgradeConfig)
+local WorldConfig = require(Shared.Config.WorldConfig)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local Economy = require(Shared.Game.Economy)
 local PlanetSim = require(Shared.Game.PlanetSim)
@@ -41,6 +42,23 @@ end
 local function translated(key: string): boolean
 	return Locale.textFor("fr", key) ~= key and Locale.textFor("en", key) ~= key
 end
+
+suite:test("les grandes planètes ont des carreaux plus grands, sans se toucher autour de l'île", function()
+	local function side(index: number): number -- longueur d'un carreau, en studs
+		local kind = PlanetCatalog.get(index)
+		return kind.Radius * math.pi / 2 / kind.TilesPerEdge
+	end
+	local biggest = PlanetCatalog.get(PlanetCatalog.Count + 20)
+	check(math.abs(side(4) - side(1)) < 1e-6, "les petites planètes ont changé")
+	check(side(PlanetCatalog.Count) > side(1) * 1.15, "carreaux pas plus grands")
+	check(side(PlanetCatalog.Count + 20) <= side(1) * 1.2501, "carreaux trop grands")
+	for index = 2, PlanetCatalog.Count + 4 do
+		check(PlanetCatalog.get(index).Radius > PlanetCatalog.get(index - 1).Radius, `planète {index} pas plus grande`)
+	end
+	local apart = (WorldConfig.planetCenter(1) - WorldConfig.planetCenter(2)).Magnitude
+	check(apart - 2 * biggest.Radius > 20, `{apart - 2 * biggest.Radius} studs entre deux voisines`)
+	return string.format("planète 10 : %.1f studs, planète 11 au maximum : %.1f", side(PlanetCatalog.Count), side(PlanetCatalog.Count + 20))
+end)
 
 suite:test("cinq planètes bien réglées, nommées en français et en anglais", function()
 	check(#PlanetCatalog.Planets == 5, `{#PlanetCatalog.Planets} planètes`)

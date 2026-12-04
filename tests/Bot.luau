@@ -12,6 +12,7 @@ local CreatureConfig = require(Shared.Config.CreatureConfig)
 local GameConfig = require(Shared.Config.GameConfig)
 local LootConfig = require(Shared.Config.LootConfig)
 local MovementConfig = require(Shared.Config.MovementConfig)
+local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local Creatures = require(Shared.Game.Creatures)
 local Economy = require(Shared.Game.Economy)
@@ -295,7 +296,7 @@ function Bot.play(data: PlayerData.Data, options: Options?): Result
 	local kind = sim:kind()
 	local up = sim:tileCenter(CubeSphere.refId(kind.Spawn, kind.TilesPerEdge))
 	local portal = sim:tileCenter(CubeSphere.refId(kind.Portal, kind.TilesPerEdge))
-	local walk = MovementConfig.WalkSpeed * (chosen.efficiency or EFFICIENCY)
+	local walk = MovementConfig.WalkSpeed * PlanetCatalog.stretch(kind.TilesPerEdge) * (chosen.efficiency or EFFICIENCY)
 
 	local time, away, steps = 0, 0, 0
 	local firstPurchase, purchases = math.huge, 0

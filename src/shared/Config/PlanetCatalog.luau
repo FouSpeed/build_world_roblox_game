@@ -57,13 +57,25 @@ local COUNT = 10
 local TILES_PER_EDGE = { 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 }
 local LEAVES_PER_BLOCK = { 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 }
 
--- Taille et places de départ d'une planète de `n` tuiles par arête. Le rayon garde la taille
--- d'une tuile (environ 6,5 studs) ; le départ, le composteur, l'arbre et le portail occupent un
--- carré de 6 × 6 tuiles sur la face du haut.
+-- Les grandes planètes ont des carreaux plus grands (pas plus nombreux) : jusqu'à PLAIN_EDGE
+-- tuiles par arête un carreau fait environ 6,5 studs, puis il s'élargit un peu à chaque cran.
+-- Au plus +25 % : au-delà, deux planètes voisines autour de l'île se toucheraient presque.
+local PLAIN_EDGE = 12
+local STRETCH_PER_STEP = 0.03
+local MAX_STRETCH = 0.25
+
+-- De combien les carreaux d'une planète de `n` tuiles par arête sont agrandis (1 : pas du tout).
+-- La marche, les animaux et la chute des feuilles suivent, pour garder le même rythme.
+local function stretch(n: number): number
+	return 1 + math.clamp((n - PLAIN_EDGE) * STRETCH_PER_STEP, 0, MAX_STRETCH)
+end
+
+-- Taille et places de départ d'une planète de `n` tuiles par arête. Le départ, le composteur,
+-- l'arbre et le portail occupent un carré de 6 × 6 tuiles sur la face du haut.
 local function shaped(kind: PlanetKind, n: number): PlanetKind
 	local s = n // 2 - 3
 	kind.TilesPerEdge = n
-	kind.Radius = n * 25 / 6
+	kind.Radius = n * 25 / 6 * stretch(n)
 	kind.CoreRadius = kind.Radius - 6
 	kind.Start = { Face = "Top", I = { s, s + 5 }, J = { s, s + 5 } }
 	kind.Spawn = { Face = "Top", I = s + 2, J = s + 1 }
@@ -178,6 +190,7 @@ for index, kind in planets do
 end
 
 local PlanetCatalog = {
+	stretch = stretch,
 	Planets = planets, -- celles faites à la main
 	Count = COUNT, -- planètes à construire avant la planète 11
 	-- Les familles de planètes du marchand (une par onglet), dans l'ordre.

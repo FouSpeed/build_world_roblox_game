@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MovementConfig = require(Shared.Config.MovementConfig)
+local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local PlanetMotor = require(Shared.Movement.PlanetMotor)
 
@@ -90,7 +91,7 @@ function PlanetCharacter.new(
 				return
 			end
 			local surface = view.surface
-			movement.WalkSpeed = MovementConfig.WalkSpeed * speed()
+			movement.WalkSpeed = MovementConfig.WalkSpeed * speed() * PlanetCatalog.stretch(surface.tilesPerEdge)
 			PlanetMotor.step(state, input, dt, surface, movement)
 
 			local hipOffset = root.Size.Y / 2

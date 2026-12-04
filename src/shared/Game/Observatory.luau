@@ -12,7 +12,7 @@ local SINGLE_ROW = 6 -- jusque-là, un seul arc
 local GAP = math.rad(3.5) -- entre deux planètes voisines
 local ROWS = {
 	{ distance = 600, elevation = math.rad(3) },
-	{ distance = 720, elevation = math.rad(22) },
+	{ distance = 800, elevation = math.rad(22) }, -- assez loin pour les plus grandes
 }
 -- Les socles des reliques : à des places fixes, près du bord de la plateforme.
 local PEDESTAL_RADIUS = 27

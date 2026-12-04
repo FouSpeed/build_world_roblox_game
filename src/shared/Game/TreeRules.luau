@@ -38,7 +38,7 @@ local function reach(sim: Sim, tree: PlayerData.Tree): { number }
 	if not list then
 		list = {}
 		local center = SimCore.tileCenter(sim, tree.tile)
-		local radius = GameConfig.Tree.Kinds[tree.kind].DropRadius
+		local radius = GameConfig.Tree.Kinds[tree.kind].DropRadius * PlanetCatalog.stretch(sim.surface.tilesPerEdge)
 		local limit = math.cos(radius / sim.surface.radius)
 		for tile = 1, sim.surface.totalCount do
 			if SimCore.tileCenter(sim, tile):Dot(center) >= limit then
