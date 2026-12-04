@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Locale = require(Shared.Locale)
 
+local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 
 export type Content = {
@@ -22,7 +23,11 @@ export type Content = {
 	tag: string?, -- pour refermer cette sorte de carte quand elle n'a plus lieu d'être
 	preview: Model?, -- objet construit autour de l'origine, montré dans la carte
 	shine: boolean?, -- une trouvaille rare : des rayons de sa couleur tournent derrière la carte
+	schema: { Step }?, -- trois images reliées par des flèches, au-dessus du texte
 }
+
+-- Une case du schéma : une icône (voir `Icons`) et quelques mots.
+export type Step = { icon: string, color: Color3, text: string }
 
 export type Card = {
 	-- Affiche la carte tout de suite, à la place de celle qui est ouverte.
@@ -128,6 +133,31 @@ function Card.new(): Card
 	lens.Parent = viewport
 	viewport.CurrentCamera = lens
 
+	local schema = Instance.new("Frame")
+	schema.Size = UDim2.new(1, 0, 0, 128)
+	schema.Position = UDim2.fromOffset(0, 108)
+	schema.BackgroundTransparency = 1
+	schema.Parent = panel
+
+	local function drawSchema(steps: { Step })
+		schema:ClearAllChildren()
+		for index, step in steps do
+			local x = 15 + (index - 1) * 140
+			local image = Instance.new("ImageLabel")
+			image.Size = UDim2.fromOffset(64, 64)
+			image.Position = UDim2.fromOffset(x + 23, 0)
+			image.BackgroundTransparency = 1
+			image.ImageColor3 = step.color
+			image.Parent = schema
+			local emoji = Kit.label(schema, image.Size, image.Position, 48)
+			Icons.show(image, emoji, step.icon)
+			Kit.label(schema, UDim2.fromOffset(110, 56), UDim2.fromOffset(x, 70), 17).Text = step.text
+			if index > 1 then
+				Kit.label(schema, UDim2.fromOffset(30, 64), UDim2.fromOffset(x - 30, 0), 34).Text = "➜"
+			end
+		end
+	end
+
 	local token = 0
 	local current: Content? = nil
 	local waiting: { Content } = {}
@@ -184,7 +214,14 @@ function Card.new(): Card
 			preview.Parent = viewport
 			top, height = 244, 96
 		end
-		panel.Size = UDim2.fromOffset(420, if preview then 420 else 300)
+		local steps = content.schema
+		schema.Visible = steps ~= nil
+		if steps then
+			-- Le schéma prend la place du haut, le texte passe dessous.
+			drawSchema(steps)
+			top, height = 240, 72
+		end
+		panel.Size = UDim2.fromOffset(420, if preview then 420 elseif steps then 396 else 300)
 		body.Position = UDim2.fromOffset(16, top)
 		body.Size = UDim2.new(1, -32, 0, height)
 		stroke.Color = content.color or Kit.Colors.Orange

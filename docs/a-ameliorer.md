@@ -6,7 +6,7 @@ fusionnée dans `main`.
 
 ## Tutoriel et explications
 
-- [ ] **Tutoriel de la poussière d'étoile** après le premier décollage : montrer comment on en gagne
+- [x] **Tutoriel de la poussière d'étoile** après le premier décollage : montrer comment on en gagne
   et comment acheter des améliorations avec.
 - [ ] **Gain hors ligne** : le faire savoir au joueur (texte quelque part, ou message au bon moment).
 - [ ] **Bouton « Sommaire »** : liste numérotée de tout ce qui existe dans le jeu (1, 2, 3…), avec un
