@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (ciel vivant validé)
+Dernière mise à jour : 4 décembre 2026 (cactus du désert validés)
 
 ## Où on en est
 
@@ -8,13 +8,14 @@ Dernière mise à jour : 4 décembre 2026 (ciel vivant validé)
   réussis (04/12).
 - **À republier** (04/12) : retour sur l'île au milieu, écran des œufs, tutoriel de la poussière,
   gain hors ligne, **Sommaire**, **Index**, **Voyage**, **compteurs**, **arbre des compétences**,
-  **mode Auto payant**, **île des records**, **accueil aéré**, **décor des comètes**, **ciel vivant**.
+  **mode Auto payant**, **île des records**, **accueil aéré**, **décor des comètes**, **ciel vivant**,
+  **cactus tournés au hasard** (désert et observatoire).
 - Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire). `main` pas sur GitHub.
 
 ## Prochaine étape
 
-- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **cactus de la planète du désert**. Une
-  ligne par session.
+- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **grandes planètes : carreaux plus grands**
+  (pas plus nombreux, sans peser sur les performances). Une ligne par session.
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 8 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
@@ -46,12 +47,11 @@ Dernière mise à jour : 4 décembre 2026 (ciel vivant validé)
   (sud-ouest, pont en bois, podium de fête, pièces Roblox simples).
 - 04/12 : **mode Auto payant** : favori + 👍 = créatures seulement ; pass `auto` (149 R$, sans
   hasard, n° 2111436819) = blocs, feuilles, tout ; `autoEggs` reste un pass à part.
-- 04/12 : **arbre des compétences** en bois (dessins `assets/icons/make_skills.py`) ; points déjà
-  dépensés conservés, sauvegarde inchangée.
 
 ## Historique
 
 - 28/11-02/12 : phases 0 à 8, mode Auto. 02/12 : chantiers 1 à 7 et 9 (v14) ; GitHub ; pass
   `seedMax` et `autoEggs`, panneau des œufs (`World/StandPanel`), objets 3D (`assets/models`).
 - 03/12 : pass, produits, miniatures, vidéo ; téléphone laissé à l'émulateur ; chantier 8 abandonné.
-- 04/12 : badges, boutique en ligne, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage, compteurs.
+- 04/12 : badges, boutique en ligne, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage, compteurs,
+  arbre des compétences en bois (`assets/icons/make_skills.py`, sauvegarde inchangée), cactus.
