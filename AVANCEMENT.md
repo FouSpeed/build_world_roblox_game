@@ -50,12 +50,11 @@ Dernière mise à jour : 4 décembre 2026 (accueil aéré validé)
 - 04/12 : compteurs sans noms (36, 26 au toucher) ; bouton **Voyage** à bulle (`UI/TravelBar`) ;
   **Index** en cases autocollants (`make_index.py`) ; **Sommaire** (`Game/Guide`) ; gain hors ligne
   et tutoriel de la poussière d'étoile ; ouverture des œufs à l'écran (`UI/EggScreen`).
-- 02/12 : pass `seedMax` et `autoEggs` (99 R$) ; panneau des œufs et des graines
-  (`World/StandPanel`) ; objets 3D (scripts Blender de `assets/models`, `MeshConfig`).
 
 ## Historique
 
-- 28/11-01/12 : phases 0 à 8, mode Auto. 02/12 : chantiers 1 à 7 et 9 (v14) ; GitHub.
+- 28/11-01/12 : phases 0 à 8, mode Auto. 02/12 : chantiers 1 à 7 et 9 (v14) ; GitHub ; pass
+  `seedMax` et `autoEggs`, panneau des œufs (`World/StandPanel`), objets 3D (`assets/models`).
 - 03/12 : pass et produits créés, miniatures, vidéo ; téléphone laissé à l'émulateur ; chantier 8
   (enfants) abandonné.
 - 04/12 : badges, boutique en ligne vérifiée, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage, compteurs,
