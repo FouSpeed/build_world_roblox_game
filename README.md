@@ -104,13 +104,13 @@ Les joueurs qui remplissent déjà la condition reçoivent le badge à leur proc
 | `welcome` | Bienvenue ! | Joue à Build a Planet pour la première fois. |
 | `takeoff` | Premier décollage | Termine ta première planète et décolle vers la suivante. |
 | `golden` | Chasseur d'or | Attrape une créature dorée. |
-| `page` | Collectionneur | Complète une page du carnet de collection. |
+| `page` | Collectionneur | Complète une page de l'Index. |
 | `gifts` | Fidèle | Prends 7 cadeaux du jour. |
 | `nexus` | Jusqu'à Nexus | Atteins Nexus, la planète 11. |
 | `reborn` | Renaissance | Fais ton premier rebirth. |
 | `giant` | Géante ! | Attrape toi-même une créature deux fois plus grande que la normale. |
 | `rainbow` | Arc-en-ciel | Attrape une créature arc-en-ciel. |
-| `book` | Carnet complet | Complète toutes les pages du carnet de collection. |
+| `book` | Index complet | Complète toutes les pages de l'Index. |
 
 ## Tester
 
