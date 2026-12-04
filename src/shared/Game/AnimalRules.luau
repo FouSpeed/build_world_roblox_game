@@ -384,7 +384,8 @@ function AnimalRules.walk(
 	worker.to = to
 	worker.elapsed = 0
 	-- Le boost les fait aussi marcher plus vite, sinon le trajet annulerait son effet.
-	worker.duration = surface:distance(worker.up, to) / (AnimalConfig.WalkSpeed * Store.boostFactor(sim.data))
+	local speed = AnimalConfig.WalkSpeed * PlanetCatalog.stretch(surface.tilesPerEdge) * Store.boostFactor(sim.data)
+	worker.duration = surface:distance(worker.up, to) / speed
 	SimCore.emit(sim, {
 		type = event,
 		index = index,
