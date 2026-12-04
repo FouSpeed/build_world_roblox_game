@@ -64,7 +64,7 @@ local WorldConfig = {
 	},
 
 	-- Une plateforme par emplacement, haut dans le ciel et loin des autres. On y arrive tourné
-	-- vers -Z, où les planètes sont rangées en arc. Les positions partent de son centre.
+	-- vers -Z, la première planète en face, les autres tout autour. Les positions partent de son centre.
 	Observatory = {
 		Height = 4000,
 		Spacing = 3000,
