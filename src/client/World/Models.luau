@@ -198,6 +198,15 @@ function Models.spinner(tree: Model): ((time: number) -> ())?
 	end
 end
 
+-- Désert : les bras des cactus sont tous dans le même plan. Chacun est donc tourné au hasard,
+-- mais toujours pareil sur la même case. Rien à tourner pour les autres arbres.
+function Models.facing(planet: PlanetCatalog.PlanetKind, tile: number): CFrame
+	if planet.Look.Tree ~= "desert" then
+		return CFrame.identity
+	end
+	return CFrame.Angles(0, Random.new(tile * 7919):NextNumber(0, 2 * math.pi), 0)
+end
+
 -- Un arbre de la planète, à la forme de celle-ci. Les arbres issus de graines ont le feuillage
 -- teinté et des fruits à la couleur de leur rareté ; `scale` grandit avec le niveau. L'arbre
 -- unique a sa propre forme.
