@@ -64,6 +64,21 @@ local GeneratedPlanetConfig = {
 				DetailAlt = Color3.fromRGB(255, 238, 192),
 			},
 		},
+		-- Cristal : un glacier de gemmes, blanc nacré et turquoise pâle, fleuri de rose.
+		[8] = {
+			Look = "crystal",
+			Colors = {
+				TileLight = Color3.fromRGB(230, 246, 244),
+				TileDark = Color3.fromRGB(190, 230, 228),
+				Side = Color3.fromRGB(78, 146, 164),
+				Core = Color3.fromRGB(62, 200, 200),
+				Trunk = Color3.fromRGB(236, 236, 248),
+				Foliage = Color3.fromRGB(52, 204, 206),
+				Leaf = Color3.fromRGB(240, 76, 162),
+				Detail = Color3.fromRGB(255, 164, 214),
+				DetailAlt = Color3.fromRGB(110, 216, 226),
+			},
+		},
 	} :: { [number]: { Look: string, Colors: { [string]: Color3 } } },
 
 	-- Le nom : un début, une fin et le numéro (« Zorvia 6 »), le même dans toutes les langues.

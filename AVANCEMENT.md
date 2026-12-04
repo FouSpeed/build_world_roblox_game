@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (planète 7 validée)
+Dernière mise à jour : 4 décembre 2026 (planète 8 écrite, à tester)
 
 ## Où on en est
 
@@ -12,8 +12,8 @@ Dernière mise à jour : 4 décembre 2026 (planète 7 validée)
 
 ## Prochaine étape
 
-- **Point 5** (nouvelle branche) : planète 8 « Cristal » (Claude : questions de style d'abord), puis 9
-  « Nuages » et 10 « Jouets ». Dans Studio, `TestPlanet` choisit la planète d'arrivée (réglé sur 7).
+- **Point 5** : planète 8 « Cristal » sur `feature/planete-cristal`, **à tester** (tests et partie pas
+  lancés), puis 9 « Nuages » et 10 « Jouets ». Dans Studio, `TestPlanet` choisit la planète d'arrivée.
 - DA validée (04/12) : 3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des
   œufs : mêmes pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`). Éviter un sol
   qui rappelle une autre planète.
@@ -50,6 +50,8 @@ Dernière mise à jour : 4 décembre 2026 (planète 7 validée)
 
 ## Décisions récentes
 
+- 04/12 : **planète 8** : glacier de gemmes (blanc nacré, turquoise, rose), arbres en gerbe de
+  cristaux ; souris, tortue-géode et renard de cristal ; corne de cristal sur les animaux.
 - 04/12 : **planète 7** : conte joyeux (sol lilas, chapeaux rouges à pois) ; champignon sauteur,
   hérisson, papillon de nuit ; mini chapeau sur les animaux. Costumes posés sur la tête.
 - 04/12 : statues des records sur **deux rangées** (île de même taille).

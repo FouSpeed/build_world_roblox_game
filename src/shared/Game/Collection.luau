@@ -50,6 +50,9 @@ local standIns: { [string]: string } = {
 	shroomling = "ladybug",
 	hedgehog = "beetle",
 	moth = "butterfly",
+	gemmouse = "ladybug",
+	geodeturtle = "snail",
+	crystalfox = "salamander",
 }
 for _, page in CollectionConfig.Pages do
 	for _, entry in pages[page.Key] do

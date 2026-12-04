@@ -138,6 +138,23 @@ local motifs: { [string]: Motif } = {
 			end
 		end,
 	},
+	-- Cristal : des gemmes en losange incrustées dans la glace, une grande et ses éclats.
+	crystal = {
+		share = 0.2,
+		draw = function(parent, colors, spot, random)
+			local list = { colors.Detail :: Color3, colors.DetailAlt :: Color3 }
+			local color = list[random:NextInteger(1, 2)]
+			local x, z = random:NextNumber(-0.9, 0.9), random:NextNumber(-0.9, 0.9)
+			local turn = random:NextNumber(0, math.pi / 2)
+			local gem = random:NextNumber(0.7, 1.1)
+			Shapes.block(parent, Vector3.new(gem, 0.1, gem), spot(x, z, turn), color).Reflectance = 0.2
+			Shapes.block(parent, Vector3.new(gem * 0.45, 0.12, gem * 0.45), spot(x, z, turn), Color3.new(1, 1, 1))
+			for index = 1, random:NextInteger(1, 3) do
+				local mark = spot(x + math.cos(index * 2.1) * 1.1, z + math.sin(index * 2.1) * 1.1, turn)
+				Shapes.block(parent, Vector3.new(0.28, 0.08, 0.28), mark, color)
+			end
+		end,
+	},
 	-- Style cosmique : des petites étoiles à huit branches.
 	cosmic = {
 		share = 0.17,
@@ -211,6 +228,18 @@ local air: { [string]: Air } = {
 		glow = 0.5,
 		lift = -0.7,
 		wind = 0.3,
+	},
+	-- Des éclats scintillants qui flottent presque sur place.
+	crystal = {
+		texture = SPARKLE,
+		colors = { Color3.fromRGB(150, 240, 245), Color3.fromRGB(255, 170, 220) },
+		size = 0.46,
+		rate = 20,
+		lifetime = NumberRange.new(2.5, 4.5),
+		speed = NumberRange.new(0.1, 0.5),
+		glow = 0.9,
+		lift = 0.15,
+		wind = 0.2,
 	},
 	-- Des spores claires qui montent doucement.
 	mushroom = {

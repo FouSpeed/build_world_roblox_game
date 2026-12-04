@@ -67,9 +67,10 @@ local function headTop(model: Model, species: string): CFrame
 	return CFrame.new(0, highest - 0.1 * s, front)
 end
 
--- L'allure de la planète : une cerise sur sa crème (Bonbons), un petit chapeau (Champignons).
+-- L'allure de la planète : une cerise sur sa crème (Bonbons), un petit chapeau (Champignons),
+-- une corne de cristal (Cristal).
 local function dress(model: Model, species: string, theme: string?)
-	if theme ~= "candy" and theme ~= "mushroom" then
+	if theme ~= "candy" and theme ~= "mushroom" and theme ~= "crystal" then
 		return
 	end
 	local top = headTop(model, species)
@@ -80,6 +81,14 @@ local function dress(model: Model, species: string, theme: string?)
 	if theme == "candy" then
 		ball(0.55, Vector3.new(0, 0.05, 0), Color3.fromRGB(255, 245, 235))
 		ball(0.3, Vector3.new(0, 0.4, 0), Color3.fromRGB(215, 25, 55))
+		return
+	end
+	if theme == "crystal" then
+		-- Penchée vers l'avant, comme une corne de licorne.
+		local foot = top * CFrame.Angles(-0.35, 0, 0)
+		local body, tip = Shapes.crystal(model, foot, 0.24, 0.55, Color3.fromRGB(90, 225, 230))
+		body.Name, tip.Name = "Costume", "Costume"
+		body.Material, tip.Material = Enum.Material.Neon, Enum.Material.Neon
 		return
 	end
 	local cream = Color3.fromRGB(255, 244, 222)
