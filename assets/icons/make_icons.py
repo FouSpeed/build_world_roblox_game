@@ -1,13 +1,14 @@
 """Fabrique les icônes de l'interface (PNG 128 x 128, blanches avec une légère ombre).
 
 Les icônes viennent de la police Material Icons Round de Google (licence Apache 2.0, voir
-material/LICENSE) ; la pièce et le cube sont dessinés ici. Blanches, elles prennent la
+material/LICENSE) ; la pièce, le cube, la comète et la spirale sont dessinés ici. Blanches, elles prennent la
 couleur voulue dans le jeu (ImageColor3) ; les gris deviennent des ombres de cette couleur.
 
 Lancer depuis la racine du projet :  python -P assets/icons/make_icons.py
 Il faut Pillow (python -m pip install --user pillow).
 """
 
+import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -124,6 +125,22 @@ def comet() -> Image.Image:
     return image
 
 
+def spiral() -> Image.Image:
+    """Le bouton Voyage : un portail, une spirale de deux tours."""
+    side = BOX * BIG
+    image = Image.new("L", (side, side), 0)
+    draw = ImageDraw.Draw(image)
+    middle = side / 2
+    for i in range(801):
+        t = i / 800
+        angle = t * math.pi * 4.1
+        reach = side * (0.02 + 0.41 * t)
+        half = side * (0.065 - 0.02 * t)  # le trait s'affine vers le bout
+        x, y = middle + math.cos(angle) * reach, middle + math.sin(angle) * reach
+        draw.ellipse((x - half, y - half, x + half, y + half), fill=255)
+    return image.crop(image.getbbox())
+
+
 def finish(shape: Image.Image, name: str, shaded: bool = False) -> None:
     """Réduit l'icône dans sa place, la centre, ajoute l'ombre et l'enregistre.
 
@@ -162,7 +179,8 @@ def main() -> None:
     finish(coin(glyph(table["star"])), "coins", shaded=True)
     finish(cube(), "blocks", shaded=True)
     finish(comet(), "comet")
-    print(f"{len(GLYPHS) + 3} icônes dans {OUT}")
+    finish(spiral(), "travel")
+    print(f"{len(GLYPHS) + 4} icônes dans {OUT}")
 
 
 if __name__ == "__main__":

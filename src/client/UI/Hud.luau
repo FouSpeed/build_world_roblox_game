@@ -18,6 +18,7 @@ local ClientState = require(script.Parent.Parent.ClientState)
 local BonusBar = require(script.Parent.BonusBar)
 local Kit = require(script.Parent.Kit)
 local Icons = require(script.Parent.Icons)
+local TravelBar = require(script.Parent.TravelBar)
 local StorePage = require(script.Parent.Pages.StorePage)
 
 local NOTICE_SECONDS = 2.6
@@ -54,9 +55,7 @@ export type Menus = {
 	store: () -> (),
 	offline: () -> (), -- l'explication du gain hors ligne (pastille lune)
 	auto: () -> (), -- le mode Auto : la fenêtre qui le débloque, puis marche / arrêt
-	-- La colonne de gauche a changé de hauteur : `bottom` est le premier pixel libre dessous
-	-- (le panneau « Aller à » s'y place).
-	leftColumn: (bottom: number) -> (),
+	travel: (place: string) -> (), -- une destination choisie dans la bulle « Voyage »
 }
 
 -- Quels boutons de menu montrer, et lequel faire clignoter ("machines", "trees" ou "skills").
@@ -78,6 +77,8 @@ export type Hud = {
 	-- Jusqu'à deux boutons au bas de l'écran.
 	context: (self: Hud, buttons: { ContextButton }) -> (),
 	sideButtons: (self: Hud, shown: SideButtons) -> (),
+	-- Le bouton « Voyage » et sa bulle (voir TravelBar.update).
+	travel: (self: Hud, here: string, visible: boolean, observatory: boolean) -> (),
 	-- Le texte du bouton de décollage (« Niveau suivant » sur la planète 11).
 	rebirthLabel: (self: Hud, text: string) -> (),
 	-- Le bouton Auto : "locked", "off" ou "on" ; nil le cache.
@@ -153,6 +154,7 @@ function Hud.new(bonus: BonusBar.BonusBar, menus: Menus): Hud
 	quick.Size = UDim2.fromOffset(190, QUICK_HEIGHT)
 	quick.Position = UDim2.fromOffset(10, 172)
 	quick.BackgroundTransparency = 1
+	quick.ZIndex = 5 -- la bulle « Voyage » passe devant le reste
 	quick.Parent = root
 	local quickLayout = Instance.new("UIGridLayout")
 	quickLayout.CellSize = UDim2.fromOffset(ROUND_SIZE, ROUND_SIZE)
@@ -170,6 +172,11 @@ function Hud.new(bonus: BonusBar.BonusBar, menus: Menus): Hud
 	local dailyButton = quickButton(3, "daily", "button.daily", Kit.Colors.Green, menus.daily)
 	local bookButton = quickButton(4, "book", "button.book", Kit.Colors.Blue, menus.book)
 	quickButton(5, "stats", "button.stats", Kit.Colors.Blue, menus.stats)
+	local travel: TravelBar.TravelBar
+	local travelButton = quickButton(6, "travel", "button.travel", Color3.fromRGB(150, 90, 220), function()
+		travel:toggle()
+	end)
+	travel = TravelBar.new(travelButton.button, menus.travel)
 	local dailyPulse = Kit.pulse(dailyButton.button, 1.15)
 	local bookPulse = Kit.pulse(bookButton.button, 1.15)
 
@@ -187,19 +194,9 @@ function Hud.new(bonus: BonusBar.BonusBar, menus: Menus): Hud
 	local wantedLimit = Instance.new("UITextSizeConstraint")
 	wantedLimit.MaxTextSize = 20
 	wantedLimit.Parent = wantedText
-	-- Ce qui suit la créature recherchée (le voyage rapide) se range dessous.
-	local lastBottom = -1
 	local wantedTop = 172 + QUICK_HEIGHT
 	local function placeWanted()
-		local y = wantedTop
-		wantedPanel.Position = UDim2.fromOffset(10, y)
-		if wantedPanel.Visible then
-			y += 42
-		end
-		if y ~= lastBottom then
-			lastBottom = y
-			menus.leftColumn(y)
-		end
+		wantedPanel.Position = UDim2.fromOffset(10, wantedTop)
 	end
 	local function placeStardust(shown: boolean)
 		stardustShown = shown
@@ -488,6 +485,10 @@ function Hud.new(bonus: BonusBar.BonusBar, menus: Menus): Hud
 		book = function(_, ready: boolean)
 			bookButton.button.BackgroundColor3 = if ready then Kit.Colors.Green else Kit.Colors.Blue
 			bookPulse(ready)
+		end,
+
+		travel = function(_, here: string, visible: boolean, observatory: boolean)
+			travel:update(here, visible, observatory)
 		end,
 
 		sideButtons = function(_, shown: SideButtons)

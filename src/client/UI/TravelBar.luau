@@ -1,73 +1,97 @@
 --!strict
--- Voyage rapide : trois petits boutons, sous la boutique, pour aller tout de suite sur l'île, à
--- l'observatoire ou sur sa planète, sans passer par les portails. Le lieu où l'on est est grisé.
+-- Voyage rapide : le bouton rond « Voyage » ouvre à côté de lui une bulle avec les trois
+-- destinations (île, observatoire, planète), pour y aller sans passer par les portails. Le lieu
+-- où l'on est est grisé. Un choix ou un deuxième appui referme la bulle.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Locale = require(Shared.Locale)
 
+local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 
+local SIZE = 54 -- le rond d'une destination
+local STEP = SIZE + 30 -- la place de son nom, sans toucher le voisin
+
 export type TravelBar = {
+	-- Le bouton « Voyage » : ouvre la bulle, ou la referme.
+	toggle: (self: TravelBar) -> (),
 	-- `here` : "island", "observatory", "planet" (sa planète en cours) ou "" (ailleurs).
-	-- `observatory` : montrer le bouton de l'observatoire.
+	-- `observatory` : montrer le bouton de l'observatoire. Pas `visible` : tout est caché.
 	update: (self: TravelBar, here: string, visible: boolean, observatory: boolean) -> (),
-	-- Le haut du panneau, sous la colonne de gauche du HUD (boost, créature recherchée).
-	place: (self: TravelBar, top: number) -> (),
 }
 
 local TravelBar = {}
 
 local PLACES = {
-	{ key = "island", icon = "🏝️", color = Color3.fromRGB(60, 160, 120) },
-	{ key = "observatory", icon = "🔭", color = Color3.fromRGB(90, 90, 200) },
-	{ key = "planet", icon = "🪐", color = Color3.fromRGB(200, 120, 50) },
+	{ key = "island", color = Color3.fromRGB(60, 160, 120) },
+	{ key = "observatory", color = Color3.fromRGB(90, 90, 200) },
+	{ key = "planet", color = Color3.fromRGB(200, 120, 50) },
 }
 
-function TravelBar.new(go: (place: string) -> ()): TravelBar
-	local gui = Kit.screen("Travel", 1)
-	local root = Kit.root(gui)
-	local panel = Kit.frame(root, UDim2.fromOffset(190, 84), UDim2.fromOffset(10, 266))
-	local title = Kit.label(panel, UDim2.new(1, -12, 0, 22), UDim2.fromOffset(6, 3), 18)
-	title.Text = Locale.text("travel.title")
-	title.TextColor3 = Kit.Colors.Soft
+-- La bulle est un enfant du bouton « Voyage » : elle le suit partout.
+function TravelBar.new(anchor: GuiButton, go: (place: string) -> ()): TravelBar
+	local bubble = Kit.frame(anchor, UDim2.new(), UDim2.new(1, 18, 0.5, 6), Vector2.new(0, 0.5))
+	bubble.Name = "TravelBubble"
+	bubble.Active = true -- un appui entre deux ronds n'atteint pas la planète
+	bubble.Visible = false
+	local ring = Instance.new("UIStroke")
+	ring.Color = Color3.new(1, 1, 1)
+	ring.Transparency = 0.6
+	ring.Thickness = 2
+	ring.Parent = bubble
 
-	local buttons: { [string]: TextButton } = {}
-	for index, place in PLACES do
-		local button = Kit.button(panel, UDim2.fromOffset(54, 50), UDim2.fromOffset(8 + (index - 1) * 60, 28), place.color, function()
-			go(place.key)
-		end)
-		button.Text = place.icon
-		button.TextSize = 30
-		buttons[place.key] = button
+	local current = ""
+	local buttons: { [string]: Kit.RoundButton } = {}
+	for _, place in PLACES do
+		local made = Kit.roundButton(
+			bubble,
+			SIZE,
+			`travel_{place.key}`,
+			Locale.text(`travel.{place.key}`),
+			place.color,
+			function()
+				if place.key ~= current then
+					bubble.Visible = false
+					go(place.key)
+				end
+			end
+		)
+		Icons.destination(made.image, made.icon, place.key)
+		buttons[place.key] = made
 	end
 
-	local bar: TravelBar
-	bar = {
+	return {
+		toggle = function(_)
+			bubble.Visible = not bubble.Visible
+		end,
 		update = function(_, here: string, visible: boolean, observatory: boolean)
-			panel.Visible = visible
+			anchor.Visible = visible
+			-- Fermée dès qu'une autre action commence, ou qu'on a changé de lieu (portail).
+			if not visible or here ~= current then
+				bubble.Visible = false
+			end
+			current = here
 			-- L'observatoire n'est proposé qu'une fois qu'il a quelque chose à montrer.
 			local index = 0
 			for _, place in PLACES do
-				local button = buttons[place.key]
+				local made = buttons[place.key]
+				local button = made.button
 				button.Visible = observatory or place.key ~= "observatory"
 				if button.Visible then
-					button.Position = UDim2.fromOffset(8 + index * 60, 28)
+					button.Position = UDim2.fromOffset(18 + index * STEP, 10)
 					index += 1
 				end
-				local current = place.key == here
-				button.Active = not current
-				button.AutoButtonColor = not current
-				button.BackgroundColor3 = if current then Kit.Colors.Grey else place.color
+				local there = place.key == here
+				button.AutoButtonColor = not there
+				button.BackgroundColor3 = if there then Kit.Colors.Grey else place.color
+				made.image.ImageTransparency = if there then 0.5 else 0
+				made.icon.TextTransparency = if there then 0.5 else 0
 			end
-			panel.Size = UDim2.fromOffset(10 + index * 60, 84)
-		end,
-		place = function(_, top: number)
-			panel.Position = UDim2.fromOffset(10, top)
+			bubble.Size = UDim2.fromOffset(36 + (index - 1) * STEP + SIZE, SIZE + 34)
 		end,
 	}
-	return bar
 end
 
 return TravelBar
