@@ -42,17 +42,9 @@ Dernière mise à jour : 4 décembre 2026 (arbre des compétences à valider)
   vertes, Composteurs, Poseurs ouverts, 2 niveaux de Mains vertes ouvrent Places d'arbres et Grand
   sac ; toucher = fiche avec « +1 » et « Max » ; « Tout répartir » gardé ; dessins autocollants
   (`assets/icons/make_skills.py`). Points déjà dépensés conservés, sauvegarde inchangée.
-- 04/12 : **compteurs** (validés) : en haut à gauche sans noms, 36 sur ordinateur (26 au toucher).
-- 04/12 : **Voyage** : 6e bouton rond (spirale) qui ouvre une bulle à côté avec les 3 destinations
-  en autocollants (`assets/icons/make_travel.py`, `UI/TravelBar`) ; remplace le panneau « Aller à ».
-- 04/12 : **Index** (ex-Carnet) : grille de 3 cases par ligne, dessins « autocollant » corps entier
-  immobiles (`assets/icons/make_index.py`, depuis les modèles 3D ; une planche, `UI/Icons`), pas
-  trouvé = silhouette noire, dorées et arc-en-ciel recolorées, bord à la couleur de la rareté.
-- 04/12 : **Sommaire** : pastille en bas à droite (à gauche du saut au toucher), 14 points, une page
-  chacun (schéma, texte, chances lues dans les réglages), cadenas avec indice (`Game/Guide`).
-- 04/12 : **gain hors ligne** (carte au premier animal, puis pastille lune) et **tutoriel de la
-  poussière d'étoile** (carte au premier décollage, flèche vers le marchand) ; sauvegarde inchangée.
-- 04/12 : **ouverture des œufs à l'écran** (`UI/EggScreen`), environ 2 s, clic pour fermer.
+- 04/12 : compteurs sans noms (36, 26 au toucher) ; bouton **Voyage** à bulle (`UI/TravelBar`) ;
+  **Index** en cases autocollants (`make_index.py`) ; **Sommaire** (`Game/Guide`) ; gain hors ligne
+  et tutoriel de la poussière d'étoile ; ouverture des œufs à l'écran (`UI/EggScreen`).
 - 02/12 : pass `seedMax` et `autoEggs` (99 R$) ; panneau des œufs et des graines
   (`World/StandPanel`) ; objets 3D (scripts Blender de `assets/models`, `MeshConfig`).
 
