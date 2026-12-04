@@ -18,6 +18,7 @@ local PlanetCatalog = require(Config.PlanetCatalog)
 local RebirthConfig = require(Config.RebirthConfig)
 local RelicConfig = require(Config.RelicConfig)
 local SkillConfig = require(Config.SkillConfig)
+local TravelerConfig = require(Config.TravelerConfig)
 local Economy = require(Shared.Game.Economy)
 local Guide = require(Shared.Game.Guide)
 local Loot = require(Shared.Game.Loot)
@@ -52,6 +53,7 @@ local SCHEMAS: { [string]: { { any } } } = {
 	relics = { { "planet", BLUE }, { "relic", GOLD }, { "pedestal", PURPLE } },
 	rebirth = { { "planet", BLUE }, { "stardust", Kit.Colors.Stardust }, { "reborn", GOLD } },
 	comets = { { "comet", CYAN }, { "planet", GREEN }, { "creature", GOLD } },
+	travelers = { { "comet", CYAN }, { "boost", GOLD }, { "coins", GOLD } },
 	offline = { { "offline", BLUE }, { "animals", PURPLE }, { "coins", GOLD } },
 	gifts = { { "daily", GREEN }, { "book", BLUE }, { "coins", GOLD } },
 	social = { { "friends", BLUE }, { "boost", GOLD }, { "trophy", GOLD } },
@@ -127,6 +129,13 @@ local function values(key: string): { [string]: any }
 			warning = CometConfig.Warning,
 			duration = CometConfig.Duration,
 			n = CometConfig.PerPlayer,
+		}
+	elseif key == "travelers" then
+		return {
+			min = TravelerConfig.IntervalMin // 60,
+			max = TravelerConfig.IntervalMax // 60,
+			duration = TravelerConfig.Duration,
+			boost = TravelerConfig.BoostSeconds // 60,
 		}
 	elseif key == "offline" then
 		return { n = percent(Economy.offlineEfficiency(data)), h = Store.offlineSeconds(data) // 3600 }

@@ -46,7 +46,7 @@ Faits le 04/12, dans un écran au premier plan (`UI/EggScreen`), pas dans le mon
 - [x] **Retour par le portail** : tous les joueurs arrivent au même point, au milieu de l'île
   principale, et non chacun devant son portail.
 - [x] **Pluie de comètes** : le décor change (nuit violette, aurore, étoiles filantes ; 04/12).
-- [ ] **Ciel plus vivant**.
+- [x] **Ciel plus vivant** : nuit étoilée et voyageurs à toucher pour un bonus (04/12).
 - [ ] **Planète du désert** : orientation aléatoire des cactus.
 - [ ] **Grandes planètes** : carreaux plus grands (pas plus nombreux), si ça ne pèse pas sur les
   performances.

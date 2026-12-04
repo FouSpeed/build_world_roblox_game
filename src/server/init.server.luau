@@ -21,6 +21,8 @@ local Creatures = require(Shared.Game.Creatures)
 local CoarsePlanet = require(Shared.Planet.CoarsePlanet)
 local StoreConfig = require(Shared.Config.StoreConfig)
 local CometShower = require(Shared.Game.CometShower)
+local TravelerConfig = require(Shared.Config.TravelerConfig)
+local Travelers = require(Shared.Game.Travelers)
 local FriendBonus = require(Shared.Game.FriendBonus)
 local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
@@ -152,6 +154,15 @@ shower = CometShower.new({
 		session:flush()
 		noteShower()
 		onboarding:comet(session.player, showerCount)
+	end,
+})
+-- Les voyageurs du ciel : chaque joueur a les siens.
+local travelers = Travelers.new({
+	send = function(session: PlayerSession.Session, message: { [string]: any })
+		updateRemote:FireClient(session.player, { traveler = message })
+	end,
+	paid = function(session: PlayerSession.Session)
+		session:flush()
 	end,
 })
 local hub = GuestHub.new(areFriends)
@@ -417,6 +428,7 @@ local function release(player: Player)
 		updateStats(player, session) -- ses derniers scores partent à la prochaine mise à jour
 		hub:remove(session) -- ses visiteurs rentrent sur l'île
 		shower:forget(session)
+		travelers:forget(session)
 		shownFriends[player] = nil
 		onboarding:forget(player)
 	end
@@ -565,6 +577,9 @@ StudioTools.watch(function(name: string, value: number)
 		elseif name == "TestComets" then
 			shower:start(value) -- une fois pour tout le serveur, pas par joueur
 			break
+		elseif name == "TestTraveler" then
+			-- 1 à 5 : ce voyageur passe tout de suite (vaisseau, fusée, soucoupe, satellite, astéroïde).
+			travelers:start(session, TravelerConfig.Kinds[value])
 		elseif name == "TestRare" then
 			-- 1 : une dorée, 2 : une arc-en-ciel, à quelques pas du joueur sur sa planète.
 			session:spawnRare(if value >= 2 then "rainbow" else "golden")
@@ -611,6 +626,10 @@ actionRemote.OnServerEvent:Connect(function(player: Player, action: any, first: 
 	elseif action == "catchComet" then
 		if type(first) == "number" and first == first and first % 1 == 0 then
 			shower:tap(session, first)
+		end
+	elseif action == "catchTraveler" then
+		if type(first) == "number" and first == first and first % 1 == 0 then
+			travelers:tap(session, first)
 		end
 	else
 		session:handle(action, first, second)
@@ -665,6 +684,12 @@ RunService.Heartbeat:Connect(function(frameTime)
 	end)
 	if not ok then
 		warn(`Erreur de la pluie de comètes : {problem}`)
+	end
+	local flown, why = pcall(function()
+		travelers:step(dt, members, shower.phase ~= "idle")
+	end)
+	if not flown then
+		warn(`Erreur des voyageurs : {why}`)
 	end
 	if refreshBoard then
 		reviewVisits() -- une amitié peut changer, ou sa réponse arriver

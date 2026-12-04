@@ -4,8 +4,10 @@
 local SLOT_COUNT = 8
 
 local WorldConfig = {
-	TimeOfDay = "00:00:00",
-	Brightness = 2,
+	-- En plein jour avec un soleil très faible : la nuit, Roblox noircit les images du ciel. La
+	-- lumière du monde vient surtout de Ambient.
+	TimeOfDay = "14:00:00",
+	Brightness = 0.4,
 	Ambient = Color3.fromRGB(205, 205, 215),
 	OutdoorAmbient = Color3.fromRGB(205, 205, 215),
 	GlobalShadows = false, -- plus lisible sous la planète et plus léger sur téléphone

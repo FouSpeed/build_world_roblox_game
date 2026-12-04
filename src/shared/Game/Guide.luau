@@ -25,6 +25,7 @@ Guide.entries = {
 	{ key = "relics", unlocked = Unlocks.observatory },
 	{ key = "rebirth", unlocked = Unlocks.planetShop },
 	{ key = "comets" },
+	{ key = "travelers" },
 	{ key = "offline", unlocked = Unlocks.animals },
 	{ key = "gifts" },
 	{ key = "social" },

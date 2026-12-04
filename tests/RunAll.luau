@@ -39,6 +39,7 @@ function RunAll.runAll(): string
 		"GuestTests",
 		"StoreTests",
 		"CometTests",
+		"TravelerTests",
 		"FriendTests",
 		"LeaderboardTests",
 		"OnboardingTests",
