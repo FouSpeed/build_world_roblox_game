@@ -233,9 +233,11 @@ local function setMachineTile(self: Sim, machine: PlayerData.Machine, tile: numb
 	end
 end
 
--- Feuilles versées au composteur par seconde : plus vite avec « Composteurs rapides ».
+-- Feuilles versées au composteur par seconde : plus vite avec « Composteurs rapides » et avec
+-- les arbres de la planète.
 function PlanetSim.depositRate(data: PlayerData.Data): number
 	return GameConfig.DepositPerSecond * (1 + GameConfig.DepositPerSkillLevel * Skills.level(data, "fastComposters"))
+		* (1 + Economy.treeDepositBonus(data.trees))
 end
 
 local function nearComposter(self: Sim, up: Vector3): boolean

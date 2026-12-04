@@ -46,16 +46,20 @@ local GameConfig = {
 		-- Les arbres donnent les feuilles, les graines et la ressource de planète (plus de pièces
 		-- depuis la phase 7 : les créatures les donnent). Un arbre plus rare fait tomber plus de feuilles.
 		Kinds = {
-			basic = { DropInterval = 0.75, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.01 },
-			common = { DropInterval = 0.7, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.012 },
-			rare = { DropInterval = 0.575, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.018 },
-			epic = { DropInterval = 0.475, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.03 },
-			legendary = { DropInterval = 0.375, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.055 },
-			mythic = { DropInterval = 0.3, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.1 },
-			celestial = { DropInterval = 0.225, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.2 },
+			basic = { DropInterval = 0.75, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.01, DepositBonus = 0.02 },
+			common = { DropInterval = 0.7, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.012, DepositBonus = 0.04 },
+			rare = { DropInterval = 0.575, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.018, DepositBonus = 0.07 },
+			epic = { DropInterval = 0.475, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.03, DepositBonus = 0.11 },
+			legendary = { DropInterval = 0.375, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.055, DepositBonus = 0.16 },
+			mythic = { DropInterval = 0.3, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.1, DepositBonus = 0.24 },
+			celestial = { DropInterval = 0.225, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.2, DepositBonus = 0.35 },
 			-- L'arbre unique (graine du vide seulement) : deux fois un arbre céleste.
-			unique = { DropInterval = 0.1125, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.4 },
+			unique = { DropInterval = 0.1125, DropRadius = 11, Obstacle = 1.2, ResourcePerSecond = 0.4, DepositBonus = 0.6 },
 		},
+
+		-- Chaque arbre planté accélère le vidage du sac sur sa planète (`DepositBonus`),
+		-- jusqu'à ce plafond.
+		MaxDepositBonus = 1,
 
 		Limit = 15, -- arbres par planète au départ, arbre basique compris
 		-- Planète pleine, « Planter tout » : une graine tirée toutes les `ExtraDelay` secondes.
