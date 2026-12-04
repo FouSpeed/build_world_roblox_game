@@ -35,9 +35,8 @@ Faits le 04/12, dans un écran au premier plan (`UI/EggScreen`), pas dans le mon
 - [x] **Pass affichés « Bientôt »** : réglé (04/12). Il fallait republier le jeu ; vérifié dans
   Studio et sur roblox.com. Le créateur du jeu possède d'office tous ses pass (« Acquis ») :
   normal, un autre compte voit les prix.
-- [ ] **Mode Auto payant** : un pass débloque toutes les options automatiques. Reste gratuit
-  seulement le ramassage automatique des créatures (débloqué par favori + 👍).
-  À préciser : la chasse en fait-elle partie (payante) ? Que devient le pass `autoEggs` ?
+- [x] **Mode Auto payant** : favori + 👍 débloque seulement la chasse aux créatures ; le pass
+  « Full Auto mode » (149 R$) ouvre les blocs, les feuilles et « Tout » ; `autoEggs` reste à part.
 
 ## Monde et décor
 
