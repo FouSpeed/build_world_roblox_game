@@ -31,6 +31,9 @@ local MOTION: { [string]: { height: number, hops: boolean? } } = {
 	shroomling = { height = 0, hops = true },
 	hedgehog = { height = 0 },
 	moth = { height = 1.7 },
+	gemmouse = { height = 0 },
+	geodeturtle = { height = 0 },
+	crystalfox = { height = 0 },
 }
 
 -- Un modèle et ce qui s'anime : ailes (battent), parties colorées (arc-en-ciel), hauteur de vol.
@@ -251,6 +254,57 @@ function CreatureModels.build(kind: string, variant: string, id: number, size: n
 			block(Vector3.new(0.06, 0.45, 0.06), feeler, DARK)
 			ball(0.14, feeler:PointToWorldSpace(Vector3.new(0, 0.24, 0)), fluff)
 		end
+	elseif kind == "gemmouse" then -- souris blanche aux grandes oreilles de cristal
+		local fur, pink = Color3.fromRGB(228, 226, 244), Color3.fromRGB(255, 140, 200)
+		ball(0.7, Vector3.new(0, 0.38, 0.15), fur, true)
+		ball(0.5, Vector3.new(0, 0.5, -0.3), fur, true)
+		ball(0.12, Vector3.new(0, 0.46, -0.57), pink)
+		for _, side in { 1, -1 } do
+			ball(0.11, Vector3.new(side * 0.14, 0.6, -0.5), DARK)
+			local foot = CFrame.new(side * 0.17, 0.66, -0.2) * CFrame.Angles(0.15, 0, -side * 0.5)
+			local body, tip = Shapes.crystal(model, foot, 0.2, 0.42, Color3.fromRGB(80, 215, 220))
+			table.insert(painted, body)
+			table.insert(painted, tip)
+			ball(0.18, Vector3.new(side * 0.24, 0.09, -0.1), pink)
+		end
+		block(Vector3.new(0.08, 0.08, 0.7), CFrame.new(0, 0.28, 0.75) * CFrame.Angles(-0.3, 0, 0), pink)
+	elseif kind == "geodeturtle" then -- tortue : une carapace de roche d'où sortent des cristaux
+		local skin, rock = Color3.fromRGB(130, 214, 180), Color3.fromRGB(120, 112, 142)
+		table.insert(painted, Shapes.ellipsoid(model, Vector3.new(1.2, 0.8, 1.35), CFrame.new(0, 0.45, 0.1), rock))
+		ball(0.46, Vector3.new(0, 0.42, -0.72), skin)
+		for _, side in { 1, -1 } do
+			ball(0.11, Vector3.new(side * 0.12, 0.53, -0.92), DARK)
+			ball(0.32, Vector3.new(side * 0.48, 0.16, -0.3), skin)
+			ball(0.32, Vector3.new(side * 0.48, 0.16, 0.5), skin)
+		end
+		for _, spike in {
+			{ x = 0, z = 0.1, tiltX = 0, tiltZ = 0, height = 0.55, color = Color3.fromRGB(190, 110, 255) },
+			{ x = 0.3, z = -0.15, tiltX = -0.3, tiltZ = -0.6, height = 0.36, color = Color3.fromRGB(80, 225, 225) },
+			{ x = -0.3, z = 0.3, tiltX = 0.3, tiltZ = 0.6, height = 0.4, color = Color3.fromRGB(80, 225, 225) },
+			{ x = -0.15, z = -0.25, tiltX = -0.55, tiltZ = 0.3, height = 0.3, color = Color3.fromRGB(255, 130, 200) },
+		} do
+			local foot = CFrame.new(spike.x, 0.72, spike.z) * CFrame.Angles(spike.tiltX, 0, spike.tiltZ)
+			local body, tip = Shapes.crystal(model, foot, 0.22, spike.height, spike.color)
+			body.Material, tip.Material = Enum.Material.Neon, Enum.Material.Neon
+		end
+	elseif kind == "crystalfox" then -- renard : turquoise clair, oreilles pointues, queue de cristal
+		local coat, white = Color3.fromRGB(120, 222, 232), Color3.fromRGB(245, 248, 255)
+		local pink = Color3.fromRGB(255, 130, 200)
+		block(Vector3.new(0.6, 0.55, 1), CFrame.new(0, 0.62, 0.1), coat, true)
+		ball(0.42, Vector3.new(0, 0.58, -0.35), white)
+		ball(0.66, Vector3.new(0, 1, -0.55), coat, true)
+		ball(0.34, Vector3.new(0, 0.9, -0.86), white)
+		ball(0.12, Vector3.new(0, 0.94, -1.03), DARK)
+		for _, side in { 1, -1 } do
+			ball(0.12, Vector3.new(side * 0.17, 1.09, -0.85), DARK)
+			local ear = CFrame.new(side * 0.2, 1.22, -0.5) * CFrame.Angles(0, 0, -side * 0.35)
+			Shapes.crystal(model, ear, 0.22, 0.38, pink)
+			block(Vector3.new(0.17, 0.4, 0.17), CFrame.new(side * 0.2, 0.2, -0.25), white)
+			block(Vector3.new(0.17, 0.4, 0.17), CFrame.new(side * 0.2, 0.2, 0.45), white)
+		end
+		local tail = CFrame.new(0, 0.72, 0.55) * CFrame.Angles(0.85, 0, 0)
+		local body, tip = Shapes.crystal(model, tail, 0.45, 0.8, pink)
+		body.Material, tip.Material = Enum.Material.Neon, Enum.Material.Neon
 	else -- cosmic : une petite étoile lumineuse
 		local color = Color3.fromRGB(190, 120, 255)
 		local a = block(Vector3.new(1.2, 0.3, 0.3), CFrame.identity, color, true)

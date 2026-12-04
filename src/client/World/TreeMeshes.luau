@@ -64,6 +64,9 @@ local function group(tree: Model, name: string, parts: { BasePart }, center: CFr
 	holder:PivotTo(center * tilt)
 end
 
+-- Les formes d'arbre à thème n'ont pas de modèle Blender : les blocs de Models.
+local BLOCK_TREES = { candy = true, mushroom = true, crystal = true }
+
 -- Dessine l'arbre dans `model` si les modèles 3D sont chargés ; false sinon (les blocs de Models
 -- prennent le relais). `foliage` et `fruit` : couleurs selon la rareté, `glowing` : fruits qui
 -- brillent ; `scale` grandit avec le niveau.
@@ -77,8 +80,7 @@ function TreeMeshes.build(
 	glowing: boolean,
 	scale: number
 ): boolean
-	-- Les arbres à thème n'ont pas de modèle Blender : les blocs de Models.
-	if (planet.Look.Tree == "candy" or planet.Look.Tree == "mushroom") and kind ~= "unique" then
+	if BLOCK_TREES[planet.Look.Tree] and kind ~= "unique" then
 		return false
 	end
 	local name = if kind == "unique" then "void" else SHAPES[planet.Look.Tree] or "leafy"

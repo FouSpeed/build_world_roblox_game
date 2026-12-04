@@ -53,6 +53,29 @@ local draws: { [string]: Draw } = {
 		ball(parent, base, Vector3.new(0.2, 1.85, 0) * size, 0.34 * size, red)
 		ball(parent, base, Vector3.new(0.48, 1.75, 0) * size, 0.32 * size, WHITE)
 	end,
+	cluster = function(parent, base, size, colors)
+		Shapes.crystal(parent, base, 0.55 * size, 1.5 * size, colors.Foliage)
+		Shapes.crystal(parent, base * CFrame.Angles(0, 0, -0.6), 0.4 * size, 1.1 * size, colors.Detail :: Color3)
+		Shapes.crystal(parent, base * CFrame.Angles(0.55, 0, 0.35), 0.32 * size, 0.9 * size, colors.DetailAlt :: Color3)
+	end,
+	-- Un gros diamant à moitié enfoncé, pointe en l'air.
+	diamond = function(parent, base, size, colors)
+		local spot = base * CFrame.new(0, 0.55 * size, 0) * CFrame.Angles(-math.atan(math.sqrt(0.5)), 0, math.pi / 4)
+		Shapes.block(parent, Vector3.one * (1.05 * size), spot, colors.Leaf).Reflectance = 0.3
+	end,
+	pearlrock = function(parent, base, size, colors)
+		Shapes.ellipsoid(parent, Vector3.new(1.5, 1.1, 1.3) * size, base * CFrame.new(0, 0.2 * size, 0), colors.Trunk)
+		Shapes.ellipsoid(parent, Vector3.new(0.8, 0.7, 0.8) * size, base * CFrame.new(0.75 * size, 0.1 * size, 0.2 * size), colors.TileDark)
+	end,
+	frozenpond = function(parent, base, size, colors)
+		local ice = Shapes.pillar(parent, 2.4 * size, 0.1, base, colors.DetailAlt :: Color3)
+		ice.Reflectance = 0.35
+		-- Deux reflets courts, de côté : en croix au milieu, on aurait lu un signe « X ».
+		for _, glint in { { x = -0.35, z = -0.25, length = 0.9 }, { x = 0.1, z = 0.3, length = 0.5 } } do
+			local spot = base * CFrame.new(glint.x * size, 0.12, glint.z * size) * CFrame.Angles(0, 0.7, 0)
+			Shapes.block(parent, Vector3.new(glint.length * size, 0.04, 0.12), spot, WHITE)
+		end
+	end,
 	toadstool = function(parent, base, size, colors)
 		Shapes.pillar(parent, 0.3 * size, 0.7 * size, base, colors.Trunk)
 		local cap = base * CFrame.new(0, 0.75 * size, 0)

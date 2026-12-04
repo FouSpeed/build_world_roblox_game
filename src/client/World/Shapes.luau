@@ -43,6 +43,15 @@ function Shapes.ellipsoid(parent: Instance, size: Vector3, cframe: CFrame, color
 	return part
 end
 
+-- Cristal debout sur `foot` : un prisme à quatre faces et sa pointe en losange, plus claire.
+function Shapes.crystal(parent: Instance, foot: CFrame, width: number, height: number, color: Color3): (Part, Part)
+	local turned = CFrame.Angles(0, math.pi / 4, 0)
+	local body = Shapes.block(parent, Vector3.new(width, height, width), foot * CFrame.new(0, height / 2, 0) * turned, color)
+	local point = foot * CFrame.new(0, height, 0) * turned * CFrame.Angles(math.pi / 4, 0, math.pi / 4)
+	local tip = Shapes.block(parent, Vector3.one * (width * 0.72), point, color:Lerp(Color3.new(1, 1, 1), 0.35))
+	return body, tip
+end
+
 -- Cylindre debout sur `base` (le "haut" de `base` est l'axe du cylindre).
 function Shapes.pillar(parent: Instance, diameter: number, height: number, base: CFrame, color: Color3): Part
 	local part = Instance.new("Part")

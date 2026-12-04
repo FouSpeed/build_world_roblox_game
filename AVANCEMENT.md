@@ -1,19 +1,19 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (planète 7 validée)
+Dernière mise à jour : 4 décembre 2026 (planète 8 validée)
 
 ## Où on en est
 
 - Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9, points 1 à 4
-  de la deuxième liste, planètes 6 et 7. 260 tests sur 260 (04/12, avant le sol lilas).
+  de la deuxième liste, planètes 6, 7 et 8. 260 tests sur 260 (04/12, avec la planète 8).
 - **En ligne : la version 63** (04/12, publiée par l'utilisateur). Le cercle des planètes, le décor et
-  les planètes 6 et 7 sont dans `main`, **pas republiés**.
-- Jeu privé sur Roblox (classé 13+ faute de questionnaire). GitHub : à jour (envoyé le 04/12).
+  les planètes 6 à 8 sont dans `main`, **pas republiés**.
+- Jeu privé sur Roblox (classé 13+ faute de questionnaire). GitHub : planète 8 pas envoyée.
 
 ## Prochaine étape
 
-- **Point 5** (nouvelle branche) : planète 8 « Cristal » (Claude : questions de style d'abord), puis 9
-  « Nuages » et 10 « Jouets ». Dans Studio, `TestPlanet` choisit la planète d'arrivée (réglé sur 7).
+- **Point 5** (nouvelle branche) : planète 9 « Nuages » (Claude : questions de style d'abord), puis
+  10 « Jouets ». Dans Studio, `TestPlanet` choisit la planète d'arrivée (réglé sur 8).
 - DA validée (04/12) : 3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des
   œufs : mêmes pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`). Éviter un sol
   qui rappelle une autre planète.
@@ -50,6 +50,8 @@ Dernière mise à jour : 4 décembre 2026 (planète 7 validée)
 
 ## Décisions récentes
 
+- 04/12 : **planète 8** : glacier de gemmes (blanc nacré, turquoise, rose), arbres en gerbe de
+  cristaux ; souris, tortue-géode et renard de cristal ; corne de cristal sur les animaux.
 - 04/12 : **planète 7** : conte joyeux (sol lilas, chapeaux rouges à pois) ; champignon sauteur,
   hérisson, papillon de nuit ; mini chapeau sur les animaux. Costumes posés sur la tête.
 - 04/12 : statues des records sur **deux rangées** (île de même taille).
@@ -62,4 +64,4 @@ Dernière mise à jour : 4 décembre 2026 (planète 7 validée)
 - 04/12 : badges, boutique en ligne, œufs, tutoriels, Sommaire, Index, Voyage, arbre des compétences,
   comètes, accueil aéré, île des records, grands carreaux, voyageurs (`Config/TravelerConfig`).
 - 04/12 : observatoire en cercle, écran de chargement, vidage par les arbres, rebirth renforcé, Auto
-  payant, planètes 6 et 7.
+  payant, planètes 6, 7 et 8.

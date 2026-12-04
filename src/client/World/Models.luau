@@ -168,8 +168,28 @@ local function toadstool(model: Model, base: CFrame, colors: PlanetCatalog.Color
 	return { Vector3.new(0, 8, 0), Vector3.new(2.6, 7.1, 0.9), Vector3.new(-1.2, 7, -2.6) }
 end
 
+-- Cristal : une gerbe de grandes pointes turquoise et roses sur un tronc court.
+local function sheaf(model: Model, base: CFrame, colors: PlanetCatalog.Colors, foliage: Color3, s: number): { Vector3 }
+	Shapes.pillar(model, 2.2 * s, 1.8 * s, base, colors.Trunk)
+	local pink = foliage:Lerp(colors.Detail :: Color3, 0.8)
+	for index, spike in {
+		{ turn = 0, lean = 0, width = 1.7, height = 5.8 },
+		{ turn = 0, lean = 0.6, width = 1.2, height = 4.6 },
+		{ turn = 2.1, lean = 0.65, width = 1.1, height = 4.4 },
+		{ turn = 4.2, lean = 0.6, width = 1.1, height = 4.2 },
+		{ turn = 1.05, lean = 1.05, width = 0.8, height = 2.9 },
+		{ turn = 3.15, lean = 1.05, width = 0.8, height = 3 },
+		{ turn = 5.25, lean = 1.05, width = 0.8, height = 2.7 },
+	} do
+		local foot = at(base, 0, 1.4 * s, 0) * CFrame.Angles(0, spike.turn, 0) * CFrame.Angles(0, 0, -spike.lean)
+		Shapes.crystal(model, foot, spike.width * s, spike.height * s, if index % 2 == 0 then pink else foliage)
+	end
+	return { Vector3.new(2.9, 5.5, 0), Vector3.new(-1.5, 5.2, -2.5), Vector3.new(0, 8.2, 0) }
+end
+
 local treeShapes: { [string]: Shape } = {
 	candy = lollipop,
+	crystal = sheaf,
 	mushroom = toadstool,
 	desert = cactus,
 	ocean = pine,
@@ -303,6 +323,13 @@ function Models.distantTree(parent: Instance, base: CFrame, planet: PlanetCatalo
 	if shape == "candy" then
 		pillar(0, 0, 0.8, 6, colors.Trunk)
 		ball(0, 6.4, 4.4, color)
+	elseif shape == "crystal" then
+		pillar(0, 0, 2.2, 1.8, colors.Trunk)
+		for side = -1, 1 do
+			local foot = at(base, 0, 1.4 * s, 0) * CFrame.Angles(0, 0, side * 0.7)
+			local paint = if side == 0 then color else color:Lerp(colors.Detail :: Color3, 0.8)
+			Shapes.crystal(parent, foot, (if side == 0 then 1.9 else 1.4) * s, (if side == 0 then 5.8 else 4.2) * s, paint)
+		end
 	elseif shape == "mushroom" then
 		pillar(0, 0, 1.5, 6.2, colors.Trunk)
 		Shapes.ellipsoid(parent, Vector3.new(6.4, 3.4, 6.4) * s, at(base, 0, 6.2 * s, 0), color)
