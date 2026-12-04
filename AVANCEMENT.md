@@ -9,8 +9,7 @@ Dernière mise à jour : 4 décembre 2026 (téléportation validée)
 - **À republier** (04/12) : retour sur l'île au milieu, écran des œufs, tutoriel de la poussière
   d'étoile, annonce du gain hors ligne, **Sommaire**,
   **Index**, **bouton Voyage**.
-- Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire).
-- `main` n'est pas envoyé sur GitHub (seulement à la demande).
+- Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire). `main` pas sur GitHub.
 
 ## Prochaine étape
 
@@ -37,8 +36,7 @@ Dernière mise à jour : 4 décembre 2026 (téléportation validée)
 
 ## Décisions récentes
 
-- 04/12 : **compteurs** (à valider, branche `feature/agrandir-compteurs`) : seul le panneau en haut à
-  gauche ; noms retirés ; chiffres 26 → 36 sur ordinateur, tailles inchangées au toucher.
+- 04/12 : **compteurs** (à valider) : en haut à gauche sans noms, 36 sur ordinateur (26 au toucher).
 - 04/12 : **Voyage** : 6e bouton rond (spirale) qui ouvre une bulle à côté avec les 3 destinations
   en autocollants (`assets/icons/make_travel.py`, `UI/TravelBar`) ; remplace le panneau « Aller à ».
 - 04/12 : **Index** (ex-Carnet) : grille de 3 cases par ligne, dessins « autocollant » corps entier
