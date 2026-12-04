@@ -11,6 +11,7 @@ local CubeSphere = require(Shared.Planet.CubeSphere)
 local Economy = require(Shared.Game.Economy)
 local Skills = require(Shared.Game.Skills)
 local Store = require(Shared.Game.Store)
+local Unlocks = require(Shared.Game.Unlocks)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -32,8 +33,10 @@ local PASS_CHIPS = {
 	{ key = "animals", icon = "animals", color = Color3.fromRGB(200, 140, 250) },
 	{ key = "bigCreatures", icon = "bigCreatures", color = Color3.fromRGB(120, 215, 130) },
 	{ key = "pickup", icon = "pickup", color = Color3.fromRGB(255, 160, 60) },
-	{ key = "offline", icon = "offline", color = Color3.fromRGB(150, 190, 255) },
 }
+
+-- La lune du gain hors ligne : une seule pastille, avec ou sans le pass.
+local OFFLINE_COLOR = Color3.fromRGB(150, 190, 255)
 
 export type ContextButton = { text: string, color: Color3, run: () -> () }
 
@@ -49,6 +52,7 @@ export type Menus = {
 	daily: () -> (), -- le cadeau du jour (bouton 🎁)
 	book: () -> (), -- le carnet de collection (bouton 📖)
 	store: () -> (),
+	offline: () -> (), -- l'explication du gain hors ligne (pastille lune)
 	auto: () -> (), -- le mode Auto : la fenêtre qui le débloque, puis marche / arrêt
 	-- La colonne de gauche a changé de hauteur : `bottom` est le premier pixel libre dessous
 	-- (le panneau « Aller à » s'y place).
@@ -286,6 +290,7 @@ function Hud.new(bonus: BonusBar.BonusBar, menus: Menus): Hud
 			showNotice(Locale.text(`bonus.{pass.key}`))
 		end)
 	end
+	bonus:add("offline", 4 + #PASS_CHIPS, "offline", OFFLINE_COLOR, menus.offline)
 
 	-- Les menus du jeu, à droite : des boutons ronds sur deux colonnes, centrés en hauteur (sous
 	-- la liste des joueurs de Roblox, au-dessus du bouton de saut). Ceux qui sont cachés ne
@@ -362,6 +367,8 @@ function Hud.new(bonus: BonusBar.BonusBar, menus: Menus): Hud
 			for _, pass in PASS_CHIPS do
 				bonus:set(pass.key, if Store.owns(data, pass.key) then "" else nil)
 			end
+			-- Dès le premier animal : avant, partir ne rapporte presque rien.
+			bonus:set("offline", if Unlocks.animals(data) then "" else nil)
 			coins.Text = Locale.number(data.coins)
 			count(coins, data.coins)
 			leaves.Text = `{Locale.number(data.leaves)} / {Locale.number(Economy.bagCapacity(data))}`
