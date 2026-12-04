@@ -9,7 +9,7 @@ Dernière mise à jour : 4 décembre 2026 (Sommaire, à tester)
 - 04/12, validés et fusionnés, **à republier** : retour sur l'île au milieu, écran d'ouverture des
   œufs, tutoriel de la poussière d'étoile, annonce du gain hors ligne.
 - **En cours** (`feature/sommaire`) : le Sommaire, 249 tests réussis, **à tester par
-  l'utilisateur**. Nouvelles icônes dessinées, **pas encore envoyées** (emojis en attendant).
+  l'utilisateur**. Ses 11 icônes sont envoyées sur Roblox (04/12) et affichées dans Studio.
 - Jeu enregistré sur Roblox (privé, nom déjà « Build a Planet », classé 13+ faute de questionnaire).
 
 ## Prochaine étape : préparer la publication (le jeu reste privé)

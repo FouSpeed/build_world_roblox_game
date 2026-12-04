@@ -32,18 +32,18 @@ Icons.ids = {
 	pickup = 86046185996873,
 	offline = 117982310432308,
 	bigCreatures = 125130742420396,
-	-- Le Sommaire (à envoyer).
-	guide = 0,
-	seed = 0,
-	composter = 0,
-	planet = 0,
-	egg = 0,
-	creature = 0,
-	relic = 0,
-	pedestal = 0,
-	comet = 0,
-	trophy = 0,
-	favorite = 0,
+	-- Le Sommaire (envoyées le 04/12/2026).
+	guide = 129815414269372,
+	seed = 115383542275518,
+	composter = 110339856340684,
+	planet = 136734561894704,
+	egg = 71560465412045,
+	creature = 107855367029216,
+	relic = 132604898208462,
+	pedestal = 139349603833259,
+	comet = 127643083307414,
+	trophy = 74754829637313,
+	favorite = 72814122912942,
 } :: { [string]: number }
 
 Icons.emoji = {
