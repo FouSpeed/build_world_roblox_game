@@ -6,8 +6,9 @@ local RelicConfig = require(script.Parent.Parent.Config.RelicConfig)
 local Economy = require(script.Parent.Economy)
 local PlayerData = require(script.Parent.PlayerData)
 
--- Les planètes font le tour de la plateforme, toutes à la même distance.
-local DISTANCE = 700
+-- Les planètes font le tour de la plateforme, toutes à la même distance : plus loin que 500
+-- studs environ, Roblox ne les affiche plus en qualité graphique automatique.
+local DISTANCE = 420
 -- Le bord de la plateforme cache ce qui est trop bas : le dessous de chaque planète reste à cet
 -- angle sous le regard, et son centre au moins à `LOWEST` au-dessus.
 local BOTTOM = math.rad(-4)

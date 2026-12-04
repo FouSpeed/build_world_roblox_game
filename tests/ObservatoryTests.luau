@@ -128,7 +128,7 @@ suite:test("les planètes font le tour de la plateforme, sans se toucher", funct
 		local previous = -1
 		for index, place in places do
 			local radius = radii[index]
-			check(place.Magnitude > 400, `{count} planètes : la {index} trop près`)
+			check(place.Magnitude > 400 and place.Magnitude < 450, `{count} planètes : la {index} trop près ou trop loin`)
 			-- Dans l'ordre, de gauche à droite, sans dépasser un tour.
 			local azimuth = math.atan2(place.X, -place.Z) % (2 * math.pi)
 			check(azimuth > previous, `{count} planètes : la {index} pas dans l'ordre`)
