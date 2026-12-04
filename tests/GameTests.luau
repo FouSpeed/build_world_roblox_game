@@ -758,6 +758,25 @@ suite:test("les systèmes apparaissent quand ils deviennent utiles", function()
 	return nil
 end)
 
+suite:test("la poussière d'étoile est expliquée puis guidée jusqu'au premier achat", function()
+	local data = PlayerData.template()
+	PlayerData.startPlanet(data, 2)
+	table.insert(data.history, { planet = 1, tilesPerEdge = data.tilesPerEdge, trees = {} })
+	check(Unlocks.stardustCard(data), "pas de carte au premier décollage")
+	data.stardust = 89
+	check(not Unlocks.stardustGuide(data), "guidé sans pouvoir payer")
+	data.stardust = 90
+	check(Unlocks.stardustGuide(data), "pas guidé avec de quoi payer")
+	data.upgrades.humusCoins = 1
+	data.stardust = 1000
+	check(not Unlocks.stardustGuide(data) and not Unlocks.stardustCard(data), "encore guidé après un achat")
+	local reborn = PlayerData.template()
+	reborn.reborn = 1
+	PlayerData.startPlanet(reborn, 2)
+	check(not Unlocks.stardustCard(reborn), "carte revue après un rebirth")
+	return nil
+end)
+
 suite:test("les gros chiffres sont abrégés, arrondis vers le bas", function()
 	local before = Locale.language
 	Locale.language = "en"

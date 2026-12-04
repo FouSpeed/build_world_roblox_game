@@ -4,7 +4,9 @@
 -- jeu (prix, achats) restent vérifiées par le serveur.
 
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
+local PlanetUpgradeConfig = require(script.Parent.Parent.Config.PlanetUpgradeConfig)
 local Economy = require(script.Parent.Economy)
+local PlanetUpgrades = require(script.Parent.PlanetUpgrades)
 local PlayerData = require(script.Parent.PlayerData)
 
 type Data = PlayerData.Data
@@ -19,6 +21,26 @@ end
 -- Le marchand des planètes (Poussière d'étoile) : au premier décollage.
 function Unlocks.planetShop(data: Data): boolean
 	return tookOff(data)
+end
+
+-- La carte qui présente la Poussière d'étoile : à l'arrivée du tout premier décollage.
+function Unlocks.stardustCard(data: Data): boolean
+	return data.reborn == 0 and data.planet == 2 and next(data.upgrades) == nil
+end
+
+-- Le guidage vers le marchand des planètes : de quoi payer une première amélioration, et aucune
+-- encore achetée.
+function Unlocks.stardustGuide(data: Data): boolean
+	if next(data.upgrades) ~= nil then
+		return false
+	end
+	for _, upgrade in PlanetUpgradeConfig.Upgrades do
+		local price = PlanetUpgrades.price(data, upgrade.Key)
+		if price and data.stardust >= price and PlanetUpgrades.unlocked(data, upgrade.Family) then
+			return true
+		end
+	end
+	return false
 end
 
 -- L'observatoire (planètes terminées, reliques) : au premier décollage.

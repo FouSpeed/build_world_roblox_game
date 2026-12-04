@@ -9,12 +9,13 @@ local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local Economy = require(Shared.Game.Economy)
 local PlayerData = require(Shared.Game.PlayerData)
 local Skills = require(Shared.Game.Skills)
+local Unlocks = require(Shared.Game.Unlocks)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
 
 -- `target` : "leaf", "composter", "ghost", "portal", "creature", "starter" sur la planète ; "islandPortal",
--- "merchant" sur l'île. `highlight` : bouton de menu à faire clignoter.
+-- "planetMerchant" sur l'île. `highlight` : bouton de menu à faire clignoter.
 export type Advice = { text: string?, target: string?, highlight: string? }
 
 local Tutorial = {}
@@ -63,6 +64,13 @@ function Tutorial.advice(starter: boolean?): Advice
 		return advise("tutorial.plant", nil, nil, "trees")
 	end
 	if step >= 6 then
+		-- La première amélioration à la Poussière d'étoile, chez le marchand de l'île.
+		if Unlocks.stardustGuide(data) then
+			if onIsland then
+				return advise("tutorial.stardustBuy", "planetMerchant")
+			end
+			return advise("tutorial.stardustGo", "portal")
+		end
 		-- La première fois qu'un point attend d'être dépensé.
 		if next(data.skills) == nil and Skills.points(data) > 0 then
 			return advise("tutorial.skills", nil, nil, "skills")

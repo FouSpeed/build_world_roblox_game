@@ -66,6 +66,7 @@ local FriendBadge = require(script.UI.FriendBadge)
 local BonusBar = require(script.UI.BonusBar)
 local CometBanner = require(script.UI.CometBanner)
 local Hud = require(script.UI.Hud)
+local Kit = require(script.UI.Kit)
 local Panels = require(script.UI.Panels)
 local SeedBar = require(script.UI.SeedBar)
 local TravelBar = require(script.UI.TravelBar)
@@ -916,6 +917,21 @@ local function showArrival(planet: number)
 	})
 end
 
+-- Au premier décollage : d'où vient la Poussière d'étoile et à quoi elle sert.
+local function showStardust()
+	card:queue({
+		title = Locale.text("stardust.title"),
+		name = Locale.text("resource.stardust"),
+		color = Kit.Colors.Stardust,
+		schema = {
+			{ icon = "trees", color = Kit.Colors.Green, text = Locale.text("stardust.trees") },
+			{ icon = "stardust", color = Kit.Colors.Stardust, text = Locale.text("stardust.dust") },
+			{ icon = "store", color = Kit.Colors.Orange, text = Locale.text("stardust.shop") },
+		},
+		body = Locale.text("stardust.body"),
+	})
+end
+
 -- Dessine en détail la planète montrée par une image du serveur : la sienne ou celle d'un
 -- autre.
 local function drawPlanet(
@@ -1470,6 +1486,9 @@ ClientState.connect({
 			Audio.play("launch")
 			Effects.flash()
 			Effects.shake(1.2, 0.8)
+			if Unlocks.stardustCard(ClientState.data) then
+				task.delay(ARRIVAL_SOUND_DELAY, showStardust)
+			end
 		elseif event.type == "done" then
 			local sound = ACTION_SOUNDS[event.what or event.action]
 			if sound then
@@ -1820,8 +1839,8 @@ local function updateArrow(target: string?)
 		elseif ClientState.zone == "island" then
 			if target == "islandPortal" then
 				goal = WorldConfig.portalCFrame(ClientState.slot) * CFrame.new(0, 12.5, 0)
-			elseif target == "merchant" then
-				goal = CFrame.new(WorldConfig.Island.MerchantPosition + Vector3.new(0, 13.5, 0))
+			elseif target == "planetMerchant" then
+				goal = CFrame.new(WorldConfig.Island.PlanetMerchantPosition + Vector3.new(0, 18.5, 0))
 			end
 		end
 	end
