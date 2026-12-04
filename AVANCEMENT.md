@@ -1,25 +1,24 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (carreaux des grandes planètes validés)
+Dernière mise à jour : 4 décembre 2026 (jeu republié, fiche française, envoi sur GitHub)
 
 ## Où on en est
 
 - Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9. 258 tests
   réussis (04/12).
-- **À republier** (04/12) : retour sur l'île au milieu, écran des œufs, tutoriel de la poussière,
-  gain hors ligne, **Sommaire**, **Index**, **Voyage**, **compteurs**, **arbre des compétences**,
-  **mode Auto payant**, **île des records**, **accueil aéré**, **décor des comètes**, **ciel vivant**,
-  **cactus tournés au hasard** (désert et observatoire), **grands carreaux**.
-- Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire). `main` pas sur GitHub.
+- **Jeu republié le 04/12 à 18 h 46** (version 56 du lieu) : tout `main` est en ligne.
+- Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire).
+- `main` envoyé sur GitHub le 04/12.
 
 ## Prochaine étape
 
-- **Claude** : republier le jeu, avec l'accord de l'utilisateur. Dans `docs/a-ameliorer.md`, il ne
-  reste que les vidéos courtes (promotion, tout à la fin).
-- Avant la publication (le jeu reste privé) :
-  - Sur roblox.com, faits : 8 pass, 3 produits, 10 badges, miniatures et description anglaises.
-  - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
-    envoi de la vidéo (`assets/video/out`, `docs/tournage-video.md`), traduction des badges.
+- Dans `docs/a-ameliorer.md`, il ne reste que les vidéos courtes (promotion, tout à la fin).
+- Avant l'ouverture au public (le jeu reste privé) :
+  - Sur roblox.com, faits : 8 pass, 3 produits ; 10 badges, miniatures, description et icône en
+    français et en anglais (badges et miniatures françaises envoyés le 04/12).
+  - **À la main, au moment du passage en public** (décidé le 04/12) : envoi de la vidéo
+    (`assets/video/out`, `docs/tournage-video.md`).
+  - Miniatures de la page du jeu : vues à l'écran par l'utilisateur (04/12).
   - Plus tard : questionnaire de maturité (objets aléatoires payants), passage en public.
 - Open Cloud tout autorisé ; Claude demande avant chaque action sur Roblox.
 

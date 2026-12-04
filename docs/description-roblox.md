@@ -41,6 +41,9 @@ Localisation → Français pour la version française. Limite de Roblox : 1 000 
 - Page d'accueil (test de miniatures de Roblox, 5 actives au plus) : les 7 miniatures anglaises
   sont envoyées. Actives : 1_build, 2_levels, 3_rare, 5_pets, 6_planets. En réserve :
   4_comets (98be516e…) et 7_friends (7a42d932…).
-- À faire à la main sur le Creator Dashboard (l'outil de Studio ne sait pas) : la description
-  française ci-dessus, l'icône `assets/thumbnails/out/icons/icon_planet.png` et les 7 miniatures
-  de `assets/thumbnails/out/fr`.
+- En place en français (04/12) : description, icône, 10 badges et les 7 miniatures de
+  `assets/thumbnails/out/fr`.
+- Langue source (français) par Open Cloud : les chemins « language-codes/fr » sont refusés.
+  Miniatures : envoyer des assets `Image`, puis `PATCH /assets/v1/assets/{placeId}?updateMask=previews`
+  (en formulaire : joindre un fichier sous un champ autre que `fileContent` ; la liste remplace
+  tout). Badges : `PATCH /legacy-badges/v1/badges/{id}`, la traduction anglaise à part.
