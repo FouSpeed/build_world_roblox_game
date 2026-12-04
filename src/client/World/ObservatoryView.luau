@@ -18,12 +18,14 @@ local Observatory = require(Shared.Game.Observatory)
 local PlayerData = require(Shared.Game.PlayerData)
 local Quality = require(Shared.Game.Quality)
 local Relics = require(Shared.Game.Relics)
+local Scenery = require(Shared.Planet.Scenery)
 local Locale = require(Shared.Locale)
 
 local GraphicsQuality = require(script.Parent.Parent.GraphicsQuality)
 local Models = require(script.Parent.Models)
 local PlanetStyle = require(script.Parent.PlanetStyle)
 local RelicModels = require(script.Parent.RelicModels)
+local SceneryModels = require(script.Parent.SceneryModels)
 local Shapes = require(script.Parent.Shapes)
 
 -- Socle d'une relique
@@ -43,6 +45,8 @@ local EYE_HEIGHT = 5 -- hauteur du regard au-dessus du sol de la plateforme
 local LEAN_UP, LEAN_FORWARD = 0.6, 0.8
 local STAR_MIN, STAR_MAX = 1.5, 4.5 -- secondes entre deux étoiles filantes
 local STAR_COLOR = Color3.fromRGB(255, 245, 215)
+local DECOR_SIZE = 4 --le décor est grossi pour se voir de la plateforme
+local CLOUD_HEIGHT = 8
 
 export type Planet = {
 	planet: number,
@@ -99,6 +103,22 @@ local function drawTile(
 	local corners = { corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1) }
 	local color = PlanetStyle.tileColor(kind, tile, n)
 	Shapes.tileBlock(parent, center, corners, PlanetCatalog.CliffDepth, TILE_OVERLAP, color)
+end
+
+-- Le décor d'une case de la planète (une vraie case, même sous de grandes tuiles).
+local function drawDecor(parent: Instance, kind: PlanetCatalog.PlanetKind, center: Vector3, lean: CFrame, tile: number)
+	SceneryModels.decorate(
+		parent,
+		kind,
+		tile,
+		if GraphicsQuality.low() then Scenery.FarShare.low else Scenery.FarShare.high,
+		DECOR_SIZE,
+		center,
+		lean * CubeSphere.center(tile, kind.TilesPerEdge),
+		function(_: Vector3): number
+			return kind.Radius
+		end
+	)
 end
 
 -- Un arbre vu de loin : tronc et feuillage, à la couleur de sa rareté.
@@ -177,6 +197,7 @@ function ObservatoryView.new(): ObservatoryView
 	local platform = Vector3.zero
 	local nextStar = 0
 	local spinning: { { anchor: BasePart, ball: BasePart, ring: BasePart } } = {}
+	local skies: { SceneryModels.SkyView } = {}
 	local random = Random.new()
 	local view: ObservatoryView
 
@@ -201,6 +222,7 @@ function ObservatoryView.new(): ObservatoryView
 		if entry.tiles then
 			for _, tile in entry.tiles do
 				drawTile(tiles, kind, center, lean, tile, kind.TilesPerEdge)
+				drawDecor(tiles, kind, center, lean, tile)
 			end
 		else
 			-- Qualité basse : de plus grandes tuiles, bien moins nombreuses.
@@ -208,10 +230,20 @@ function ObservatoryView.new(): ObservatoryView
 			for tile = 1, CubeSphere.tileCount(n) do
 				drawTile(tiles, kind, center, lean, tile, n)
 			end
+			for tile = 1, CubeSphere.tileCount(kind.TilesPerEdge) do
+				drawDecor(tiles, kind, center, lean, tile)
+			end
 		end
 		for _, tree in entry.trees do
 			drawTree(model, kind, center, lean, tree, clock)
 		end
+		-- Nuages, anneau et lune tout autour, même sur le côté pas encore construit.
+		local clouds = if GraphicsQuality.low() then Scenery.Clouds.low else Scenery.Clouds.high
+		local reach = math.min(18, kind.Radius * 0.3)
+		table.insert(
+			skies,
+			SceneryModels.sky(model, kind, entry.planet, center, CLOUD_HEIGHT, reach, clouds, lean)
+		)
 
 		local anchor = Shapes.block(model, Vector3.one, CFrame.new(center + Vector3.yAxis * (kind.Radius + 24)), STAR_COLOR)
 		anchor.Name = "Label"
@@ -365,6 +397,7 @@ function ObservatoryView.new(): ObservatoryView
 			table.clear(floating)
 			table.clear(spheres)
 			table.clear(folders)
+			table.clear(skies)
 			shown = {}
 		end,
 
@@ -373,6 +406,7 @@ function ObservatoryView.new(): ObservatoryView
 			if drawn then
 				local kind = PlanetCatalog.get(planet)
 				drawTile(drawn.folder, kind, drawn.center, drawn.lean, tile, kind.TilesPerEdge)
+				drawDecor(drawn.folder, kind, drawn.center, drawn.lean, tile)
 			end
 		end,
 
@@ -388,6 +422,9 @@ function ObservatoryView.new(): ObservatoryView
 				item.ball.CFrame = turn * CFrame.new(0, math.sin(time * 2) * 0.3, 0)
 				-- Anneau penché, l'axe du cylindre vers le haut.
 				item.ring.CFrame = item.ball.CFrame * CFrame.Angles(0.35, 0, math.pi / 2 + 0.2)
+			end
+			for _, sky_ in skies do
+				sky_:update(time)
 			end
 			-- Les reliques flottent et tournent lentement.
 			for index, item in floating do

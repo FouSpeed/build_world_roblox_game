@@ -10,6 +10,7 @@ local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local PlanetSurface = require(Shared.Planet.PlanetSurface)
+local Scenery = require(Shared.Planet.Scenery)
 local SphereMath = require(Shared.Planet.SphereMath)
 local Economy = require(Shared.Game.Economy)
 local PlanetSim = require(Shared.Game.PlanetSim)
@@ -18,9 +19,11 @@ local Locale = require(Shared.Locale)
 
 local AnimalView = require(script.Parent.AnimalView)
 local CreatureView = require(script.Parent.CreatureView)
+local GraphicsQuality = require(script.Parent.Parent.GraphicsQuality)
 local Models = require(script.Parent.Models)
 local PlanetRenderer = require(script.Parent.PlanetRenderer)
 local PlanetStyle = require(script.Parent.PlanetStyle)
+local SceneryModels = require(script.Parent.SceneryModels)
 local Shapes = require(script.Parent.Shapes)
 
 local GHOST_COLOR = Color3.fromRGB(205, 235, 255)
@@ -32,6 +35,8 @@ local FADE = 0.75 -- transparence d'un arbre qui cache le personnage
 local SPIN_DISTANCE = 60 -- seuls les arbres uniques proches tournent
 local GLIDE = 0.35 -- durée d'une feuille attirée jusqu'au joueur
 local MAX_FALLING_SEEDS = 4 -- graines montrées en train de tomber en même temps, au plus
+local CLOUD_HEIGHT = 40 -- au-dessus de la caméra ordinaire
+local ORBIT_REACH = 32 -- anneau ou lune ; plus loin, ils toucheraient la planète voisine
 
 type TreeObject = {
 	model: Model,
@@ -107,6 +112,8 @@ function PlanetView.new(
 	model.Name = "MyPlanet"
 	local renderer = PlanetRenderer.new(surface, kind, center, model, true)
 	local ambiance = PlanetStyle.ambiance(model, kind, center)
+	local clouds = if GraphicsQuality.low() then Scenery.Clouds.low else Scenery.Clouds.high
+	local sky = SceneryModels.sky(model, kind, index, center, CLOUD_HEIGHT, ORBIT_REACH, clouds)
 	if ambiance then
 		ambiance(CubeSphere.center(CubeSphere.refId(kind.Spawn, n), n))
 	end
@@ -506,6 +513,7 @@ function PlanetView.new(
 				ambiance(up)
 			end
 			local time = os.clock()
+			sky:update(time)
 			for _, object in treeObjects do
 				local spin = object.spin
 				if spin and surface:distance(object.up, up) <= SPIN_DISTANCE then
