@@ -63,20 +63,11 @@ function IslandView.setup(ownSlot: number)
 	end
 end
 
--- Endroit où arrive le joueur quand il vient d'une planète : devant le portail de cet
--- emplacement, le sien ou celui qu'il vient de visiter.
-function IslandView.arrival(slot: number): CFrame
-	local portal = WorldConfig.portalCFrame(slot)
-	-- Assez loin du portail pour que la caméra, derrière le joueur, ne soit pas dedans.
-	local position = (portal * CFrame.new(0, 3.5, -20)).Position
-	return CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
-end
-
--- Au retour de l'observatoire : devant son portail.
-function IslandView.observatoryArrival(): CFrame
-	local portal = WorldConfig.observatoryPortalCFrame()
-	local position = (portal * CFrame.new(0, 3.5, -18)).Position
-	return CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
+-- Retour sur l'île (d'une planète, d'une visite ou de l'observatoire) : tout le monde arrive au
+-- même point, au milieu de l'île, tourné vers le marchand.
+function IslandView.arrival(): CFrame
+	local position = WorldConfig.Island.SpawnPosition + Vector3.yAxis * 3.5
+	return CFrame.lookAt(position, position - Vector3.zAxis)
 end
 
 return IslandView

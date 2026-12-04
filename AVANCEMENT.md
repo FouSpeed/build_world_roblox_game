@@ -1,11 +1,12 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (les 10 badges sont créés)
+Dernière mise à jour : 4 décembre 2026 (retour au centre de l'île)
 
 ## Où on en est
 
 - Phases 0 à 8, mode Auto, chantiers 1 à 7 et 9 (sons, interface, objets 3D, panneau des œufs),
   pass Max des graines et Auto des œufs : dans `main` (sauvegarde v14). 246 tests réussis (04/12).
+- 04/12 : retour sur l'île au milieu (planète, visite, observatoire), fusionné ; à republier.
 - Jeu enregistré sur Roblox (privé, nom déjà « Build a Planet », classé 13+ faute de questionnaire).
 
 ## Prochaine étape : préparer la publication (le jeu reste privé)
