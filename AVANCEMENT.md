@@ -1,21 +1,20 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (arbre des compétences à valider)
+Dernière mise à jour : 4 décembre 2026 (arbre des compétences validé)
 
 ## Où on en est
 
-- Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9. 250 tests
+- Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9. 251 tests
   réussis (04/12).
 - **À republier** (04/12) : retour sur l'île au milieu, écran des œufs, tutoriel de la poussière
   d'étoile, annonce du gain hors ligne, **Sommaire**,
-  **Index**, **bouton Voyage**, **compteurs agrandis**.
+  **Index**, **bouton Voyage**, **compteurs agrandis**, **arbre des compétences**.
 - Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire). `main` pas sur GitHub.
 
 ## Prochaine étape
 
-- **Arbre des compétences** (branche `feature/arbre-competences`, 251 tests réussis) : à essayer
-  par l'utilisateur, puis fusion. Dessins envoyés sur Roblox (`SKILL_SHEET`, `UI/Icons`).
-- Ensuite : ligne suivante de `docs/a-ameliorer.md` (**mode Auto payant**). Une ligne par session.
+- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **mode Auto payant** (à préciser : la
+  chasse est-elle payante ? Que devient le pass `autoEggs` ?). Une ligne par session.
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 7 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
@@ -53,4 +52,5 @@ Dernière mise à jour : 4 décembre 2026 (arbre des compétences à valider)
 - 02/12 : chantiers 1 à 7 et 9 (v14, social, boutique, sons, interface, 3D) ; GitHub.
 - 03/12 : pass et produits créés, miniatures, vidéo ; téléphone laissé à l'émulateur ; chantier 8
   (enfants) abandonné.
-- 04/12 : badges, boutique en ligne vérifiée, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage, compteurs.
+- 04/12 : badges, boutique en ligne vérifiée, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage, compteurs,
+  arbre des compétences.
