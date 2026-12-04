@@ -114,8 +114,8 @@ function Icons.destination(image: ImageLabel, text: TextLabel, place: string)
 end
 
 -- Les cinq compétences (assets/icons/make_skills.py) : une planche de cases de 128, dans cet
--- ordre. Vide tant qu'elle n'est pas envoyée : un emoji la remplace.
-local SKILL_SHEET = ""
+-- ordre, envoyée le 04/12/2026. Vide, un emoji la remplace.
+local SKILL_SHEET = "rbxassetid://87318736201665"
 local SKILL_CELLS: { [string]: number } =
 	{ treeSlots = 0, greenHands = 1, bigBag = 2, fastComposters = 3, fastPlacers = 4 }
 local SKILL_EMOJI: { [string]: string } =

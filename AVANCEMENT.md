@@ -14,8 +14,7 @@ Dernière mise à jour : 4 décembre 2026 (arbre des compétences à valider)
 ## Prochaine étape
 
 - **Arbre des compétences** (branche `feature/arbre-competences`, 251 tests réussis) : à essayer
-  par l'utilisateur, puis fusion. Reste à envoyer sur Roblox `assets/icons/skills/sheet.png`
-  (accord demandé), numéro à mettre dans `SKILL_SHEET` (`UI/Icons`) ; des emojis en attendant.
+  par l'utilisateur, puis fusion. Dessins envoyés sur Roblox (`SKILL_SHEET`, `UI/Icons`).
 - Ensuite : ligne suivante de `docs/a-ameliorer.md` (**mode Auto payant**). Une ligne par session.
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 7 pass, 3 produits, 10 badges, miniatures et description anglaises.
