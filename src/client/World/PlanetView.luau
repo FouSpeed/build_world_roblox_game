@@ -274,7 +274,7 @@ function PlanetView.new(
 					object.model:Destroy()
 				end
 				local up = CubeSphere.center(tree.tile, n)
-				local base = frame(up)
+				local base = frame(up) * Models.facing(kind, tree.tile)
 				local built = Models.tree(base, kind, tree.kind, scale)
 				local parts = {}
 				for _, child in built:GetDescendants() do

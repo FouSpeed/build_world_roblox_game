@@ -114,7 +114,7 @@ local function drawTree(
 	local up = lean * CubeSphere.center(tree.tile, kind.TilesPerEdge)
 	local right = SphereMath.tangentUnit(up:Cross(Vector3.new(0.31, 0.57, 0.76)), up)
 	local base = CFrame.fromMatrix(center + up * kind.Radius, right, up)
-	Models.distantTree(parent, base, kind, tree.kind, scale)
+	Models.distantTree(parent, base * Models.facing(kind, tree.tile), kind, tree.kind, scale)
 end
 
 -- Un socle : colonne bleu nuit, dessus violet et anneau lumineux. Vide, il montre un halo
