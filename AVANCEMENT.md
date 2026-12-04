@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (accueil aéré validé)
+Dernière mise à jour : 4 décembre 2026 (décor des comètes validé)
 
 ## Où on en est
 
@@ -8,12 +8,13 @@ Dernière mise à jour : 4 décembre 2026 (accueil aéré validé)
   réussis (04/12).
 - **À republier** (04/12) : retour sur l'île au milieu, écran des œufs, tutoriel de la poussière,
   gain hors ligne, **Sommaire**, **Index**, **Voyage**, **compteurs**, **arbre des compétences**,
-  **mode Auto payant**, **île des records**, **accueil aéré**.
+  **mode Auto payant**, **île des records**, **accueil aéré**,
+  **décor des comètes**.
 - Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire). `main` pas sur GitHub.
 
 ## Prochaine étape
 
-- **Utilisateur** : juger le décor de la **pluie de comètes** (branche `feature/ambiance-pluie-cometes`).
+- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **ciel plus vivant**. Une ligne par session.
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 8 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
@@ -33,7 +34,7 @@ Dernière mise à jour : 4 décembre 2026 (accueil aéré validé)
 
 ## Décisions récentes
 
-- 04/12 : **décor de la pluie de comètes** (`World/CometSky`, à valider en jeu) : nuit violette-rose et
+- 04/12 : **décor de la pluie de comètes** (`World/CometSky`, validé) : nuit violette-rose et
   aurore dès l'annonce, étoiles filantes et lueurs pendant la pluie, sur l'île et les planètes.
 - 04/12 : **accueil aéré** : même taille d'île ; en se tournant vers les socles, œufs à gauche,
   graines à droite (simple au bord, rare près de l'allée), graine du vide au bout ; allées de sable
