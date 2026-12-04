@@ -15,6 +15,7 @@ local Unlocks = require(Shared.Game.Unlocks)
 local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.Parent.ClientState)
+local GraphicsQuality = require(script.Parent.Parent.GraphicsQuality)
 local BonusBar = require(script.Parent.BonusBar)
 local Kit = require(script.Parent.Kit)
 local Icons = require(script.Parent.Icons)
@@ -97,68 +98,75 @@ function Hud.new(bonus: BonusBar.BonusBar, menus: Menus): Hud
 	local gui = Kit.screen("Hud", 1)
 	local root = Kit.root(gui)
 
-	-- Ressources, en haut à gauche
-	local resources = Kit.frame(root, UDim2.fromOffset(190, 156), UDim2.fromOffset(10, 8))
-	local function resourceRow(index: number, color: Color3, nameKey: string, icon: string): TextLabel
-		local y = 10 + (index - 1) * 48
+	-- Ressources, en haut à gauche : une icône et un chiffre par ligne, plus gros sur ordinateur.
+	local big = GraphicsQuality.device() == "computer"
+	local panelWidth = if big then 220 else 190
+	local rowHeight = if big then 50 else 40
+	local iconSize = if big then 44 else 36
+	local valueSize = if big then 36 else 26
+	local resources = Kit.frame(root, UDim2.fromOffset(panelWidth, 0), UDim2.fromOffset(10, 8))
+	local function resourceRow(index: number, color: Color3, icon: string): TextLabel
+		local middle = 6 + (index - 0.5) * rowHeight
 		local dot: GuiObject
 		local image = Icons.image(icon)
 		if image then
 			-- L'icône blanche, teinte de la couleur de la ressource.
 			local picture = Instance.new("ImageLabel")
-			picture.Size = UDim2.fromOffset(36, 36)
-			picture.Position = UDim2.fromOffset(7, y + 3)
+			picture.Size = UDim2.fromOffset(iconSize, iconSize)
 			picture.BackgroundTransparency = 1
 			picture.Image = image
 			picture.ImageColor3 = color
-			picture.Parent = resources
 			dot = picture
 		else
 			-- En attendant l'image : un rond, un carré ou un losange de couleur.
+			local side = math.floor(iconSize * (if index == 4 then 0.6 else 0.72))
 			local shape = Instance.new("Frame")
-			shape.Size = UDim2.fromOffset(26, 26)
-			shape.Position = UDim2.fromOffset(12, y + 8)
+			shape.Size = UDim2.fromOffset(side, side)
 			shape.BackgroundColor3 = color
 			shape.BorderSizePixel = 0
-			shape.Parent = resources
-			Kit.corner(shape, if index >= 3 then 5 else 13)
-			if index == 4 then
-				shape.Size = UDim2.fromOffset(21, 21)
-				shape.Position = UDim2.fromOffset(15, y + 10)
-				shape.Rotation = 45
-			end
+			shape.Rotation = if index == 4 then 45 else 0
+			Kit.corner(shape, if index >= 3 then 5 else side // 2)
 			dot = shape
 		end
-		local name = Kit.label(resources, UDim2.fromOffset(130, 17), UDim2.fromOffset(48, y), 16)
-		name.TextXAlignment = Enum.TextXAlignment.Left
-		name.TextColor3 = Kit.Colors.Soft
-		name.Text = Locale.text(nameKey)
-		local value = Kit.label(resources, UDim2.fromOffset(130, 28), UDim2.fromOffset(48, y + 15), 26)
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Position = UDim2.fromOffset(7 + iconSize / 2, middle)
+		dot.Parent = resources
+		local left = iconSize + 15
+		local value = Kit.label(
+			resources,
+			UDim2.fromOffset(panelWidth - left - 6, valueSize + 4),
+			UDim2.fromOffset(left, middle),
+			valueSize
+		)
+		value.AnchorPoint = Vector2.new(0, 0.5)
 		value.TextXAlignment = Enum.TextXAlignment.Left
-		for _, part in { dot, name, value } :: { GuiObject } do
+		value.TextScaled = true -- « 1,2 M / 1,5 M » rétrécit au lieu de déborder
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = valueSize
+		limit.Parent = value
+		for _, part in { dot, value } :: { GuiObject } do
 			part:SetAttribute("Row", index)
 		end
 		return value
 	end
-	local coins = resourceRow(1, Kit.Colors.Coins, "hud.coins", "coins")
-	local leaves = resourceRow(2, Kit.Colors.Leaves, "hud.leaves", "leaves")
-	local blocks = resourceRow(3, Kit.Colors.Blocks, "hud.blocks", "blocks")
+	local coins = resourceRow(1, Kit.Colors.Coins, "coins")
+	local leaves = resourceRow(2, Kit.Colors.Leaves, "leaves")
+	local blocks = resourceRow(3, Kit.Colors.Blocks, "blocks")
 	-- La Poussière d'étoile : une quatrième ligne, dès qu'on en a gagné.
-	local stardust = resourceRow(4, Kit.Colors.Stardust, "hud.stardust", "stardust")
+	local stardust = resourceRow(4, Kit.Colors.Stardust, "stardust")
 	local stardustShown = false
 
 	-- Sous les ressources, une grille de boutons ronds (3 puis 2), aussi large que le panneau :
 	-- boutique, mode Auto, cadeau du jour, carnet et statistiques. Un bouton caché ne laisse pas
 	-- de trou ; un bouton bat tant que quelque chose y attend le joueur.
 	local quick = Instance.new("Frame")
-	quick.Size = UDim2.fromOffset(190, QUICK_HEIGHT)
-	quick.Position = UDim2.fromOffset(10, 172)
+	quick.Size = UDim2.fromOffset(panelWidth, QUICK_HEIGHT) -- placée par placeStardust
 	quick.BackgroundTransparency = 1
 	quick.ZIndex = 5 -- la bulle « Voyage » passe devant le reste
 	quick.Parent = root
 	local quickLayout = Instance.new("UIGridLayout")
 	quickLayout.CellSize = UDim2.fromOffset(ROUND_SIZE, ROUND_SIZE)
-	quickLayout.CellPadding = UDim2.fromOffset((190 - ROUND_SIZE * 3) / 2, ROW_GAP)
+	quickLayout.CellPadding = UDim2.fromOffset((panelWidth - ROUND_SIZE * 3) / 2, ROW_GAP)
 	quickLayout.FillDirectionMaxCells = 3
 	quickLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	quickLayout.Parent = quick
@@ -186,7 +194,7 @@ function Hud.new(bonus: BonusBar.BonusBar, menus: Menus): Hud
 	bonus:add("goldRain", 3, "goldRain", Color3.fromRGB(255, 205, 50))
 
 	-- Sous les boutons, la créature recherchée.
-	local wantedPanel = Kit.frame(root, UDim2.fromOffset(190, 36), UDim2.fromOffset(10, 172 + QUICK_HEIGHT))
+	local wantedPanel = Kit.frame(root, UDim2.fromOffset(panelWidth, 36), UDim2.new())
 	wantedPanel.BackgroundColor3 = Color3.fromRGB(60, 120, 70)
 	wantedPanel.Visible = false
 	local wantedText = Kit.label(wantedPanel, UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), 20)
@@ -194,16 +202,16 @@ function Hud.new(bonus: BonusBar.BonusBar, menus: Menus): Hud
 	local wantedLimit = Instance.new("UITextSizeConstraint")
 	wantedLimit.MaxTextSize = 20
 	wantedLimit.Parent = wantedText
-	local wantedTop = 172 + QUICK_HEIGHT
+	local wantedTop = 0
 	local function placeWanted()
 		wantedPanel.Position = UDim2.fromOffset(10, wantedTop)
 	end
 	local function placeStardust(shown: boolean)
 		stardustShown = shown
-		local extra = if shown then 48 else 0
-		resources.Size = UDim2.fromOffset(190, 156 + extra)
-		quick.Position = UDim2.fromOffset(10, 172 + extra)
-		wantedTop = 172 + QUICK_HEIGHT + extra
+		local height = 12 + (if shown then 4 else 3) * rowHeight
+		resources.Size = UDim2.fromOffset(panelWidth, height)
+		quick.Position = UDim2.fromOffset(10, height + 16)
+		wantedTop = height + 16 + QUICK_HEIGHT
 		placeWanted()
 		for _, child in resources:GetChildren() do
 			if child:GetAttribute("Row") == 4 then
@@ -327,7 +335,7 @@ function Hud.new(bonus: BonusBar.BonusBar, menus: Menus): Hud
 	local settings = sideButton(7, "settings", "settings", Kit.Colors.PanelLight, menus.settings)
 	settings.button.Parent = root
 	settings.button.Size = UDim2.fromOffset(SETTINGS_SIZE, SETTINGS_SIZE)
-	settings.button.Position = UDim2.fromOffset(206, 8)
+	settings.button.Position = UDim2.fromOffset(panelWidth + 16, 8)
 	settings.icon.TextSize = 24
 	settings.name.Visible = false
 
