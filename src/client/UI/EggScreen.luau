@@ -33,6 +33,8 @@ export type EggScreen = {
 	play: (self: EggScreen, opening: Opening) -> (),
 	-- Vrai tant que l'œuf n'est pas cassé : pas d'autre ouverture.
 	busy: (self: EggScreen) -> boolean,
+	-- Vrai tant que l'écran couvre le jeu.
+	shown: (self: EggScreen) -> boolean,
 	close: (self: EggScreen) -> (),
 }
 
@@ -299,6 +301,9 @@ function EggScreen.new(): EggScreen
 		play = play,
 		busy = function(_): boolean
 			return breaking
+		end,
+		shown = function(_): boolean
+			return current ~= nil
 		end,
 		close = function(_)
 			if current then

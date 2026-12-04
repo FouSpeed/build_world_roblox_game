@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (tutoriel de la poussière d'étoile)
+Dernière mise à jour : 4 décembre 2026 (gain hors ligne)
 
 ## Où on en est
 
@@ -10,6 +10,7 @@ Dernière mise à jour : 4 décembre 2026 (tutoriel de la poussière d'étoile)
 - 04/12 (`feature/ouverture-oeufs`) : écran d'ouverture des œufs, **validé** ; à republier.
 - 04/12 (`feature/tuto-poussiere`) : carte et flèche de la poussière d'étoile, **validées** ; à
   republier.
+- 04/12 (`feature/gain-hors-ligne`) : carte et lune du gain hors ligne, **à essayer** par toi.
 - Jeu enregistré sur Roblox (privé, nom déjà « Build a Planet », classé 13+ faute de questionnaire).
 
 ## Prochaine étape : préparer la publication (le jeu reste privé)
@@ -54,6 +55,9 @@ Dernière mise à jour : 4 décembre 2026 (tutoriel de la poussière d'étoile)
 
 ## Décisions récentes
 
+- 04/12 : **gain hors ligne** annoncé par une carte à schéma au premier animal, puis une pastille
+  lune en bas (clic : la carte) ; pas de pub du pass ; sauvegarde inchangée (les anciens joueurs
+  n'ont que la lune).
 - 04/12 : **tutoriel de la poussière d'étoile** en deux temps : carte avec schéma au premier
   décollage, puis flèche vers le marchand des planètes dès 90, jusqu'au premier achat (sans
   changer la sauvegarde ; les anciens joueurs n'ont que la flèche).

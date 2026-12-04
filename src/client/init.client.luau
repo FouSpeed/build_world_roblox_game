@@ -94,6 +94,7 @@ local StorePage = require(script.UI.Pages.StorePage)
 
 local MAX_FRAME_TIME = 0.1 -- au-delà, le jeu ralentit au lieu de faire un grand saut
 local INTERFACE_INTERVAL = 0.2
+local OFFLINE_CARD_DELAY = 1 -- le temps que l'écran de l'œuf s'ouvre
 local TREE_INTERVAL = 1 -- les niveaux des arbres changent lentement
 local PLACE_AHEAD = 8.5 -- distance devant le joueur où l'on pose un objet
 local REMOVE_REACH = 9 -- distance à laquelle on désigne l'arbre à enlever
@@ -293,8 +294,32 @@ local function autoWorld(floor: PlanetView.PlanetView, up: Vector3): Autopilot.W
 	}
 end
 
+-- Ce que rapporte une absence : au premier animal, puis par la pastille lune.
+local function offlineHelp(): Card.Content
+	local data = ClientState.data
+	return {
+		title = Locale.text("offline.help.title"),
+		name = Locale.text("offline.help.name"),
+		color = Color3.fromRGB(150, 190, 255),
+		schema = {
+			{ icon = "offline", color = Color3.fromRGB(150, 190, 255), text = Locale.text("offline.help.leave") },
+			{ icon = "animals", color = Color3.fromRGB(200, 140, 250), text = Locale.text("offline.help.work") },
+			{ icon = "coins", color = Kit.Colors.Coins, text = Locale.text("offline.help.back") },
+		},
+		body = Locale.text("offline.help.body", {
+			n = math.floor(Economy.offlineEfficiency(data) * 100 + 0.5),
+			h = Store.offlineSeconds(data) // 3600,
+		}),
+		tag = "offline",
+	}
+end
+
 local hud: Hud.Hud
 hud = Hud.new(bonusBar, {
+	offline = function()
+		card:close("offline")
+		card:show(offlineHelp())
+	end,
 	machines = function()
 		stopActions()
 		panels:openMachines()
@@ -1907,6 +1932,8 @@ local sinceInterface = INTERFACE_INTERVAL
 local sinceTrees = 0
 local announcedDone: number? = nil -- planète dont la fin a déjà été annoncée
 local announcedDaily: number? = nil -- jour dont le cadeau a déjà été annoncé par une carte
+local hadAnimals: boolean? = nil -- à la première image : un ancien joueur n'a pas la carte
+local offlineCardAt: number? = nil -- carte du gain hors ligne en attente
 local shownRain = 0 -- secondes de pluie dorée affichées en haut (le serveur n'envoie que la fin)
 
 local function updateInterface()
@@ -1919,6 +1946,17 @@ local function updateInterface()
 	if rain ~= shownRain then
 		shownRain = rain
 		hud:refresh()
+	end
+	-- Au premier animal, la carte du gain hors ligne, une fois l'écran de l'œuf fermé.
+	local hasAnimals = Unlocks.animals(ClientState.data)
+	if hadAnimals == false and hasAnimals then
+		hud:refresh() -- la pastille lune
+		offlineCardAt = os.clock() + OFFLINE_CARD_DELAY
+	end
+	hadAnimals = hasAnimals
+	if offlineCardAt and os.clock() >= offlineCardAt and not eggScreen:shown() then
+		offlineCardAt = nil
+		card:queue(offlineHelp())
 	end
 	-- Sur une planète terminée : ni tutoriel, ni machines, ni renaissance.
 	local visiting = ClientState.visit ~= nil
