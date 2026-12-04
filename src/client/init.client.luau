@@ -1368,6 +1368,16 @@ ClientState.connect({
 		-- Prêt : le serveur dit où en est la pluie de comètes (une seule fois).
 		if not cometsAsked then
 			cometsAsked = true
+			-- Pour l'écran de chargement (ReplicatedFirst) : la partie est affichée. Sans choix
+			-- gardé pour ce type d'appareil, il demande la qualité.
+			local device = GraphicsQuality.device()
+			if ClientState.data.quality[device] == nil then
+				localPlayer:SetAttribute("AskQuality", device)
+				localPlayer:GetAttributeChangedSignal("QualityChoice"):Once(function()
+					GraphicsQuality.set(localPlayer:GetAttribute("QualityChoice") :: string)
+				end)
+			end
+			localPlayer:SetAttribute("ClientReady", true)
 			ClientState.send("joined")
 		end
 	end,

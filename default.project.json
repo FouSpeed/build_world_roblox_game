@@ -7,6 +7,11 @@
         "StreamingEnabled": false
       }
     },
+    "ReplicatedFirst": {
+      "First": {
+        "$path": "src/first"
+      }
+    },
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
