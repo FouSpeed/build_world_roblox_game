@@ -35,6 +35,7 @@ local PASS_CHIPS = {
 	{ key = "animals", icon = "animals", color = Color3.fromRGB(200, 140, 250) },
 	{ key = "bigCreatures", icon = "bigCreatures", color = Color3.fromRGB(120, 215, 130) },
 	{ key = "pickup", icon = "pickup", color = Color3.fromRGB(255, 160, 60) },
+	{ key = "auto", icon = "auto", color = Color3.fromRGB(90, 210, 150) },
 }
 
 -- La lune du gain hors ligne : une seule pastille, avec ou sans le pass.

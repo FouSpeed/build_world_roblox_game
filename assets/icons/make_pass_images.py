@@ -1,4 +1,4 @@
-"""Fabrique les images des 7 pass et des 3 produits pour create.roblox.com (PNG 512 x 512).
+"""Fabrique les images des 8 pass et des 3 produits pour create.roblox.com (PNG 512 x 512).
 
 Roblox affiche ces images rognées en rond : tout tient dans le cercle. Chaque image : un disque
 de la couleur du pass (celle de la barre des bonus), l'icône du jeu en blanc, et parfois une
@@ -31,6 +31,7 @@ PASSES = {
     "offline": ("bedtime", (150, 190, 255), "12 h"),
     "seedMax": ("spa", (60, 200, 190), "MAX"),
     "autoEggs": ("egg", (250, 130, 180), "AUTO"),
+    "auto": ("smart_toy", (90, 210, 150), "AUTO"),
     # Les 3 produits développeur, dans le même dossier (déjà autorisé pour les envois de Studio).
     "boost": ("bolt", (255, 100, 80), "×2"),
     "goldRain": ("water_drop", (255, 190, 40), "3 min"),

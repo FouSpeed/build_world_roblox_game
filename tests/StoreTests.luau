@@ -82,7 +82,7 @@ local function visitSpot(sim: PlanetSim.Sim): (number, Vector3)
 	error("aucune tuile libre")
 end
 
-suite:test("configuration : dix articles aux prix prévus, chances de la graine du vide à 100 %", function()
+suite:test("configuration : onze articles aux prix prévus, chances de la graine du vide à 100 %", function()
 	local prices = {
 		coins = 199,
 		animals = 149,
@@ -91,12 +91,13 @@ suite:test("configuration : dix articles aux prix prévus, chances de la graine 
 		offline = 99,
 		seedMax = 99,
 		autoEggs = 99,
+		auto = 149,
 		boost = 49,
 		goldRain = 99,
 		voidSeed = 79,
 	}
 	local products = { boost = true, goldRain = true, voidSeed = true }
-	check(#StoreConfig.Items == 10, "dix articles")
+	check(#StoreConfig.Items == 11, "onze articles")
 	for _, item in StoreConfig.Items do
 		check((prices :: any)[item.Key] == item.Price, `prix de {item.Key}`)
 		check(item.Pass == not (products :: any)[item.Key], `{item.Key} : pass ou produit`)
@@ -347,7 +348,7 @@ suite:test("joueur concerné : plus de graine du vide à vendre ni à planter, r
 	check(Store.canBuy(data, false, "voidSeed"), "en vente pour les autres")
 	check(not Store.canBuy(data, true, "goldRain"), "pluie dorée retirée aussi")
 	check(Store.canBuy(data, false, "goldRain"), "pluie dorée en vente pour les autres")
-	for _, key in { "coins", "animals", "bigCreatures", "pickup", "offline", "boost" } do
+	for _, key in { "coins", "animals", "bigCreatures", "pickup", "offline", "auto", "boost" } do
 		check(Store.canBuy(data, true, key), `{key} reste en vente`)
 	end
 	for _, key in { "seedMax", "autoEggs" } do

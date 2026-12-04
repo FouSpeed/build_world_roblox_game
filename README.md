@@ -74,6 +74,7 @@ changer.
 | Hors ligne 12 heures | Pass | `offline` | 99 |
 | Graines au max (bouton Max des graines) | Pass | `seedMax` | 99 |
 | Œufs automatiques (bouton Auto des œufs) | Pass | `autoEggs` | 99 |
+| Mode Auto complet (blocs, feuilles, tout ; les créatures restent gratuites) | Pass | `auto` | 149 |
 | Production ×2, 30 minutes | Produit développeur | `boost` | 49 |
 | Pluie dorée pour tout le serveur | Produit développeur | `goldRain` | 99 |
 | Graine du vide | Produit développeur | `voidSeed` | 79 |

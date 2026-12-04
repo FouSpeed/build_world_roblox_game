@@ -1,22 +1,22 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (arbre des compétences validé)
+Dernière mise à jour : 4 décembre 2026 (mode Auto payant validé)
 
 ## Où on en est
 
-- Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9. 251 tests
+- Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9. 252 tests
   réussis (04/12).
 - **À republier** (04/12) : retour sur l'île au milieu, écran des œufs, tutoriel de la poussière
   d'étoile, annonce du gain hors ligne, **Sommaire**,
-  **Index**, **bouton Voyage**, **compteurs agrandis**, **arbre des compétences**.
+  **Index**, **bouton Voyage**, **compteurs agrandis**, **arbre des compétences**, **mode Auto payant**.
 - Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire). `main` pas sur GitHub.
 
 ## Prochaine étape
 
-- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **mode Auto payant** (à préciser : la
-  chasse est-elle payante ? Que devient le pass `autoEggs` ?). Une ligne par session.
+- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **petite île du classement de la semaine**.
+  Une ligne par session.
 - Avant la publication (le jeu reste privé) :
-  - Sur roblox.com, faits : 7 pass, 3 produits, 10 badges, miniatures et description anglaises.
+  - Sur roblox.com, faits : 8 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
     envoi de la vidéo (`assets/video/out`, `docs/tournage-video.md`), traduction des badges.
   - Plus tard : questionnaire de maturité (objets aléatoires payants), passage en public.
@@ -36,6 +36,8 @@ Dernière mise à jour : 4 décembre 2026 (arbre des compétences validé)
 
 ## Décisions récentes
 
+- 04/12 : **mode Auto payant** : favori + 👍 = créatures seulement ; pass `auto` (149 R$) = blocs,
+  feuilles, tout ; `autoEggs` reste un pass à part. Le pass Auto n'a pas de hasard (n° 2111436819).
 - 04/12 : **arbre des compétences** : vrai arbre en bois (racine = niveau et points) ; Mains
   vertes, Composteurs, Poseurs ouverts, 2 niveaux de Mains vertes ouvrent Places d'arbres et Grand
   sac ; toucher = fiche avec « +1 » et « Max » ; « Tout répartir » gardé ; dessins autocollants
@@ -53,4 +55,4 @@ Dernière mise à jour : 4 décembre 2026 (arbre des compétences validé)
 - 03/12 : pass et produits créés, miniatures, vidéo ; téléphone laissé à l'émulateur ; chantier 8
   (enfants) abandonné.
 - 04/12 : badges, boutique en ligne vérifiée, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage, compteurs,
-  arbre des compétences.
+  arbre des compétences, mode Auto payant.
