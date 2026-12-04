@@ -23,21 +23,24 @@ local WorldConfig = {
 		PlanetMerchantPosition = Vector3.new(26, 0, 0),
 		-- L'autel du rebirth, en face du marchand des planètes.
 		AltarPosition = Vector3.new(-26, 0, 0),
-		-- Les structures des œufs et des graines (phase 7), en arc devant l'arrivée, de gauche à
-		-- droite vues du centre : les quatre œufs, la graine du vide, les quatre graines.
+		-- Les structures des œufs et des graines (phase 7), derrière l'arrivée, en deux quartiers :
+		-- quand on se tourne vers eux, les œufs à gauche (X > 0), les graines à droite, une allée
+		-- libre au milieu et la graine du vide au bout. De chaque côté, du plus simple (près du
+		-- bord) au plus rare (près de l'allée).
+		-- `Angle` : en degrés depuis +Z, vu du centre de l'île.
 		Stands = {
-			{ Kind = "egg", Tier = "simple" },
-			{ Kind = "egg", Tier = "golden" },
-			{ Kind = "egg", Tier = "crystal" },
-			{ Kind = "egg", Tier = "stellar" },
-			{ Kind = "void", Tier = "void" },
-			{ Kind = "seed", Tier = "simple" },
-			{ Kind = "seed", Tier = "golden" },
-			{ Kind = "seed", Tier = "crystal" },
-			{ Kind = "seed", Tier = "stellar" },
+			{ Kind = "egg", Tier = "simple", Angle = 76, Radius = 46 },
+			{ Kind = "egg", Tier = "golden", Angle = 57, Radius = 46 },
+			{ Kind = "egg", Tier = "crystal", Angle = 38, Radius = 46 },
+			{ Kind = "egg", Tier = "stellar", Angle = 19, Radius = 46 },
+			{ Kind = "void", Tier = "void", Angle = 0, Radius = 56 },
+			{ Kind = "seed", Tier = "simple", Angle = -76, Radius = 46 },
+			{ Kind = "seed", Tier = "golden", Angle = -57, Radius = 46 },
+			{ Kind = "seed", Tier = "crystal", Angle = -38, Radius = 46 },
+			{ Kind = "seed", Tier = "stellar", Angle = -19, Radius = 46 },
 		},
-		StandRadius = 42,
-		StandSpread = math.rad(15),
+		-- L'allée de sable qui passe devant les socles.
+		StandPathRadius = 39,
 		PortalRing = 62,
 		WallHeight = 30,
 		-- Portail de l'observatoire, près du marchand des planètes et à l'écart des arrivées.
@@ -89,9 +92,9 @@ end
 
 -- Une structure d'œuf ou de graine, au sol, tournée vers le centre de l'île.
 function WorldConfig.standCFrame(index: number): CFrame
-	local island = WorldConfig.Island
-	local angle = (index - (#island.Stands + 1) / 2) * island.StandSpread
-	local position = Vector3.new(math.sin(angle), 0, math.cos(angle)) * island.StandRadius
+	local stand = WorldConfig.Island.Stands[index]
+	local angle = math.rad(stand.Angle)
+	local position = Vector3.new(math.sin(angle), 0, math.cos(angle)) * stand.Radius
 	return CFrame.lookAt(position, Vector3.zero)
 end
 

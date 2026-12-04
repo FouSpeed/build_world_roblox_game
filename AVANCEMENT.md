@@ -1,20 +1,19 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (île des records validée)
+Dernière mise à jour : 4 décembre 2026 (accueil aéré validé)
 
 ## Où on en est
 
 - Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9. 253 tests
   réussis (04/12).
-- **À republier** (04/12) : retour sur l'île au milieu, écran des œufs, tutoriel de la poussière
-  d'étoile, annonce du gain hors ligne, **Sommaire**,
-  **Index**, **bouton Voyage**, **compteurs agrandis**, **arbre des compétences**, **mode Auto payant**,
-  **île des records**.
+- **À republier** (04/12) : retour sur l'île au milieu, écran des œufs, tutoriel de la poussière,
+  gain hors ligne, **Sommaire**, **Index**, **Voyage**, **compteurs**, **arbre des compétences**,
+  **mode Auto payant**, **île des records**, **accueil aéré**.
 - Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire). `main` pas sur GitHub.
 
 ## Prochaine étape
 
-- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **accueil plus aéré**. Une ligne par session.
+- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **pluie de comètes** (décor propre). Une ligne par session.
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 8 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
@@ -31,11 +30,13 @@ Dernière mise à jour : 4 décembre 2026 (île des records validée)
 - `TestStore`/`TestBuy` avec l'accès de Studio aux API : les achats vont dans la vraie sauvegarde.
 - Sons : seulement ProSoundEffects, APMOfficial ou les nôtres.
 - Prix des œufs fixes ; Terre en 10,4 min, planètes 9 et 10 à peine 2× plus rapides.
-- Fenêtres et pages gardent leurs emojis. Capture de Studio blanche en partie : vérifier la 3D par
-  les valeurs lues. 02/12 : Studio a fermé le jeu deux fois ; à surveiller.
+- Emojis dans les fenêtres. Captures de Studio parfois blanches. Studio a fermé 2 fois (02/12).
 
 ## Décisions récentes
 
+- 04/12 : **accueil aéré** : même taille d'île ; en se tournant vers les socles, œufs à gauche,
+  graines à droite (simple au bord, rare près de l'allée), graine du vide au bout ; allées de sable
+  depuis l'arrivée, sauf vers les portails.
 - 04/12 : **île des records** : au sud-ouest, pont en bois, ambiance podium de fête, 12 statues en fer
   à cheval face au pont, arche, lanternes, coupe dorée, arbres et rochers ; pièces Roblox simples.
 - 04/12 : **mode Auto payant** : favori + 👍 = créatures seulement ; pass `auto` (149 R$) = blocs,
@@ -47,13 +48,12 @@ Dernière mise à jour : 4 décembre 2026 (île des records validée)
 - 04/12 : compteurs sans noms (36, 26 au toucher) ; bouton **Voyage** à bulle (`UI/TravelBar`) ;
   **Index** en cases autocollants (`make_index.py`) ; **Sommaire** (`Game/Guide`) ; gain hors ligne
   et tutoriel de la poussière d'étoile ; ouverture des œufs à l'écran (`UI/EggScreen`).
-- 02/12 : pass `seedMax` et `autoEggs` (99 R$) ; panneau des œufs et des graines
-  (`World/StandPanel`) ; objets 3D (scripts Blender de `assets/models`, `MeshConfig`).
 
 ## Historique
 
-- 28/11-01/12 : phases 0 à 8, mode Auto. 02/12 : chantiers 1 à 7 et 9 (v14) ; GitHub.
+- 28/11-01/12 : phases 0 à 8, mode Auto. 02/12 : chantiers 1 à 7 et 9 (v14) ; GitHub ; pass
+  `seedMax` et `autoEggs`, panneau des œufs (`World/StandPanel`), objets 3D (`assets/models`).
 - 03/12 : pass et produits créés, miniatures, vidéo ; téléphone laissé à l'émulateur ; chantier 8
   (enfants) abandonné.
 - 04/12 : badges, boutique en ligne vérifiée, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage, compteurs,
-  arbre des compétences, mode Auto payant, île des records.
+  arbre des compétences, mode Auto payant, île des records, accueil aéré.
