@@ -48,6 +48,13 @@ function Skills.maxLevel(data: PlayerData.Data, key: string): number
 	return math.min(limit, skill.Cap or limit)
 end
 
+-- La case est-elle ouverte ? Une compétence déjà commencée le reste (anciennes parties).
+function Skills.unlocked(data: PlayerData.Data, key: string): boolean
+	local skill = assert(Skills.get(key), `Compétence inconnue : {key}`)
+	local needed = skill.Requires
+	return needed == nil or Skills.level(data, key) > 0 or Skills.level(data, needed.Skill) >= needed.Level
+end
+
 -- Un point par niveau gagné, moins les points déjà dépensés.
 function Skills.points(data: PlayerData.Data): number
 	local level = Skills.playerLevel(data.xp)

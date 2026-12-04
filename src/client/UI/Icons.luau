@@ -113,6 +113,30 @@ function Icons.destination(image: ImageLabel, text: TextLabel, place: string)
 	text.Visible = false
 end
 
+-- Les cinq compétences (assets/icons/make_skills.py) : une planche de cases de 128, dans cet
+-- ordre, envoyée le 04/12/2026. Vide, un emoji la remplace.
+local SKILL_SHEET = "rbxassetid://87318736201665"
+local SKILL_CELLS: { [string]: number } =
+	{ treeSlots = 0, greenHands = 1, bigBag = 2, fastComposters = 3, fastPlacers = 4 }
+local SKILL_EMOJI: { [string]: string } =
+	{ treeSlots = "🌳", greenHands = "🖐️", bigBag = "🎒", fastComposters = "♻️", fastPlacers = "🧱" }
+
+-- Montre le dessin de la compétence ; fermée, il devient une silhouette grise.
+function Icons.skill(image: ImageLabel, text: TextLabel, key: string, locked: boolean)
+	image.Visible = SKILL_SHEET ~= ""
+	text.Visible = SKILL_SHEET == ""
+	if SKILL_SHEET == "" then
+		text.Text = SKILL_EMOJI[key]
+		text.TextTransparency = if locked then 0.7 else 0
+		return
+	end
+	image.Image = SKILL_SHEET
+	image.ImageRectOffset = Vector2.new(SKILL_CELLS[key] * SHEET_CELL, 0)
+	image.ImageRectSize = Vector2.one * SHEET_CELL
+	image.ImageColor3 = if locked then Color3.new(0, 0, 0) else Color3.new(1, 1, 1)
+	image.ImageTransparency = if locked then 0.5 else 0
+end
+
 -- L'image de l'icône, ou nil si elle n'est pas encore envoyée.
 function Icons.image(name: string): string?
 	local id = Icons.ids[name]

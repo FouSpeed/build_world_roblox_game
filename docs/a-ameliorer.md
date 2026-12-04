@@ -19,7 +19,7 @@ fusionnée dans `main`.
 - [x] **Téléportation plus intuitive** : une icône de téléportation, qui ouvre le choix entre les
   3 destinations.
 - [x] **Agrandir certains éléments** : l'argent et les autres compteurs du même genre (liste à faire).
-- [ ] **Améliorations en arbre de compétences** (points de compétence) : une racine, puis des
+- [x] **Améliorations en arbre de compétences** (points de compétence) : une racine, puis des
   branches qui en partent.
 
 ## Œufs

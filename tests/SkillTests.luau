@@ -88,6 +88,28 @@ suite:test("un point dépensé l'est pour toujours, dans la limite du niveau max
 	return nil
 end)
 
+suite:test("deux niveaux de Mains vertes ouvrent les places d'arbres et le grand sac", function()
+	local sim = Helpers.newSim()
+	give(sim, 10)
+	for _, key in { "greenHands", "fastComposters", "fastPlacers" } do
+		check(Skills.unlocked(sim.data, key), `{key} fermée au départ`)
+	end
+	check(not sim:learn("bigBag") and not sim:learn("treeSlots"), "case fermée apprise")
+	check(sim:learnMax("bigBag") == 0, "Max sur une case fermée")
+	check(sim:learn("greenHands") and not Skills.unlocked(sim.data, "bigBag"), "ouverte trop tôt")
+	check(sim:learn("greenHands") and sim:learn("bigBag") and sim:learn("treeSlots"), "toujours fermée")
+	-- Une ancienne partie garde une compétence commencée avant les cadenas.
+	local old = Helpers.newSim()
+	old.data.skills.bigBag = 3
+	give(old, 4)
+	check(old:learn("bigBag") and not Skills.unlocked(old.data, "treeSlots"), "ancienne partie")
+	-- « Tout répartir » ouvre les cases en chemin.
+	local all = Helpers.newSim()
+	give(all, 20)
+	check(all:learnAll() == 20 and Skills.level(all.data, "bigBag") > 0, "Tout répartir n'ouvre rien")
+	return nil
+end)
+
 suite:test("« Max » et « Tout répartir » dépensent tous les points, sans dépasser les maximums", function()
 	local sim = Helpers.newSim()
 	check(sim:learnMax("greenHands") == 0 and sim:learnAll() == 0, "sans point")
@@ -141,6 +163,7 @@ end)
 suite:test("les places d'arbres vont de 15 à 20, puis 40 après quatre renaissances", function()
 	local sim = Helpers.newSim()
 	check(Economy.treeLimit(sim.data) == 15, "limite de départ")
+	learn(sim, "greenHands", 2) -- ouvre les places d'arbres
 	Helpers.fill(sim, 50) -- de la place pour quarante arbres espacés
 	sim.data.seeds.simple = 30
 	for _ = 2, 15 do

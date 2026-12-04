@@ -263,7 +263,7 @@ local function train(sim: PlanetSim.Sim)
 		local best: string? = nil
 		for _, key in SKILLS do
 			local level = Skills.level(sim.data, key)
-			if level < Skills.maxLevel(sim.data, key) and (not best or level < Skills.level(sim.data, best)) then
+			if Skills.unlocked(sim.data, key) and level < Skills.maxLevel(sim.data, key) and (not best or level < Skills.level(sim.data, best)) then
 				best = key
 			end
 		end

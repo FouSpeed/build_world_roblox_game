@@ -82,7 +82,7 @@ function Panels.new(actions: Actions): Panels
 	local shopTab = "machines"
 	local odds: ShopPage.Odds? = nil
 	local oddsOnly = false -- chances ouvertes depuis une structure : « Retour » ferme
-	local branch = "harvest"
+	local skill = "greenHands" -- la compétence dont la fiche est montrée
 	local pedestal = 1 -- planète du socle ouvert
 	local storeTab = "passes"
 	local bookTab = "animals"
@@ -102,9 +102,7 @@ function Panels.new(actions: Actions): Panels
 	end
 
 	window = Window.new(close, function(tab)
-		if opened == "skills" then
-			branch = tab
-		elseif opened == "store" then
+		if opened == "store" then
 			storeTab = tab
 		elseif opened == "book" then
 			bookTab = tab
@@ -157,7 +155,10 @@ function Panels.new(actions: Actions): Panels
 		elseif opened == "animals" then
 			page = AnimalPage.page()
 		elseif opened == "skills" then
-			page = SkillPage.page(branch)
+			page = SkillPage.page(skill, function(key: string)
+				skill = key
+				show()
+			end)
 		elseif opened == "settings" then
 			page = SettingsPage.page()
 		elseif opened == "stats" then
