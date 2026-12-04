@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (compteurs validés)
+Dernière mise à jour : 4 décembre 2026 (arbre des compétences à valider)
 
 ## Où on en est
 
@@ -13,8 +13,10 @@ Dernière mise à jour : 4 décembre 2026 (compteurs validés)
 
 ## Prochaine étape
 
-- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **améliorations en arbre de
-  compétences** (une racine, puis des branches). Une ligne par session.
+- **Arbre des compétences** (branche `feature/arbre-competences`, 251 tests réussis) : à essayer
+  par l'utilisateur, puis fusion. Reste à envoyer sur Roblox `assets/icons/skills/sheet.png`
+  (accord demandé), numéro à mettre dans `SKILL_SHEET` (`UI/Icons`) ; des emojis en attendant.
+- Ensuite : ligne suivante de `docs/a-ameliorer.md` (**mode Auto payant**). Une ligne par session.
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 7 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
@@ -36,6 +38,10 @@ Dernière mise à jour : 4 décembre 2026 (compteurs validés)
 
 ## Décisions récentes
 
+- 04/12 : **arbre des compétences** : vrai arbre en bois (racine = niveau et points) ; Mains
+  vertes, Composteurs, Poseurs ouverts, 2 niveaux de Mains vertes ouvrent Places d'arbres et Grand
+  sac ; toucher = fiche avec « +1 » et « Max » ; « Tout répartir » gardé ; dessins autocollants
+  (`assets/icons/make_skills.py`). Points déjà dépensés conservés, sauvegarde inchangée.
 - 04/12 : **compteurs** (validés) : en haut à gauche sans noms, 36 sur ordinateur (26 au toucher).
 - 04/12 : **Voyage** : 6e bouton rond (spirale) qui ouvre une bulle à côté avec les 3 destinations
   en autocollants (`assets/icons/make_travel.py`, `UI/TravelBar`) ; remplace le panneau « Aller à ».

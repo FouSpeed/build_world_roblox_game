@@ -603,6 +603,9 @@ function PlanetSim.learn(self: Sim, key: string): boolean
 	if not Skills.get(key) or Skills.points(data) < 1 or Skills.level(data, key) >= Skills.maxLevel(data, key) then
 		return false
 	end
+	if not Skills.unlocked(data, key) then
+		return false
+	end
 	data.skills[key] = Skills.level(data, key) + 1
 	SimCore.emit(self, { type = "inventory" })
 	return true
@@ -611,7 +614,7 @@ end
 -- « Max » : tous les points disponibles dans une compétence, jusqu'à son maximum.
 function PlanetSim.learnMax(self: Sim, key: string): number
 	local data = self.data
-	if not Skills.get(key) then
+	if not Skills.get(key) or not Skills.unlocked(data, key) then
 		return 0
 	end
 	local room = Skills.maxLevel(data, key) - Skills.level(data, key)
@@ -623,7 +626,7 @@ function PlanetSim.learnMax(self: Sim, key: string): number
 	return spent
 end
 
--- « Tout répartir » : un point à tour de rôle dans chaque compétence pas encore au maximum,
+-- « Tout répartir » : un point à tour de rôle dans chaque compétence ouverte et pas au maximum,
 -- jusqu'à ce qu'il n'y ait plus de points (ou plus de place).
 function PlanetSim.learnAll(self: Sim): number
 	local data = self.data
@@ -634,7 +637,7 @@ function PlanetSim.learnAll(self: Sim): number
 			if Skills.points(data) < 1 then
 				break
 			end
-			if Skills.level(data, skill.Key) < Skills.maxLevel(data, skill.Key) then
+			if Skills.unlocked(data, skill.Key) and Skills.level(data, skill.Key) < Skills.maxLevel(data, skill.Key) then
 				data.skills[skill.Key] = Skills.level(data, skill.Key) + 1
 				spent += 1
 				placed = true

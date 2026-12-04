@@ -19,6 +19,7 @@ export type Tile = {
 	border: Color3,
 }
 
+local WIDTH, HEIGHT = 580, 430
 local TILE_COLUMNS = 3
 local TILE_SIZE = Vector2.new(175, 184)
 local TILE_GAP = 8
@@ -36,7 +37,11 @@ export type Row = {
 	text: string?, -- un paragraphe à la hauteur qu'il lui faut (le titre est ignoré)
 	schema: { Card.Step }?, -- trois images reliées par des flèches (le titre est ignoré)
 	tiles: { Tile }?, -- une grille de cases (le titre est ignoré)
+	custom: Custom?, -- un dessin libre (le titre est ignoré)
 }
+
+-- `state` : tout ce que le dessin montre ; il n'est refait que si ce texte change.
+export type Custom = { height: number, state: string, draw: (frame: Frame) -> () }
 
 export type Tab = { key: string, text: string }
 
@@ -45,6 +50,7 @@ export type Page = {
 	tabs: { Tab }?,
 	tab: string?,
 	rows: { Row },
+	height: number?, -- fenêtre plus haute que d'habitude
 }
 
 export type Window = {
@@ -60,7 +66,7 @@ function Window.new(closed: () -> (), selectTab: (key: string) -> ()): Window
 	local gui = Kit.screen("Panels", 3)
 	local root = Kit.root(gui)
 
-	local window = Kit.frame(root, UDim2.fromOffset(580, 430), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+	local window = Kit.frame(root, UDim2.fromOffset(WIDTH, HEIGHT), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
 	window.BackgroundTransparency = 0.02
 	window.Active = true
 	window.Visible = false
@@ -118,6 +124,9 @@ function Window.new(closed: () -> (), selectTab: (key: string) -> ()): Window
 		end
 		for _, row in page.rows do
 			table.insert(parts, `{row.key or ""}~{row.title}~{row.detail or "-"}~{row.value or "-"}~{row.text or "-"}`)
+			if row.custom then
+				table.insert(parts, row.custom.state)
+			end
 			for _, tile in row.tiles or {} do
 				table.insert(parts, `{tile.cell}{tile.title}{tile.detail}{tile.hidden}`)
 			end
@@ -239,6 +248,16 @@ function Window.new(closed: () -> (), selectTab: (key: string) -> ()): Window
 	end
 
 	local function addRow(index: number, row: Row)
+		local custom = row.custom
+		if custom then
+			local frame = Instance.new("Frame")
+			frame.Size = UDim2.new(1, -12, 0, custom.height)
+			frame.BackgroundTransparency = 1
+			frame.LayoutOrder = index
+			frame.Parent = list
+			custom.draw(frame)
+			return
+		end
 		if row.tiles then
 			addTiles(index, row.tiles)
 			return
@@ -324,6 +343,7 @@ function Window.new(closed: () -> (), selectTab: (key: string) -> ()): Window
 				return
 			end
 			signature = wanted
+			window.Size = UDim2.fromOffset(WIDTH, page.height or HEIGHT)
 			title.Text = page.title
 			addTabs(page)
 			clear(list)
@@ -334,6 +354,7 @@ function Window.new(closed: () -> (), selectTab: (key: string) -> ()): Window
 
 		confirm = function(_, heading: string, text: string, accept: string, refuse: string, run: () -> ())
 			signature = ""
+			window.Size = UDim2.fromOffset(WIDTH, HEIGHT)
 			window.Visible = true
 			title.Text = heading
 			tabBar.Visible = false

@@ -145,7 +145,7 @@ Des pass et des boosts payants font gagner des pièces plus vite. Applique donc 
 - **Pas de réinitialisation** : un point dépensé l'est définitivement, et la renaissance conserve tout l'arbre.
 - Chaque compétence est limitée au **niveau 5** au départ ; **chaque renaissance ajoute 5 niveaux** à ce maximum.
 - **Places d'arbres** (branche Récolte) : chaque niveau ajoute une place, de 15 à 20 sans renaissance, puis jusqu'à **40** après quatre renaissances. Cette compétence s'arrête là.
-- Toutes les compétences sont disponibles dès le départ, et chaque niveau coûte **1 point**.
+- L'arbre part d'une racine : Mains vertes, Composteurs et Poseurs sont ouverts dès le départ ; **2 niveaux de Mains vertes** ouvrent Places d'arbres et Grand sac. Chaque niveau coûte **1 point**.
 
 | Branche | Compétence | Effet par niveau |
 |---|---|---|
