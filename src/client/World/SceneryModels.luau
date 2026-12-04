@@ -60,7 +60,7 @@ local draws: { [string]: Draw } = {
 	end,
 	-- Un gros diamant à moitié enfoncé, pointe en l'air.
 	diamond = function(parent, base, size, colors)
-		local spot = base * CFrame.new(0, 0.55 * size, 0) * CFrame.Angles(math.atan(math.sqrt(0.5)), 0, math.pi / 4)
+		local spot = base * CFrame.new(0, 0.55 * size, 0) * CFrame.Angles(-math.atan(math.sqrt(0.5)), 0, math.pi / 4)
 		Shapes.block(parent, Vector3.one * (1.05 * size), spot, colors.Leaf).Reflectance = 0.3
 	end,
 	pearlrock = function(parent, base, size, colors)
@@ -70,9 +70,10 @@ local draws: { [string]: Draw } = {
 	frozenpond = function(parent, base, size, colors)
 		local ice = Shapes.pillar(parent, 2.4 * size, 0.1, base, colors.DetailAlt :: Color3)
 		ice.Reflectance = 0.35
-		for turn = 0, 1 do
-			local crack = base * CFrame.new(0, 0.12, 0) * CFrame.Angles(0, turn * 1.9, 0)
-			Shapes.block(parent, Vector3.new(1.5 * size, 0.04, 0.08), crack, WHITE)
+		-- Deux reflets courts, de côté : en croix au milieu, on aurait lu un signe « X ».
+		for _, glint in { { x = -0.35, z = -0.25, length = 0.9 }, { x = 0.1, z = 0.3, length = 0.5 } } do
+			local spot = base * CFrame.new(glint.x * size, 0.12, glint.z * size) * CFrame.Angles(0, 0.7, 0)
+			Shapes.block(parent, Vector3.new(glint.length * size, 0.04, 0.12), spot, WHITE)
 		end
 	end,
 	toadstool = function(parent, base, size, colors)

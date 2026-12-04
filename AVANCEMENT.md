@@ -12,8 +12,8 @@ Dernière mise à jour : 4 décembre 2026 (planète 8 écrite, à tester)
 
 ## Prochaine étape
 
-- **Point 5** : planète 8 « Cristal » sur `feature/planete-cristal`, **à tester** (tests et partie pas
-  lancés), puis 9 « Nuages » et 10 « Jouets ». Dans Studio, `TestPlanet` choisit la planète d'arrivée.
+- **Point 5** : planète 8 « Cristal » sur `feature/planete-cristal`, **à tester par l'utilisateur**
+  (260 tests sur 260), puis 9 « Nuages » et 10 « Jouets ». Dans Studio, `TestPlanet` choisit la planète d'arrivée.
 - DA validée (04/12) : 3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des
   œufs : mêmes pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`). Éviter un sol
   qui rappelle une autre planète.

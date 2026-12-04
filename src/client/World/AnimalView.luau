@@ -86,9 +86,15 @@ local function dress(model: Model, species: string, theme: string?)
 	if theme == "crystal" then
 		-- Penchée vers l'avant, comme une corne de licorne.
 		local foot = top * CFrame.Angles(-0.35, 0, 0)
-		local body, tip = Shapes.crystal(model, foot, 0.24, 0.55, Color3.fromRGB(90, 225, 230))
-		body.Name, tip.Name = "Costume", "Costume"
-		body.Material, tip.Material = Enum.Material.Neon, Enum.Material.Neon
+		-- Deux tronçons de plus en plus fins puis la pointe : une corne, pas une bougie.
+		local color = Color3.fromRGB(90, 225, 230)
+		local lower = Shapes.block(model, Vector3.new(0.32, 0.3, 0.32), foot * CFrame.new(0, 0.15, 0), color)
+		local middle = Shapes.block(model, Vector3.new(0.22, 0.28, 0.22), foot * CFrame.new(0, 0.42, 0), color:Lerp(Color3.fromRGB(255, 164, 214), 0.5))
+		local upper, tip = Shapes.crystal(model, foot * CFrame.new(0, 0.54, 0), 0.13, 0.24, color)
+		for _, part in { lower, middle, upper, tip } do
+			part.Name = "Costume"
+			part.Material = Enum.Material.Neon
+		end
 		return
 	end
 	local cream = Color3.fromRGB(255, 244, 222)
