@@ -6,11 +6,8 @@ Dernière mise à jour : 4 décembre 2026 (gain hors ligne)
 
 - Phases 0 à 8, mode Auto, chantiers 1 à 7 et 9 (sons, interface, objets 3D, panneau des œufs),
   pass Max des graines et Auto des œufs : dans `main` (sauvegarde v14). 247 tests réussis (04/12).
-- 04/12 : retour sur l'île au milieu (planète, visite, observatoire), fusionné ; à republier.
-- 04/12 (`feature/ouverture-oeufs`) : écran d'ouverture des œufs, **validé** ; à republier.
-- 04/12 (`feature/tuto-poussiere`) : carte et flèche de la poussière d'étoile, **validées** ; à
-  republier.
-- 04/12 (`feature/gain-hors-ligne`) : carte et lune du gain hors ligne, **à essayer** par toi.
+- 04/12, validés et fusionnés, **à republier** : retour sur l'île au milieu, écran d'ouverture des
+  œufs, tutoriel de la poussière d'étoile, annonce du gain hors ligne.
 - Jeu enregistré sur Roblox (privé, nom déjà « Build a Planet », classé 13+ faute de questionnaire).
 
 ## Prochaine étape : préparer la publication (le jeu reste privé)
