@@ -827,8 +827,7 @@ local function describeTree(
 		level = level,
 		n = Locale.decimal(Economy.leafRate(tree.kind, level) * Economy.leafSpeed(data)),
 	})
-	return level, text .. "
-" .. Locale.text("tree.deposit", { n = math.floor(GameConfig.Tree.Kinds[tree.kind].DepositBonus * 100 + 0.5) })
+	return level, text .. "\n" .. Locale.text("tree.deposit", { n = math.floor(GameConfig.Tree.Kinds[tree.kind].DepositBonus * 100 + 0.5) })
 end
 
 local function treeInfo(tree: PlayerData.Tree): (number, string)
