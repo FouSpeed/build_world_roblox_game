@@ -246,6 +246,15 @@ function Economy.leafSpeed(data: PlayerData.Data): number
 	return Economy.speed(data) * Relics.factor(data, "leaves")
 end
 
+-- Part de vitesse de vidage du sac donnée par les arbres plantés sur la planète.
+function Economy.treeDepositBonus(trees: { PlayerData.Tree }): number
+	local total = 0
+	for _, tree in trees do
+		total += GameConfig.Tree.Kinds[tree.kind].DepositBonus
+	end
+	return math.min(total, GameConfig.Tree.MaxDepositBonus)
+end
+
 -- Poussière d'étoile produite chaque seconde par les arbres de la planète terminée `planet`.
 function Economy.resourceRate(
 	data: PlayerData.Data,

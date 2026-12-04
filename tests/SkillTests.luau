@@ -137,9 +137,9 @@ end)
 
 suite:test("« Composteurs rapides » vide aussi le sac plus vite", function()
 	local sim = Helpers.newSim()
-	check(close(PlanetSim.depositRate(sim.data), GameConfig.DepositPerSecond), "vitesse de départ")
+	check(close(PlanetSim.depositRate(sim.data), GameConfig.DepositPerSecond * (1 + GameConfig.Tree.Kinds.basic.DepositBonus)), "vitesse de départ")
 	learn(sim, "fastComposters", 4)
-	check(close(PlanetSim.depositRate(sim.data), GameConfig.DepositPerSecond * 2), "+25 % par niveau")
+	check(close(PlanetSim.depositRate(sim.data), GameConfig.DepositPerSecond * (1 + GameConfig.Tree.Kinds.basic.DepositBonus) * 2), "+25 % par niveau")
 	return nil
 end)
 

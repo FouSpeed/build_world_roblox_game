@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LootConfig = require(Shared.Config.LootConfig)
 local StoreConfig = require(Shared.Config.StoreConfig)
+local GameConfig = require(Shared.Config.GameConfig)
 local Economy = require(Shared.Game.Economy)
 local Loot = require(Shared.Game.Loot)
 local PlayerData = require(Shared.Game.PlayerData)
@@ -163,6 +164,7 @@ function TreePage.page(actions: Actions): Window.Page
 					level = level,
 					n = Locale.decimal(Economy.leafRate(tree.kind, level) * Economy.leafSpeed(data)),
 				})
+				detail ..= " · " .. Locale.text("tree.deposit", { n = math.floor(GameConfig.Tree.Kinds[tree.kind].DepositBonus * 100 + 0.5) })
 			end
 			table.insert(rows, {
 				key = tostring(tree.id),

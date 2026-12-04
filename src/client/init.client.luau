@@ -823,11 +823,12 @@ local function describeTree(
 				n = Locale.decimal(Economy.resourceRate(data, visit.planet, { tree }, clock) * 60),
 			})
 	end
-	return level,
-		Locale.text("tree.sign", {
-			level = level,
-			n = Locale.decimal(Economy.leafRate(tree.kind, level) * Economy.leafSpeed(data)),
-		})
+	local text = Locale.text("tree.sign", {
+		level = level,
+		n = Locale.decimal(Economy.leafRate(tree.kind, level) * Economy.leafSpeed(data)),
+	})
+	return level, text .. "
+" .. Locale.text("tree.deposit", { n = math.floor(GameConfig.Tree.Kinds[tree.kind].DepositBonus * 100 + 0.5) })
 end
 
 local function treeInfo(tree: PlayerData.Tree): (number, string)
