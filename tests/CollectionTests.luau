@@ -41,6 +41,21 @@ suite:test("cinq pages : 12 animaux, 6 arbres, 12 créatures, 12 dorées, 12 arc
 	end
 end)
 
+suite:test("chaque ligne a sa case sur la planche des dessins, sans trou ni doublon", function()
+	local expected = 0
+	for _, page in CollectionConfig.Pages do
+		for _, entry in Collection.entries(page.Key) do
+			check(Collection.cell(entry.key) == expected, `{entry.key} : case {Collection.cell(entry.key)}`)
+			expected += 1
+		end
+	end
+	check(expected == 54, `{expected} cases`)
+	-- Les repères de la planche : premier animal, premier arbre, première créature arc-en-ciel.
+	check(Collection.cell("animals:collector_common") == 0, "ordre des animaux")
+	check(Collection.cell("trees:common") == 12, "ordre des arbres")
+	check(Collection.cell("rainbow:butterfly") == 42, "ordre des créatures")
+end)
+
 suite:test("animaux, arbres et créatures relevés ; une trouvaille le reste", function()
 	local data = PlayerData.template()
 	PlayerData.migrate(data)

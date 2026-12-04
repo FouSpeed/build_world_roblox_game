@@ -332,4 +332,5 @@ def main():
     preview(os.path.join(out, "animals_preview.png"), columns=4, spacing=6.0, ortho=30.0)
 
 
-main()
+if __name__ == "__main__":
+    main()
