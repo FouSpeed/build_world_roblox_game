@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (décor des planètes validé)
+Dernière mise à jour : 4 décembre 2026 (planète 7 à tester)
 
 ## Où on en est
 
@@ -8,8 +8,7 @@ Dernière mise à jour : 4 décembre 2026 (décor des planètes validé)
   de la deuxième liste. Tous les tests passent (04/12).
 - **En ligne : la version 63** (04/12, publiée par l'utilisateur). Le cercle des planètes à
   l'observatoire et le décor des planètes sont dans `main`, **pas republiés**.
-- Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire).
-- GitHub : envoyé le 04/12, sans les changements depuis la version 56.
+- Jeu privé sur Roblox (classé 13+ faute de questionnaire). GitHub : sans les changements depuis la version 56.
 
 ## Prochaine étape
 
@@ -21,7 +20,7 @@ Dernière mise à jour : 4 décembre 2026 (décor des planètes validé)
   pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`).
 - Pour les planètes 7 à 10 : dessins de l'Index à faire (les nouvelles créatures empruntent une case,
   `standIns` dans `Collection`). Les statues ont déjà la place pour les 27 (deux rangées).
-- Point 7 : le graphisme du décor des planètes est aussi à améliorer (demandé le 04/12).
+- Point 7 : améliorer aussi le graphisme du décor des planètes (demandé le 04/12).
 - Avant l'ouverture au public (le jeu reste privé) :
   - Faits sur roblox.com : pass, produits, badges, miniatures, description et icône (fr et en).
   - **À la main, au moment du passage en public** : envoi de la vidéo (`assets/video/out`,
@@ -53,14 +52,9 @@ Dernière mise à jour : 4 décembre 2026 (décor des planètes validé)
 - 04/12 : **planète 7** : conte joyeux (sol mousse, chapeaux rouges à pois) ; champignon sauteur,
   hérisson, papillon de nuit ; arbre champignon ; mini chapeau sur les animaux. Statues des records
   sur **deux rangées** (île de même taille). Costumes désormais posés sur la tête (cerise comprise).
-- 04/12 : **décor** : naturel selon le thème, nuages, anneau ou lune ; visible aussi en marchant
-  (`Planet/Scenery`, `World/SceneryModels`).
-- 04/12 : **observatoire** : planètes en cercle à 420 studs (au-delà de 500 environ, Roblox ne les
-  affiche plus en qualité automatique).
-- 04/12 : **chargement** : écran étoilé (`src/first`), qualité demandée à la première visite.
-- 04/12 : **arbres** : chaque arbre planté accélère le vidage du sac (2 à 60 %, +100 % au plus).
-- 04/12 : **rebirth** : course +25 % (+50 % au plus) et vidage +50 % à chaque fois.
-- 04/12 : **mode Auto payant** (pass `auto`, 149 R$) ; `autoEggs` à part. Ciel à images plates abandonné.
+- 04/12 : **décor** selon le thème, nuages, anneau ou lune (`Planet/Scenery`, `World/SceneryModels`).
+- 04/12 : observatoire en cercle (420 studs, pas plus de 500) ; écran de chargement et choix de qualité ;
+  les arbres accélèrent le vidage ; rebirth renforcé ; mode Auto payant (pass `auto`, 149 R$).
 
 ## Historique
 
