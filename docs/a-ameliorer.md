@@ -30,9 +30,9 @@ fusionnée dans `main`.
 
 ## Boutique et mode Auto
 
-- [ ] **Pass affichés « Bientôt »** : à vérifier. Tous les numéros sont remplis dans `StoreConfig`
-  depuis le 03/12 ; « Bientôt » ne s'affiche que si un numéro vaut 0. Sans doute réglé : vérifier
-  dans Studio, puis dans le vrai jeu.
+- [x] **Pass affichés « Bientôt »** : réglé (04/12). Il fallait republier le jeu ; vérifié dans
+  Studio et sur roblox.com. Le créateur du jeu possède d'office tous ses pass (« Acquis ») :
+  normal, un autre compte voit les prix.
 - [ ] **Mode Auto payant** : un pass débloque toutes les options automatiques. Reste gratuit
   seulement le ramassage automatique des créatures (débloqué par favori + 👍).
   À préciser : la chasse en fait-elle partie (payante) ? Que devient le pass `autoEggs` ?

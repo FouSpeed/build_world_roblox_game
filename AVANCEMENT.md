@@ -15,6 +15,8 @@ Dernière mise à jour : 4 décembre 2026 (les 10 badges sont créés)
 
 - Fait le 03/12 : 7 pass et 3 produits sur Roblox, en vente (prix fixes, sans essai), numéros
   dans `StoreConfig`, images dans `assets/icons/pass`.
+- Fait le 04/12 (`feature/verif-bientot`) : jeu republié, boutique sans « Bientôt » sur
+  roblox.com. Ton compte, créateur, possède d'office tous les pass (« Acquis ») : c'est normal.
 - Fait le 04/12 (`feature/badges`) : les **10 badges** sont créés (gratuits, actifs), numéros dans
   `BadgeConfig`, images dans `assets/icons/badge`. Noms en anglais dans la case française (langue
   source) : traduction à régler.
