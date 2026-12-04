@@ -1408,11 +1408,11 @@ ClientState.connect({
 			local title = Locale.text(if event.guaranteed then "reveal.guaranteed" else "reveal.new")
 			local stands = standView
 			if stands and event.tier then
-				-- L'œuf tremble et éclate sur sa structure, puis l'animal apparaît ; en automatique,
+				-- L'œuf se balance et se casse sur sa structure, puis l'animal apparaît ; en automatique,
 				-- le suivant part quand l'œuf est revenu.
 				local tier: string = event.tier
-				Audio.play("hatch")
 				stands:hatch(tier, StandView.rarityColor(event.species), function()
+					Audio.play("hatch")
 					showHatch(title, event)
 				end, function()
 					if autoEgg == tier then

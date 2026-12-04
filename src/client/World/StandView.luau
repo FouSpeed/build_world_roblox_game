@@ -1,8 +1,8 @@
 --!strict
 -- Les structures des œufs et des graines sur l'île (phase 7) : leur nom et leur prix de loin,
 -- le panneau de près (StandPanel : chances, garantie, boutons), les touches E / R / T / F
--- (invites sans bulle quand le panneau est là), et les animations : l'œuf tourne, tremble puis
--- éclate à la couleur de la rareté ; la graine germe.
+-- (invites sans bulle quand le panneau est là), et les animations : l'œuf tourne, se balance,
+-- se fissure puis se casse à la couleur de la rareté ; la graine germe.
 
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,7 +15,9 @@ local Loot = require(Shared.Game.Loot)
 local Store = require(Shared.Game.Store)
 local Locale = require(Shared.Locale)
 
+local Audio = require(script.Parent.Parent.Audio)
 local ClientState = require(script.Parent.Parent.ClientState)
+local EggBreak = require(script.Parent.EggBreak)
 local Shapes = require(script.Parent.Shapes)
 local StandPanel = require(script.Parent.StandPanel)
 
@@ -331,27 +333,9 @@ function StandView.setup(handlers: Handlers): StandView
 			stand.busy = true
 			local base = stand.eggBase :: CFrame
 			task.spawn(function()
-				-- Il tremble de plus en plus fort...
-				for step = 1, 14 do
-					local strength = step / 14
-					egg.CFrame = base * CFrame.Angles(0, 0, math.sin(step * 2.4) * 0.35 * strength)
-					task.wait(0.05)
-				end
-				-- ...puis éclate dans la couleur de la rareté.
-				local flash = Shapes.ball(stand.model, 2, egg.Position, color)
-				flash.Material = Enum.Material.Neon
-				egg.Transparency = 1
-				local burst = TweenService:Create(flash, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-					Size = Vector3.one * 14,
-					Transparency = 1,
-				})
-				burst:Play()
-				done()
-				burst.Completed:Wait()
-				flash:Destroy()
-				task.wait(0.6)
-				egg.Transparency = 0
-				egg.CFrame = base
+				EggBreak.play(stand.model, egg, base, color, function(key, speed)
+					Audio.play(key, speed)
+				end, done)
 				stand.busy = false
 				if finished then
 					finished()
