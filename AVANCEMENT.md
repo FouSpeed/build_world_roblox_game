@@ -49,7 +49,7 @@ Dernière mise à jour : 4 décembre 2026 (planète 7 à tester)
 
 ## Décisions récentes
 
-- 04/12 : **planète 7** : conte joyeux (sol mousse, chapeaux rouges à pois) ; champignon sauteur,
+- 04/12 : **planète 7** : conte joyeux (sol lilas, le vert rappelait la Terre ; chapeaux rouges à pois) ; champignon sauteur,
   hérisson, papillon de nuit ; arbre champignon ; mini chapeau sur les animaux. Statues des records
   sur **deux rangées** (île de même taille). Costumes désormais posés sur la tête (cerise comprise).
 - 04/12 : **décor** selon le thème, nuages, anneau ou lune (`Planet/Scenery`, `World/SceneryModels`).

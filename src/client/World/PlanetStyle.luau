@@ -215,7 +215,7 @@ local air: { [string]: Air } = {
 	-- Des spores claires qui montent doucement.
 	mushroom = {
 		texture = SPARKLE,
-		colors = { Color3.fromRGB(255, 248, 205), Color3.fromRGB(215, 255, 175) },
+		colors = { Color3.fromRGB(255, 248, 205), Color3.fromRGB(240, 205, 255) },
 		size = 0.34,
 		rate = 20,
 		lifetime = NumberRange.new(3, 5),
