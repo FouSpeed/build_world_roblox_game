@@ -1,25 +1,24 @@
 --!strict
 -- L'ouverture d'un œuf, façon dessin animé : il se balance trois fois de plus en plus fort, une
--- fissure fait peu à peu le tour de la coquille, puis il se casse en morceaux dans un éclat à la
--- couleur de la rareté. Environ 2 s avant l'éclat.
+-- fissure fait peu à peu le tour de la coquille, puis il se casse en morceaux. Environ 2 s avant
+-- la casse. Joué dans l'écran d'ouverture (EggScreen), qui dessine l'éclat.
 
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
-local Shapes = require(script.Parent.Shapes)
+local Shapes = require(script.Parent.Parent.World.Shapes)
 
 local EggBreak = {}
 
 local RADIUS, HALF_HEIGHT = 1.7, 2.2 -- la taille de l'œuf (IslandBuilder)
 local WOBBLES = 3
 local WOBBLE_SECONDS = 0.6
-local SEGMENTS = 12 -- la fissure en zigzag
+local SEGMENTS = 24 -- la fissure en zigzag, deux morceaux par branche pour suivre la coquille
 local SHARDS = 16
 local CRACK_COLOR = Color3.fromRGB(35, 30, 55)
 
 -- Un point de la coquille, relatif au centre de l'œuf.
 local function onShell(angle: number, y: number): Vector3
-	local radius = RADIUS * math.sqrt(1 - (y / HALF_HEIGHT) ^ 2) + 0.03
+	local radius = RADIUS * math.sqrt(1 - (y / HALF_HEIGHT) ^ 2) + 0.07
 	return Vector3.new(math.cos(angle) * radius, y, math.sin(angle) * radius)
 end
 
@@ -33,12 +32,11 @@ local function animate(seconds: number, step: (progress: number) -> ())
 	step(1)
 end
 
--- Bloque le temps de l'animation ; `burst` est appelé à l'éclat. L'œuf est revenu à sa place au retour.
+-- Bloque le temps de l'animation ; `burst` est appelé à la casse.
 function EggBreak.play(
 	model: Model,
 	egg: BasePart,
 	base: CFrame,
-	color: Color3,
 	sound: (key: string, speed: number) -> (),
 	burst: () -> ()
 )
@@ -51,12 +49,11 @@ function EggBreak.play(
 			followers[child] = base:ToObjectSpace(child.CFrame)
 		end
 	end
-	local home = table.clone(followers)
-
 	local cracks: { BasePart } = {}
 	for index = 1, SEGMENTS do
 		local function corner(n: number): Vector3
-			return onShell(n / SEGMENTS * math.pi * 2, if n % 2 == 0 then 0.3 else -0.3)
+			local zigzag = ({ 0.3, 0, -0.3, 0 })[n % 4 + 1]
+			return onShell(n / SEGMENTS * math.pi * 2, zigzag)
 		end
 		local a, b = corner(index - 1), corner(index)
 		local offset = CFrame.lookAt((a + b) / 2, b)
@@ -86,7 +83,7 @@ function EggBreak.play(
 		sound("crack", 0.9 + wobble * 0.15)
 		-- Un tiers de la fissure de plus, réparti tout autour pour être vu de partout.
 		for index, crack in cracks do
-			if index % WOBBLES == wobble % WOBBLES then
+			if (index - 1) // 2 % WOBBLES == wobble - 1 then
 				crack.Transparency = 0
 			end
 		end
@@ -119,12 +116,6 @@ function EggBreak.play(
 		})
 	end
 
-	local flash = Shapes.ball(model, 2, base.Position, color)
-	flash.Material = Enum.Material.Neon
-	TweenService:Create(flash, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.one * 14,
-		Transparency = 1,
-	}):Play()
 	burst()
 
 	local seconds = 0.9
@@ -139,15 +130,8 @@ function EggBreak.play(
 		end
 	end)
 
-	flash:Destroy()
 	for _, shard in shards do
 		shard.part:Destroy()
-	end
-	egg.Transparency = 0
-	egg.CFrame = base
-	for spot, offset in home do
-		spot.Transparency = 0
-		spot.CFrame = base * offset
 	end
 end
 
