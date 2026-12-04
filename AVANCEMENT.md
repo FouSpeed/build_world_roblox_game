@@ -14,7 +14,7 @@ Dernière mise à jour : 4 décembre 2026 (décor des planètes validé)
 ## Prochaine étape
 
 - **Point 5, branche `feature/planetes-6-10`** : la planète 6 « Bonbons » (témoin) est faite, tests
-  passés, **à juger par l'utilisateur** (Studio : `TestMock` = true et `TestPlanet` = 6).
+  passés, **validée par l'utilisateur** (04/12). Reste : planètes 7 à 10.
 - DA validée (04/12) : planètes 6 à 10 = Bonbons, Champignons géants, Cristal, Nuages, Jouets ;
   3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des œufs : mêmes
   pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`).
