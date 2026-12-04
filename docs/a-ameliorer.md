@@ -9,7 +9,7 @@ fusionnée dans `main`.
 - [x] **Tutoriel de la poussière d'étoile** après le premier décollage : montrer comment on en gagne
   et comment acheter des améliorations avec.
 - [x] **Gain hors ligne** : le faire savoir au joueur (texte quelque part, ou message au bon moment).
-- [ ] **Bouton « Sommaire »** : liste numérotée de tout ce qui existe dans le jeu (1, 2, 3…), avec un
+- [x] **Bouton « Sommaire »** : liste numérotée de tout ce qui existe dans le jeu (1, 2, 3…), avec un
   petit bouton par point qui ouvre son explication. Y mettre ce qu'on ne sait pas aujourd'hui :
   comment apparaissent les reliques, leurs probabilités, etc.
 
