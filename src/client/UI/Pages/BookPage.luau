@@ -1,12 +1,14 @@
 --!strict
--- Le carnet de collection (bouton 📖) : un onglet par page, la récompense de la page en haut,
--- puis chaque trouvaille, avec où la chercher tant qu'elle n'est pas trouvée.
+-- L'Index (bouton 📖), le carnet de collection : un onglet par page, la récompense de la page en
+-- haut, puis une grille avec le dessin de chaque trouvaille, en silhouette noire et avec où la
+-- chercher tant qu'elle n'est pas trouvée.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CollectionConfig = require(Shared.Config.CollectionConfig)
 local GeneratedPlanetConfig = require(Shared.Config.GeneratedPlanetConfig)
+local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local Collection = require(Shared.Game.Collection)
 local Creatures = require(Shared.Game.Creatures)
@@ -76,6 +78,20 @@ local function hint(page: string, name: string): string
 	return Locale.text(`book.hint.{page}`, { planets = planetsOf(name) })
 end
 
+-- Le bord d'une case : la couleur de la rareté (animaux, arbres) ou de la variante.
+local function border(page: string, name: string): Color3
+	if page == "animals" then
+		return LootConfig.RarityColors[string.match(name, "_(%w+)$") or "basic"]
+	elseif page == "trees" then
+		return LootConfig.RarityColors[name]
+	elseif page == "golden" then
+		return Kit.Colors.Coins
+	elseif page == "rainbow" then
+		return Kit.Colors.Stardust
+	end
+	return Kit.Colors.Soft
+end
+
 function BookPage.page(tab: string, claim: (page: string) -> ()): Window.Page
 	local data = ClientState.data
 	local tabs: { Window.Tab } = {}
@@ -107,16 +123,18 @@ function BookPage.page(tab: string, claim: (page: string) -> ()): Window.Page
 	end
 	table.insert(rows, reward)
 
+	local tiles: { Window.Tile } = {}
 	for _, entry in Collection.entries(tab) do
 		local found = Collection.found(data, entry.key)
-		table.insert(rows, {
-			key = entry.key,
+		table.insert(tiles, {
+			cell = Collection.cell(entry.key) :: number,
 			title = BookPage.name(entry.page, entry.name),
 			detail = if found then Locale.text("book.found") else hint(entry.page, entry.name),
-			value = if found then "✅" else "❓",
-			accent = if found then nil else Kit.Colors.Soft,
+			hidden = not found,
+			border = border(entry.page, entry.name),
 		})
 	end
+	table.insert(rows, { key = "tiles", title = "", tiles = tiles })
 	return { title = Locale.text("book.title"), tabs = tabs, tab = tab, rows = rows }
 end
 

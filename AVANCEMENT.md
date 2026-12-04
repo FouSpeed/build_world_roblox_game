@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (Sommaire validé)
+Dernière mise à jour : 4 décembre 2026 (Index à essayer)
 
 ## Où on en est
 
@@ -13,8 +13,8 @@ Dernière mise à jour : 4 décembre 2026 (Sommaire validé)
 
 ## Prochaine étape
 
-- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **Carnet → « Index »** (nouveau nom et une
-  image par entrée). Une ligne par session.
+- **Toi** : essayer l'**Index** (branche `feature/index`, 250 tests réussis, non fusionnée).
+- Ensuite : ligne suivante de `docs/a-ameliorer.md` (**icône de téléportation**).
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 7 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
@@ -36,6 +36,9 @@ Dernière mise à jour : 4 décembre 2026 (Sommaire validé)
 
 ## Décisions récentes
 
+- 04/12 : **Index** (ex-Carnet) : grille de 3 cases par ligne, dessins « autocollant » corps entier
+  immobiles (`assets/icons/make_index.py`, depuis les modèles 3D ; une planche, `UI/Icons`), pas
+  trouvé = silhouette noire, dorées et arc-en-ciel recolorées, bord à la couleur de la rareté.
 - 04/12 : **Sommaire** : pastille en bas à droite (à gauche du saut au toucher), 14 points, une page
   chacun (schéma, texte, chances lues dans les réglages), cadenas avec indice (`Game/Guide`).
 - 04/12 : **gain hors ligne** (carte au premier animal, puis pastille lune) et **tutoriel de la

@@ -1,5 +1,5 @@
 --!strict
--- Le carnet de collection (voir CollectionConfig). Une trouvaille est une clé « page:nom »
+-- L'Index, le carnet de collection (voir CollectionConfig). Une trouvaille est une clé « page:nom »
 -- (« animals:collector_rare », « trees:epic », « golden:ladybug ») ; une fois trouvée, elle reste
 -- dans `data.collected`, même si l'animal est fusionné ou l'arbre retiré. Le relevé lit la
 -- partie (animaux, arbres, captures) : rien à ajouter là où l'on gagne quelque chose.
@@ -36,6 +36,21 @@ for _, species in CreatureConfig.All do
 	add("creatures", species)
 	add("golden", species)
 	add("rainbow", species)
+end
+
+-- La case de chaque ligne sur la planche des dessins (à partir de 0), dans l'ordre des onglets :
+-- le même que celui de assets/icons/make_index.py.
+local cells: { [string]: number } = {}
+local nextCell = 0
+for _, page in CollectionConfig.Pages do
+	for _, entry in pages[page.Key] do
+		cells[entry.key] = nextCell
+		nextCell += 1
+	end
+end
+
+function Collection.cell(key: string): number?
+	return cells[key]
 end
 
 -- Les lignes d'une page, dans l'ordre du carnet.

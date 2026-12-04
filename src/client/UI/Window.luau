@@ -1,11 +1,28 @@
 --!strict
 -- La fenêtre des menus : un titre, des onglets et une liste de lignes avec de gros boutons.
 -- Une page est décrite par des données ; la liste n'est reconstruite que si elle change.
+-- Une ligne peut aussi être une grille de cases avec image (l'Index).
 
 local Card = require(script.Parent.Card)
+local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 
 export type Button = { text: string, color: Color3, run: () -> () }
+
+-- Une case de la grille : un dessin de la planche (`Icons.drawing`), en silhouette noire tant
+-- qu'il n'est pas trouvé, son nom et deux ou trois lignes dessous.
+export type Tile = {
+	cell: number,
+	title: string,
+	detail: string,
+	hidden: boolean,
+	border: Color3,
+}
+
+local TILE_COLUMNS = 3
+local TILE_SIZE = Vector2.new(175, 184)
+local TILE_GAP = 8
+local PLATE = Color3.fromRGB(142, 132, 194) -- assez clair pour que la silhouette noire se voie
 
 -- Une ligne sans détail, valeur ni bouton est un intertitre.
 export type Row = {
@@ -18,6 +35,7 @@ export type Row = {
 	tall: boolean?, -- détail sur deux ou trois lignes
 	text: string?, -- un paragraphe à la hauteur qu'il lui faut (le titre est ignoré)
 	schema: { Card.Step }?, -- trois images reliées par des flèches (le titre est ignoré)
+	tiles: { Tile }?, -- une grille de cases (le titre est ignoré)
 }
 
 export type Tab = { key: string, text: string }
@@ -100,6 +118,9 @@ function Window.new(closed: () -> (), selectTab: (key: string) -> ()): Window
 		end
 		for _, row in page.rows do
 			table.insert(parts, `{row.key or ""}~{row.title}~{row.detail or "-"}~{row.value or "-"}~{row.text or "-"}`)
+			for _, tile in row.tiles or {} do
+				table.insert(parts, `{tile.cell}{tile.title}{tile.detail}{tile.hidden}`)
+			end
 			for _, step in row.schema or {} do
 				table.insert(parts, step.text)
 			end
@@ -162,8 +183,66 @@ function Window.new(closed: () -> (), selectTab: (key: string) -> ()): Window
 		padding.Parent = line
 	end
 
+	local function addTiles(index: number, tiles: { Tile })
+		local rows = math.ceil(#tiles / TILE_COLUMNS)
+		local grid = Instance.new("Frame")
+		grid.Size = UDim2.new(1, -12, 0, rows * (TILE_SIZE.Y + TILE_GAP) - TILE_GAP + 4)
+		grid.BackgroundTransparency = 1
+		grid.LayoutOrder = index
+		grid.Parent = list
+		local gridLayout = Instance.new("UIGridLayout")
+		gridLayout.CellSize = UDim2.fromOffset(TILE_SIZE.X, TILE_SIZE.Y)
+		gridLayout.CellPadding = UDim2.fromOffset(TILE_GAP, TILE_GAP)
+		gridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		gridLayout.Parent = grid
+		local padding = Instance.new("UIPadding")
+		padding.PaddingTop = UDim.new(0, 2) -- le bord des cases de la première ligne
+		padding.Parent = grid
+
+		for position, tile in tiles do
+			local box = Kit.frame(grid, UDim2.new(), UDim2.new())
+			box.LayoutOrder = position
+			box.BackgroundColor3 = Kit.Colors.PanelLight
+			box.BackgroundTransparency = 0
+			local border = Instance.new("UIStroke")
+			border.Thickness = 2
+			border.Color = tile.border
+			border.Parent = box
+
+			local plate = Kit.frame(box, UDim2.fromOffset(104, 104), UDim2.new(0.5, -52, 0, 8))
+			plate.BackgroundColor3 = PLATE
+			plate.BackgroundTransparency = 0
+			local image = Instance.new("ImageLabel")
+			image.Size = UDim2.fromOffset(100, 100)
+			image.Position = UDim2.fromOffset(2, 2)
+			image.BackgroundTransparency = 1
+			Icons.drawing(image, tile.cell)
+			if tile.hidden then
+				image.ImageColor3 = Color3.new(0, 0, 0)
+			end
+			image.Parent = plate
+
+			local function fitted(top: number, height: number, size: number, text: string): TextLabel
+				local label = Kit.label(box, UDim2.new(1, -10, 0, height), UDim2.fromOffset(5, top), size)
+				label.TextScaled = true
+				local limit = Instance.new("UITextSizeConstraint")
+				limit.MaxTextSize = size
+				limit.Parent = label
+				label.Text = text
+				return label
+			end
+			fitted(115, 22, 19, tile.title)
+			local detail = fitted(138, 42, 15, tile.detail)
+			detail.TextColor3 = if tile.hidden then Kit.Colors.Soft else Kit.Colors.Green
+		end
+	end
+
 	local function addRow(index: number, row: Row)
-		if row.schema then
+		if row.tiles then
+			addTiles(index, row.tiles)
+			return
+		elseif row.schema then
 			addSchema(index, row.schema)
 			return
 		elseif row.text then

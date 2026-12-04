@@ -83,6 +83,18 @@ Icons.emoji = {
 	favorite = "👍",
 } :: { [string]: string }
 
+-- La planche des dessins de l'Index (assets/icons/make_index.py), envoyée le 04/12/2026 :
+-- 8 cases de 128 par ligne, dans l'ordre de `Collection.cell`.
+local SHEET = "rbxassetid://135589507787236"
+local SHEET_COLUMNS, SHEET_CELL = 8, 128
+
+-- Montre dans `image` la case `cell` de la planche.
+function Icons.drawing(image: ImageLabel, cell: number)
+	image.Image = SHEET
+	image.ImageRectOffset = Vector2.new(cell % SHEET_COLUMNS, math.floor(cell / SHEET_COLUMNS)) * SHEET_CELL
+	image.ImageRectSize = Vector2.one * SHEET_CELL
+end
+
 -- L'image de l'icône, ou nil si elle n'est pas encore envoyée.
 function Icons.image(name: string): string?
 	local id = Icons.ids[name]
