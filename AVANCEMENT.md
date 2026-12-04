@@ -1,20 +1,20 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (mode Auto payant validé)
+Dernière mise à jour : 4 décembre 2026 (île des records validée)
 
 ## Où on en est
 
-- Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9. 252 tests
+- Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9. 253 tests
   réussis (04/12).
 - **À republier** (04/12) : retour sur l'île au milieu, écran des œufs, tutoriel de la poussière
   d'étoile, annonce du gain hors ligne, **Sommaire**,
-  **Index**, **bouton Voyage**, **compteurs agrandis**, **arbre des compétences**, **mode Auto payant**.
+  **Index**, **bouton Voyage**, **compteurs agrandis**, **arbre des compétences**, **mode Auto payant**,
+  **île des records**.
 - Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire). `main` pas sur GitHub.
 
 ## Prochaine étape
 
-- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **petite île du classement de la semaine**.
-  Une ligne par session.
+- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **accueil plus aéré**. Une ligne par session.
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 8 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
@@ -36,6 +36,8 @@ Dernière mise à jour : 4 décembre 2026 (mode Auto payant validé)
 
 ## Décisions récentes
 
+- 04/12 : **île des records** : au sud-ouest, pont en bois, ambiance podium de fête, 12 statues en fer
+  à cheval face au pont, arche, lanternes, coupe dorée, arbres et rochers ; pièces Roblox simples.
 - 04/12 : **mode Auto payant** : favori + 👍 = créatures seulement ; pass `auto` (149 R$) = blocs,
   feuilles, tout ; `autoEggs` reste un pass à part. Le pass Auto n'a pas de hasard (n° 2111436819).
 - 04/12 : **arbre des compétences** : vrai arbre en bois (racine = niveau et points) ; Mains
@@ -50,9 +52,8 @@ Dernière mise à jour : 4 décembre 2026 (mode Auto payant validé)
 
 ## Historique
 
-- 28/11 : phases 0 à 3. 29/11 : 4 à 6. 30/11 : phase 7 (v6). 01/12 : phase 8, mode Auto, retours.
-- 02/12 : chantiers 1 à 7 et 9 (v14, social, boutique, sons, interface, 3D) ; GitHub.
+- 28/11-01/12 : phases 0 à 8, mode Auto. 02/12 : chantiers 1 à 7 et 9 (v14) ; GitHub.
 - 03/12 : pass et produits créés, miniatures, vidéo ; téléphone laissé à l'émulateur ; chantier 8
   (enfants) abandonné.
 - 04/12 : badges, boutique en ligne vérifiée, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage, compteurs,
-  arbre des compétences, mode Auto payant.
+  arbre des compétences, mode Auto payant, île des records.

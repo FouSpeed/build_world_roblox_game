@@ -832,6 +832,28 @@ suite:test("les structures des œufs et des graines ont leur place sur l'île", 
 	return nil
 end)
 
+suite:test("la petite île des records tient ses statues, à l'écart de l'île principale", function()
+	local island, records = WorldConfig.Island, WorldConfig.Records
+	local center = WorldConfig.recordsCFrame().Position
+	check(math.abs(center.Magnitude - records.Radius - island.Radius - records.BridgeLength) < 0.01, "pont de la mauvaise longueur")
+	local count = #CreatureConfig.All
+	for index = 1, count do
+		local here = WorldConfig.statueCFrame(index, count).Position
+		check((here - center).Magnitude + 4 < records.Radius, "statue hors de la petite île")
+		if index < count then
+			check((WorldConfig.statueCFrame(index + 1, count).Position - here).Magnitude >= 6, "statues collées")
+		end
+	end
+	-- Le pont passe entre les portails.
+	local direction = center.Unit
+	for slot = 1, WorldConfig.SlotCount do
+		local portal = WorldConfig.portalCFrame(slot).Position
+		local aside = (portal - direction * portal:Dot(direction)).Magnitude
+		check(portal:Dot(direction) < 0 or aside > records.BridgeWidth / 2 + 10, "pont devant un portail")
+	end
+	return nil
+end)
+
 suite:test("les améliorations des créatures : plus nombreuses, plus rapides, plus rares", function()
 	local sim = newSim()
 	local data = sim.data

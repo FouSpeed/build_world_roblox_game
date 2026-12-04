@@ -40,7 +40,7 @@ Faits le 04/12, dans un écran au premier plan (`UI/EggScreen`), pas dans le mon
 
 ## Monde et décor
 
-- [ ] **Petite île du classement de la semaine** (créatures), reliée à l'île principale, pour
+- [x] **Petite île du classement de la semaine** (créatures), reliée à l'île principale, pour
   alléger celle-ci.
 - [ ] **Accueil plus aéré** : à vérifier, espacer les éléments.
 - [x] **Retour par le portail** : tous les joueurs arrivent au même point, au milieu de l'île

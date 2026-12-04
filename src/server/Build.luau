@@ -71,12 +71,22 @@ function Build.dress(holder: Instance, mesh: string, pivot: CFrame, colors: { [s
 	dress.Parent = holder
 end
 
--- Barrière invisible autour d'un sol rond, pour ne pas tomber dans le vide.
-function Build.barrier(parent: Instance, center: Vector3, radius: number, height: number)
+export type Opening = { direction: Vector3, width: number }
+
+-- Barrière invisible autour d'un sol rond, pour ne pas tomber dans le vide. `opening` laisse un
+-- passage de cette largeur dans cette direction (un pont).
+function Build.barrier(parent: Instance, center: Vector3, radius: number, height: number, opening: Opening?)
 	local segments = 40
-	local width = 2 * math.pi * radius / segments + 1
+	local start, span = 0, math.pi * 2
+	if opening then
+		local half = math.asin(opening.width / 2 / (radius - 1))
+		start = math.atan2(opening.direction.X, opening.direction.Z) + half
+		span -= half * 2
+	end
+	local step = span / segments
+	local width = step * radius + 1
 	for index = 1, segments do
-		local angle = index / segments * math.pi * 2
+		local angle = start + (index - (if opening then 0.5 else 0)) * step
 		local direction = Vector3.new(math.sin(angle), 0, math.cos(angle))
 		local position = center + direction * (radius - 1) + Vector3.yAxis * height / 2
 		local wall = Build.part(
