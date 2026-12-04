@@ -18,7 +18,7 @@ fusionnée dans `main`.
 - [x] **Carnet → « Index »** : changer le nom, et une image pour chaque entrée.
 - [x] **Téléportation plus intuitive** : une icône de téléportation, qui ouvre le choix entre les
   3 destinations.
-- [ ] **Agrandir certains éléments** : l'argent et les autres compteurs du même genre (liste à faire).
+- [x] **Agrandir certains éléments** : l'argent et les autres compteurs du même genre (liste à faire).
 - [ ] **Améliorations en arbre de compétences** (points de compétence) : une racine, puis des
   branches qui en partent.
 
