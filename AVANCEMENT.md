@@ -34,6 +34,8 @@ Dernière mise à jour : 4 décembre 2026 (accueil aéré validé)
 
 ## Décisions récentes
 
+- 04/12 : **décor de la pluie de comètes** (`World/CometSky`, à valider en jeu) : nuit violette-rose et
+  aurore dès l'annonce, étoiles filantes et lueurs pendant la pluie, sur l'île et les planètes.
 - 04/12 : **accueil aéré** : même taille d'île ; en se tournant vers les socles, œufs à gauche,
   graines à droite (simple au bord, rare près de l'allée), graine du vide au bout ; allées de sable
   depuis l'arrivée, sauf vers les portails.

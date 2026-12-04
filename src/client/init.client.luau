@@ -70,6 +70,7 @@ local Kit = require(script.UI.Kit)
 local Panels = require(script.UI.Panels)
 local SeedBar = require(script.UI.SeedBar)
 local Tutorial = require(script.UI.Tutorial)
+local CometSky = require(script.World.CometSky)
 local CometView = require(script.World.CometView)
 local DistantPlanets = require(script.World.DistantPlanets)
 local IslandMeshes = require(script.World.IslandMeshes)
@@ -150,6 +151,7 @@ local cometFolder = Instance.new("Folder")
 cometFolder.Name = "MyComets"
 cometFolder.Parent = workspace
 local comets = CometView.new(cometFolder)
+local cometSky = CometSky.new(cometFolder)
 local cometBanner = CometBanner.new(function()
 	ClientState.send("goIsland")
 end)
@@ -1358,6 +1360,7 @@ ClientState.connect({
 	comets = function(message)
 		if message.phase then
 			cometBanner:set(message.phase, message.left or 0)
+			cometSky:set(message.phase)
 			if message.phase ~= "shower" then
 				comets:clear() -- la pluie est finie : les comètes restantes disparaissent
 			end
@@ -2083,6 +2086,10 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 		standView:update(frameTime)
 	end
 	comets:update(frameTime)
+	local body = characterReady and characterReady:FindFirstChild("HumanoidRootPart")
+	if body and body:IsA("BasePart") then
+		cometSky:update(frameTime, body.Position, body.CFrame.UpVector)
+	end
 	pets:update(math.min(frameTime, MAX_FRAME_TIME))
 	cometBanner:update(frameTime, ClientState.zone == "island", comets:count())
 	local current = view
