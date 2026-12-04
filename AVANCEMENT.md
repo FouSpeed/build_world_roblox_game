@@ -1,20 +1,23 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (Index à essayer)
+Dernière mise à jour : 4 décembre 2026 (Index validé)
 
 ## Où on en est
 
-- Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9. 249 tests
-  réussis (04/12, avant les dernières retouches d'affichage du Sommaire).
+- Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9. 250 tests
+  réussis (04/12).
 - **À republier** (04/12) : retour sur l'île au milieu, écran des œufs, tutoriel de la poussière
-  d'étoile, annonce du gain hors ligne, **Sommaire**.
+  d'étoile, annonce du gain hors ligne, **Sommaire**,
+  **Index**.
 - Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire).
 - `main` n'est pas envoyé sur GitHub (seulement à la demande).
 
 ## Prochaine étape
 
-- **Toi** : essayer l'**Index** (branche `feature/index`, 250 tests réussis, non fusionnée).
-- Ensuite : ligne suivante de `docs/a-ameliorer.md` (**icône de téléportation**).
+- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **téléportation plus intuitive** (une icône
+  qui ouvre le choix entre les 3 destinations). Une ligne par session.
+- Au choix : sur roblox.com, les badges « Collector » et « Full book » disent encore « collection
+  book » (à remplacer par « Index », avec accord).
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 7 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
@@ -53,4 +56,4 @@ Dernière mise à jour : 4 décembre 2026 (Index à essayer)
 - 02/12 : chantiers 1 à 7 et 9 (v14, social, boutique, sons, interface, 3D) ; GitHub.
 - 03/12 : pass et produits créés, miniatures, vidéo ; téléphone laissé à l'émulateur ; chantier 8
   (enfants) abandonné.
-- 04/12 : badges, boutique en ligne vérifiée, œufs, tutoriels, hors ligne, Sommaire.
+- 04/12 : badges, boutique en ligne vérifiée, œufs, tutoriels, hors ligne, Sommaire, Index.
