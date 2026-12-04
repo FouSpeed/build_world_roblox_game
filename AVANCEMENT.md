@@ -13,13 +13,13 @@ Dernière mise à jour : 4 décembre 2026 (accueil aéré validé)
 
 ## Prochaine étape
 
-- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **pluie de comètes** (décor propre). Une ligne par session.
+- **Utilisateur** : juger le décor de la **pluie de comètes** (branche `feature/ambiance-pluie-cometes`).
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 8 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
     envoi de la vidéo (`assets/video/out`, `docs/tournage-video.md`), traduction des badges.
   - Plus tard : questionnaire de maturité (objets aléatoires payants), passage en public.
-- Open Cloud (MCP de Studio) tout autorisé ; Claude demande avant chaque action sur Roblox.
+- Open Cloud tout autorisé ; Claude demande avant chaque action sur Roblox.
 
 ## Problèmes ouverts
 
@@ -28,9 +28,8 @@ Dernière mise à jour : 4 décembre 2026 (accueil aéré validé)
   sauvegarde, manette, anglais à l'écran, pastilles des pass et du boost, objets 3D sur serveur, compteurs au toucher.
 - Mode Auto : le 👍 n'est pas vérifiable par un script ; `PromptSetFavorite` jamais essayé.
 - `TestStore`/`TestBuy` avec l'accès de Studio aux API : les achats vont dans la vraie sauvegarde.
-- Sons : seulement ProSoundEffects, APMOfficial ou les nôtres.
+- Sons : seulement ProSoundEffects, APMOfficial ou les nôtres. Emojis dans les fenêtres.
 - Prix des œufs fixes ; Terre en 10,4 min, planètes 9 et 10 à peine 2× plus rapides.
-- Emojis dans les fenêtres. Captures de Studio parfois blanches. Studio a fermé 2 fois (02/12).
 
 ## Décisions récentes
 
@@ -53,9 +52,8 @@ Dernière mise à jour : 4 décembre 2026 (accueil aéré validé)
 
 ## Historique
 
-- 28/11-01/12 : phases 0 à 8, mode Auto. 02/12 : chantiers 1 à 7 et 9 (v14) ; GitHub ; pass
+- 28/11-02/12 : phases 0 à 8, mode Auto. 02/12 : chantiers 1 à 7 et 9 (v14) ; GitHub ; pass
   `seedMax` et `autoEggs`, panneau des œufs (`World/StandPanel`), objets 3D (`assets/models`).
-- 03/12 : pass et produits créés, miniatures, vidéo ; téléphone laissé à l'émulateur ; chantier 8
-  (enfants) abandonné.
-- 04/12 : badges, boutique en ligne vérifiée, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage, compteurs,
-  arbre des compétences, mode Auto payant, île des records, accueil aéré.
+- 03/12 : pass, produits, miniatures, vidéo ; téléphone laissé à l'émulateur ; chantier 8 abandonné.
+- 04/12 : badges, boutique en ligne, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage, compteurs,
+  compétences, Auto payant, île des records, accueil aéré.
