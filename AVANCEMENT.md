@@ -15,10 +15,10 @@ Dernière mise à jour : 4 décembre 2026 (mode Auto payant à valider)
 
 - **Utilisateur** : essayer le **mode Auto payant** (branche `feature/auto-payant`, 252 tests
   réussis), puis dire si on fusionne.
-- **Claude** : créer le pass `auto` (149 R$) sur Roblox après accord, et mettre son numéro dans
-  `StoreConfig` (à 0 : « Bientôt »). Ensuite, ligne suivante de `docs/a-ameliorer.md`.
+- **Claude** : après la fusion, ligne suivante de `docs/a-ameliorer.md`. Le pass `auto` est créé et
+  en vente (n° 2111436819) ; le jeu est à republier.
 - Avant la publication (le jeu reste privé) :
-  - Sur roblox.com, faits : 7 pass, 3 produits, 10 badges, miniatures et description anglaises.
+  - Sur roblox.com, faits : 8 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
     envoi de la vidéo (`assets/video/out`, `docs/tournage-video.md`), traduction des badges.
   - Plus tard : questionnaire de maturité (objets aléatoires payants), passage en public.

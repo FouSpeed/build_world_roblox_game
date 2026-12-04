@@ -21,7 +21,7 @@ local items: { Item } = {
 	{ Key = "offline", Pass = true, Id = 2108363799, Price = 99 }, -- gains hors ligne pendant 12 h
 	{ Key = "seedMax", Pass = true, Id = 2109466848, Price = 99 }, -- bouton « Max » des graines
 	{ Key = "autoEggs", Pass = true, Id = 2107481977, Price = 99 }, -- ouverture automatique des œufs
-	{ Key = "auto", Pass = true, Id = 0, Price = 149 }, -- mode Auto complet (blocs, feuilles, tout)
+	{ Key = "auto", Pass = true, Id = 2111436819, Price = 149 }, -- mode Auto complet (blocs, feuilles, tout)
 	{ Key = "boost", Pass = false, Id = 3738994065, Price = 49 }, -- production ×2 pendant 30 min
 	{ Key = "goldRain", Pass = false, Id = 3738994136, Price = 99 }, -- pluie dorée pour tout le serveur
 	{ Key = "voidSeed", Pass = false, Id = 3738994154, Price = 79 }, -- graine du vide
