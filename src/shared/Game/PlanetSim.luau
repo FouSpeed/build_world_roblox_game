@@ -238,6 +238,7 @@ end
 function PlanetSim.depositRate(data: PlayerData.Data): number
 	return GameConfig.DepositPerSecond * (1 + GameConfig.DepositPerSkillLevel * Skills.level(data, "fastComposters"))
 		* (1 + Economy.treeDepositBonus(data.trees))
+		* (1 + data.reborn * RebirthConfig.DepositBonus)
 end
 
 local function nearComposter(self: Sim, up: Vector3): boolean
@@ -301,6 +302,14 @@ local function stepPlayer(self: Sim, dt: number, up: Vector3)
 		local tile, distance = SimCore.nearestFrontier(self, up)
 		if tile and distance <= Economy.buildReach(data) then
 			SimCore.placeTile(self, tile, "player")
+			-- Arbre de rebirth : d'autres blocs d'un coup, sur les emplacements les plus proches.
+			for _ = 1, RebirthTree.bonus(data, "buildCount") do
+				local extra, away = SimCore.nearestFrontier(self, up)
+				if data.blocks < 1 or not extra or away > Economy.buildReach(data) then
+					break
+				end
+				SimCore.placeTile(self, extra, "player")
+			end
 			self.buildCooldown = Economy.buildInterval(data)
 			advanceTutorial(self, 3)
 		end
