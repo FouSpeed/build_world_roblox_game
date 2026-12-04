@@ -48,8 +48,8 @@ Faits le 04/12, dans un écran au premier plan (`UI/EggScreen`), pas dans le mon
 - [x] **Pluie de comètes** : le décor change (nuit violette, aurore, étoiles filantes ; 04/12).
 - [x] **Ciel plus vivant** : nuit étoilée et voyageurs à toucher pour un bonus (04/12).
 - [x] **Planète du désert** : orientation aléatoire des cactus (04/12).
-- [ ] **Grandes planètes** : carreaux plus grands (pas plus nombreux), si ça ne pèse pas sur les
-  performances.
+- [x] **Grandes planètes** : carreaux plus grands (pas plus nombreux), si ça ne pèse pas sur les
+  performances (04/12).
 
 ## Promotion (tout à la fin)
 
