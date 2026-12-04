@@ -2,6 +2,7 @@
 -- La fenêtre des menus : un titre, des onglets et une liste de lignes avec de gros boutons.
 -- Une page est décrite par des données ; la liste n'est reconstruite que si elle change.
 
+local Card = require(script.Parent.Card)
 local Kit = require(script.Parent.Kit)
 
 export type Button = { text: string, color: Color3, run: () -> () }
@@ -15,6 +16,8 @@ export type Row = {
 	accent: Color3?, -- couleur du titre
 	buttons: { Button }?, -- deux au plus
 	tall: boolean?, -- détail sur deux ou trois lignes
+	text: string?, -- un paragraphe à la hauteur qu'il lui faut (le titre est ignoré)
+	schema: { Card.Step }?, -- trois images reliées par des flèches (le titre est ignoré)
 }
 
 export type Tab = { key: string, text: string }
@@ -96,7 +99,10 @@ function Window.new(closed: () -> (), selectTab: (key: string) -> ()): Window
 			table.insert(parts, tab.text)
 		end
 		for _, row in page.rows do
-			table.insert(parts, `{row.key or ""}~{row.title}~{row.detail or "-"}~{row.value or "-"}`)
+			table.insert(parts, `{row.key or ""}~{row.title}~{row.detail or "-"}~{row.value or "-"}~{row.text or "-"}`)
+			for _, step in row.schema or {} do
+				table.insert(parts, step.text)
+			end
 			for _, button in row.buttons or {} do
 				table.insert(parts, `{button.text}{button.color:ToHex()}`)
 			end
@@ -130,7 +136,40 @@ function Window.new(closed: () -> (), selectTab: (key: string) -> ()): Window
 		list.Size = UDim2.new(1, -24, 1, -top - 12)
 	end
 
+	local function addSchema(index: number, steps: { Card.Step })
+		local line = Kit.frame(list, UDim2.new(1, -12, 0, 144), UDim2.new())
+		line.LayoutOrder = index
+		line.BackgroundColor3 = Kit.Colors.PanelLight
+		local schema = Instance.new("Frame")
+		schema.AnchorPoint = Vector2.new(0.5, 0)
+		schema.Position = UDim2.new(0.5, 0, 0, 12)
+		schema.Size = UDim2.fromOffset(420, 126)
+		schema.BackgroundTransparency = 1
+		schema.Parent = line
+		Card.drawSchema(schema, steps)
+	end
+
+	local function addText(index: number, text: string)
+		local line = Kit.label(list, UDim2.new(1, -12, 0, 0), UDim2.new(), 18)
+		line.LayoutOrder = index
+		line.AutomaticSize = Enum.AutomaticSize.Y
+		line.TextXAlignment = Enum.TextXAlignment.Left
+		line.TextColor3 = Kit.Colors.Soft
+		line.Text = text
+		local padding = Instance.new("UIPadding")
+		padding.PaddingLeft = UDim.new(0, 12)
+		padding.PaddingRight = UDim.new(0, 12)
+		padding.Parent = line
+	end
+
 	local function addRow(index: number, row: Row)
+		if row.schema then
+			addSchema(index, row.schema)
+			return
+		elseif row.text then
+			addText(index, row.text)
+			return
+		end
 		local heading = row.detail == nil and row.buttons == nil and row.value == nil
 		local small = heading or (row.value ~= nil and row.detail == nil)
 		-- Ligne haute : les boutons en haut à droite, le détail sur toute la largeur dessous.

@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (gain hors ligne)
+Dernière mise à jour : 4 décembre 2026 (Sommaire, à tester)
 
 ## Où on en est
 
@@ -8,6 +8,8 @@ Dernière mise à jour : 4 décembre 2026 (gain hors ligne)
   pass Max des graines et Auto des œufs : dans `main` (sauvegarde v14). 247 tests réussis (04/12).
 - 04/12, validés et fusionnés, **à republier** : retour sur l'île au milieu, écran d'ouverture des
   œufs, tutoriel de la poussière d'étoile, annonce du gain hors ligne.
+- **En cours** (`feature/sommaire`) : le Sommaire, 249 tests réussis, **à tester par
+  l'utilisateur**. Nouvelles icônes dessinées, **pas encore envoyées** (emojis en attendant).
 - Jeu enregistré sur Roblox (privé, nom déjà « Build a Planet », classé 13+ faute de questionnaire).
 
 ## Prochaine étape : préparer la publication (le jeu reste privé)
@@ -52,6 +54,9 @@ Dernière mise à jour : 4 décembre 2026 (gain hors ligne)
 
 ## Décisions récentes
 
+- 04/12 : **Sommaire** : pastille « Sommaire » en bas à droite (à gauche du saut au toucher),
+  liste numérotée de 14 points puis une page par point (schéma en 3 images, texte, chances lues
+  dans les réglages) ; cadenas avec indice (`Game/Guide`) ; nouvelles icônes au style actuel.
 - 04/12 : **gain hors ligne** annoncé par une carte à schéma au premier animal, puis une pastille
   lune en bas (clic : la carte) ; pas de pub du pass ; sauvegarde inchangée (les anciens joueurs
   n'ont que la lune).
