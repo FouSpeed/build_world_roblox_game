@@ -1,17 +1,20 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (jeu republié, fiche française, envoi sur GitHub)
+Dernière mise à jour : 4 décembre 2026 (équilibrage des arbres et des rebirths)
 
 ## Où on en est
 
-- Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9. 258 tests
-  réussis (04/12).
-- **Jeu republié le 04/12 à 18 h 46** (version 56 du lieu) : tout `main` est en ligne.
+- Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9. Tous les
+  tests passent (04/12).
+- **En ligne : la version 56** (04/12, 18 h 46). Textes des stands, bonus des arbres et rebirth
+  renforcé sont dans `main` mais **pas republiés**, ni essayés à l'écran.
 - Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire).
-- `main` envoyé sur GitHub le 04/12.
+- GitHub : envoyé le 04/12, sans les derniers changements ci-dessus.
 
 ## Prochaine étape
 
+- Utilisateur : essayer en jeu la course après rebirth, le vidage du sac avec des arbres et le
+  panneau de rebirth ; puis envoi sur GitHub et republication (à sa demande).
 - Dans `docs/a-ameliorer.md`, il ne reste que les vidéos courtes (promotion, tout à la fin).
 - Avant l'ouverture au public (le jeu reste privé) :
   - Sur roblox.com, faits : 8 pass, 3 produits ; 10 badges, miniatures, description et icône en
@@ -31,21 +34,20 @@ Dernière mise à jour : 4 décembre 2026 (jeu republié, fiche française, envo
 - Mode Auto : le 👍 n'est pas vérifiable par un script ; `PromptSetFavorite` jamais essayé.
 - `TestStore`/`TestBuy` avec l'accès de Studio aux API : les achats vont dans la vraie sauvegarde.
 - Sons : seulement ProSoundEffects, APMOfficial ou les nôtres. Emojis dans les fenêtres.
-- Prix des œufs fixes ; Terre en 10,4 min, planètes 9 et 10 à peine 2× plus rapides (95 et 100
-  tuiles/min contre 46).
+- Équilibrage (joueur automatique, sans pass) : Terre en 10 min ; planètes 8 à 10 ralentissent
+  (13,6 à 16,9 min) ; il n'achète aucun œuf sur Terre. Plus de places d'arbres n'accélère rien.
+- 1er rebirth vers 150 min, 2e vers 260 min de plus (mesurés avant le renfort) ; 3e et 4e non
+  mesurés. Premier bloc en quelques secondes (laissé ainsi), première graine vers 2 min.
+- Prix des œufs fixes.
 
 ## Décisions récentes
 
-- 04/12 : **grands carreaux** (validés) : au-delà de 12 tuiles par arête, +3 % par cran, +25 % au
-  plus (`PlanetCatalog.stretch`) ; marche, animaux et chute des feuilles suivent. Performances sur
-  téléphone non mesurées.
-- 04/12 : **ciel vivant** (validé) : nuit bleue étoilée en images (`World/NightSky`) ; lune,
-  soleil, planètes et images plates **abandonnés** ; 5 voyageurs 3D style film de SF qui passent
-  près toutes les 2 à 4 min (`Config/TravelerConfig`) ; appui = bonus vérifié par le serveur :
-  vaisseau pièces, fusée production ×2, soucoupe créature dorée, satellite feuilles, astéroïde
-  blocs. Essai : `TestTraveler` 1 à 5.
-- 04/12 : **mode Auto payant** : favori + 👍 = créatures seulement ; pass `auto` (149 R$, sans
-  hasard, n° 2111436819) = blocs, feuilles, tout ; `autoEggs` reste un pass à part.
+- 04/12 : **arbres** : chaque arbre planté accélère le vidage du sac sur sa planète (2 à 60 % selon
+  la rareté, +100 % au plus). Réduire les feuilles : essayé et écarté.
+- 04/12 : **rebirth** : course +25 % (+50 % au plus) et vidage +50 % à chaque rebirth ; case « Pose
+  +1 bloc » après `build1`. Planètes 1 à 10 après un rebirth : 92 min (121 la première fois).
+- 04/12 : **ciel vivant** : lune, soleil, planètes et images plates **abandonnés**.
+- 04/12 : **mode Auto payant** (pass `auto`, 149 R$) ; `autoEggs` reste un pass à part.
 
 ## Historique
 
@@ -55,3 +57,5 @@ Dernière mise à jour : 4 décembre 2026 (jeu republié, fiche française, envo
 - 04/12 : badges, boutique en ligne, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage, compteurs,
   arbre des compétences en bois (`assets/icons/make_skills.py`, sauvegarde inchangée), cactus,
   décor des comètes (`World/CometSky`), accueil aéré, île des records.
+  Grands carreaux (`PlanetCatalog.stretch`), ciel étoilé et 5 voyageurs à toucher
+  (`Config/TravelerConfig`, essai `TestTraveler`).
