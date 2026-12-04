@@ -1,5 +1,5 @@
 --!strict
--- Le jardin des records de l'île (chantier 4) : sur chaque statue, la créature record de la
+-- La petite île des records, au bout du pont (chantier 4) : sur chaque statue, la créature record de la
 -- semaine, à sa taille (deux fois plus grande que sur les planètes), qui tourne doucement, et
 -- dessus le nom de la sorte, du joueur et la longueur. Le serveur publie les records dans
 -- l'attribut « Records » (voir SizeRecords).
@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CreatureConfig = require(Shared.Config.CreatureConfig)
 local Locale = require(Shared.Locale)
+local WorldConfig = require(Shared.Config.WorldConfig)
 
 local CreatureModels = require(script.Parent.CreatureModels)
 local Shapes = require(script.Parent.Shapes)
@@ -33,6 +34,11 @@ function RecordView.start()
 	folder.Name = "RecordCreatures"
 	folder.Parent = workspace
 
+	-- Le titre sur l'arche du pont, lisible depuis le centre de l'île principale.
+	local arch = model:WaitForChild("ArchSign") :: BasePart
+	local archTitle = Shapes.sign(arch, Locale.text("records.title"), 12, 150)
+	archTitle.TextColor3 = RECORD_COLOR
+
 	-- Le panneau du milieu.
 	local sign = model:WaitForChild("Sign") :: BasePart
 	local title = Shapes.sign(sign, Locale.text("records.title"), 12, 120)
@@ -47,12 +53,15 @@ function RecordView.start()
 		local statue = model:WaitForChild(species)
 		local top = statue:WaitForChild("Top") :: BasePart
 		statues[species] = { top = top }
+		-- Vus du pont, les noms du fond sont posés plus haut pour passer au-dessus des premiers.
+		local depth = WorldConfig.recordsCFrame():PointToObjectSpace(top.Position).Z
+		local raise = math.max(0, depth + WorldConfig.Records.StatueRadius * 0.7) * 0.18
 		local name = Shapes.sign(top, Locale.text(`creature.{species}`), 6, 90)
 		name.TextColor3 = NAME_COLOR;
-		(name.Parent :: BillboardGui).StudsOffset = Vector3.new(0, 7.5, 0)
+		(name.Parent :: BillboardGui).StudsOffset = Vector3.new(0, 7.5 + raise, 0)
 		local record = Shapes.sign(top, "", 7, 90)
 		record.TextColor3 = RECORD_COLOR;
-		(record.Parent :: BillboardGui).StudsOffset = Vector3.new(0, 5.8, 0)
+		(record.Parent :: BillboardGui).StudsOffset = Vector3.new(0, 5.8 + raise, 0)
 		labels[species] = { name = name, record = record }
 	end
 

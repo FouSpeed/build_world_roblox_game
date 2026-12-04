@@ -44,10 +44,18 @@ local WorldConfig = {
 		ObservatoryPortal = Vector3.new(28, 0, -28),
 		-- Le grand panneau du classement (phase 8), face au centre, lisible des deux côtés.
 		LeaderboardPosition = Vector3.new(0, 0, -36),
-		-- Le jardin des records (chantier 4) : une statue par sorte de créature, en cercle autour
-		-- d'un panneau, entre le classement, l'autel et deux portails.
-		RecordsCenter = Vector3.new(-34, 0, -30),
-		RecordsRadius = 14,
+	},
+
+	-- La petite île des records de la semaine (chantier 4), au sud-ouest, entre deux portails,
+	-- reliée à l'île principale par un pont en bois. Ses statues sont en fer à cheval autour d'un
+	-- panneau, ouvert vers le pont.
+	Records = {
+		Angle = math.rad(225), -- direction depuis le centre de l'île principale
+		Radius = 28,
+		BridgeLength = 24,
+		BridgeWidth = 10,
+		StatueRadius = 18,
+		StatueArc = math.rad(270),
 	},
 
 	-- Une plateforme par emplacement, haut dans le ciel et loin des autres. On y arrive tourné
@@ -85,6 +93,23 @@ function WorldConfig.standCFrame(index: number): CFrame
 	local angle = (index - (#island.Stands + 1) / 2) * island.StandSpread
 	local position = Vector3.new(math.sin(angle), 0, math.cos(angle)) * island.StandRadius
 	return CFrame.lookAt(position, Vector3.zero)
+end
+
+-- Le centre de la petite île des records, au sol, tourné vers l'île principale.
+function WorldConfig.recordsCFrame(): CFrame
+	local records = WorldConfig.Records
+	local direction = Vector3.new(math.sin(records.Angle), 0, math.cos(records.Angle))
+	local distance = WorldConfig.Island.Radius + records.BridgeLength + records.Radius
+	return CFrame.lookAt(direction * distance, Vector3.zero)
+end
+
+-- Une statue des records (1 à `count`), au sol, tournée vers le panneau du milieu.
+function WorldConfig.statueCFrame(index: number, count: number): CFrame
+	local records = WorldConfig.Records
+	local base = WorldConfig.recordsCFrame()
+	local angle = ((index - 1) / (count - 1) - 0.5) * records.StatueArc
+	local position = base * (Vector3.new(math.sin(angle), 0, math.cos(angle)) * records.StatueRadius)
+	return CFrame.lookAt(position, base.Position)
 end
 
 -- Portail de l'observatoire sur l'île, tourné vers le centre.

@@ -13,8 +13,8 @@ Dernière mise à jour : 4 décembre 2026 (mode Auto payant validé)
 
 ## Prochaine étape
 
-- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **petite île du classement de la semaine**.
-  Une ligne par session.
+- **Utilisateur** : essayer la **petite île des records** (branche `feature/ile-records`, 253 tests
+  réussis), puis fusion. Ensuite, une ligne de `docs/a-ameliorer.md` par session.
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 8 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
@@ -36,6 +36,8 @@ Dernière mise à jour : 4 décembre 2026 (mode Auto payant validé)
 
 ## Décisions récentes
 
+- 04/12 : **île des records** : au sud-ouest, pont en bois, ambiance podium de fête, 12 statues en fer
+  à cheval face au pont, arche, lanternes, coupe dorée, arbres et rochers ; pièces Roblox simples.
 - 04/12 : **mode Auto payant** : favori + 👍 = créatures seulement ; pass `auto` (149 R$) = blocs,
   feuilles, tout ; `autoEggs` reste un pass à part. Le pass Auto n'a pas de hasard (n° 2111436819).
 - 04/12 : **arbre des compétences** : vrai arbre en bois (racine = niveau et points) ; Mains
