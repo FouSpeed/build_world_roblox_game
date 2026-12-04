@@ -10,12 +10,15 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
 local PlanetSurface = require(Shared.Planet.PlanetSurface)
+local Scenery = require(Shared.Planet.Scenery)
 
 local GraphicsQuality = require(script.Parent.Parent.GraphicsQuality)
 local PlanetStyle = require(script.Parent.PlanetStyle)
+local SceneryModels = require(script.Parent.SceneryModels)
 local Shapes = require(script.Parent.Shapes)
 
 local POP_HEIGHT = 3
+local DECOR_SIZE = 1.4
 local LOW_OVERLAP = 1.02 -- blocs de la qualité basse : à peine plus grands, pour ne pas laisser de jour
 
 export type PlanetRenderer = {
@@ -24,8 +27,8 @@ export type PlanetRenderer = {
 
 local PlanetRenderer = {}
 
--- `surface` est modifiée par `addTile`. `detailed` : avec les petits motifs de la planète, pour
--- celle que l'on voit de près.
+-- `surface` est modifiée par `addTile`. `detailed` : avec les petits motifs et le décor de la
+-- planète, pour celle que l'on voit de près.
 function PlanetRenderer.new(
 	surface: PlanetSurface.Surface,
 	kind: PlanetCatalog.PlanetKind,
@@ -76,8 +79,22 @@ function PlanetRenderer.new(
 				end
 			end
 		end
-		if detailed and not low then
-			PlanetStyle.decorate(model, kind, surface, center, tile)
+		if detailed then
+			if not low then
+				PlanetStyle.decorate(model, kind, surface, center, tile)
+			end
+			SceneryModels.decorate(
+				model,
+				kind,
+				tile,
+				if low then Scenery.Share.low else Scenery.Share.high,
+				DECOR_SIZE,
+				center,
+				CubeSphere.center(tile, surface.tilesPerEdge),
+				function(direction: Vector3): number
+					return surface:groundRadius(direction)
+				end
+			)
 		end
 		model.Parent = tiles
 		return model

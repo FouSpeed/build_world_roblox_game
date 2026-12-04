@@ -1,0 +1,203 @@
+--!strict
+-- Les modèles du décor des planètes (voir Shared/Planet/Scenery), en quelques pièces chacun, et
+-- le ciel d'une planète : nuages, anneau et lune qui tournent.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local PlanetCatalog = require(Shared.Config.PlanetCatalog)
+local Scenery = require(Shared.Planet.Scenery)
+local SphereMath = require(Shared.Planet.SphereMath)
+
+local Shapes = require(script.Parent.Shapes)
+
+type Colors = PlanetCatalog.Colors
+type Draw = (parent: Instance, base: CFrame, size: number, colors: Colors) -> ()
+
+local SceneryModels = {}
+
+local WHITE = Color3.new(1, 1, 1)
+local BLACK = Color3.new(0, 0, 0)
+
+local function neon(part: Part): Part
+	part.Material = Enum.Material.Neon
+	return part
+end
+
+local function ball(parent: Instance, base: CFrame, offset: Vector3, diameter: number, color: Color3): Part
+	return Shapes.ball(parent, diameter, base:PointToWorldSpace(offset), color)
+end
+
+-- Bloc penché planté dans le sol : cristaux, pics et rochers.
+local function shard(parent: Instance, base: CFrame, size: Vector3, tilt: number, turn: number, color: Color3): Part
+	local cframe = base * CFrame.Angles(0, turn, 0) * CFrame.Angles(tilt, 0, 0) * CFrame.new(0, size.Y * 0.4, 0)
+	return Shapes.block(parent, size, cframe, color)
+end
+
+local draws: { [string]: Draw } = {
+	bush = function(parent, base, size, colors)
+		ball(parent, base, Vector3.new(0, 0.45, 0) * size, 1.3 * size, colors.Foliage)
+		ball(parent, base, Vector3.new(0.6, 0.3, 0.2) * size, 0.9 * size, colors.Foliage:Lerp(WHITE, 0.15))
+	end,
+	shrub = function(parent, base, size, colors)
+		for turn = 0, 2 do
+			shard(parent, base, Vector3.new(0.18, 1.1, 0.18) * size, 0.5, turn * 2.1, colors.Trunk)
+		end
+	end,
+	flower = function(parent, base, size, colors)
+		Shapes.pillar(parent, 0.14 * size, 0.8 * size, base, colors.Foliage:Lerp(BLACK, 0.2))
+		ball(parent, base, Vector3.new(0, 0.9, 0) * size, 0.55 * size, colors.Leaf)
+	end,
+	mushroom = function(parent, base, size, colors)
+		Shapes.pillar(parent, 0.35 * size, 0.8 * size, base, WHITE:Lerp(colors.Side, 0.2))
+		neon(ball(parent, base, Vector3.new(0, 0.9, 0) * size, 0.9 * size, colors.Foliage))
+	end,
+	rock = function(parent, base, size, colors)
+		shard(parent, base, Vector3.new(1, 0.7, 0.8) * size, 0.2, 0, colors.Side:Lerp(WHITE, 0.2))
+	end,
+	boulder = function(parent, base, size, colors)
+		shard(parent, base, Vector3.new(1.4, 1.2, 1.3) * size, 0.35, 0, colors.Side)
+		shard(parent, base, Vector3.new(0.8, 0.7, 0.9) * size, -0.3, 2, colors.Side:Lerp(WHITE, 0.2))
+	end,
+	crystal = function(parent, base, size, colors)
+		neon(shard(parent, base, Vector3.new(0.45, 1.8, 0.45) * size, 0.15, 0, colors.Leaf))
+		neon(shard(parent, base, Vector3.new(0.3, 1.1, 0.3) * size, 0.6, 2.4, colors.Foliage))
+	end,
+	ice = function(parent, base, size, colors)
+		local color = WHITE:Lerp(colors.TileDark, 0.25)
+		shard(parent, base, Vector3.new(0.55, 1.6, 0.55) * size, 0.12, 0, color).Transparency = 0.2
+		shard(parent, base, Vector3.new(0.35, 1, 0.35) * size, 0.55, 2, color).Transparency = 0.2
+	end,
+	spike = function(parent, base, size, colors)
+		shard(parent, base, Vector3.new(0.6, 1.9, 0.6) * size, 0.2, 0, colors.TileDark:Lerp(BLACK, 0.3))
+		neon(shard(parent, base, Vector3.new(0.2, 0.8, 0.2) * size, 0.6, 3, colors.Core))
+	end,
+	dune = function(parent, base, size, colors)
+		-- Une boule presque entièrement enfoncée : seul un dôme bas dépasse.
+		ball(parent, base, Vector3.new(0, -1, 0) * size, 2.6 * size, colors.TileLight)
+	end,
+	mound = function(parent, base, size, _colors)
+		ball(parent, base, Vector3.new(0, -0.5, 0) * size, 1.8 * size, Color3.fromRGB(245, 250, 255))
+	end,
+	pond = function(parent, base, size, _colors)
+		local water = Shapes.pillar(parent, 2.4 * size, 0.1, base, Color3.fromRGB(80, 170, 235))
+		water.Reflectance = 0.15
+	end,
+	pool = function(parent, base, size, colors)
+		neon(Shapes.pillar(parent, 2.2 * size, 0.1, base, colors.Core))
+	end,
+}
+
+-- Pose sur la case `tile` son décor, s'il y en a un (voir Scenery.at). `up` : direction du
+-- centre de la case ; `radius` : hauteur du sol dans une direction.
+function SceneryModels.decorate(
+	parent: Instance,
+	kind: PlanetCatalog.PlanetKind,
+	tile: number,
+	share: number,
+	size: number,
+	center: Vector3,
+	up: Vector3,
+	radius: (direction: Vector3) -> number
+)
+	local item = if Scenery.reserved(kind, tile) then nil else Scenery.at(kind, tile, share)
+	if not item then
+		return
+	end
+	local right = SphereMath.tangentUnit(up:Cross(Vector3.new(0.31, 0.57, 0.76)), up)
+	local angle = math.pi / 2 / kind.TilesPerEdge -- ce que couvre une case
+	local direction = (up + (right * item.x + right:Cross(up) * item.z) * angle).Unit
+	local base = CFrame.fromMatrix(center + direction * radius(direction), SphereMath.tangentUnit(right, direction), direction)
+	draws[item.kind](parent, base * CFrame.Angles(0, item.turn, 0), size * item.scale, kind.Colors)
+end
+
+local CLOUD = Color3.fromRGB(250, 250, 255)
+local RING_PARTS = 36
+
+export type SkyView = {
+	update: (self: SkyView, time: number) -> (),
+	destroy: (self: SkyView) -> (),
+}
+
+-- Le ciel de la planète d'indice `index` : `height` studs au-dessus du sol pour les nuages,
+-- `reach` pour l'anneau ou la lune. `lean` : penchant de la planète.
+function SceneryModels.sky(
+	parent: Instance,
+	kind: PlanetCatalog.PlanetKind,
+	index: number,
+	center: Vector3,
+	height: number,
+	reach: number,
+	clouds: number,
+	lean: CFrame?
+): SkyView
+	local leaning = lean or CFrame.identity
+	local random = Random.new(Scenery.seed(kind) + index)
+	local root = Instance.new("Folder")
+	root.Name = "Sky"
+	root.Parent = parent
+
+	-- Un modèle qui tourne autour du centre de la planète, sur son propre axe.
+	local turning: { { model: Model, axis: Vector3, speed: number } } = {}
+	local function orbit(speed: number, axis: Vector3): Model
+		local model = Instance.new("Model")
+		model.WorldPivot = CFrame.new(center)
+		model.Parent = root
+		table.insert(turning, { model = model, axis = axis.Unit, speed = speed })
+		return model
+	end
+
+	local size = math.clamp(kind.Radius * 0.14, 4, 11)
+	for _ = 1, clouds do
+		local direction = random:NextUnitVector()
+		local side = direction:Cross(random:NextUnitVector()).Unit
+		local model = orbit(random:NextNumber(0.02, 0.05), side)
+		local position = center + direction * (kind.Radius + height)
+		for puff = -1, 1 do
+			local diameter = size * (if puff == 0 then 1 else 0.7)
+			local cloud = Shapes.ball(model, diameter, position + side * (puff * size * 0.55), CLOUD)
+			cloud.Transparency = 0.25
+		end
+		model.WorldPivot = CFrame.new(center)
+	end
+
+	local spec = Scenery.sky(index)
+	local distance = kind.Radius + reach
+	if spec.ring then
+		local tilt = CFrame.new(center) * leaning * CFrame.Angles(0.35, 0, 0.25)
+		local model = orbit(0.03, tilt.UpVector)
+		local length = 2 * math.pi * distance / RING_PARTS + 0.3
+		for step = 1, RING_PARTS do
+			local around = tilt * CFrame.Angles(0, step / RING_PARTS * math.pi * 2, 0) * CFrame.new(0, 0, distance)
+			local color = kind.Colors.Leaf:Lerp(WHITE, if step % 2 == 0 then 0.55 else 0.3)
+			local piece = Shapes.block(model, Vector3.new(length, 0.4, size * 0.5), around, color)
+			piece.Transparency = 0.3
+		end
+		model.WorldPivot = CFrame.new(center)
+	elseif spec.moon then
+		local axis = leaning * Vector3.new(0.25, 1, 0.15)
+		local model = orbit(0.08, axis)
+		local start = axis.Unit:Cross(Vector3.xAxis).Unit
+		local moon = center + start * distance
+		Shapes.ball(model, size * 1.5, moon, Color3.fromRGB(205, 205, 215))
+		Shapes.ball(model, size * 0.55, moon + Vector3.new(size * 0.55, size * 0.2, 0), Color3.fromRGB(165, 165, 180))
+		model.WorldPivot = CFrame.new(center)
+	end
+
+	local last: number? = nil
+	return {
+		update = function(_, time: number)
+			local dt = if last then time - (last :: number) else 0
+			last = time
+			for _, item in turning do
+				local pivot = item.model:GetPivot()
+				item.model:PivotTo(CFrame.new(center) * CFrame.fromAxisAngle(item.axis, item.speed * dt) * pivot.Rotation)
+			end
+		end,
+		destroy = function(_)
+			root:Destroy()
+		end,
+	}
+end
+
+return SceneryModels

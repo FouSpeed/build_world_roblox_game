@@ -58,13 +58,13 @@ Faits le 04/12, dans un écran au premier plan (`UI/EggScreen`), pas dans le mon
 - [x] **2. Écran de chargement** jusqu'à ce que tout soit prêt ; à la première visite, demander
   qualité basse ou haute.
 - [x] **3. Observatoire** : planètes disposées en cercle tout autour, au lieu de deux lignes.
-- [ ] **4. Planètes vides d'un côté** : elles paraissent vides vues de l'observatoire.
+- [x] **4. Planètes vides d'un côté** : elles paraissent vides vues de l'observatoire.
 - [ ] **5. Planètes 5 à 9** : animaux et textures différents, pour casser la répétition.
 - [ ] **6. Événements sur les planètes** : au moins 2 différents par planète (exemple : boss à
   combattre avec ses créatures et une épée, avec une récompense). Cela rend l'observatoire utile ;
   ajouter des boutons pour se téléporter à côté d'un événement.
 - [ ] **7. Beaux graphismes** pour la qualité haute, plus détaillés (les actuels deviennent la
-  qualité basse).
+  qualité basse). Y compris le décor des planètes du point 4.
 
 ## Promotion (tout à la fin)
 
