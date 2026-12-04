@@ -6,10 +6,9 @@ Dernière mise à jour : 4 décembre 2026 (accueil aéré validé)
 
 - Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9. 253 tests
   réussis (04/12).
-- **À republier** (04/12) : retour sur l'île au milieu, écran des œufs, tutoriel de la poussière
-  d'étoile, annonce du gain hors ligne, **Sommaire**,
-  **Index**, **bouton Voyage**, **compteurs agrandis**, **arbre des compétences**, **mode Auto payant**,
-  **île des records**, **accueil aéré**.
+- **À republier** (04/12) : retour sur l'île au milieu, écran des œufs, tutoriel de la poussière,
+  gain hors ligne, **Sommaire**, **Index**, **Voyage**, **compteurs**, **arbre des compétences**,
+  **mode Auto payant**, **île des records**, **accueil aéré**.
 - Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire). `main` pas sur GitHub.
 
 ## Prochaine étape
@@ -31,8 +30,7 @@ Dernière mise à jour : 4 décembre 2026 (accueil aéré validé)
 - `TestStore`/`TestBuy` avec l'accès de Studio aux API : les achats vont dans la vraie sauvegarde.
 - Sons : seulement ProSoundEffects, APMOfficial ou les nôtres.
 - Prix des œufs fixes ; Terre en 10,4 min, planètes 9 et 10 à peine 2× plus rapides.
-- Fenêtres et pages gardent leurs emojis. Capture de Studio blanche en partie : vérifier la 3D par
-  les valeurs lues. 02/12 : Studio a fermé le jeu deux fois ; à surveiller.
+- Emojis dans les fenêtres. Captures de Studio parfois blanches. Studio a fermé 2 fois (02/12).
 
 ## Décisions récentes
 
