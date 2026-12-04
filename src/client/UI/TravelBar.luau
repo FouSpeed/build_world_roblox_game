@@ -48,7 +48,7 @@ function TravelBar.new(anchor: GuiButton, go: (place: string) -> ()): TravelBar
 		local made = Kit.roundButton(
 			bubble,
 			SIZE,
-			`travel_{place.key}`,
+			"", -- le dessin est posé juste après
 			Locale.text(`travel.{place.key}`),
 			place.color,
 			function()
