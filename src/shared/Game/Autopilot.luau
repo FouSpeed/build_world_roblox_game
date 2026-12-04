@@ -50,6 +50,7 @@ local Autopilot = {
 	LookAhead = 12, -- distance à laquelle il voit un obstacle sur son chemin
 	-- Ce que le joueur peut automatiser, dans l'ordre de la fenêtre de choix.
 	Modes = { "blocks", "leaves", "creatures", "all" },
+	FreeMode = "creatures", -- gratuit avec le favori et le 👍 ; les autres demandent le pass « auto »
 }
 
 -- Ce que fait chaque mode.
@@ -62,6 +63,12 @@ local DOES = {
 
 function Autopilot.isMode(mode: any): boolean
 	return type(mode) == "string" and DOES[mode] ~= nil
+end
+
+-- Vrai si ce joueur peut lancer ce mode. `liked` : favori et 👍 donnés ; `pass` : le pass
+-- « auto », qui ouvre tous les modes.
+function Autopilot.allowed(mode: any, liked: boolean, pass: boolean): boolean
+	return Autopilot.isMode(mode) and (pass or (liked and mode == Autopilot.FreeMode))
 end
 
 function Autopilot.new(): Pilot

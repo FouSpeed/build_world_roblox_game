@@ -22,7 +22,7 @@ local StorePage = {}
 
 local function idle() end
 
-local function buyButton(key: string): Window.Button
+function StorePage.buyButton(key: string): Window.Button
 	local item = Store.item(key) :: StoreConfig.Item
 	if item.Pass and Store.owns(ClientState.data, key) then
 		return { text = Locale.text("store.owned"), color = Kit.Colors.Grey, run = idle }
@@ -56,7 +56,7 @@ local function article(key: string, values: { [string]: any }?): Row
 		title = Locale.text(`store.{key}.name`),
 		detail = Locale.text(`store.{key}.desc`, values),
 		tall = true,
-		buttons = { buyButton(key) },
+		buttons = { StorePage.buyButton(key) },
 	}
 end
 
@@ -120,7 +120,7 @@ local function void(): { Row }
 			title = Locale.text("store.voidSeed.name"),
 			detail = table.concat(summary, " · "),
 			tall = true,
-			buttons = { buyButton("voidSeed") },
+			buttons = { StorePage.buyButton("voidSeed") },
 		},
 		{ title = Locale.text("store.void.odds") },
 	}

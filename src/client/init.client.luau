@@ -223,10 +223,11 @@ end, function()
 	ClientState.send("plantAll")
 end)
 
--- Mode Auto : le personnage marche tout seul (voir Autopilot). Il se débloque une fois pour
--- toutes en aimant le jeu et en le mettant en favori (voir AutoUnlock).
+-- Mode Auto : le personnage marche tout seul (voir Autopilot). Attraper les créatures se
+-- débloque une fois pour toutes en aimant le jeu et en le mettant en favori (voir AutoUnlock) ;
+-- le pass « auto » ouvre tous les modes.
 local autoOn = false
-local autoMode = "all" -- ce qu'il fait (voir Autopilot.Modes), choisi dans la fenêtre du mode Auto
+local autoMode = Autopilot.FreeMode -- ce qu'il fait (voir Autopilot.Modes), choisi dans la fenêtre du mode Auto
 local autoMenu: AutoMenu.AutoMenu
 local autoSent = false -- débloqué ici, en attendant que le serveur l'enregistre
 local pilot = Autopilot.new()
@@ -239,9 +240,14 @@ local function autoUnlocked(): boolean
 	return autoSent or ClientState.data.autoUnlocked == true
 end
 
+local function autoPass(): boolean
+	return Store.owns(ClientState.data, "auto")
+end
+
 local autoUnlock = AutoUnlock.new(function()
 	autoSent = true
 	autoOn = true
+	autoMode = Autopilot.FreeMode
 	ClientState.send("unlockAuto")
 end)
 
@@ -360,11 +366,8 @@ hud = Hud.new(bonusBar, {
 		panels:openStore()
 	end,
 	auto = function()
-		if not autoUnlocked() then
-			autoUnlock:open()
-			return
-		end
-		autoMenu:open(if autoOn then autoMode else nil)
+		autoUnlock:close() -- les deux fenêtres sont au même endroit
+		autoMenu:open(if autoOn then autoMode else nil, autoUnlocked(), autoPass())
 	end,
 	travel = function(place: string)
 		stopActions()
@@ -388,7 +391,9 @@ autoMenu = AutoMenu.new(function(mode: string?)
 	else
 		hud:notice(Locale.text("auto.notice.off"))
 	end
-	hud:auto(if autoOn then "on" else "off")
+	hud:auto(if autoOn then "on" elseif autoUnlocked() or autoPass() then "off" else "locked")
+end, function()
+	autoUnlock:open()
 end)
 
 -- La compétence Bottes et son amélioration accélèrent la marche, sur la planète comme sur l'île.
@@ -2015,7 +2020,10 @@ local function updateInterface()
 		highlight = advice.highlight or (if canReborn then "reborn" else nil),
 	})
 	hud:context(contextButtons())
-	hud:auto(if not autoUnlocked() then "locked" elseif autoOn then "on" else "off")
+	if autoOn and not Autopilot.allowed(autoMode, autoUnlocked(), autoPass()) then
+		autoOn = false
+	end
+	hud:auto(if autoOn then "on" elseif autoUnlocked() or autoPass() then "off" else "locked")
 
 	-- Le cadeau du jour : le bouton 🎁, toujours là, bat tant qu'il attend ; après le tutoriel, une
 	-- carte l'annonce une fois par jour.

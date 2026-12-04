@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (arbre des compétences validé)
+Dernière mise à jour : 4 décembre 2026 (mode Auto payant à valider)
 
 ## Où on en est
 
@@ -13,8 +13,10 @@ Dernière mise à jour : 4 décembre 2026 (arbre des compétences validé)
 
 ## Prochaine étape
 
-- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **mode Auto payant** (à préciser : la
-  chasse est-elle payante ? Que devient le pass `autoEggs` ?). Une ligne par session.
+- **Utilisateur** : essayer le **mode Auto payant** (branche `feature/auto-payant`, 252 tests
+  réussis), puis dire si on fusionne.
+- **Claude** : créer le pass `auto` (149 R$) sur Roblox après accord, et mettre son numéro dans
+  `StoreConfig` (à 0 : « Bientôt »). Ensuite, ligne suivante de `docs/a-ameliorer.md`.
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 7 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
@@ -36,6 +38,8 @@ Dernière mise à jour : 4 décembre 2026 (arbre des compétences validé)
 
 ## Décisions récentes
 
+- 04/12 : **mode Auto payant** : favori + 👍 = créatures seulement ; pass `auto` (149 R$) = blocs,
+  feuilles, tout ; `autoEggs` reste un pass à part. Le pass Auto n'a pas de hasard.
 - 04/12 : **arbre des compétences** : vrai arbre en bois (racine = niveau et points) ; Mains
   vertes, Composteurs, Poseurs ouverts, 2 niveaux de Mains vertes ouvrent Places d'arbres et Grand
   sac ; toucher = fiche avec « +1 » et « Max » ; « Tout répartir » gardé ; dessins autocollants

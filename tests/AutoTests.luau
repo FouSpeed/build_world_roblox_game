@@ -148,6 +148,16 @@ suite:test("il ne fait que ce que le joueur a choisi", function()
 	return nil
 end)
 
+suite:test("gratuit : seules les créatures ; le pass ouvre tous les modes", function()
+	for _, mode in Autopilot.Modes do
+		check(not Autopilot.allowed(mode, false, false), `{mode} : ouvert sans rien`)
+		check(Autopilot.allowed(mode, true, false) == (mode == "creatures"), `{mode} : favori seul`)
+		check(Autopilot.allowed(mode, false, true), `{mode} : refusé avec le pass`)
+	end
+	check(not Autopilot.allowed("fly", true, true), "mode inconnu accepté")
+	return nil
+end)
+
 suite:test("au composteur, il vide tout son sac avant de repartir", function()
 	local pilot = Autopilot.new()
 	local leaves = { [1] = at(0.1) }
