@@ -6,16 +6,16 @@ Dernière mise à jour : 4 décembre 2026 (équilibrage des arbres et des rebirt
 
 - Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9. Tous les
   tests passent (04/12).
-- **En ligne : la version 56** (04/12, 18 h 46). Textes des stands, bonus des arbres et rebirth
-  renforcé sont dans `main` mais **pas republiés**, ni essayés à l'écran.
+- **En ligne : la version 61** (04/12, 21 h 42), avec tout, sur la branche
+  `feature/corrige-panneau-arbre` (**à fusionner**). La 60 était cassée (faute dans le client).
+  Bonus des arbres et rebirth renforcé : pas encore essayés par l'utilisateur.
 - Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire).
-- GitHub : envoyé le 04/12, sans les derniers changements ci-dessus.
+- GitHub : envoyé le 04/12, sans les derniers changements (arbres, rebirth, correction).
 
 ## Prochaine étape
 
-- Utilisateur : essayer en jeu la course après rebirth, le vidage du sac avec des arbres et le
-  panneau de rebirth ; puis envoi sur GitHub et republication (à sa demande).
-- Dans `docs/a-ameliorer.md`, il ne reste que les vidéos courtes (promotion, tout à la fin).
+- Utilisateur : vérifier que le jeu publié démarre, valider la fusion et l'ordre de la deuxième
+  liste de `docs/a-ameliorer.md` (7 points), puis le n° 1 (tutoriels).
 - Avant l'ouverture au public (le jeu reste privé) :
   - Sur roblox.com, faits : 8 pass, 3 produits ; 10 badges, miniatures, description et icône en
     français et en anglais (badges et miniatures françaises envoyés le 04/12).
@@ -27,6 +27,8 @@ Dernière mise à jour : 4 décembre 2026 (équilibrage des arbres et des rebirt
 
 ## Problèmes ouverts
 
+- Les tests ne chargent pas le client : une faute de syntaxe y passe inaperçue. Toujours lancer une
+  partie et lire les erreurs avant de publier.
 - Jamais essayés pour de vrai : classements et records entre serveurs, bonus d'amis et visites à
   plus de 2, aide entre amis à 2 joueurs, boutique, remise des badges, vrai téléphone, vraie
   sauvegarde, manette, anglais à l'écran, pastilles des pass et du boost, objets 3D sur serveur,
