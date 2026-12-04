@@ -12,7 +12,8 @@ export type Node = {
 	Branch: string, -- "root", "speed", "animals", "build", "planet" : couleur et texte
 	-- "speed" (part de vitesse), "coins" (part de pièces), "animals" (places d'animaux),
 	-- "trees" (places d'arbres), "composters" (composteurs), "buildSpeed" (part de vitesse de
-	-- pose des blocs), "buildReach" (studs de portée de pose)
+	-- pose des blocs), "buildReach" (studs de portée de pose), "buildCount" (blocs posés en plus
+	-- d'un coup)
 	Effect: string,
 	Value: number,
 	Parent: string?,
@@ -28,6 +29,11 @@ local RebirthConfig = {
 	-- Bonus permanents de chaque rebirth : vitesse (feuilles, recyclage, animaux) et pièces.
 	SpeedBonus = 0.5,
 	CoinBonus = 0.5,
+	-- Ce que le joueur fait lui-même, à chaque rebirth : il court plus vite (jusqu'au
+	-- plafond, pour rester facile à diriger) et vide son sac plus vite.
+	WalkBonus = 0.25,
+	MaxWalkBonus = 0.5,
+	DepositBonus = 0.5,
 
 	-- Les arbres, plantés ou non, ne dépassent jamais cette limite par planète (fluidité).
 	MaxTrees = 40,
@@ -61,10 +67,11 @@ local RebirthConfig = {
 
 		-- Construction : troisième colonne.
 		{ Key = "build1", Branch = "build", Effect = "buildSpeed", Value = 0.2, Parent = "root", Col = 3, Row = 2 },
-		{ Key = "build2", Branch = "build", Effect = "buildSpeed", Value = 0.2, Parent = "build1", Col = 3, Row = 3 },
-		{ Key = "reach1", Branch = "build", Effect = "buildReach", Value = 2, Parent = "build2", Col = 3, Row = 4 },
-		{ Key = "build3", Branch = "build", Effect = "buildSpeed", Value = 0.2, Parent = "reach1", Col = 3, Row = 5 },
-		{ Key = "reach2", Branch = "build", Effect = "buildReach", Value = 2, Parent = "build3", Col = 3, Row = 6 },
+		{ Key = "double", Branch = "build", Effect = "buildCount", Value = 1, Parent = "build1", Col = 3, Row = 3 },
+		{ Key = "build2", Branch = "build", Effect = "buildSpeed", Value = 0.2, Parent = "double", Col = 3, Row = 4 },
+		{ Key = "reach1", Branch = "build", Effect = "buildReach", Value = 2, Parent = "build2", Col = 3, Row = 5 },
+		{ Key = "build3", Branch = "build", Effect = "buildSpeed", Value = 0.2, Parent = "reach1", Col = 3, Row = 6 },
+		{ Key = "reach2", Branch = "build", Effect = "buildReach", Value = 2, Parent = "build3", Col = 3, Row = 7 },
 
 		-- Planète : quatrième colonne.
 		{ Key = "trees1", Branch = "planet", Effect = "trees", Value = 2, Parent = "root", Col = 4, Row = 2 },

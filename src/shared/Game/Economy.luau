@@ -53,9 +53,9 @@ function Economy.buildInterval(data: PlayerData.Data): number
 	return GameConfig.BuildInterval / (1 + RebirthTree.bonus(data, "buildSpeed"))
 end
 
--- Vitesse de marche du joueur (l'aide TestTurbo seulement).
-function Economy.walkFactor(_data: PlayerData.Data): number
-	return Turbo.walk()
+-- Vitesse de marche du joueur : les rebirths l'augmentent (et l'aide TestTurbo).
+function Economy.walkFactor(data: PlayerData.Data): number
+	return Turbo.walk() * (1 + math.min(data.reborn * RebirthConfig.WalkBonus, RebirthConfig.MaxWalkBonus))
 end
 
 -- Secondes de pousse que gagnent les arbres en une seconde.

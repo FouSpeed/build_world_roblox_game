@@ -117,7 +117,7 @@ suite:test("l'arbre : pose des blocs plus rapide et plus loin", function()
 	local interval, reach = Economy.buildInterval(data), Economy.buildReach(data)
 	check(sim:buyNode("root") and sim:buyNode("build1"), "construction refusée")
 	check(math.abs(Economy.buildInterval(data) - interval / 1.2) < 1e-6, "délai de pose")
-	check(sim:buyNode("build2") and sim:buyNode("reach1"), "portée refusée")
+	check(sim:buyNode("double") and sim:buyNode("build2") and sim:buyNode("reach1"), "portée refusée")
 	check(math.abs(Economy.buildReach(data) - (reach + 2)) < 1e-6, "portée de pose")
 	return nil
 end)
