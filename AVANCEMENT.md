@@ -1,11 +1,11 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 3 décembre 2026 (miniatures, icônes et description)
+Dernière mise à jour : 4 décembre 2026 (les 10 badges sont créés)
 
 ## Où on en est
 
 - Phases 0 à 8, mode Auto, chantiers 1 à 7 et 9 (sons, interface, objets 3D, panneau des œufs),
-  pass Max des graines et Auto des œufs : dans `main` (sauvegarde v14). 246 tests réussis (02/12).
+  pass Max des graines et Auto des œufs : dans `main` (sauvegarde v14). 246 tests réussis (04/12).
 - Jeu enregistré sur Roblox (privé, nom déjà « Build a Planet », classé 13+ faute de questionnaire).
 
 ## Prochaine étape : préparer la publication (le jeu reste privé)
@@ -14,9 +14,10 @@ Dernière mise à jour : 3 décembre 2026 (miniatures, icônes et description)
   dans `docs/a-ameliorer.md`, pour plus tard : une ligne par session.
 
 - Fait le 03/12 : 7 pass et 3 produits sur Roblox, en vente (prix fixes, sans essai), numéros
-  dans `StoreConfig`, images dans `assets/icons/pass`. Badges : 5 créés le 03/12 (welcome,
-  takeoff, golden, page, gifts) ; **reste à créer le 04/12** nexus, reborn, giant, rainbow, book
-  (images dans `assets/icons/badge`, coût attendu 0), puis numéros dans `BadgeConfig`.
+  dans `StoreConfig`, images dans `assets/icons/pass`.
+- Fait le 04/12 (`feature/badges`) : les **10 badges** sont créés (gratuits, actifs), numéros dans
+  `BadgeConfig`, images dans `assets/icons/badge`. Noms en anglais dans la case française (langue
+  source) : traduction à régler.
 - Fait le 03/12 (`feature/miniatures`) : 7 miniatures, 3 icônes, description (fr + en), voir
   `docs/description-roblox.md`. Anglais envoyé, 5 miniatures d'accueil en test. **Reste à la main**
   (l'outil ne peut pas) : description, icône et miniatures **françaises** (langue source).
@@ -33,7 +34,7 @@ Dernière mise à jour : 3 décembre 2026 (miniatures, icônes et description)
 
 - Jamais essayés pour de vrai : classements et records entre serveurs, Creator Dashboard, bonus
   d'amis et visites à plus de 2, aide entre amis et animal qui suit à 2 joueurs, boutique,
-  badges (identifiants à 0), vrai téléphone, vraie sauvegarde, manette, anglais, pastilles des pass
+  remise des badges, vrai téléphone, vraie sauvegarde, manette, anglais, pastilles des pass
   et du boost (vues seulement en aperçu forcé), objets 3D sur un vrai serveur.
 - Mode Auto : le 👍 ne peut être ni donné ni vérifié par un script ; `PromptSetFavorite` jamais
   essayé. Boutons 🎁, 📖 et ceux du panneau des œufs : clic jamais essayé par Claude.

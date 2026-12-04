@@ -15,11 +15,11 @@ local badges: { Badge } = {
 	{ Key = "golden", Id = 2286572714503516 }, -- première créature dorée
 	{ Key = "page", Id = 685375788716298 }, -- première page du carnet prise
 	{ Key = "gifts", Id = 2681106910327786 }, -- 7 cadeaux du jour pris
-	{ Key = "nexus", Id = 0 }, -- arrivée sur Nexus (planète 11)
-	{ Key = "reborn", Id = 0 }, -- premier rebirth
-	{ Key = "giant", Id = 0 }, -- une créature de taille ×2 attrapée soi-même
-	{ Key = "rainbow", Id = 0 }, -- première créature arc-en-ciel
-	{ Key = "book", Id = 0 }, -- carnet complet, toutes les pages prises
+	{ Key = "nexus", Id = 813770601631779 }, -- arrivée sur Nexus (planète 11)
+	{ Key = "reborn", Id = 4161409703033337 }, -- premier rebirth
+	{ Key = "giant", Id = 201258764184345 }, -- une créature de taille ×2 attrapée soi-même
+	{ Key = "rainbow", Id = 16445779338019 }, -- première créature arc-en-ciel
+	{ Key = "book", Id = 902389571344972 }, -- carnet complet, toutes les pages prises
 }
 
 local BadgeConfig = {
