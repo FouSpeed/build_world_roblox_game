@@ -13,13 +13,14 @@ Dernière mise à jour : 4 décembre 2026 (décor des planètes validé)
 
 ## Prochaine étape
 
-- **Point 5** (nouvelle branche) : la planète 6 « Bonbons » est dans `main`, pas republiée ; tests
-  passés, **validée par l'utilisateur** (04/12). Reste : planètes 7 à 10.
+- **Point 5** : planète 6 « Bonbons » validée, dans `main`, pas republiée. Planète 7 « Champignons géants »
+  sur `feature/planete-champignons` : 260 tests passés (04/12), **à tester par l'utilisateur**
+  (Studio : `TestPlanet` = 7 déjà réglé). Reste : planètes 8 à 10.
 - DA validée (04/12) : planètes 6 à 10 = Bonbons, Champignons géants, Cristal, Nuages, Jouets ;
   3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des œufs : mêmes
   pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`).
-- Pour les 4 suivantes : statues de l'île à réorganiser (27 ne tiennent pas sur l'arc), dessins de
-  l'Index à faire (les nouvelles empruntent une case, `standIns` dans `Collection`).
+- Pour les planètes 7 à 10 : dessins de l'Index à faire (les nouvelles créatures empruntent une case,
+  `standIns` dans `Collection`). Les statues ont déjà la place pour les 27 (deux rangées).
 - Point 7 : le graphisme du décor des planètes est aussi à améliorer (demandé le 04/12).
 - Avant l'ouverture au public (le jeu reste privé) :
   - Faits sur roblox.com : pass, produits, badges, miniatures, description et icône (fr et en).
@@ -41,6 +42,7 @@ Dernière mise à jour : 4 décembre 2026 (décor des planètes validé)
   case d'un objet du décor.
 - Mode Auto : le 👍 n'est pas vérifiable par un script ; `PromptSetFavorite` jamais essayé.
 - `TestStore`/`TestBuy` avec l'accès de Studio aux API : les achats vont dans la vraie sauvegarde.
+- Le tas de feuilles des animaux flotte au-dessus de leur dos (mesuré jusqu'au repère des étoiles).
 - Sons : seulement ProSoundEffects, APMOfficial ou les nôtres. Emojis dans les fenêtres.
 - Équilibrage (joueur automatique, sans pass) : Terre en 10 min ; planètes 8 à 10 ralentissent
   (13,6 à 16,9 min) ; aucun œuf acheté sur Terre. 1er rebirth vers 150 min, 2e vers 260 min de plus
@@ -48,6 +50,9 @@ Dernière mise à jour : 4 décembre 2026 (décor des planètes validé)
 
 ## Décisions récentes
 
+- 04/12 : **planète 7** : conte joyeux (sol mousse, chapeaux rouges à pois) ; champignon sauteur,
+  hérisson, papillon de nuit ; arbre champignon ; mini chapeau sur les animaux. Statues des records
+  sur **deux rangées** (île de même taille). Costumes désormais posés sur la tête (cerise comprise).
 - 04/12 : **décor** : naturel selon le thème, nuages, anneau ou lune ; visible aussi en marchant
   (`Planet/Scenery`, `World/SceneryModels`).
 - 04/12 : **observatoire** : planètes en cercle à 420 studs (au-delà de 500 environ, Roblox ne les

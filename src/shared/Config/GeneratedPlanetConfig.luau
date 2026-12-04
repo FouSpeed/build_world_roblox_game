@@ -49,7 +49,22 @@ local GeneratedPlanetConfig = {
 				DetailAlt = Color3.fromRGB(255, 214, 70),
 			},
 		},
-	} :: { [number]: { Look: string, Colors: { [string]: Color3 } } },
+		-- Champignons géants, façon conte joyeux.
+		[7] = {
+			Look = "mushroom",
+			Colors = {
+				TileLight = Color3.fromRGB(138, 204, 88),
+				TileDark = Color3.fromRGB(108, 178, 74),
+				Side = Color3.fromRGB(124, 88, 60),
+				Core = Color3.fromRGB(190, 118, 70),
+				Trunk = Color3.fromRGB(244, 232, 204),
+				Foliage = Color3.fromRGB(222, 48, 42),
+				Leaf = Color3.fromRGB(246, 150, 46),
+				Detail = Color3.fromRGB(186, 232, 112),
+				DetailAlt = Color3.fromRGB(255, 238, 192),
+			},
+		},
+	} ::{ [number]: { Look: string, Colors: { [string]: Color3 } } },
 
 	-- Le nom : un début, une fin et le numéro (« Zorvia 6 »), le même dans toutes les langues.
 	NameStarts = {

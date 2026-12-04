@@ -43,7 +43,14 @@ end
 local cells: { [string]: number } = {}
 local nextCell = 0
 -- Les créatures pas encore dessinées sur la planche empruntent la case d'une autre.
-local standIns: { [string]: string } = { gummy = "frog", sugarmouse = "snail", cupcake = "jelly" }
+local standIns: { [string]: string } = {
+	gummy = "frog",
+	sugarmouse = "snail",
+	cupcake = "jelly",
+	shroomling = "ladybug",
+	hedgehog = "beetle",
+	moth = "butterfly",
+}
 for _, page in CollectionConfig.Pages do
 	for _, entry in pages[page.Key] do
 		if not standIns[entry.name] then

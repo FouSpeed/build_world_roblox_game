@@ -77,8 +77,8 @@ function TreeMeshes.build(
 	glowing: boolean,
 	scale: number
 ): boolean
-	-- Les sucettes géantes n'ont pas de modèle Blender : les blocs de Models.
-	if planet.Look.Tree == "candy" and kind ~= "unique" then
+	-- Les arbres à thème n'ont pas de modèle Blender : les blocs de Models.
+	if (planet.Look.Tree == "candy" or planet.Look.Tree == "mushroom") and kind ~= "unique" then
 		return false
 	end
 	local name = if kind == "unique" then "void" else SHAPES[planet.Look.Tree] or "leafy"

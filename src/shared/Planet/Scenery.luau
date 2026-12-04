@@ -31,6 +31,7 @@ local KINDS: { [string]: { string } } = {
 	ocean = { "ice", "ice", "mound", "pond" },
 	lava = { "spike", "spike", "boulder", "pool" },
 	candy = { "lollipop", "gumdrop", "gumdrop", "candycane" },
+	mushroom = { "toadstool", "toadstool", "moss", "fern" },
 	cosmic = { "crystal", "crystal", "rock", "mushroom" },
 }
 

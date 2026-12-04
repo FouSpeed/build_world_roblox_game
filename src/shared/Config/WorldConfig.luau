@@ -59,8 +59,10 @@ local WorldConfig = {
 		Radius = 28,
 		BridgeLength = 24,
 		BridgeWidth = 10,
-		StatueRadius = 18,
-		StatueArc = math.rad(270),
+		-- Deux rangées en fer à cheval : 16 statues dehors et 11 dedans au plus (27 en tout).
+		StatueRadius = 19.5,
+		InnerStatueRadius = 12.5,
+		StatueArc = math.rad(280),
 	},
 
 	-- Une plateforme par emplacement, haut dans le ciel et loin des autres. On y arrive tourné
@@ -112,8 +114,14 @@ end
 function WorldConfig.statueCFrame(index: number, count: number): CFrame
 	local records = WorldConfig.Records
 	local base = WorldConfig.recordsCFrame()
-	local angle = ((index - 1) / (count - 1) - 0.5) * records.StatueArc
-	local position = base * (Vector3.new(math.sin(angle), 0, math.cos(angle)) * records.StatueRadius)
+	-- Un nombre pair dehors : aucune statue devant la coupe, au fond.
+	local outer = 2 * math.floor(count * 16 / 27 / 2 + 0.5)
+	local inside = index > outer
+	local rank = if inside then index - outer else index
+	local row = if inside then count - outer else outer
+	local radius = if inside then records.InnerStatueRadius else records.StatueRadius
+	local angle = ((rank - 1) / (row - 1) - 0.5) * records.StatueArc
+	local position = base * (Vector3.new(math.sin(angle), 0, math.cos(angle)) * radius)
 	return CFrame.lookAt(position, base.Position)
 end
 

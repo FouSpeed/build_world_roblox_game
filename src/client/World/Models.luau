@@ -141,8 +141,36 @@ local function lollipop(model: Model, base: CFrame, colors: PlanetCatalog.Colors
 	return { Vector3.new(1.9, 6.8, 0), Vector3.new(-1.7, 7.3, 0), Vector3.new(0, 8.5, 0) }
 end
 
+-- Champignons géants : un grand champignon à pois et deux petits à son pied.
+local CAP_DOT = Color3.fromRGB(255, 250, 238)
+
+local function toadstool(model: Model, base: CFrame, colors: PlanetCatalog.Colors, foliage: Color3, s: number): { Vector3 }
+	local function grow(x: number, z: number, stem: number, width: number, height: number)
+		Shapes.pillar(model, width * 0.23 * s, stem * s, at(base, x * s, 0, z * s), colors.Trunk)
+		local cap = at(base, x * s, stem * s, z * s)
+		Shapes.ellipsoid(model, Vector3.new(width, height, width) * s, cap, foliage)
+		-- Les pois, à la surface du chapeau.
+		for _, dot in {
+			Vector3.new(0.45, 0.85, 0.3),
+			Vector3.new(-0.6, 0.75, 0.25),
+			Vector3.new(-0.15, 0.65, -0.75),
+			Vector3.new(0.8, 0.35, -0.5),
+			Vector3.new(-0.35, 0.35, 0.87),
+		} do
+			local unit = dot.Unit
+			local spot = Vector3.new(unit.X * width, unit.Y * height, unit.Z * width) * 0.48
+			Shapes.ball(model, width * 0.14 * s, cap:PointToWorldSpace(spot * s), CAP_DOT)
+		end
+	end
+	grow(0, 0, 6.2, 6.4, 3.4)
+	grow(2.4, 0.8, 1.8, 2.3, 1.3)
+	grow(-2.3, -0.9, 2.6, 2, 1.15)
+	return { Vector3.new(0, 8, 0), Vector3.new(2.6, 7.1, 0.9), Vector3.new(-1.2, 7, -2.6) }
+end
+
 local treeShapes: { [string]: Shape } = {
 	candy = lollipop,
+	mushroom = toadstool,
 	desert = cactus,
 	ocean = pine,
 	lava = charred,
@@ -275,6 +303,9 @@ function Models.distantTree(parent: Instance, base: CFrame, planet: PlanetCatalo
 	if shape == "candy" then
 		pillar(0, 0, 0.8, 6, colors.Trunk)
 		ball(0, 6.4, 4.4, color)
+	elseif shape == "mushroom" then
+		pillar(0, 0, 1.5, 6.2, colors.Trunk)
+		Shapes.ellipsoid(parent, Vector3.new(6.4, 3.4, 6.4) * s, at(base, 0, 6.2 * s, 0), color)
 	elseif shape == "desert" then
 		pillar(0, 0, 2.6, 8.5, color)
 		pillar(2.8, 3.2, 1.8, 3.6, color)
