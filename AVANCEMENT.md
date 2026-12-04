@@ -16,8 +16,6 @@ Dernière mise à jour : 4 décembre 2026 (Index validé)
 
 - **Claude** : ligne suivante de `docs/a-ameliorer.md`, **téléportation plus intuitive** (une icône
   qui ouvre le choix entre les 3 destinations). Une ligne par session.
-- Au choix : sur roblox.com, les badges « Collector » et « Full book » disent encore « collection
-  book » (à remplacer par « Index », avec accord).
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 7 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
