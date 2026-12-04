@@ -131,7 +131,6 @@ local generation = 0
 -- En visite chez un autre : sa planète, dessinée à la place de la sienne.
 local guestView: PlanetView.PlanetView? = nil
 local guestSerial = 0
-local guestSlot = 0 -- le portail devant lequel on revient sur l'île
 local controlled: PlanetView.PlanetView? = nil -- planète sous les pieds du personnage
 
 local moveInput = MoveInput.new()
@@ -583,11 +582,7 @@ local function applyZone()
 	elseif zone == "island" then
 		distant:hide(nil)
 		if arrived then
-			local arrival = if from == "guest"
-				then IslandView.arrival(guestSlot)
-				elseif from == "observatory" then IslandView.observatoryArrival()
-				else IslandView.arrival(ClientState.slot)
-			teleport(arrival, 8, 0)
+			teleport(IslandView.arrival(), 8, 0)
 		end
 	end
 end
@@ -1322,7 +1317,6 @@ ClientState.connect({
 			guestView:destroy()
 		end
 		guestSerial += 1
-		guestSlot = guest.slot
 		guestView = drawPlanet(image, image.hopper, function(tree)
 			return describeTree(guest.data, guest.visit, ClientState.guestClock(guest), tree)
 		end, "sign.toIsland")
