@@ -1,26 +1,27 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (planète 7 à tester)
+Dernière mise à jour : 4 décembre 2026 (planète 7 validée)
 
 ## Où on en est
 
 - Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9, points 1 à 4
-  de la deuxième liste. Tous les tests passent (04/12).
-- **En ligne : la version 63** (04/12, publiée par l'utilisateur). Le cercle des planètes à
-  l'observatoire et le décor des planètes sont dans `main`, **pas republiés**.
+  de la deuxième liste, planètes 6 et 7. 260 tests sur 260 (04/12, avant le sol lilas).
+- **En ligne : la version 63** (04/12, publiée par l'utilisateur). Le cercle des planètes, le décor et
+  les planètes 6 et 7 sont dans `main`, **pas republiés**.
 - Jeu privé sur Roblox (classé 13+ faute de questionnaire). GitHub : sans les changements depuis la version 56.
 
 ## Prochaine étape
 
-- **Point 5** : planète 6 « Bonbons » validée, dans `main`, pas republiée. Planète 7 « Champignons géants »
-  sur `feature/planete-champignons` : 260 tests passés (04/12), **à tester par l'utilisateur**
-  (Studio : `TestPlanet` = 7 déjà réglé). Reste : planètes 8 à 10.
-- DA validée (04/12) : planètes 6 à 10 = Bonbons, Champignons géants, Cristal, Nuages, Jouets ;
-  3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des œufs : mêmes
-  pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`).
-- Pour les planètes 7 à 10 : dessins de l'Index à faire (les nouvelles créatures empruntent une case,
-  `standIns` dans `Collection`). Les statues ont déjà la place pour les 27 (deux rangées).
-- Point 7 : améliorer aussi le graphisme du décor des planètes (demandé le 04/12).
+- **Point 5** (nouvelle branche) : planète 8 « Cristal » (Claude : questions de style d'abord), puis 9
+  « Nuages » et 10 « Jouets ». Dans Studio, `TestPlanet` choisit la planète d'arrivée (réglé sur 7).
+- DA validée (04/12) : 3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des
+  œufs : mêmes pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`). Éviter un sol
+  qui rappelle une autre planète.
+- Les nouvelles créatures empruntent une case de l'Index (`standIns` dans `Collection`) : dessins à
+  faire. Les statues ont déjà la place pour les 27.
+- **À améliorer** (demandé le 04/12) :
+  - plus un arbre est rare, plus il doit être stylé (aujourd'hui seule la couleur change) ;
+  - point 7 : le graphisme du décor des planètes.
 - Avant l'ouverture au public (le jeu reste privé) :
   - Faits sur roblox.com : pass, produits, badges, miniatures, description et icône (fr et en).
   - **À la main, au moment du passage en public** : envoi de la vidéo (`assets/video/out`,
@@ -49,12 +50,10 @@ Dernière mise à jour : 4 décembre 2026 (planète 7 à tester)
 
 ## Décisions récentes
 
-- 04/12 : **planète 7** : conte joyeux (sol lilas, le vert rappelait la Terre ; chapeaux rouges à pois) ; champignon sauteur,
-  hérisson, papillon de nuit ; arbre champignon ; mini chapeau sur les animaux. Statues des records
-  sur **deux rangées** (île de même taille). Costumes désormais posés sur la tête (cerise comprise).
+- 04/12 : **planète 7** : conte joyeux (sol lilas, chapeaux rouges à pois) ; champignon sauteur,
+  hérisson, papillon de nuit ; mini chapeau sur les animaux. Costumes posés sur la tête.
+- 04/12 : statues des records sur **deux rangées** (île de même taille).
 - 04/12 : **décor** selon le thème, nuages, anneau ou lune (`Planet/Scenery`, `World/SceneryModels`).
-- 04/12 : observatoire en cercle (420 studs, pas plus de 500) ; écran de chargement et choix de qualité ;
-  les arbres accélèrent le vidage ; rebirth renforcé ; mode Auto payant (pass `auto`, 149 R$).
 
 ## Historique
 
@@ -62,3 +61,5 @@ Dernière mise à jour : 4 décembre 2026 (planète 7 à tester)
 - 03/12 : pass, produits, miniatures, vidéo ; chantier 8 abandonné.
 - 04/12 : badges, boutique en ligne, œufs, tutoriels, Sommaire, Index, Voyage, arbre des compétences,
   comètes, accueil aéré, île des records, grands carreaux, voyageurs (`Config/TravelerConfig`).
+- 04/12 : observatoire en cercle, écran de chargement, vidage par les arbres, rebirth renforcé, Auto
+  payant, planètes 6 et 7.
