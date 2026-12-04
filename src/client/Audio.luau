@@ -25,6 +25,8 @@ local EFFECTS: { [string]: Effect } = {
 	pickup = { id = 9125715783, volume = 0.5 }, -- objet ramassé ou retiré, animal au repos
 	plant = { id = 9114083746, volume = 0.5, gap = 0.1 }, -- graine ou arbre planté
 	hatch = { id = 9113959343, volume = 0.55 }, -- œuf qui éclot
+	knock = { id = 9117482548, volume = 0.6 }, -- l'œuf qui se balance
+	crack = { id = 9117458008, volume = 0.45 }, -- la coquille se fissure
 	-- Nos sons (assets/sounds) :
 	buy = { id = 95293031785153, volume = 0.45, gap = 0.08 }, -- achat réussi
 	upgrade = { id = 132252781949270, volume = 0.45, gap = 0.1 }, -- amélioration, compétence

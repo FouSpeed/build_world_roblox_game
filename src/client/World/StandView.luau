@@ -1,8 +1,8 @@
 --!strict
 -- Les structures des œufs et des graines sur l'île (phase 7) : leur nom et leur prix de loin,
 -- le panneau de près (StandPanel : chances, garantie, boutons), les touches E / R / T / F
--- (invites sans bulle quand le panneau est là), et les animations : l'œuf tourne, tremble puis
--- éclate à la couleur de la rareté ; la graine germe.
+-- (invites sans bulle quand le panneau est là), et les animations : l'œuf tourne, la graine
+-- germe. L'ouverture d'un œuf se joue à l'écran (UI/EggScreen).
 
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,11 +23,8 @@ export type StandView = {
 	-- Remet à jour les panneaux (prix, garantie, planète, joueur concerné ou non).
 	refresh: (self: StandView) -> (),
 	update: (self: StandView, dt: number) -> (),
-	-- L'œuf de ce tirage tremble puis éclate ; `done` est appelé après l'éclat, `finished` quand
-	-- l'œuf est revenu à sa place (on peut en ouvrir un autre).
-	hatch: (self: StandView, tier: string, color: Color3, done: () -> (), finished: (() -> ())?) -> (),
-	-- Vrai pendant qu'un œuf de cette structure éclot.
-	hatching: (self: StandView, tier: string) -> boolean,
+	-- Les couleurs (coquille, taches) de l'œuf d'une structure.
+	eggColors: (self: StandView, tier: string) -> (Color3, Color3),
 	-- La structure d'œufs en ouverture automatique (nil : aucune).
 	setAuto: (self: StandView, tier: string?) -> (),
 	-- La graine de ce tirage germe.
@@ -290,7 +287,7 @@ function StandView.setup(handlers: Handlers): StandView
 			clock += dt
 			for _, stand in stands do
 				-- L'œuf tourne lentement et flotte ; l'anneau de la graine du vide tourne.
-				if stand.egg and stand.eggBase and not stand.busy then
+				if stand.egg and stand.eggBase then
 					stand.egg.CFrame = stand.eggBase
 						* CFrame.new(0, math.sin(clock * 1.6 + #stand.tier) * 0.35, 0)
 						* CFrame.Angles(0, clock * 0.8, 0)
@@ -301,9 +298,12 @@ function StandView.setup(handlers: Handlers): StandView
 			end
 		end,
 
-		hatching = function(_, tier: string): boolean
+		eggColors = function(_, tier: string): (Color3, Color3)
 			local stand = find("egg", tier)
-			return stand ~= nil and stand.busy
+			local egg = stand and stand.egg
+			local spot = stand and stand.model:FindFirstChild("EggSpot")
+			local shell = if egg then egg.Color else Color3.new(1, 1, 1)
+			return shell, if spot and spot:IsA("BasePart") then spot.Color else shell
 		end,
 
 		setAuto = function(_, tier: string?)
@@ -316,47 +316,6 @@ function StandView.setup(handlers: Handlers): StandView
 					end
 				end
 			end
-		end,
-
-		hatch = function(_, tier: string, color: Color3, done: () -> (), finished: (() -> ())?)
-			local stand = find("egg", tier)
-			local egg = stand and stand.egg
-			if not stand or not egg or not stand.eggBase or stand.busy then
-				done()
-				if finished then
-					task.delay(LootConfig.HatchSeconds, finished)
-				end
-				return
-			end
-			stand.busy = true
-			local base = stand.eggBase :: CFrame
-			task.spawn(function()
-				-- Il tremble de plus en plus fort...
-				for step = 1, 14 do
-					local strength = step / 14
-					egg.CFrame = base * CFrame.Angles(0, 0, math.sin(step * 2.4) * 0.35 * strength)
-					task.wait(0.05)
-				end
-				-- ...puis éclate dans la couleur de la rareté.
-				local flash = Shapes.ball(stand.model, 2, egg.Position, color)
-				flash.Material = Enum.Material.Neon
-				egg.Transparency = 1
-				local burst = TweenService:Create(flash, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-					Size = Vector3.one * 14,
-					Transparency = 1,
-				})
-				burst:Play()
-				done()
-				burst.Completed:Wait()
-				flash:Destroy()
-				task.wait(0.6)
-				egg.Transparency = 0
-				egg.CFrame = base
-				stand.busy = false
-				if finished then
-					finished()
-				end
-			end)
 		end,
 
 		sprout = function(_, tier: string)

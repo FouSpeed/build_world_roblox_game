@@ -61,6 +61,7 @@ local PlanetCharacter = require(script.PlanetCharacter)
 local AutoMenu = require(script.UI.AutoMenu)
 local AutoUnlock = require(script.UI.AutoUnlock)
 local Card = require(script.UI.Card)
+local EggScreen = require(script.UI.EggScreen)
 local FriendBadge = require(script.UI.FriendBadge)
 local BonusBar = require(script.UI.BonusBar)
 local CometBanner = require(script.UI.CometBanner)
@@ -140,6 +141,7 @@ local pets = PetFollowers.new()
 local observatory = ObservatoryView.new()
 local arrow = Models.arrow()
 local card = Card.new()
+local eggScreen = EggScreen.new()
 task.spawn(LeaderboardView.start) -- le classement de l'île, dès que l'île est là
 task.spawn(RecordView.start) -- et les statues des records de la semaine
 -- La pluie de comètes : mes comètes sur l'île (moi seul les vois) et le bandeau d'annonce.
@@ -706,7 +708,7 @@ local islandReady = false
 -- Les structures des œufs et des graines de l'île, et la place de celle dont un menu est ouvert.
 local standView: StandView.StandView? = nil
 local shopAnchor: Vector3? = nil
--- Structure d'œufs en ouverture automatique (touche T) : un œuf, il éclot, le suivant...
+-- Structure d'œufs en ouverture automatique (touche T) : un œuf, il se casse, le suivant...
 local autoEgg: string? = nil
 
 local function setAutoEgg(tier: string?)
@@ -829,30 +831,46 @@ local function showAnimal(title: string, species: string, stars: number)
 	})
 end
 
--- Un œuf ouvert, ou plusieurs d'un coup : une seule carte, les animaux côte à côte.
-local function showHatch(title: string, event: any)
-	local all: { string }? = event.all
-	if not all or #all < 2 then
-		showAnimal(title, event.species, 0)
-		return
-	end
-	local _, best = Loot.parseSpecies(event.species)
-	local columns = {}
-	for _, species in all do
+-- Les œufs ouverts à une structure : l'écran d'ouverture, au premier plan.
+local function openScreen(stands: StandView.StandView, tier: string, title: string, event: any)
+	local animals = {}
+	for _, species in (event.all or { event.species }) :: { string } do
 		local role, rarity = Loot.parseSpecies(species)
-		table.insert(columns, {
+		table.insert(animals, {
+			species = species,
 			name = Locale.animalName(PlayerData.animalKey(species, 0)),
 			color = LootConfig.RarityColors[rarity :: string],
-			body = `{Locale.text(`rarity.{rarity}`)}\n{Locale.text(`role.{role}`)}\n{Locale.text(`role.{role}.desc`)}`,
+			body = `{Locale.text(`rarity.{rarity}`)} · {Locale.text(`role.{role}`)}\n{Locale.text(`role.{role}.desc`)}`,
 		})
 	end
-	card:show({
-		title = Locale.text("reveal.batch", { n = #all }),
+	local _, best = Loot.parseSpecies(event.species)
+	local shell, accent = stands:eggColors(tier)
+	eggScreen:play({
+		title = if #animals > 1 then Locale.text("reveal.batch", { n = #animals }) else title,
+		animals = animals,
+		shell = shell,
+		accent = accent,
 		color = LootConfig.RarityColors[best :: string],
-		body = "",
-		columns = columns,
-		seconds = REVEAL_SECONDS + 2, -- trois animaux à lire
-		shine = revealSound(best),
+		reveal = function(): boolean
+			Audio.play("hatch")
+			return revealSound(best)
+		end,
+		auto = {
+			running = function(): boolean
+				return autoEgg == tier
+			end,
+			stop = function()
+				setAutoEgg(nil)
+			end,
+			next = function()
+				if ClientState.zone == "island" and not ClientState.restricted then
+					ClientState.send("buyEgg", tier, 1)
+				else
+					setAutoEgg(nil)
+					eggScreen:close()
+				end
+			end,
+		},
 	})
 end
 
@@ -1010,12 +1028,12 @@ local function buildPlanet(snapshot: any)
 				end
 				return WorldConfig.Island.MerchantPosition
 			end
-			-- Œufs : pas d'ouverture tant que le précédent éclot.
+			-- Œufs : pas d'ouverture tant que le précédent n'est pas cassé.
 			local function openEggs(tier: string, count: number): boolean
 				if ClientState.zone ~= "island" or ClientState.restricted then
 					return false
 				end
-				if standView and standView:hatching(tier) then
+				if eggScreen:busy() then
 					return false
 				end
 				ClientState.send("buyEgg", tier, count)
@@ -1078,7 +1096,7 @@ local function buildPlanet(snapshot: any)
 							return
 						end
 						setAutoEgg(tier)
-						openEggs(tier, 1) -- s'il éclot déjà, la suite part à la fin de l'éclosion
+						openEggs(tier, 1) -- si un œuf se casse déjà, la suite part après lui
 					end
 				end,
 				left = function(kind, tier)
@@ -1403,26 +1421,13 @@ ClientState.connect({
 			end
 			if (event.key == "notice.coins" or event.key == "notice.tierLocked") and autoEgg then
 				setAutoEgg(nil) -- plus assez de pièces (ou œuf fermé) : l'ouverture automatique s'arrête
+				eggScreen:close()
 			end
 		elseif event.type == "hatched" then
 			local title = Locale.text(if event.guaranteed then "reveal.guaranteed" else "reveal.new")
 			local stands = standView
 			if stands and event.tier then
-				-- L'œuf tremble et éclate sur sa structure, puis l'animal apparaît ; en automatique,
-				-- le suivant part quand l'œuf est revenu.
-				local tier: string = event.tier
-				Audio.play("hatch")
-				stands:hatch(tier, StandView.rarityColor(event.species), function()
-					showHatch(title, event)
-				end, function()
-					if autoEgg == tier then
-						if ClientState.zone == "island" and not ClientState.restricted then
-							ClientState.send("buyEgg", tier, 1)
-						else
-							setAutoEgg(nil)
-						end
-					end
-				end)
+				openScreen(stands, event.tier, title, event)
 			else
 				showAnimal(title, event.species, 0)
 			end

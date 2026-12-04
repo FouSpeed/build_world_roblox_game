@@ -24,9 +24,11 @@ fusionnée dans `main`.
 
 ## Œufs
 
-- [ ] **Animation d'ouverture** : l'œuf penche gauche-droite plusieurs fois, se fissure un peu,
+- [x] **Animation d'ouverture** : l'œuf penche gauche-droite plusieurs fois, se fissure un peu,
   puis se casse.
-- [ ] **Visuel de l'animal** à l'apparition, en plus du nom et de la rareté.
+- [x] **Visuel de l'animal** à l'apparition, en plus du nom et de la rareté.
+
+Faits le 04/12, dans un écran au premier plan (`UI/EggScreen`), pas dans le monde.
 
 ## Boutique et mode Auto
 
