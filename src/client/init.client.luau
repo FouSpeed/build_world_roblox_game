@@ -69,7 +69,6 @@ local Hud = require(script.UI.Hud)
 local Kit = require(script.UI.Kit)
 local Panels = require(script.UI.Panels)
 local SeedBar = require(script.UI.SeedBar)
-local TravelBar = require(script.UI.TravelBar)
 local Tutorial = require(script.UI.Tutorial)
 local CometView = require(script.World.CometView)
 local DistantPlanets = require(script.World.DistantPlanets)
@@ -161,10 +160,6 @@ local bonusBar = BonusBar.new()
 local friendBadge = FriendBadge.new(bonusBar)
 local friendCount = 0
 -- Voyage rapide entre l'île, l'observatoire et sa planète (le serveur vérifie et déplace).
-local travelBar = TravelBar.new(function(place: string)
-	ClientState.send("travelTo", place)
-end)
-
 local function stopActions()
 	placing = nil
 	removing = false
@@ -371,8 +366,9 @@ hud = Hud.new(bonusBar, {
 		end
 		autoMenu:open(if autoOn then autoMode else nil)
 	end,
-	leftColumn = function(bottom: number)
-		travelBar:place(bottom)
+	travel = function(place: string)
+		stopActions()
+		ClientState.send("travelTo", place)
 	end,
 })
 
@@ -2007,7 +2003,7 @@ local function updateInterface()
 	local here = if zone == "island" or zone == "observatory" then zone
 		elseif zone == "planet" and not visiting then "planet"
 		else ""
-	travelBar:update(here, not busy, here == "observatory" or Unlocks.observatory(ClientState.data))
+	hud:travel(here, not busy, here == "observatory" or Unlocks.observatory(ClientState.data))
 	hud:sideButtons({
 		planet = ClientState.zone == "planet" and not busy,
 		machines = not visiting,

@@ -64,88 +64,99 @@ def render(out):
     builds.update({f"trees_{r}": (lambda r=r: tree(r)) for r in RARITIES})
     builds.update({f"creatures_{k}": getattr(make_creatures, k) for k in CREATURES})
 
+    for key, build in builds.items():
+        snapshot(out, key, build)
+
+
+def snapshot(out, key, build):
+    """Trois rendus (couleurs, lumière, masque) du modèle que `build` construit."""
+    import bpy
+    from mathutils import Vector
+
+    import blender_kit
+
     def linear(v):
         return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
 
-    for key, build in builds.items():
-        blender_kit.reset()
-        build()
-        for obj in list(bpy.context.scene.objects):
-            if obj.type == "MESH" and obj.name.endswith("_Origin"):
-                bpy.data.objects.remove(obj)
-        blender_kit.fix_normals()
-        bpy.context.view_layer.update()
-        meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
-        points = [o.matrix_world @ v.co for o in meshes for v in o.data.vertices]
+    high = {"creatures_butterfly": 1.5, "creatures_salamander": 1.1, "creatures_fish": 0.35}
+    blender_kit.reset()
+    build()
+    for obj in list(bpy.context.scene.objects):
+        if obj.type == "MESH" and obj.name.endswith("_Origin"):
+            bpy.data.objects.remove(obj)
+    blender_kit.fix_normals()
+    bpy.context.view_layer.update()
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    points = [o.matrix_world @ v.co for o in meshes for v in o.data.vertices]
 
-        # La caméra : de trois quarts avant (la tête vers +Y), cadrée au plus juste.
-        high = {"creatures_butterfly": 1.5, "creatures_salamander": 1.1, "creatures_fish": 0.35}
-        if key.startswith("trees_"):
-            view = Vector((0.3, 1, 0.25))
-        else:
-            view = Vector((0.62, 1, high.get(key, 0.45)))
-        view.normalize()
-        rotation = (-view).to_track_quat("-Z", "Y")
-        right, up = rotation @ Vector((1, 0, 0)), rotation @ Vector((0, 1, 0))
-        xs, ys = [p.dot(right) for p in points], [p.dot(up) for p in points]
-        size = max(max(xs) - min(xs), max(ys) - min(ys))
-        middle = right * (max(xs) + min(xs)) / 2 + up * (max(ys) + min(ys)) / 2
-        depth = sum((p.dot(view) for p in points)) / len(points)
-        data = bpy.data.cameras.new("cam")
-        data.type = "ORTHO"
-        data.ortho_scale = size * 1.12
-        camera = bpy.data.objects.new("cam", data)
-        bpy.context.scene.collection.objects.link(camera)
-        camera.location = middle + view * (depth + size * 5)
-        camera.rotation_euler = rotation.to_euler()
+    # La caméra : de trois quarts avant (la tête vers +Y), cadrée au plus juste.
+    if key.startswith("trees_"):
+        view = Vector((0.3, 1, 0.25))
+    else:
+        view = Vector((0.62, 1, high.get(key, 0.45)))
+    view.normalize()
+    rotation = (-view).to_track_quat("-Z", "Y")
+    right, up = rotation @ Vector((1, 0, 0)), rotation @ Vector((0, 1, 0))
+    xs, ys = [p.dot(right) for p in points], [p.dot(up) for p in points]
+    size = max(max(xs) - min(xs), max(ys) - min(ys))
+    middle = right * (max(xs) + min(xs)) / 2 + up * (max(ys) + min(ys)) / 2
+    depth = sum((p.dot(view) for p in points)) / len(points)
+    data = bpy.data.cameras.new("cam")
+    data.type = "ORTHO"
+    data.ortho_scale = size * 1.12
+    camera = bpy.data.objects.new("cam", data)
+    bpy.context.scene.collection.objects.link(camera)
+    camera.location = middle + view * (depth + size * 5)
+    camera.rotation_euler = rotation.to_euler()
 
-        # Le contour de chaque pièce : une coque un peu plus grosse, retournée, couleur encre.
-        ink = bpy.data.materials.new("ink")
-        ink.diffuse_color = (*(linear(v / 255) for v in INK), 1)
-        bases = []
-        for obj in meshes:
-            material = obj.data.materials[0]
-            r, g, b, _ = material.diffuse_color
-            role = obj.name.split("_")[-1]
-            feature = role in ("Dark", "EyeWhite", "Nose", "Tooth") and not key.startswith("trees_")
-            bases.append((material, (linear(r), linear(g), linear(b), 1), feature))
-            obj.data.materials.append(ink)
-            shell = obj.modifiers.new("contour", "SOLIDIFY")
-            shell.thickness = size * 0.011
-            shell.offset = 1
-            shell.use_flip_normals = True
-            shell.use_rim = False
-            shell.material_offset = 1
+    # Le contour de chaque pièce : une coque un peu plus grosse, retournée, couleur encre.
+    ink = bpy.data.materials.new("ink")
+    ink.diffuse_color = (*(linear(v / 255) for v in INK), 1)
+    bases = []
+    for obj in meshes:
+        material = obj.data.materials[0]
+        r, g, b, _ = material.diffuse_color
+        role = obj.name.split("_")[-1]
+        feature = role in ("Dark", "EyeWhite", "Nose", "Tooth") and not key.startswith("trees_")
+        bases.append((material, (linear(r), linear(g), linear(b), 1), feature))
+        obj.data.materials.append(ink)
+        shell = obj.modifiers.new("contour", "SOLIDIFY")
+        shell.thickness = size * 0.011
+        shell.offset = 1
+        shell.use_flip_normals = True
+        shell.use_rim = False
+        shell.material_offset = 1
 
-        scene = bpy.context.scene
-        scene.camera = camera
-        scene.render.engine = "BLENDER_WORKBENCH"
-        scene.render.resolution_x = scene.render.resolution_y = RENDER
-        scene.render.film_transparent = True
-        scene.view_settings.view_transform = "Standard"
-        scene.display.render_aa = "16"
-        shading = scene.display.shading
-        shading.color_type = "MATERIAL"
-        shading.show_backface_culling = True
+    scene = bpy.context.scene
+    scene.camera = camera
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.render.resolution_x = scene.render.resolution_y = RENDER
+    scene.render.film_transparent = True
+    scene.view_settings.view_transform = "Standard"
+    scene.display.render_aa = "16"
+    shading = scene.display.shading
+    shading.color_type = "MATERIAL"
+    shading.show_backface_culling = True
 
-        # Trois passes : les couleurs, la lumière (tout blanc), ce qui peut changer de couleur.
-        for name, light, paint in (
-            ("color", "FLAT", lambda color, feature: color),
-            ("light", "STUDIO", lambda color, feature: (0.8, 0.8, 0.8, 1)),
-            ("mask", "FLAT", lambda color, feature: (0, 0, 0, 1) if feature else (1, 1, 1, 1)),
-        ):
-            for material, color, feature in bases:
-                material.diffuse_color = paint(color, feature)
-                material.specular_intensity = 0
-                material.roughness = 1
-            shading.light = light
-            scene.render.filepath = os.path.join(out, f"{key}_{name}.png")
-            bpy.ops.render.render(write_still=True)
+    # Trois passes : les couleurs, la lumière (tout blanc), ce qui peut changer de couleur.
+    for name, light, paint in (
+        ("color", "FLAT", lambda color, feature: color),
+        ("light", "STUDIO", lambda color, feature: (0.8, 0.8, 0.8, 1)),
+        ("mask", "FLAT", lambda color, feature: (0, 0, 0, 1) if feature else (1, 1, 1, 1)),
+    ):
+        for material, color, feature in bases:
+            material.diffuse_color = paint(color, feature)
+            material.specular_intensity = 0
+            material.roughness = 1
+        shading.light = light
+        scene.render.filepath = os.path.join(out, f"{key}_{name}.png")
+        bpy.ops.render.render(write_still=True)
 
 
 # --- Assemblage (Pillow) -------------------------------------------------------------------------
 
-def compose(out):
+def sticker(out, key, variant=None):
+    """L'autocollant (ART x ART) fait des trois rendus de `key`."""
     from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
     def load(key, name):
@@ -154,7 +165,7 @@ def compose(out):
     def smooth_step(image, low, high):
         return image.point(lambda v: max(0, min(255, int((v - low) * 255 / (high - low)))))
 
-    def drawing(key, variant=None):
+    def drawing(key, variant):
         color = load(key, "color")
         alpha = color.getchannel("A")
         body = color.convert("RGB")
@@ -219,10 +230,16 @@ def compose(out):
                     draw.polygon(points, fill=tint)
         return square.resize((ART, ART), Image.LANCZOS)
 
-    cells = [drawing(f"animals_{k}") for k in ANIMALS]
-    cells += [drawing(f"trees_{r}") for r in RARITIES]
+    return drawing(key, variant)
+
+
+def compose(out):
+    from PIL import Image
+
+    cells = [sticker(out, f"animals_{k}") for k in ANIMALS]
+    cells += [sticker(out, f"trees_{r}") for r in RARITIES]
     for variant in (None, "golden", "rainbow"):  # les pages creatures, golden, rainbow
-        cells += [drawing(f"creatures_{k}", variant) for k in CREATURES]
+        cells += [sticker(out, f"creatures_{k}", variant) for k in CREATURES]
 
     rows = (len(cells) + COLUMNS - 1) // COLUMNS
     sheet = Image.new("RGBA", (COLUMNS * CELL, rows * CELL), (0, 0, 0, 0))

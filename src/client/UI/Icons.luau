@@ -44,6 +44,8 @@ Icons.ids = {
 	comet = 127643083307414,
 	trophy = 74754829637313,
 	favorite = 72814122912942,
+	-- Le bouton Voyage (envoyée le 04/12/2026).
+	travel = 131092684278755,
 } :: { [string]: number }
 
 Icons.emoji = {
@@ -81,6 +83,7 @@ Icons.emoji = {
 	comet = "☄️",
 	trophy = "🏆",
 	favorite = "👍",
+	travel = "🌀",
 } :: { [string]: string }
 
 -- La planche des dessins de l'Index (assets/icons/make_index.py), envoyée le 04/12/2026 :
@@ -93,6 +96,21 @@ function Icons.drawing(image: ImageLabel, cell: number)
 	image.Image = SHEET
 	image.ImageRectOffset = Vector2.new(cell % SHEET_COLUMNS, math.floor(cell / SHEET_COLUMNS)) * SHEET_CELL
 	image.ImageRectSize = Vector2.one * SHEET_CELL
+end
+
+-- Les trois destinations du voyage (assets/icons/make_travel.py) : une planche de cases de 128,
+-- dans cet ordre, envoyée le 04/12/2026.
+local TRAVEL_SHEET = "rbxassetid://88837788412225"
+local TRAVEL_CELLS: { [string]: number } = { island = 0, observatory = 1, planet = 2 }
+
+-- Montre le dessin de la destination `place`.
+function Icons.destination(image: ImageLabel, text: TextLabel, place: string)
+	image.Image = TRAVEL_SHEET
+	image.ImageRectOffset = Vector2.new(TRAVEL_CELLS[place] * SHEET_CELL, 0)
+	image.ImageRectSize = Vector2.one * SHEET_CELL
+	image.Size = UDim2.fromScale(0.92, 0.92)
+	image.Visible = true
+	text.Visible = false
 end
 
 -- L'image de l'icône, ou nil si elle n'est pas encore envoyée.

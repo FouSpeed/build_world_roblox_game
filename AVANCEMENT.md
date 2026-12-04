@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (Index validé)
+Dernière mise à jour : 4 décembre 2026 (téléportation validée)
 
 ## Où on en est
 
@@ -8,14 +8,14 @@ Dernière mise à jour : 4 décembre 2026 (Index validé)
   réussis (04/12).
 - **À republier** (04/12) : retour sur l'île au milieu, écran des œufs, tutoriel de la poussière
   d'étoile, annonce du gain hors ligne, **Sommaire**,
-  **Index**.
+  **Index**, **bouton Voyage**.
 - Jeu enregistré sur Roblox (privé, nom « Build a Planet », classé 13+ faute de questionnaire).
 - `main` n'est pas envoyé sur GitHub (seulement à la demande).
 
 ## Prochaine étape
 
-- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **téléportation plus intuitive** (une icône
-  qui ouvre le choix entre les 3 destinations). Une ligne par session.
+- **Claude** : ligne suivante de `docs/a-ameliorer.md`, **agrandir certains éléments** (l'argent et
+  les autres compteurs ; liste à faire avec l'utilisateur). Une ligne par session.
 - Avant la publication (le jeu reste privé) :
   - Sur roblox.com, faits : 7 pass, 3 produits, 10 badges, miniatures et description anglaises.
   - **À la main** : description, icône et miniatures **françaises** (`docs/description-roblox.md`),
@@ -37,6 +37,8 @@ Dernière mise à jour : 4 décembre 2026 (Index validé)
 
 ## Décisions récentes
 
+- 04/12 : **Voyage** : 6e bouton rond (spirale) qui ouvre une bulle à côté avec les 3 destinations
+  en autocollants (`assets/icons/make_travel.py`, `UI/TravelBar`) ; remplace le panneau « Aller à ».
 - 04/12 : **Index** (ex-Carnet) : grille de 3 cases par ligne, dessins « autocollant » corps entier
   immobiles (`assets/icons/make_index.py`, depuis les modèles 3D ; une planche, `UI/Icons`), pas
   trouvé = silhouette noire, dorées et arc-en-ciel recolorées, bord à la couleur de la rareté.
@@ -54,4 +56,4 @@ Dernière mise à jour : 4 décembre 2026 (Index validé)
 - 02/12 : chantiers 1 à 7 et 9 (v14, social, boutique, sons, interface, 3D) ; GitHub.
 - 03/12 : pass et produits créés, miniatures, vidéo ; téléphone laissé à l'émulateur ; chantier 8
   (enfants) abandonné.
-- 04/12 : badges, boutique en ligne vérifiée, œufs, tutoriels, hors ligne, Sommaire, Index.
+- 04/12 : badges, boutique en ligne vérifiée, œufs, tutoriels, hors ligne, Sommaire, Index, Voyage.

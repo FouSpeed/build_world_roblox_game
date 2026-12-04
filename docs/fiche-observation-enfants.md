@@ -23,7 +23,7 @@ Enfant : ____________ Âge : ____ Joue souvent à Roblox ? oui / non  Appareil :
 | Achète son premier œuf / animal | | oui / non | |
 | Voit une créature dorée et la poursuit | | oui / non | |
 | Ouvre la boutique (et y comprend quelque chose ?) | | oui / non | |
-| Utilise « Aller à » pour se déplacer | | oui / non | |
+| Utilise « Voyage » pour se déplacer | | oui / non | |
 | Ouvre le cadeau 🎁 ou le carnet 📖 | | oui / non | |
 | Remplit la Terre / passe à la planète suivante | | oui / non | |
 
