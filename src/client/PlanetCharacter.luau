@@ -20,6 +20,7 @@ export type PlanetCharacter = {
 	humanoid: Humanoid,
 	state: PlanetMotor.State,
 	step: (self: PlanetCharacter, input: PlanetMotor.Input, dt: number) -> (),
+	launch: (self: PlanetCharacter, height: number) -> (), -- un trampoline
 	destroy: (self: PlanetCharacter) -> (),
 }
 
@@ -104,6 +105,9 @@ function PlanetCharacter.new(
 			antiGravity.Force = Vector3.yAxis * (root.AssemblyMass * workspace.Gravity)
 
 			animator:update(state)
+		end,
+		launch = function(_, height: number)
+			PlanetMotor.launch(state, height, movement)
 		end,
 		destroy = function(_)
 			if active then

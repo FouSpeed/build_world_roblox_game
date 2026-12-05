@@ -2312,6 +2312,14 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 			jumpHeld = jumpHeld,
 			jumpPressed = jumpPressed,
 		}, dt)
+		do
+			local events = if guest then theirEvent else myEvent
+			local height = events:bounce(controller.state.up, controller.state.height)
+			if height then
+				controller:launch(height)
+				Audio.play("pop", 0.55)
+			end
+		end
 		camera:update(controller.state, dt)
 		floor:follow(controller.state.up)
 		local destination = if ClientState.visit and not guest then "observatory" else "island"

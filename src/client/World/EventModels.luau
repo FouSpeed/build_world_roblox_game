@@ -508,6 +508,105 @@ local function gummyking(parent: Instance, gold: boolean): (Model, Pose?)
 	return model, if gold then nil else pose
 end
 
+-- Le Crapaud géant, un champignon sur la tête : sa gorge respire, ses yeux clignent et il tire la
+-- langue. Pour attaquer, il gonfle sa gorge puis bondit, et retombe quand ses flaques sont pleines.
+local function toad(parent: Instance, gold: boolean): (Model, Pose?)
+	local model, oval, block, done = kit(parent, "Toad", gold)
+	local skin, dark, belly = rgb(96, 164, 62), rgb(60, 112, 46), rgb(240, 226, 150)
+	local red, cream = rgb(222, 48, 42), rgb(255, 238, 192)
+	-- Les petits champignons à ses pieds : eux ne sautent pas.
+	if not gold then
+		for step = 1, 8 do
+			local angle = step / 8 * 2 * math.pi + 0.3
+			local size = 1 + (step % 3) * 0.35
+			local at = Vector3.new(math.cos(angle) * 4.6, 0, math.sin(angle) * 4.6)
+			block(Vector3.new(size * 0.35, size * 0.8, size * 0.35), at + Vector3.yAxis * (size * 0.4), cream)
+			oval(Vector3.new(size, size * 0.65, size), at + Vector3.yAxis * (size * 0.85), if step % 2 == 0 then red else rgb(246, 150, 46))
+		end
+	end
+
+	-- Tout ce qui suit bondit avec lui.
+	local body: { { part: BasePart, at: CFrame } } = {}
+	local function keep(part: Part): Part
+		table.insert(body, { part = part, at = part.CFrame })
+		return part
+	end
+	keep(oval(Vector3.new(5.8, 4, 4.8), Vector3.new(0, 2.5, 0.3), skin))
+	keep(oval(Vector3.new(5.2, 2.8, 3.6), Vector3.new(0, 4.1, -0.7), skin))
+	keep(oval(Vector3.new(3.8, 2.6, 1), Vector3.new(0, 1.7, -1.9), belly))
+	keep(block(Vector3.new(3.4, 0.22, 0.3), Vector3.new(0, 3.85, -2.45), rgb(54, 40, 40)))
+	for _, side in { -1, 1 } do
+		keep(block(Vector3.new(0.8, 0.22, 0.3), Vector3.new(side * 1.9, 4.05, -2.3), rgb(54, 40, 40), CFrame.Angles(0, side * -0.4, side * 0.5)))
+		-- Les gros yeux sur le dessus.
+		keep(oval(Vector3.new(1.8, 1.8, 1.6), Vector3.new(side * 1.55, 5.35, -1.1), skin))
+		keep(oval(Vector3.new(1.3, 1.4, 0.7), Vector3.new(side * 1.55, 5.45, -1.75), rgb(255, 226, 70)))
+		keep(oval(Vector3.new(0.85, 0.4, 0.25), Vector3.new(side * 1.52, 5.42, -2.1), rgb(30, 22, 30)))
+		keep(oval(Vector3.new(0.22, 0.2, 0.14), Vector3.new(side * 0.4, 4.6, -2.45), dark))
+		keep(oval(Vector3.new(0.9, 0.5, 0.3), Vector3.new(side * 2.15, 3.4, -1.85), rgb(255, 150, 130)))
+		-- Pattes de devant, et grosses cuisses repliées.
+		keep(block(Vector3.new(1.1, 2.2, 1.1), Vector3.new(side * 2.3, 1.3, -1.5), dark, CFrame.Angles(0, 0, side * 0.25)))
+		keep(oval(Vector3.new(2, 0.6, 1.8), Vector3.new(side * 2.6, 0.3, -2), skin))
+		keep(oval(Vector3.new(2.1, 2.5, 3.2), Vector3.new(side * 2.8, 1.7, 1), dark))
+		keep(oval(Vector3.new(1.8, 0.6, 3), Vector3.new(side * 3.35, 0.3, 0.2), skin))
+		for toe = -1, 1 do
+			keep(oval(Vector3.new(0.6, 0.45, 0.6), Vector3.new(side * 2.6 + toe * 0.7, 0.25, -2.9), belly))
+			keep(oval(Vector3.new(0.55, 0.45, 0.55), Vector3.new(side * 3.35 + toe * 0.65, 0.25, -1.4), belly))
+		end
+	end
+	-- Ses verrues.
+	for _, wart in { Vector3.new(2.2, 3.8, 0.9), Vector3.new(-1.9, 4.2, 1.1), Vector3.new(0.9, 3.9, 2.3), Vector3.new(-2.4, 2.9, 1.7), Vector3.new(1.9, 2.3, 2.4) } do
+		keep(oval(Vector3.new(0.75, 0.6, 0.75), wart, dark))
+	end
+	-- Le champignon qui pousse sur sa tête.
+	local lean = CFrame.Angles(0.1, 0, -0.18)
+	keep(block(Vector3.new(0.8, 1.2, 0.8), Vector3.new(0.2, 5.85, 0.2), cream, lean))
+	keep(oval(Vector3.new(3.4, 1.8, 3.4), Vector3.new(0.35, 6.7, 0.2), red, lean))
+	for _, dot in { Vector3.new(0.35, 7.55, 0.1), Vector3.new(-0.8, 7.1, -0.8), Vector3.new(1.55, 6.9, -0.7), Vector3.new(0.5, 6.85, -1.45), Vector3.new(1.4, 7.15, 1) } do
+		keep(oval(Vector3.new(0.6, 0.35, 0.6), dot, cream, lean))
+	end
+
+	-- La gorge, qui gonfle, et la langue.
+	local throatSize, throatAt = Vector3.new(3, 1.7, 1.6), Vector3.new(0, 2.9, -2.1)
+	local throat = oval(throatSize, throatAt, belly)
+	local tongue = oval(Vector3.new(0.9, 0.35, 0.5), Vector3.new(0, 3.8, -2.2), rgb(244, 104, 134))
+	local lids: { BasePart } = {}
+	for _, side in { -1, 1 } do
+		table.insert(lids, oval(Vector3.new(1.45, 0.2, 0.8), Vector3.new(side * 1.55, 6.1, -1.75), dark))
+	end
+
+	local function pose(clock: number, wind: number?)
+		local origin = model:GetPivot()
+		-- Les deux tiers de l'attaque : la gorge gonfle et il se tasse. Le reste : le bond.
+		local swell = if wind then math.min(1, wind / 0.65) else 0
+		local jump = if wind then math.max(0, (wind - 0.65) / 0.35) else 0
+		local height = math.sin(jump * math.pi) * 6
+		local crouch = if jump > 0 then 0 else swell * 0.5
+		local base = origin * CFrame.new(0, height - crouch, 0) * around(Vector3.new(0, 2.5, 0), CFrame.Angles(math.sin(jump * 2 * math.pi) * 0.35, 0, 0))
+		for _, entry in body do
+			entry.part.CFrame = base * entry.at
+		end
+		local breath = math.sin(clock * 3) * 0.06
+		local puff = 1 + breath + (if jump > 0 then (1 - jump) * 0.9 else swell * 0.9)
+		throat.Size = throatSize * puff
+		throat.CFrame = base * CFrame.new(throatAt + Vector3.new(0, -(puff - 1) * 0.35, -(puff - 1) * 0.5))
+		-- De temps en temps, un coup de langue (pas pendant l'attaque).
+		local flick = clock % 3.7
+		local out = if not wind and flick < 0.45 then math.sin(flick / 0.45 * math.pi) else 0
+		tongue.Size = Vector3.new(0.9, 0.35, 0.5 + out * 3.2)
+		tongue.CFrame = base * CFrame.new(0, 3.8 - out * 0.3, -2.2 - out * 1.8)
+		-- Ses paupières descendent le temps d'un clignement.
+		local blink = if clock % 2.9 < 0.16 then 1 else 0
+		for index, lid in lids do
+			local side = if index == 1 then -1 else 1
+			lid.Size = Vector3.new(1.45, 0.2 + blink * 1.25, 0.8)
+			lid.CFrame = base * CFrame.new(side * 1.55, 6.1 - blink * 0.65, -1.75 - blink * 0.2)
+		end
+	end
+	done() -- le pivot d'abord : la pose s'en sert
+	pose(0, nil)
+	return model, if gold then nil else pose
+end
+
 EventModels.CandyColors = CANDY
 EventModels.PinataBar = 9.6 -- hauteur de la barre qui porte la piñata
 EventModels.PinataBody = -4.4 -- milieu de la piñata, sous la barre
@@ -611,6 +710,7 @@ EventModels.Bosses = {
 	kraken = kraken,
 	dragon = dragon,
 	gummyking = gummyking,
+	toad = toad,
 } :: { [string]: (Instance, boolean) -> (Model, Pose?) }
 
 -- Le rocher brûlant que crache le volcan.
@@ -626,7 +726,7 @@ function EventModels.shot(parent: Instance): Model
 end
 
 -- Un éclat du coup d'un boss : terre (Taupe), rocher (Golem), dard de venin (Scorpion), bout de
--- tentacule (Pieuvre), flamme (Dragon) ou boule de gelée (Ours). Rend la pièce, son inclinaison et
+-- tentacule (Pieuvre), flamme (Dragon), éclaboussure de vase (Crapaud) ou boule de gelée (Ours). Rend la pièce, son inclinaison et
 -- la hauteur où elle monte.
 function EventModels.impact(parent: Instance, name: string, index: number): (Part, CFrame, number)
 	local spin = CFrame.Angles(0, index * 2.4, 0)
@@ -653,6 +753,11 @@ function EventModels.impact(parent: Instance, name: string, index: number): (Par
 		part = Shapes.block(parent, Vector3.new(1.5, 2.4, 1.5), CFrame.identity, color)
 		part.Material = Enum.Material.Neon
 		return part, lean * CFrame.Angles(0, 0, math.pi / 4), 2.2
+	elseif name == "toad" then
+		local color = rgb(150, 220, 80):Lerp(rgb(80, 150, 60), (index % 3) / 2)
+		local size = if index % 3 == 0 then Vector3.new(1, 1.6, 1) else Vector3.new(3, 0.9, 3)
+		part = Shapes.ellipsoid(parent, size, CFrame.identity, color)
+		return part, spin, if index % 3 == 0 then 1.8 else 0.4
 	end
 	part = Shapes.ellipsoid(parent, Vector3.new(1.9, 1.9, 1.9), CFrame.identity, CANDY[index % #CANDY + 1])
 	part.Transparency = 0.15
@@ -713,6 +818,41 @@ function EventModels.shell(parent: Instance, id: number): Model
 	local pearl = oval(Vector3.new(0.85, 0.85, 0.85), Vector3.new(0, 0.7, -0.2), rgb(250, 250, 255))
 	pearl.Material = Enum.Material.Neon
 	sparkle(pearl, color)
+	return done()
+end
+
+-- Un champignon trampoline : chapeau large et bas, posé sur le sol.
+function EventModels.trampoline(parent: Instance, id: number): Model
+	local colors = { rgb(232, 56, 50), rgb(246, 150, 46), rgb(40, 190, 196), rgb(240, 90, 170) }
+	local color = colors[id % #colors + 1]
+	local model, oval, _, done = kit(parent, "Trampoline", false)
+	local cream = rgb(255, 238, 192)
+	Shapes.pillar(model, 2.2, 1.2, CFrame.identity, cream)
+	oval(Vector3.new(5.6, 1.7, 5.6), Vector3.new(0, 1.35, 0), color)
+	oval(Vector3.new(4.6, 0.5, 4.6), Vector3.new(0, 0.95, 0), cream)
+	oval(Vector3.new(1.5, 0.35, 1.5), Vector3.new(0, 2.1, 0), cream)
+	for step = 1, 5 do
+		local angle = step / 5 * 2 * math.pi
+		oval(Vector3.new(0.8, 0.35, 0.8), Vector3.new(math.cos(angle) * 1.8, 1.88, math.sin(angle) * 1.8), cream)
+	end
+	return done()
+end
+
+-- L'étoile à attraper en l'air, centrée sur son pivot.
+function EventModels.star(parent: Instance): Model
+	local _, oval, block, done = kit(parent, "Star", false)
+	local core = oval(Vector3.new(1.4, 1.4, 0.8), Vector3.zero, GOLD)
+	core.Material = Enum.Material.Neon
+	for step = 0, 4 do
+		local turn = CFrame.Angles(0, 0, step / 5 * 2 * math.pi)
+		for _, part in {
+			block(Vector3.new(0.7, 0.8, 0.45), turn:VectorToWorldSpace(Vector3.new(0, 0.8, 0)), GOLD, turn),
+			block(Vector3.new(0.35, 0.7, 0.35), turn:VectorToWorldSpace(Vector3.new(0, 1.4, 0)), rgb(255, 240, 150), turn),
+		} do
+			part.Material = Enum.Material.Neon
+		end
+	end
+	sparkle(core, rgb(255, 235, 140))
 	return done()
 end
 

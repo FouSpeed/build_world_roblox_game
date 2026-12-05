@@ -70,7 +70,7 @@ end)
 
 suite:test("pas d'événement sur une planète sans événements ou hors d'atteinte", function()
 	local sim = ready()
-	check(not PlanetEvents.start(sim, "boss", 7), "les Champignons n'ont pas encore d'événement")
+	check(not PlanetEvents.start(sim, "boss", 8), "le Cristal n'a pas encore d'événement")
 	check(not PlanetEvents.start(sim, "boss", 2), "la Roche n'est pas encore atteinte")
 	check(not PlanetEvents.start(sim, "autre", 1), "sorte inconnue acceptée")
 end)
@@ -176,6 +176,7 @@ suite:test("chaque boss a sa zone, avec une place pour y échapper", function()
 		kraken = { 2.9, 11.6 },
 		dragon = { 12, 12 },
 		gummyking = { 4.5, 0 },
+		toad = { 5.2, 3 },
 	}
 	for _, settings in EventConfig.Planets do
 		local name = settings.Boss
@@ -494,6 +495,52 @@ suite:test("la piñata : tout ramasser donne la prime", function()
 	local ended = last(sim:drain(), "planetEventEnd")
 	check(sim.event == nil and ended and ended.won, "pas de prime pour tous les bonbons")
 	check(sim.data.coins > before, "pas de pièces")
+end)
+
+suite:test("les Champignons : le Crapaud géant et son trophée", function()
+	local sim, up = onPlanet(7)
+	check(PlanetEvents.start(sim, "boss", 7), "pas parti")
+	pass(sim, 0.1, up)
+	check(sim.event.name == "toad" and sim.event.up, "pas de crapaud")
+	sim.event.hp = 1
+	check(PlanetEvents.hit(sim, sim.event.up), "coup refusé")
+	check(sim.data.trophies["7"], "pas de trophée")
+end)
+
+suite:test("les trampolines : un champignon sort, marcher dessus prend l'étoile", function()
+	local sim, up = onPlanet(7)
+	local settings = EventConfig.Trampolines
+	check(PlanetEvents.start(sim, "happening", 7), "pas parti")
+	pass(sim, 0.1, up)
+	local id, mushroom = next(sim.event.pieces)
+	check(sim.event.name == "trampolines" and id, "pas de champignon")
+	check(not PlanetEvents.touch(sim, id, -mushroom.up), "prise de l'autre côté de la planète")
+	local before = sim.data.coins
+	pass(sim, settings.Grow + 0.1, mushroom.up)
+	check(sim.event.pieces[id] == nil and sim.event.caught == 1, "pas prise en marchant dessus")
+	check(sim.data.coins > before, "pas de pièces")
+	-- Sans y aller, il rentre sous terre et l'étoile est perdue.
+	local other = next(sim.event.pieces)
+	pass(sim, 0.1, up)
+	other = other or next(sim.event.pieces)
+	check(other, "pas de champignon suivant")
+	pass(sim, settings.Rest + 0.1, -up)
+	check(sim.event.pieces[other] == nil and sim.event.caught == 1, "toujours là, ou prise de loin")
+end)
+
+suite:test("les trampolines : toutes les étoiles donnent la prime", function()
+	local sim, up = onPlanet(7)
+	PlanetEvents.start(sim, "happening", 7)
+	pass(sim, 0.1, up)
+	for _ = 1, 600 do
+		if not sim.event then
+			break
+		end
+		local _, mushroom = next(sim.event.pieces)
+		pass(sim, 0.1, if mushroom then mushroom.up else up)
+	end
+	local ended = last(sim:drain(), "planetEventEnd")
+	check(sim.event == nil and ended and ended.won, "pas toutes prises à temps")
 end)
 
 suite:test("sur la Terre terminée, il faut y retourner", function()

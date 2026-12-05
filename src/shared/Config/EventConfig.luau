@@ -4,7 +4,7 @@
 -- l'événement commence. Le rater ne coûte rien.
 
 local EventConfig = {
-	-- Les planètes qui ont des événements, avec leur boss et leur happening à elles : les six
+	-- Les planètes qui ont des événements, avec leur boss et leur happening à elles : les sept
 	-- premières pour l'instant.
 	Planets = {
 		[1] = { Boss = "mole", Happening = "wind" },
@@ -13,6 +13,7 @@ local EventConfig = {
 		[4] = { Boss = "kraken", Happening = "tide" },
 		[5] = { Boss = "dragon", Happening = "eruption" },
 		[6] = { Boss = "gummyking", Happening = "pinata" },
+		[7] = { Boss = "toad", Happening = "trampolines" },
 	} :: { [number]: { Boss: string, Happening: string } },
 
 	FirstMin = 120, -- secondes avant le premier d'une session
@@ -153,6 +154,27 @@ local EventConfig = {
 		Rest = 12, -- puis au sol avant de disparaître
 		TouchReach = 4,
 		TapReach = 18, -- portée du bâton et d'un appui
+		Value = 2,
+		AllBonus = 20,
+	},
+
+	-- Les trampolines : des champignons rebondissants sortent du sol, une étoile au-dessus de chacun.
+	-- Marcher dessus fait rebondir jusqu'à elle ; le champignon rentre ensuite sous terre.
+	Trampolines = {
+		Duration = 70,
+		Total = 20, -- étoiles
+		Every = 2, -- secondes entre deux champignons (aussitôt s'il n'en reste aucun)
+		Grow = 0.4, -- le temps de sortir de terre
+		Rest = 9, -- puis il rentre, l'étoile perdue
+		MinDistance = 6,
+		MaxDistance = 20,
+		Room = 8, -- studs entre deux champignons, quand c'est possible
+		TouchReach = 3,
+		-- Le client fait rebondir d'un peu plus loin : il est en avance sur le serveur, le rebond
+		-- ne doit pas manquer.
+		BounceReach = 3.5,
+		Bounce = 9, -- hauteur du rebond, en studs
+		TapReach = 5, -- un ami attrape l'étoile en appuyant, une fois sur le champignon
 		Value = 2,
 		AllBonus = 20,
 	},

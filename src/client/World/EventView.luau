@@ -1,6 +1,6 @@
 --!strict
 -- Ce qu'on voit d'un événement de planète : le boss avec les animaux qui l'attaquent, les objets
--- du happening (feuilles du grand vent, géodes, trésor), l'outil du joueur et le trophée gagné. Le
+-- du happening (feuilles du grand vent, géodes, trésor…), l'outil du joueur et le trophée gagné. Le
 -- serveur décide de tout (voir PlanetEvents) ; ici on garde sa dernière description et on la
 -- dessine sur la planète affichée. Les formes sont dans EventModels.
 
@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local EventConfig = require(Shared.Config.EventConfig)
+local MovementConfig = require(Shared.Config.MovementConfig)
 local BossShapes = require(Shared.Game.BossShapes)
 local PlayerData = require(Shared.Game.PlayerData)
 local Locale = require(Shared.Locale)
@@ -40,11 +41,14 @@ local DEBRIS = {
 	kraken = rgb(110, 60, 160),
 	dragon = rgb(255, 140, 30),
 	gummyking = rgb(255, 80, 140),
+	toad = rgb(130, 210, 80),
 	eruption = rgb(255, 110, 30),
 }
 local DANGER = rgb(255, 60, 50)
 -- Les happenings sans outil : on ramasse.
-local NO_TOOL = { wind = true, tide = true, eruption = true }
+local NO_TOOL = { wind = true, tide = true, eruption = true, trampolines = true }
+local STAR_HEIGHT = 7.5 -- l'étoile au-dessus de son trampoline : assez bas pour rester à l'écran
+local REBOUNCE = 1.2 -- secondes avant de rebondir sur le même champignon
 local SEA_HIGH, SEA_LOW = 1.7, -1.5 -- hauteur de la mer par rapport au sol
 local VOLCANO_TOP = 6.4
 -- L'outil que le joueur tient, quand ce n'est pas l'épée.
@@ -76,6 +80,9 @@ export type EventView = {
 	swing: (self: EventView) -> boolean,
 	-- Où se trouve ce qu'on vise (voir `pick`), pour que le personnage s'y tourne.
 	where: (self: EventView, aimed: any) -> Vector3?,
+	-- Le personnage est en `up`, à `height` du sol : la hauteur du rebond s'il touche un
+	-- trampoline, sinon rien.
+	bounce: (self: EventView, up: Vector3, height: number) -> number?,
 }
 
 local EventView = {}
@@ -95,7 +102,8 @@ function EventView.new(mine: boolean): EventView
 	local hitAt = -10
 	-- L'attaque : la zone du boss ou le rond d'un rocher, et jusqu'à quand le joueur est assommé.
 	local ring: { edge: Part, fill: Part }? = nil
-	local zone: { { part: Part, order: number } } = {}
+	-- `grow` : le diamètre qu'atteint le remplissage d'une flaque ronde.
+	local zone: { { part: Part, order: number, grow: number? } } = {}
 	local aimedAt = -10
 	local stunnedUntil = -10
 	local stars: { Part } = {}
@@ -124,6 +132,11 @@ function EventView.new(mine: boolean): EventView
 	local arm = ToolSwing.new(folder)
 	local toolName = ""
 	local standing: BasePart? = nil -- le personnage, s'il est sur la planète affichée
+	-- Trampolines : quand on a rebondi sur chacun, le rebond que le serveur a vu avant nous, et
+	-- les champignons qui rentrent sous terre.
+	local bounced: { [number]: number } = {}
+	local pending = false
+	local leaving: { { model: Model, up: Vector3, since: number } } = {}
 	local trophy: Model? = nil
 	local trophyOn: PlanetView.PlanetView? = nil
 
@@ -198,7 +211,23 @@ function EventView.new(mine: boolean): EventView
 	local function drawZone(view: PlanetView.PlanetView, state: any, progress: number)
 		local slam = state.slam
 		if #zone == 0 then
-			for index, cell in BossShapes.cells(BossShapes.parts(state.name, slam.reach)) do
+			local blocks = {}
+			for _, shape in BossShapes.parts(state.name, slam.reach) do
+				if shape.kind == "disc" then
+					-- Une flaque : un rond pâle, et un autre qui grandit dedans.
+					local base = zoneFrame(view, slam, shape.x, shape.z, 0)
+					local width = shape.radius * 2
+					local edge = Shapes.pillar(folder, width, 0.1, base * CFrame.new(0, 0.2, 0), DANGER)
+					local fill = Shapes.pillar(folder, 0.1, 0.1, base * CFrame.new(0, 0.24, 0), DANGER)
+					edge.Material = Enum.Material.Neon
+					fill.Material = Enum.Material.Neon
+					table.insert(zone, { part = edge, order = 2 })
+					table.insert(zone, { part = fill, order = 0, grow = width })
+				else
+					table.insert(blocks, shape)
+				end
+			end
+			for index, cell in BossShapes.cells(blocks) do
 				-- Un rien de décalage en hauteur, là où deux morceaux se croisent.
 				local at = zoneFrame(view, slam, cell.x, cell.z, cell.yaw)
 					* CFrame.new(0, 0.22 + (index % 7) * 0.008, 0)
@@ -209,6 +238,10 @@ function EventView.new(mine: boolean): EventView
 		end
 		for _, cell in zone do
 			cell.part.Transparency = if cell.order <= progress then 0.35 else 0.72
+			if cell.grow then
+				local size = math.max(0.1, cell.grow * progress)
+				cell.part.Size = Vector3.new(0.1, size, size)
+			end
 		end
 	end
 
@@ -374,6 +407,12 @@ function EventView.new(mine: boolean): EventView
 	local function clearHappening()
 		clearPinata()
 		table.clear(origins)
+		table.clear(bounced)
+		pending = false
+		for _, gone in leaving do
+			gone.model:Destroy()
+		end
+		table.clear(leaving)
 		for id in pieces do
 			removePiece(id)
 		end
@@ -723,8 +762,83 @@ function EventView.new(mine: boolean): EventView
 		end
 	end
 
+	-- Le champignon sort de terre, son étoile tourne au-dessus ; il s'écrase sous le rebond.
+	local function mushroomFrame(view: PlanetView.PlanetView, up: Vector3, rise: number, hitAt_: number): CFrame
+		local squash = math.max(0, 1 - (clock - hitAt_) / 0.3)
+		return view:frame(up) * CFrame.new(0, (1 - rise) * -2.6 - math.sin(squash * math.pi) * 0.7, 0)
+	end
+
+	local function drawTrampolines(view: PlanetView.PlanetView, state: any, dt: number)
+		local settings = EventConfig.Trampolines
+		for id, entry in state.pieces do
+			entry.age += dt
+			local drawn = pieces[id]
+			if not drawn then
+				local made = EventModels.star(folder)
+				made:ScaleTo(0.75)
+				drawn = { model = EventModels.trampoline(folder, id), mark = made, up = entry.up, hitAt = -10 }
+				pieces[id] = drawn
+			end
+			local rise = math.min(1, entry.age / settings.Grow)
+			drawn.model:PivotTo(mushroomFrame(view, drawn.up, rise, drawn.hitAt))
+			-- Elle clignote quand le champignon va rentrer.
+			local star = drawn.mark :: Model
+			local hurried = settings.Rest - entry.age < 2.5 and clock % 0.3 < 0.1
+			star:PivotTo(
+				view:frame(drawn.up)
+					* CFrame.new(0, if hurried then -20 else STAR_HEIGHT * rise + math.sin(clock * 3 + id) * 0.4, 0)
+					* CFrame.Angles(0, clock * 2.5 + id, 0)
+			)
+		end
+	end
+
+	-- Les champignons utilisés rebondissent une dernière fois, puis rentrent.
+	local function drawLeaving(view: PlanetView.PlanetView)
+		for index = #leaving, 1, -1 do
+			local gone = leaving[index]
+			local age = clock - gone.since
+			if age >= 0.8 then
+				gone.model:Destroy()
+				table.remove(leaving, index)
+			else
+				local sunk = math.max(0, (age - 0.35) / 0.45)
+				gone.model:PivotTo(mushroomFrame(view, gone.up, 1 - sunk, gone.since))
+			end
+		end
+	end
+
+	-- L'étoile est prise (ou perdue) : le champignon s'en va ; elle éclate quand on l'atteint.
+	local function leaveTrampoline(id: number, caught: boolean, mineToo: boolean, value: number?)
+		local drawn = pieces[id]
+		if not drawn then
+			return
+		end
+		pieces[id] = nil
+		table.insert(leaving, { model = drawn.model, up = drawn.up, since = if caught then clock else clock - 0.35 })
+		local star = drawn.mark :: Model
+		if not caught then
+			star:Destroy()
+			return
+		end
+		-- Le serveur a vu le rebond avant nous : on rebondit maintenant.
+		if mineToo and clock - (bounced[id] or -10) > REBOUNCE then
+			pending = true
+		end
+		task.delay(0.3, function()
+			if star.Parent then
+				local at = star:GetPivot()
+				float(at.Position, `+{Locale.number(value or 0)}`, GOLD, 2.6)
+				burst(at * CFrame.new(0, -1, 0), GOLD)
+				star:Destroy()
+			end
+		end)
+	end
+
 	local function drawHappening(view: PlanetView.PlanetView, root: BasePart?, state: any, dt: number)
-		if state.name == "pinata" then
+		if state.name == "trampolines" then
+			drawTrampolines(view, state, dt)
+			drawLeaving(view)
+		elseif state.name == "pinata" then
 			drawPinata(view, root, state, dt)
 		elseif state.name == "tide" then
 			drawTide(view, state, dt)
@@ -830,7 +944,12 @@ function EventView.new(mine: boolean): EventView
 				end
 			elseif event.type == "eventGone" then
 				state.pieces[event.piece] = nil
-				if event.caught then
+				if state.name == "trampolines" then
+					if event.caught then
+						state.caught += 1
+					end
+					leaveTrampoline(event.piece, event.caught, mine and event.by == "player", event.value)
+				elseif event.caught then
 					state.caught += 1
 					local drawn, view = pieces[event.piece], drawnOn
 					if drawn then
@@ -899,6 +1018,10 @@ function EventView.new(mine: boolean): EventView
 			local height = if self.state and self.state.name == "wind" then 0 else 1.2
 			for id, drawn in pieces do
 				local gap = distance((drawn.model:GetPivot() * CFrame.new(0, height, 0)).Position)
+				-- Au trampoline, on peut aussi viser l'étoile.
+				if self.state and self.state.name == "trampolines" and drawn.mark then
+					gap = math.min(gap, distance((drawn.mark :: Model):GetPivot().Position))
+				end
 				if gap < bestDistance then
 					best, bestDistance = id, gap
 				end
@@ -925,6 +1048,36 @@ function EventView.new(mine: boolean): EventView
 			end
 			local drawn = pieces[aimed]
 			return if drawn then drawn.up else nil
+		end,
+
+		bounce = function(_, up: Vector3, height: number): number?
+			local settings = EventConfig.Trampolines
+			local state, view = self.state, drawnOn
+			if pending then
+				pending = false
+				return settings.Bounce
+			end
+			if not (state and view and state.name == "trampolines" and view.index == state.planet) then
+				return nil
+			end
+			-- Trop haut au-dessus : on passe par-dessus.
+			if height > MovementConfig.JumpHeight + 1 then
+				return nil
+			end
+			for id, entry in state.pieces do
+				local drawn = pieces[id]
+				if
+					drawn
+					and entry.age >= settings.Grow
+					and clock - (bounced[id] or -10) > REBOUNCE
+					and view.surface:distance(entry.up, up) <= settings.BounceReach
+				then
+					bounced[id] = clock
+					drawn.hitAt = clock
+					return settings.Bounce
+				end
+			end
+			return nil
 		end,
 	}
 	return self

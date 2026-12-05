@@ -120,6 +120,13 @@ local function substep(
 	state.facing = SphereMath.tangentUnit(facing, state.up)
 end
 
+-- Un rebond (trampoline) : le personnage monte jusqu'à `height` studs.
+function PlanetMotor.launch(state: State, height: number, config: MovementConfig.Movement)
+	state.verticalSpeed = math.sqrt(2 * config.Gravity * height)
+	state.grounded = false
+	state.jumpBuffer = 0
+end
+
 function PlanetMotor.step(
 	state: State,
 	input: Input,

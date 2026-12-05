@@ -10,6 +10,7 @@ export type Part =
 	| { kind: "ring", inner: number, outer: number }
 	| { kind: "cone", half: number, range: number }
 	| { kind: "square", x: number, z: number, size: number }
+	| { kind: "disc", x: number, z: number, radius: number }
 
 -- Un morceau à dessiner ; `order` (0 à 1) : quand le remplissage l'atteint.
 export type Cell = { x: number, z: number, yaw: number, width: number, depth: number, order: number }
@@ -21,12 +22,13 @@ local CROSS_ARM, CROSS_WIDTH = 8, 4 -- Scorpion
 local FAN_ANGLE, FAN_WIDTH = math.rad(28), 4 -- Pieuvre : trois tentacules
 local CONE_HALF = math.rad(28) -- Dragon : son souffle
 local TILE = 4.5 -- Ours gélatine : les cases de son damier
+local PUDDLE, PUDDLE_GAP = 3.4, 8 -- Crapaud : ses flaques, et leur écart à celle du milieu
 local CELL = 2.5 -- taille visée des morceaux dessinés
 
 local BossShapes = {}
 
 -- Boss dont la zone part du joueur ; les autres partent d'eux-mêmes.
-local FROM_PLAYER: { [string]: boolean } = { scorpion = true, gummyking = true }
+local FROM_PLAYER: { [string]: boolean } = { scorpion = true, gummyking = true, toad = true }
 
 -- Où commence la zone d'un boss en `boss` qui vise un joueur en `player`, son sens et la distance
 -- qui les sépare.
@@ -68,6 +70,19 @@ function BossShapes.parts(name: string, reach: number): { Part }
 		return parts
 	elseif name == "dragon" then
 		return { { kind = "cone", half = CONE_HALF, range = reach + 9 } }
+	elseif name == "toad" then
+		-- Une flaque sous le joueur et trois autour : il reste la place de se glisser entre elles.
+		local parts: { Part } = { { kind = "disc", x = 0, z = 0, radius = PUDDLE } }
+		for step = 0, 2 do
+			local angle = step / 3 * 2 * math.pi
+			table.insert(parts, {
+				kind = "disc",
+				x = math.sin(angle) * PUDDLE_GAP,
+				z = math.cos(angle) * PUDDLE_GAP,
+				radius = PUDDLE,
+			})
+		end
+		return parts
 	end
 	-- L'Ours gélatine : la case sous le joueur et les quatre en diagonale.
 	local parts: { Part } = {}
@@ -100,6 +115,10 @@ function BossShapes.contains(parts: { Part }, x: number, z: number): boolean
 			end
 		elseif part.kind == "square" then
 			if math.abs(x - part.x) <= part.size / 2 and math.abs(z - part.z) <= part.size / 2 then
+				return true
+			end
+		elseif part.kind == "disc" then
+			if (x - part.x) ^ 2 + (z - part.z) ^ 2 <= part.radius ^ 2 then
 				return true
 			end
 		end
@@ -163,6 +182,24 @@ function BossShapes.cells(parts: { Part }): { Cell }
 				for _, j in { -0.5, 0.5 } do
 					-- Un liseré entre les cases, pour qu'on lise le damier.
 					add(part.x + i * half * 0.92, part.z + j * half * 0.92, 0, half * 0.92, half * 0.92, 1)
+				end
+			end
+		elseif part.kind == "disc" then
+			-- Deux couronnes, remplies du milieu vers le bord.
+			local depth = part.radius / 2
+			for row = 1, 2 do
+				local radius = (row - 0.5) * depth
+				local count = math.max(3, math.ceil(2 * math.pi * radius / CELL))
+				for index = 1, count do
+					local angle = index / count * 2 * math.pi
+					add(
+						part.x + math.sin(angle) * radius,
+						part.z + math.cos(angle) * radius,
+						angle,
+						2 * math.pi * radius / count,
+						depth,
+						row / 2
+					)
 				end
 			end
 		end
