@@ -1,24 +1,24 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 5 décembre 2026 (planète 9 validée)
+Dernière mise à jour : 5 décembre 2026 (planète 10 validée)
 
 ## Où on en est
 
 - Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9, points 1 à 4
-  de la deuxième liste, planètes 6 à 9. 260 tests sur 260 (05/12, avec la planète 9).
+  de la deuxième liste, planètes 6 à 10. 260 tests sur 260 (05/12, avec la planète 10).
 - **En ligne : la version 63** (04/12, publiée par l'utilisateur). Le cercle des planètes, le décor et
-  les planètes 6 à 9 sont dans `main`, **pas republiés**.
-- Jeu privé sur Roblox (classé 13+ faute de questionnaire). GitHub : planètes 8 et 9 pas envoyées.
+  les planètes 6 à 10 sont dans `main`, **pas republiés**.
+- Jeu privé sur Roblox (classé 13+ faute de questionnaire). GitHub : planètes 8 à 10 pas envoyées.
 
 ## Prochaine étape
 
-- **Point 5** (nouvelle branche) : planète 10 « Jouets » (Claude : questions de style d'abord).
+- **Point 5 fini** (planètes 6 à 10 à thème). Suite : les améliorations ci-dessous (nouvelle branche).
   Dans Studio, `TestPlanet` choisit la planète d'arrivée.
 - DA validée (04/12) : 3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des
   œufs : mêmes pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`). Éviter un sol
   qui rappelle une autre planète.
 - Les nouvelles créatures empruntent une case de l'Index (`standIns` dans `Collection`) : dessins à
-  faire. Les statues ont déjà la place pour les 27 (24 utilisées).
+  faire. Les 27 places des statues sont prises : une planète à thème de plus demandera d'agrandir l'île.
 - **À améliorer** (demandé le 04/12) :
   - plus un arbre est rare, plus il doit être stylé (aujourd'hui seule la couleur change) ;
   - point 7 : le graphisme du décor des planètes.
@@ -50,11 +50,12 @@ Dernière mise à jour : 5 décembre 2026 (planète 9 validée)
 
 ## Décisions récentes
 
+- 05/12 : **planète 10** : coffre à jouets (damier jaune et bleu vif), arbres en tour de cubes ;
+  ourson, robot à clé, avion en papier ; casquette à hélice (immobile) sur les animaux.
 - 05/12 : **planète 9** : nuages au coucher du soleil (sol abricot et pêche, ombres mauves, or),
   arbres-nuages ; mouton-nuage, hirondelle, baleine du ciel ; petit nuage sur les animaux.
 - 04/12 : **planète 8** : glacier de gemmes (blanc nacré, turquoise, rose), arbres en gerbe de
   cristaux ; souris, tortue-géode et renard de cristal ; corne de cristal sur les animaux.
-- 04/12 : **décor** selon le thème, nuages, anneau ou lune (`Planet/Scenery`, `World/SceneryModels`).
 
 ## Historique
 
@@ -63,4 +64,5 @@ Dernière mise à jour : 5 décembre 2026 (planète 9 validée)
 - 04/12 : badges, boutique en ligne, œufs, tutoriels, Sommaire, Index, Voyage, arbre des compétences,
   comètes, accueil aéré, île des records, grands carreaux, voyageurs (`Config/TravelerConfig`).
 - 04/12 : observatoire en cercle, écran de chargement, vidage par les arbres, rebirth renforcé, Auto
-  payant, planètes 6, 7 (conte, champignons) et 8 ; statues sur deux rangées.
+  payant, planètes 6, 7 (conte, champignons) et 8 ; statues sur deux rangées ; décor selon le
+  thème, nuages, anneau ou lune (`Planet/Scenery`, `World/SceneryModels`).
