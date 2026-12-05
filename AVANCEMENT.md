@@ -13,9 +13,9 @@ Dernière mise à jour : 5 décembre 2026 (arbres rares validés)
 ## Prochaine étape
 
 - Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion.
-- **Point 6** (branche `feature/evenements-planetes`) : au moins 2 événements par planète. D'abord un
-  événement pilote sur une seule planète, puis un 2e type, puis les neuf autres planètes. Questions
-  de conception avant de coder.
+- **Point 6** (branche `feature/evenements-planetes`) : au moins 2 événements par planète, dont au
+  moins un **happening unique** à chacune (demandé le 05/12). D'abord un pilote sur une seule
+  planète, puis les autres. Conception à valider avant de coder.
 - Ensuite **point 7** : graphismes en qualité haute, décor des planètes compris. Dans Studio,
   `TestPlanet` choisit la planète, `TestTrees` plante des arbres de toutes raretés.
 - DA validée (04/12) : 3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des

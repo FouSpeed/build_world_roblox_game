@@ -63,7 +63,8 @@ Faits le 04/12, dans un écran au premier plan (`UI/EggScreen`), pas dans le mon
   Faites : Bonbons (6), Champignons géants (7), Cristal (8), Nuages (9) et Jouets (10), le 05/12.
 - [ ] **6. Événements sur les planètes** : au moins 2 différents par planète (exemple : boss à
   combattre avec ses créatures et une épée, avec une récompense). Cela rend l'observatoire utile ;
-  ajouter des boutons pour se téléporter à côté d'un événement.
+  ajouter des boutons pour se téléporter à côté d'un événement. Au moins un happening **unique** à
+  chaque planète (demandé le 5 décembre).
 - [ ] **7. Beaux graphismes** pour la qualité haute, plus détaillés (les actuels deviennent la
   qualité basse). Y compris le décor des planètes du point 4.
 
