@@ -16,21 +16,25 @@ puis `list_roblox_studios` pour l'`id`. Aucun Studio : renvoyer à la mémoire `
 
 ## 2. Vérifier que Studio a le nouveau code (si du code a changé)
 
-En mode `Edit`, chercher dans Studio une ligne qu'on vient d'écrire (chemins : `src/shared` =
-`ReplicatedStorage.Shared`, `src/server` = `ServerScriptService.Server`, `src/client` =
-`StarterPlayer.StarterPlayerScripts.Client`, `tests` = `ServerStorage.Tests`) :
+Rojo peut rater des modifications sans rien signaler : chercher un mot dans un script ne suffit pas.
+Depuis la racine du projet :
 
-```lua
-local s = game.ReplicatedStorage.Shared.Config.StoreConfig -- le module modifié
-return string.find(s.Source, "la ligne modifiée", 1, true) ~= nil
+```powershell
+python -P .claude/skills/tester-studio/verifier_code.py
 ```
 
-`false` : Rojo n'est pas connecté. Proposer `.\tools\rojo.exe serve` (onglet terminal) et demander à
-l'utilisateur de cliquer sur **Rojo → Connect** dans Studio, ou reconstruire avec `rojo build` et rouvrir.
+Sans argument, il prend les fichiers modifiés par rapport à `main` (`--tout` : tous les scripts, avant
+de publier ; ou donner des fichiers, par exemple après une fusion). Exécuter sa sortie telle quelle
+par `execute_luau` en mode `Edit`. Réponse attendue : `À JOUR`.
+
+`DIFFÉRENT` ou `ABSENT` : réécrire le fichier sur le disque pour que Rojo le renvoie, puis revérifier.
+Sinon proposer `.\tools\rojo.exe serve` (onglet terminal) et **Rojo → Connect** dans Studio, ou
+reconstruire avec `rojo build` et rouvrir.
 
 ## 3. Lancer les tests
 
-`start_stop_play` avec `is_start = true`, puis en mode `Server` :
+`start_stop_play` avec `is_start = true`, puis en mode `Server` (**jamais en mode `Edit`** : `require`
+y garde les anciennes versions des modules, un « TOUT PASSE » porterait sur du vieux code) :
 
 ```lua
 local SS = game:GetService("ServerStorage")
@@ -58,11 +62,15 @@ while SS:GetAttribute("ClaudeTestResult") == nil and os.clock() - t0 < 110 do ta
 return SS:GetAttribute("ClaudeTestResult") or "en cours"
 ```
 
+Les tests ne chargent pas le client : avant d'arrêter, lire la console (`get_console_output`) et ne
+garder que les erreurs. Une seule faute dans une page peut empêcher tout le jeu de démarrer.
+
 Puis `start_stop_play` avec `is_start = false`.
 
 ## 5. Rapport
 
 - Tout passe : une ligne (« 158 réussis », le total en additionnant les groupes).
+- Des erreurs dans la console : les citer, même si les tests passent.
 - Des échecs : seulement les lignes `ÉCHEC`. Lire la sortie complète ou la console uniquement si ces
   lignes ne suffisent pas à comprendre.
 - Après deux corrections ratées sur le même échec : proposer `/clear` et un message plus précis.
