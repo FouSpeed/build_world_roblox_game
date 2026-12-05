@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local EventConfig = require(Shared.Config.EventConfig)
 local PlanetEvents = require(Shared.Game.PlanetEvents)
+local BossShapes = require(Shared.Game.BossShapes)
 
 local Harness = require(script.Parent.Harness)
 local Helpers = require(script.Parent.Helpers)
@@ -123,7 +124,14 @@ suite:test("les animaux au travail frappent aussi, tant que le joueur est là", 
 	check(lost >= 4 and lost <= 4 * EventConfig.Boss.AnimalCap + 1, `{lost} points de vie en moins`)
 end)
 
-suite:test("le boss attaque : resté dans le rond, assommé et lui soigné ; sorti, rien", function()
+-- La place du joueur à `distance` studs de `from`, dans une direction au hasard mais fixe.
+local function away(sim: any, from: Vector3, distance: number): Vector3
+	local side = from:Cross(Vector3.new(0.3, 0.9, 0.2)).Unit
+	local angle = distance / sim.surface.radius
+	return (from * math.cos(angle) + side * math.sin(angle)).Unit
+end
+
+suite:test("le boss attaque : resté dans la zone, assommé et lui soigné ; sorti, rien", function()
 	local sim, up = ready()
 	local settings = EventConfig.Boss
 	PlanetEvents.start(sim, "boss", 1)
@@ -133,9 +141,10 @@ suite:test("le boss attaque : resté dans le rond, assommé et lui soigné ; sor
 	event.hp = hurt
 	event.attackWait = 0
 	sim:drain()
-	pass(sim, 0.1, event.up)
-	check(event.slam and last(sim:drain(), "bossAim"), "pas de rond rouge")
-	pass(sim, settings.AttackWarn + 0.1, event.up)
+	local there = away(sim, event.up, 12)
+	pass(sim, 0.1, there)
+	check(event.slam and last(sim:drain(), "bossAim"), "pas de zone rouge")
+	pass(sim, settings.AttackWarn + 0.1, there)
 	local slam = last(sim:drain(), "bossSlam")
 	check(slam and slam.hit and event.hp == hurt + settings.Heal, "pas touché, ou pas soigné")
 	check(not PlanetEvents.hit(sim, event.up), "frappe en étant assommé")
@@ -145,13 +154,45 @@ suite:test("le boss attaque : resté dans le rond, assommé et lui soigné ; sor
 	event.slam = nil
 	check(PlanetEvents.hit(sim, event.up), "toujours assommé")
 	event.attackWait = 0
-	pass(sim, 0.1, event.up)
+	pass(sim, 0.1, there)
 	local hp = event.hp
-	local side = event.up:Cross(Vector3.new(0.3, 0.9, 0.2)).Unit
-	local angle = (settings.AttackRadius + 3) / sim.surface.radius
-	pass(sim, settings.AttackWarn + 0.1, event.up * math.cos(angle) + side * math.sin(angle))
+	local aimed = event.slam
+	local aside = BossShapes.toWorld(sim.surface.radius, aimed.up, aimed.forward, 7, 12)
+	pass(sim, settings.AttackWarn + 0.1, aside)
 	slam = last(sim:drain(), "bossSlam")
-	check(slam and not slam.hit and event.hp == hp, "touché en étant sorti du rond")
+	check(slam and not slam.hit and event.hp == hp, "touché en étant sorti de la ligne")
+end)
+
+suite:test("chaque boss a sa zone, avec une place pour y échapper", function()
+	local radius = 60
+	local boss = Vector3.yAxis
+	local side = Vector3.zAxis
+	local player = (boss * math.cos(12 / radius) + side * math.sin(12 / radius)).Unit
+	-- Où se mettre pour être épargné, par rapport au départ de la zone.
+	local safe: { [string]: { number } } = {
+		mole = { 7, 12 },
+		golem = { 0, 6 },
+		scorpion = { 0, 6 },
+		kraken = { 2.9, 11.6 },
+		dragon = { 12, 12 },
+		gummyking = { 4.5, 0 },
+	}
+	for _, settings in EventConfig.Planets do
+		local name = settings.Boss
+		local anchor, forward, reach = BossShapes.aim(name, boss, player, radius)
+		check(math.abs(reach - 12) < 0.01, `{name} : distance {reach}`)
+		local parts = BossShapes.parts(name, reach)
+		local x, z = BossShapes.toLocal(radius, anchor, forward, player)
+		check(BossShapes.contains(parts, x, z), `{name} : le joueur visé est épargné`)
+		local spot = safe[name]
+		check(spot and not BossShapes.contains(parts, spot[1], spot[2]), `{name} : pas d'échappatoire`)
+		local back = BossShapes.toWorld(radius, anchor, forward, spot[1], spot[2])
+		local bx, bz = BossShapes.toLocal(radius, anchor, forward, back)
+		check(math.abs(bx - spot[1]) < 0.01 and math.abs(bz - spot[2]) < 0.01, `{name} : aller-retour faux`)
+		for _, cell in BossShapes.cells(parts) do
+			check(BossShapes.contains(parts, cell.x, cell.z), `{name} : un morceau dessiné hors de la zone`)
+		end
+	end
 end)
 
 suite:test("le boss s'en va si on n'en vient pas à bout", function()

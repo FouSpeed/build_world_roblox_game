@@ -1,12 +1,12 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 5 décembre 2026 (événements des Bonbons validés)
+Dernière mise à jour : 5 décembre 2026 (Bonbons et combat refait, dans `main`)
 
 ## Où on en est
 
 - Dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9, points 1 à 5 de la
-  deuxième liste, arbres rares, événements des planètes 1 à 5 (280 tests, 05/12). **En ligne : la version 63** (04/12) ;
-  ce qui a suivi n'est pas republié. Jeu privé. GitHub : les événements ne sont pas envoyés.
+  deuxième liste, arbres rares, événements des planètes 1 à 6, combat refait (284 tests, 05/12).
+  **En ligne : la version 63** (04/12) ; ce qui a suivi n'est ni republié ni envoyé sur GitHub (événements). Jeu privé.
 
 ## Prochaine étape
 
@@ -15,8 +15,8 @@ Dernière mise à jour : 5 décembre 2026 (événements des Bonbons validés)
   **Faits** (validés le 05/12 ; `Game/PlanetEvents`) : Terre (Taupe, grand vent), Roche (Golem,
   géodes), Désert (Scorpion, trésor à flèche), Océan (Pieuvre, marée), Lave (Dragon, éruption). Dans
   Studio, `TestPlanet` 6 (avant toute visite), `TestVisit` 1 à 5, `TestEvent` 1 (boss) ou 2.
-  Bonbons (Ours gélatine, piñata) : validés le 05/12, 283 tests, branche `feature/evenements-planete-6`
-  pas encore fusionnée. **Demandé** : refaire le coup d'épée, une zone d'attaque différente par boss.
+  Bonbons : Ours gélatine, piñata. Combat (05/12) : le bras manie l'outil (`World/ToolSwing`), une
+  zone d'attaque par boss (`Game/BossShapes` ; un nouveau boss doit y avoir la sienne).
   **Suite** : planètes 7 à 10, une ou deux à la fois : trampolines, cristaux chantants, course
   d'anneaux, train jouet (proposés), chacune avec son boss. **Animations** des grands monstres
   (demandé) : Pieuvre et Dragon faits (`EventModels`), Taupe, Golem et Scorpion à faire.
@@ -44,8 +44,7 @@ Dernière mise à jour : 5 décembre 2026 (événements des Bonbons validés)
   arbre ou une machine peut partager la case d'un décor. L'observatoire ignore les ornements rares.
 - Mode Auto : le 👍 n'est pas vérifiable par un script ; `PromptSetFavorite` jamais essayé.
   `TestStore`/`TestBuy` avec l'accès de Studio aux API : les achats vont dans la vraie sauvegarde.
-- Le tas de feuilles des animaux flotte au-dessus de leur dos (mesuré jusqu'au repère des étoiles).
-  Sons : seulement ProSoundEffects, APMOfficial ou les nôtres. Emojis dans les fenêtres.
+- Le tas de feuilles des animaux flotte au-dessus de leur dos (mesuré jusqu'au repère des étoiles). Sons : seulement ProSoundEffects, APMOfficial ou les nôtres. Emojis dans les fenêtres.
 - Équilibrage (joueur automatique, sans pass) : Terre en 10 min ; planètes 8 à 10 ralentissent
   (13,6 à 16,9 min) ; aucun œuf acheté sur Terre. 1er rebirth vers 150 min, 2e vers 260 min de plus
   (avant le renfort) ; 3e et 4e non mesurés. Prix des œufs fixes.
@@ -56,4 +55,4 @@ Dernière mise à jour : 5 décembre 2026 (événements des Bonbons validés)
   3D, miniatures, vidéo ; chantier 8 abandonné.
 - 04/12 : badges, boutique, tutoriels, Index, Voyage, compétences, comètes, île des records,
   voyageurs, observatoire en cercle, rebirth renforcé, Auto payant, planètes 6 à 8, décor à thème.
-- 05/12 : planètes 9 (nuages) et 10 (jouets), arbres rares (`World/TreeAura`), événements 1 à 5.
+- 05/12 : planètes 9 et 10, arbres rares (`World/TreeAura`), événements 1 à 6, combat refait.

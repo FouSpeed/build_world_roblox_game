@@ -33,12 +33,11 @@ local EventConfig = {
 		AnimalDamage = 5, -- dégâts par seconde d'un animal : sa vitesse (AnimalConfig.Rates) × ceci
 		AnimalCap = 1.5, -- et au plus tant à eux tous : le joueur doit faire le gros du travail
 		Moves = 3, -- il replonge sous terre et ressort ailleurs ce nombre de fois
-		-- Son attaque : un rond rouge sous le joueur. S'il y est encore à la fin, il est assommé et
-		-- le boss reprend de la vie.
+		-- Son attaque : une zone rouge, différente pour chaque boss (voir Game/BossShapes). Si le
+		-- joueur y est encore à la fin, il est assommé et le boss reprend de la vie.
 		AttackMin = 3, -- secondes entre deux attaques
 		AttackMax = 4.5,
 		AttackWarn = 1.4, -- le temps de sortir du rond
-		AttackRadius = 6,
 		AttackRange = 32, -- il n'attaque pas un joueur plus loin que ceci
 		Stun = 2.5, -- secondes sans pouvoir frapper
 		Heal = 12,
