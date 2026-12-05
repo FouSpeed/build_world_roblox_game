@@ -13,11 +13,13 @@ Dernière mise à jour : 5 décembre 2026 (pilote des événements validé)
 - Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion.
 - **Point 6** (nouvelle branche) : 2 événements par planète au moins, dont un **happening unique**.
   **Pilote Terre validé le 05/12** (Taupe géante, Grand vent ; `Game/PlanetEvents`). Pas essayés :
-  aide d'un ami, téléphone. **À essayer** (branche `feature/evenements-planetes-2-3`, 274 tests) :
-  Roche (Golem, géodes) et Désert (Scorpion, trésor chaud/froid). Dans Studio, `TestPlanet` 3 puis
+  aide d'un ami, téléphone. **À essayer** (branche `feature/evenements-planetes-2-3`, 275 tests) :
+  Roche (Golem, géodes écartées) et Désert (Scorpion, trésor à flèche) ; les trois boss (taupe
+  comprise) ont plus de vie et attaquent (rond rouge : assommé, boss soigné). Dans Studio, `TestPlanet` 3 puis
   `TestVisit` 2 pour la Roche ; `TestEvent` 1 (boss) ou 2 (happening).
   **Suite** : planètes 4 à 10, une ou deux à la fois : marée, éruption, piñata, trampolines,
   cristaux chantants, course d'anneaux, train jouet (proposés).
+  **Toujours dans le point 6** : de vraies animations pour les grands monstres (demandé).
 - Ensuite **point 7** : graphismes en qualité haute, décor des planètes compris. Dans Studio,
   `TestPlanet` choisit la planète, `TestTrees` plante des arbres de toutes raretés.
 - DA validée (04/12) : 3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des
