@@ -18,8 +18,7 @@ Dernière mise à jour : 5 décembre 2026 (événements de la Roche et du Déser
   **Suite** : planètes 4 à 10, une ou deux à la fois : marée, éruption, piñata, trampolines,
   cristaux chantants, course d'anneaux, train jouet (proposés), chacune avec son boss. Et de vraies
   **animations** pour les grands monstres (demandé).
-- Ensuite **point 7** : graphismes en qualité haute, décor des planètes compris. Dans Studio,
-  `TestPlanet` choisit la planète, `TestTrees` plante des arbres de toutes raretés.
+- Ensuite **point 7** : graphismes en qualité haute, décor compris (`TestPlanet`, `TestTrees`).
 - DA validée (04/12) : 3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des
   œufs : mêmes pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`). Éviter un sol
   qui rappelle une autre planète.
