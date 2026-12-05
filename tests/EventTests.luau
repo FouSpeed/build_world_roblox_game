@@ -44,7 +44,7 @@ suite:test("le premier vient après quelques minutes : le grand vent, sur la Ter
 	check(sim.event == nil, "un événement trop tôt")
 	pass(sim, EventConfig.FirstMax, nil)
 	local sent = last(sim:drain(), "planetEvent")
-	check(sent and sent.event.kind == "wind" and sent.event.planet == 1, "pas de grand vent")
+	check(sent and sent.event.name == "wind" and sent.event.planet == 1, "pas de grand vent")
 end)
 
 suite:test("il attend pendant une pluie de comètes, et les premiers pas", function()
@@ -69,7 +69,8 @@ end)
 
 suite:test("pas d'événement sur une planète sans événements ou hors d'atteinte", function()
 	local sim = ready()
-	check(not PlanetEvents.start(sim, "boss", 2), "la Roche n'a pas encore d'événement")
+	check(not PlanetEvents.start(sim, "boss", 4), "l'Océan n'a pas encore d'événement")
+	check(not PlanetEvents.start(sim, "boss", 2), "la Roche n'est pas encore atteinte")
 	check(not PlanetEvents.start(sim, "autre", 1), "sorte inconnue acceptée")
 end)
 
@@ -85,6 +86,7 @@ suite:test("le boss : à portée, pas plus vite que permis, des pièces et un tr
 	check(not PlanetEvents.hit(sim, event.up), "deux coups d'un coup")
 	local before = sim.data.coins
 	local moves = 0
+	event.attackWait = math.huge -- ses attaques ont leur test
 	for _ = 1, EventConfig.Boss.Health + 5 do
 		if not sim.event then
 			break
@@ -117,7 +119,39 @@ suite:test("les animaux au travail frappent aussi, tant que le joueur est là", 
 	pass(sim, 2, nil)
 	check(sim.event.hp == sim.event.health, "ils frappent sans le joueur")
 	pass(sim, 4, up)
-	check(sim.event.hp <= sim.event.health - 10, `{sim.event.hp} points de vie`)
+	local lost = sim.event.health - sim.event.hp
+	check(lost >= 4 and lost <= 4 * EventConfig.Boss.AnimalCap + 1, `{lost} points de vie en moins`)
+end)
+
+suite:test("le boss attaque : resté dans le rond, assommé et lui soigné ; sorti, rien", function()
+	local sim, up = ready()
+	local settings = EventConfig.Boss
+	PlanetEvents.start(sim, "boss", 1)
+	pass(sim, 0.1, up)
+	local event = sim.event
+	local hurt = event.health - 20 -- pas assez pour qu'il change de place
+	event.hp = hurt
+	event.attackWait = 0
+	sim:drain()
+	pass(sim, 0.1, event.up)
+	check(event.slam and last(sim:drain(), "bossAim"), "pas de rond rouge")
+	pass(sim, settings.AttackWarn + 0.1, event.up)
+	local slam = last(sim:drain(), "bossSlam")
+	check(slam and slam.hit and event.hp == hurt + settings.Heal, "pas touché, ou pas soigné")
+	check(not PlanetEvents.hit(sim, event.up), "frappe en étant assommé")
+	check(PlanetEvents.hit(sim, event.up, "ami"), "l'ami est bloqué aussi")
+	pass(sim, settings.Stun, nil)
+	pass(sim, 0.1, event.up)
+	event.slam = nil
+	check(PlanetEvents.hit(sim, event.up), "toujours assommé")
+	event.attackWait = 0
+	pass(sim, 0.1, event.up)
+	local hp = event.hp
+	local side = event.up:Cross(Vector3.new(0.3, 0.9, 0.2)).Unit
+	local angle = (settings.AttackRadius + 3) / sim.surface.radius
+	pass(sim, settings.AttackWarn + 0.1, event.up * math.cos(angle) + side * math.sin(angle))
+	slam = last(sim:drain(), "bossSlam")
+	check(slam and not slam.hit and event.hp == hp, "touché en étant sorti du rond")
 end)
 
 suite:test("le boss s'en va si on n'en vient pas à bout", function()
@@ -129,13 +163,13 @@ end)
 
 suite:test("le grand vent : attraper en marchant ou en appuyant, prime si tout est pris", function()
 	local sim, up = ready()
-	PlanetEvents.start(sim, "wind", 1)
+	PlanetEvents.start(sim, "happening", 1)
 	pass(sim, EventConfig.Wind.Every + 0.2, up)
-	local id, leaf = next(sim.event.leaves)
+	local id, leaf = next(sim.event.pieces)
 	check(id and leaf, "pas de feuille")
-	check(not PlanetEvents.catchLeaf(sim, id, -leaf.up), "attrapée de l'autre côté de la planète")
-	check(PlanetEvents.catchLeaf(sim, id, leaf.up), "appui refusé")
-	check(not PlanetEvents.catchLeaf(sim, id, leaf.up), "attrapée deux fois")
+	check(not PlanetEvents.touch(sim, id, -leaf.up), "attrapée de l'autre côté de la planète")
+	check(PlanetEvents.touch(sim, id, leaf.up), "appui refusé")
+	check(not PlanetEvents.touch(sim, id, leaf.up), "attrapée deux fois")
 	local before = sim.data.coins
 	for _ = 1, 600 do
 		if not sim.event then
@@ -143,8 +177,8 @@ suite:test("le grand vent : attraper en marchant ou en appuyant, prime si tout e
 		end
 		pass(sim, 0.1, up)
 		if sim.event then
-			for other, one in sim.event.leaves do
-				PlanetEvents.catchLeaf(sim, other, one.up)
+			for other, one in sim.event.pieces do
+				PlanetEvents.touch(sim, other, one.up)
 			end
 		end
 	end
@@ -156,10 +190,102 @@ end)
 
 suite:test("sans bouger sous elles, les feuilles retombent et se perdent", function()
 	local sim, up = ready()
-	PlanetEvents.start(sim, "wind", 1)
+	PlanetEvents.start(sim, "happening", 1)
 	pass(sim, 0.1, up)
 	pass(sim, EventConfig.Wind.Duration + 1, -up)
 	check(sim.event == nil, "le vent souffle toujours")
+end)
+
+-- Une partie rendue sur la planète donnée, avec la place du joueur.
+local function onPlanet(planet: number): (any, Vector3)
+	local sim = Helpers.newSim() :: any
+	for _ = 2, planet do
+		Helpers.fill(sim, 0)
+		sim:rebirth()
+	end
+	Helpers.fill(sim, sim.surface.totalCount - 200)
+	sim.data.playTime = EventConfig.MinPlayTime
+	sim:drain()
+	return sim, sim:tileCenter(sim.data.tiles[1])
+end
+
+suite:test("la Roche et le Désert : leur boss et leur trophée", function()
+	for planet, name in { [2] = "golem", [3] = "scorpion" } do
+		local sim, up = onPlanet(planet)
+		check(PlanetEvents.start(sim, "boss", planet), "pas parti")
+		pass(sim, 0.1, up)
+		check(sim.event.name == name and sim.event.up, `pas de {name}`)
+		sim.event.hp = 1
+		check(PlanetEvents.hit(sim, sim.event.up), "coup refusé")
+		check(sim.data.trophies[tostring(planet)], "pas de trophée")
+	end
+end)
+
+suite:test("les géodes : plusieurs coups chacune, prime si toutes sont cassées", function()
+	local sim, up = onPlanet(2)
+	check(PlanetEvents.start(sim, "happening", 2), "pas parti")
+	pass(sim, 1, up)
+	local id, geode = next(sim.event.pieces)
+	check(sim.event.name == "geodes" and id, "pas de géode")
+	check(not PlanetEvents.touch(sim, id, -geode.up), "cassée de l'autre côté de la planète")
+	check(PlanetEvents.touch(sim, id, geode.up), "coup refusé")
+	check(not PlanetEvents.touch(sim, id, geode.up), "deux coups d'un coup")
+	check(sim.event.caught == 0 and geode.hp == EventConfig.Geodes.Hits - 1, "ouverte en un coup")
+	local before = sim.data.coins
+	for _ = 1, 400 do
+		if not sim.event then
+			break
+		end
+		pass(sim, 0.2, up)
+		if sim.event then
+			local other, one = next(sim.event.pieces)
+			if other then
+				PlanetEvents.touch(sim, other, one.up)
+			end
+		end
+	end
+	local ended = last(sim:drain(), "planetEventEnd")
+	check(sim.event == nil and ended and ended.won, "pas toutes cassées à temps")
+	check(sim.data.coins > before, "pas de pièces")
+end)
+
+suite:test("le trésor : caché, chaud ou froid, puis on creuse la croix", function()
+	local sim, up = onPlanet(3)
+	check(PlanetEvents.start(sim, "happening", 3), "pas parti")
+	pass(sim, 0.1, up)
+	for number = 1, EventConfig.Treasure.Total do
+		local id, treasure = next(sim.event.pieces)
+		check(id and treasure.hidden, `trésor {number} pas caché`)
+		check(#sim:eventState().pieces == 0, "le coffre est montré trop tôt")
+		check(sim:eventState().clue == treasure.up, "la flèche ne mène nulle part")
+		check(not PlanetEvents.touch(sim, id, treasure.up), "creusé avant d'être trouvé")
+		sim:drain()
+		pass(sim, 0.1, treasure.up)
+		local found = last(sim:drain(), "eventPiece")
+		check(found and found.piece == id and not treasure.hidden, "pas trouvé en passant dessus")
+		for _ = 1, EventConfig.Treasure.Hits do
+			pass(sim, 0.2, nil)
+			check(PlanetEvents.touch(sim, id, treasure.up), "coup de pelle refusé")
+		end
+		if sim.event then
+			pass(sim, 0.1, up)
+		end
+	end
+	local ended = last(sim:drain(), "planetEventEnd")
+	check(sim.event == nil and ended and ended.won, "pas de prime pour tous les trésors")
+end)
+
+suite:test("le trésor : « brûlant » tout près, « froid » à l'autre bout", function()
+	local sim, up = onPlanet(3)
+	PlanetEvents.start(sim, "happening", 3)
+	pass(sim, 0.1, up)
+	local _, treasure = next(sim.event.pieces)
+	pass(sim, 0.1, -treasure.up)
+	check(sim.event.heat == 1, "pas froid de l'autre côté")
+	local side = treasure.up:Cross(Vector3.new(0.3, 0.9, 0.2)).Unit
+	local angle = (EventConfig.Treasure.FindReach + 2) / sim.surface.radius
+	pass(sim, 0.1, treasure.up * math.cos(angle) + side * math.sin(angle))
+	check(sim.event.heat == 4 and treasure.hidden, `chaleur {sim.event.heat}`)
 end)
 
 suite:test("sur la Terre terminée, il faut y retourner", function()

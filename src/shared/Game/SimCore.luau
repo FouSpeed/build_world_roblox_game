@@ -57,7 +57,7 @@ export type Visit = {
 -- L'événement en cours sur une planète du joueur (voir PlanetEvents).
 export type PlanetEvent = {
 	id: number,
-	kind: string, -- "boss" ou "wind"
+	kind: string, -- "boss" ou "happening"
 	name: string, -- le boss ou le happening (voir EventConfig.Planets)
 	planet: number,
 	started: boolean, -- le joueur est arrivé sur place
@@ -70,9 +70,15 @@ export type PlanetEvent = {
 	strikes: { [string]: number }, -- dernier coup de chacun (`age`)
 	animalDamage: number,
 	animalTimer: number,
-	leaves: { [number]: { up: Vector3, age: number } },
-	nextLeaf: number,
+	-- Les objets du happening : feuilles, géodes ou trésor (`hidden` : pas encore trouvé).
+	pieces: { [number]: { up: Vector3, age: number, hp: number, hidden: boolean? } },
+	nextPiece: number,
 	spawnTimer: number,
+	heat: number, -- trésor : de 1 (froid) à 4 (brûlant)
+	clue: Vector3?, -- trésor pas encore trouvé : où mène la flèche
+	attackWait: number, -- boss : secondes avant sa prochaine attaque
+	slam: { up: Vector3, left: number }?, -- boss : le rond rouge en cours
+	stunnedUntil: number, -- boss : le joueur ne peut pas frapper avant (`age`)
 	caught: number,
 	coins: number,
 }

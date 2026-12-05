@@ -46,11 +46,23 @@ local GUEST_EVENTS = {
 		creatureGone = true,
 		planetEvent = true,
 		bossHit = true,
-		windLeaf = true,
-		windGone = true,
+		eventPiece = true,
+		eventGone = true,
+		eventHeat = true,
+		bossAim = true,
+		bossSlam = true,
 		planetEventEnd = true,
 	},
-	visit = { planetEvent = true, bossHit = true, windLeaf = true, windGone = true, planetEventEnd = true },
+	visit = {
+		planetEvent = true,
+		bossHit = true,
+		eventPiece = true,
+		eventGone = true,
+		eventHeat = true,
+		bossAim = true,
+		bossSlam = true,
+		planetEventEnd = true,
+	},
 }
 
 export type Session = {
@@ -672,16 +684,16 @@ function PlayerSession.new(
 		end
 	end
 
-	-- En visite chez un ami, un coup d'épée sur son boss ou une feuille de son tourbillon.
-	local function helpEvent(leaf: number?)
+	-- En visite chez un ami, un coup d'épée sur son boss ou un appui sur un objet de son happening.
+	local function helpEvent(piece: number?)
 		local owner = hub:ownerOf(session) :: Session?
 		if not owner or Guests.place(owner.zone) ~= "planet" then
 			return
 		end
 		local up = upOn(owner.sim, owner.slot)
 		local by = `friend{player.UserId}`
-		if leaf then
-			owner.sim:eventLeaf(leaf, up, by)
+		if piece then
+			owner.sim:eventTouch(piece, up, by)
 		elseif owner.sim:eventHit(up, by) then
 			local value = Economy.creatureValue(sim.data) * EventConfig.Boss.HelperShare
 			sim.data.coins += math.max(1, math.floor(value + 0.5))
@@ -747,12 +759,12 @@ function PlayerSession.new(
 				helpEvent(nil)
 			end
 		end,
-		eventLeaf = function(id)
+		eventTouch = function(id)
 			if not isInteger(id) then
 				return
 			end
 			if onPlanet() then
-				sim:eventLeaf(id, planetUp())
+				sim:eventTouch(id, planetUp())
 			elseif session.zone == "guest" then
 				helpEvent(id)
 			end

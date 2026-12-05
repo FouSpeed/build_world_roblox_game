@@ -288,7 +288,7 @@ function StudioTools.startEvent(sim: PlanetSim.Sim, which: number)
 		planet = 1
 	end
 	sim.event = nil
-	if not PlanetEvents.start(sim, if which == 2 then "wind" else "boss", planet) then
+	if not PlanetEvents.start(sim, if which == 2 then "happening" else "boss", planet) then
 		warn("TestEvent : aucune planète à événement n'est accessible")
 	end
 end

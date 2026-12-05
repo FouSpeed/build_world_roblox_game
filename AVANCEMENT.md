@@ -1,24 +1,24 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 5 décembre 2026 (pilote des événements validé)
+Dernière mise à jour : 5 décembre 2026 (événements de la Roche et du Désert validés)
 
 ## Où on en est
 
 - Dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9, points 1 à 5 de la
-  deuxième liste, arbres rares, pilote des événements. **En ligne : la version 63** (04/12) ; ce qui
-  a suivi n'est pas republié. Jeu privé. GitHub : le pilote n'est pas envoyé.
+  deuxième liste, arbres rares, événements des planètes 1 à 3. **En ligne : la version 63** (04/12) ;
+  ce qui a suivi n'est pas republié. Jeu privé. GitHub : les événements ne sont pas envoyés.
 
 ## Prochaine étape
 
 - Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion.
 - **Point 6** (nouvelle branche) : 2 événements par planète au moins, dont un **happening unique**.
-  **Pilote Terre validé le 05/12** (Taupe géante, Grand vent ;
-  `Game/PlanetEvents`, `TestEvent` 1 ou 2 ; 270 tests). Pas essayés : aide d'un ami, téléphone.
-  **Suite** : les autres planètes, une ou deux à la fois, chacune son boss à thème et son happening :
-  géodes, trésor, marée, éruption, piñata, trampolines, cristaux chantants, course d'anneaux, train
-  jouet (proposés).
-- Ensuite **point 7** : graphismes en qualité haute, décor des planètes compris. Dans Studio,
-  `TestPlanet` choisit la planète, `TestTrees` plante des arbres de toutes raretés.
+  **Faits** (validés le 05/12, 275 tests ; `Game/PlanetEvents`) : Terre (Taupe, grand vent), Roche
+  (Golem, géodes), Désert (Scorpion, trésor à flèche) ; les boss attaquent (rond rouge). Dans Studio,
+  `TestPlanet` 3, `TestVisit` 2, `TestEvent` 1 (boss) ou 2 (happening).
+  **Suite** : planètes 4 à 10, une ou deux à la fois : marée, éruption, piñata, trampolines,
+  cristaux chantants, course d'anneaux, train jouet (proposés), chacune avec son boss. Et de vraies
+  **animations** pour les grands monstres (demandé).
+- Ensuite **point 7** : graphismes en qualité haute, décor compris (`TestPlanet`, `TestTrees`).
 - DA validée (04/12) : 3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des
   œufs : mêmes pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`). Éviter un sol
   qui rappelle une autre planète.
@@ -37,6 +37,7 @@ Dernière mise à jour : 5 décembre 2026 (pilote des événements validé)
   plus de 2, aide entre amis à 2 joueurs, boutique, remise des badges, vrai téléphone, vraie
   sauvegarde, manette, anglais à l'écran, pastilles des pass et du boost, objets 3D sur serveur,
   compteurs et voyageurs au toucher.
+- Événements : « Va au composteur » (partie neuve) passe derrière le bandeau.
 - Décor des planètes : fluidité sur téléphone non mesurée ; un arbre ou une machine peut partager la
   case d'un objet du décor.
 - Arbres rares (jusqu'à une centaine de pièces en plus) : fluidité sur téléphone non mesurée ; à
@@ -55,5 +56,4 @@ Dernière mise à jour : 5 décembre 2026 (pilote des événements validé)
   3D, miniatures, vidéo ; chantier 8 abandonné.
 - 04/12 : badges, boutique, tutoriels, Index, Voyage, compétences, comètes, île des records,
   voyageurs, observatoire en cercle, rebirth renforcé, Auto payant, planètes 6 à 8, décor à thème.
-- 05/12 : planètes 9 (nuages) et 10 (jouets) ; la 8 (04/12) est le glacier de gemmes. Arbres rares
-  (`World/TreeAura`) : ornements qui s'ajoutent avec la rareté.
+- 05/12 : planètes 9 (nuages) et 10 (jouets), arbres rares (`World/TreeAura`), événements 1 à 3.

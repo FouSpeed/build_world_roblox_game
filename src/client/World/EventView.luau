@@ -1,8 +1,8 @@
 --!strict
--- Ce qu'on voit d'un événement de planète : la Taupe géante avec les animaux qui l'attaquent et
--- l'épée du joueur, le grand vent et ses feuilles dorées, et le trophée gagné. Le serveur décide
--- de tout (voir PlanetEvents) ; ici on garde sa dernière description et on la dessine sur la
--- planète affichée.
+-- Ce qu'on voit d'un événement de planète : le boss avec les animaux qui l'attaquent, les objets
+-- du happening (feuilles du grand vent, géodes, trésor), l'outil du joueur et le trophée gagné. Le
+-- serveur décide de tout (voir PlanetEvents) ; ici on garde sa dernière description et on la
+-- dessine sur la planète affichée. Les formes sont dans EventModels.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -13,6 +13,7 @@ local PlayerData = require(Shared.Game.PlayerData)
 local Locale = require(Shared.Locale)
 
 local AnimalModels = require(script.Parent.AnimalModels)
+local EventModels = require(script.Parent.EventModels)
 local PlanetView = require(script.Parent.PlanetView)
 local Shapes = require(script.Parent.Shapes)
 
@@ -20,14 +21,24 @@ local RISE = 0.7 -- secondes pour sortir de terre
 local SWING = 0.18 -- secondes d'un coup d'épée
 local SWORD_STAYS = 1.2
 local PICK_BOSS = 4.5
-local PICK_LEAF = 2.8
+local PICK_PIECE = 2.8
 local WHIRL_BITS = 26
 
 local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
 
-local GOLD = rgb(255, 205, 50)
+local GOLD = EventModels.Gold
+-- Trésor : de froid à brûlant.
+local HEAT = { rgb(120, 190, 255), rgb(255, 225, 120), rgb(255, 150, 60), rgb(255, 80, 60) }
+-- Ce que soulève le coup de chaque boss, et le rond qui l'annonce.
+local DEBRIS = { mole = rgb(150, 104, 62), golem = rgb(120, 124, 140), scorpion = rgb(150, 230, 90) }
+local DANGER = rgb(255, 60, 50)
+-- L'outil que le joueur tient, quand ce n'est pas l'épée.
+local TOOLS: { [string]: (Instance) -> Model } = {
+	geodes = EventModels.pickaxe,
+	treasure = EventModels.shovel,
+}
 
 export type EventView = {
 	-- La dernière description donnée par le serveur (nil : aucun événement).
@@ -44,115 +55,16 @@ export type EventView = {
 		active: { string },
 		trophies: { [string]: boolean }
 	) -> (),
-	-- Ce que vise un rayon de la caméra : "boss", le numéro d'une feuille, ou rien.
+	-- Ce que vise un rayon de la caméra : "boss", le numéro d'un objet, ou rien.
 	pick: (self: EventView, ray: Ray) -> any,
-	swing: (self: EventView) -> (), -- un coup d'épée
+	-- Un coup d'épée, de pioche ou de pelle ; faux si cet événement n'a pas d'outil.
+	swing: (self: EventView) -> boolean,
 }
 
 local EventView = {}
 
--- La Taupe géante (au sol à l'origine, tournée vers -Z). `gold` : la statue du trophée.
-local function mole(parent: Instance, gold: boolean): Model
-	local model = Instance.new("Model")
-	model.Name = "Mole"
-	local function paint(color: Color3): Color3
-		return if gold then GOLD:Lerp(color, 0.15) else color
-	end
-	local function oval(size: Vector3, position: Vector3, color: Color3, angles: CFrame?): Part
-		return Shapes.ellipsoid(model, size, CFrame.new(position) * (angles or CFrame.identity), paint(color))
-	end
-	local function block(size: Vector3, position: Vector3, color: Color3, angles: CFrame?): Part
-		return Shapes.block(model, size, CFrame.new(position) * (angles or CFrame.identity), paint(color))
-	end
-	local fur, belly, pink = rgb(104, 74, 62), rgb(176, 138, 112), rgb(246, 150, 162)
-	-- La butte de terre retournée.
-	if not gold then
-		for step = 1, 9 do
-			local angle = step / 9 * 2 * math.pi
-			local size = 2 + (step % 3) * 0.6
-			oval(
-				Vector3.new(size, size * 0.6, size),
-				Vector3.new(math.cos(angle) * 3.1, 0.35, math.sin(angle) * 3.1),
-				rgb(122, 82, 50):Lerp(rgb(150, 104, 62), (step % 2))
-			)
-		end
-	end
-	oval(Vector3.new(5.4, 6.8, 4.8), Vector3.new(0, 2.9, 0), fur)
-	oval(Vector3.new(3.6, 3.8, 1.4), Vector3.new(0, 1.9, -2), belly)
-	oval(Vector3.new(2.4, 1.6, 2), Vector3.new(0, 3.9, -2.3), belly)
-	oval(Vector3.new(1.1, 0.9, 0.9), Vector3.new(0, 4.35, -3.3), pink)
-	for _, side in { -1, 1 } do
-		oval(Vector3.new(0.7, 0.8, 0.4), Vector3.new(side * 0.95, 5, -2.1), rgb(255, 255, 255))
-		oval(Vector3.new(0.36, 0.46, 0.2), Vector3.new(side * 0.9, 4.95, -2.32), rgb(30, 22, 30))
-		block(Vector3.new(1.1, 0.24, 0.3), Vector3.new(side * 0.95, 5.55, -2.1), rgb(54, 36, 32), CFrame.Angles(0, 0, side * 0.35))
-		block(Vector3.new(0.4, 0.55, 0.2), Vector3.new(side * 0.24, 3.05, -2.95), rgb(255, 252, 240))
-		oval(Vector3.new(2.1, 1.3, 1.7), Vector3.new(side * 2.8, 2.1, -1.5), pink, CFrame.Angles(0, side * -0.4, side * 0.5))
-		for claw = -1, 1 do
-			block(
-				Vector3.new(0.26, 0.26, 0.85),
-				Vector3.new(side * 2.9 + claw * 0.5, 1.75 - claw * side * 0.25, -2.4),
-				rgb(250, 240, 225),
-				CFrame.Angles(-0.25, 0, 0)
-			)
-		end
-	end
-	-- Son casque de mineur et sa lampe.
-	oval(Vector3.new(3.9, 1.9, 3.9), Vector3.new(0, 6.15, -0.1), rgb(255, 196, 40))
-	block(Vector3.new(4.2, 0.3, 4.2), Vector3.new(0, 5.85, -0.1), rgb(235, 160, 25))
-	local lamp = oval(Vector3.new(1, 1, 0.6), Vector3.new(0, 6.35, -2), rgb(255, 250, 200))
-	if not gold then
-		lamp.Material = Enum.Material.Neon
-	end
-	model.WorldPivot = CFrame.identity
-	model.Parent = parent
-	return model
-end
-
--- Une feuille dorée, centrée sur son pivot.
-local function leaf(parent: Instance): Model
-	local model = Instance.new("Model")
-	model.Name = "GoldLeaf"
-	for _, side in { -1, 1 } do
-		local blade = Shapes.ellipsoid(
-			model,
-			Vector3.new(1.1, 0.18, 2.1),
-			CFrame.new(side * 0.35, 0, 0) * CFrame.Angles(0, side * 0.35, side * 0.3),
-			GOLD
-		)
-		blade.Material = Enum.Material.Neon
-	end
-	local stem = Shapes.block(model, Vector3.new(0.16, 0.16, 2.6), CFrame.new(0, 0, 0.2), rgb(190, 120, 30))
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	emitter.Color = ColorSequence.new(rgb(255, 235, 140))
-	emitter.LightEmission = 1
-	emitter.Rate = 8
-	emitter.Lifetime = NumberRange.new(0.5, 0.8)
-	emitter.Speed = NumberRange.new(0.5, 1.5)
-	emitter.SpreadAngle = Vector2.new(180, 180)
-	emitter.Size = NumberSequence.new(0.5, 0)
-	emitter.Parent = stem
-	model.WorldPivot = CFrame.identity
-	model.Parent = parent
-	return model
-end
-
-local function sword(parent: Instance): Model
-	local model = Instance.new("Model")
-	model.Name = "Sword"
-	local function block(size: Vector3, position: Vector3, color: Color3): Part
-		return Shapes.block(model, size, CFrame.new(position), color)
-	end
-	block(Vector3.new(0.35, 0.9, 0.35), Vector3.new(0, 0, 0), rgb(130, 82, 45))
-	block(Vector3.new(1.5, 0.3, 0.5), Vector3.new(0, 0.55, 0), GOLD)
-	block(Vector3.new(0.55, 3.2, 0.18), Vector3.new(0, 2.3, 0), rgb(215, 232, 245)).Material = Enum.Material.Metal
-	block(Vector3.new(0.12, 3, 0.2), Vector3.new(0, 2.25, 0), rgb(120, 210, 255)).Material = Enum.Material.Neon
-	model.WorldPivot = CFrame.identity
-	model.Parent = parent
-	return model
-end
-
-function EventView.new(): EventView
+-- `mine` : mes événements ; faux pour ceux de la personne que je visite.
+function EventView.new(mine: boolean): EventView
 	local folder = Instance.new("Folder")
 	folder.Name = "PlanetEvents"
 	folder.Parent = workspace
@@ -164,12 +76,22 @@ function EventView.new(): EventView
 	local bossUp: Vector3? = nil
 	local bossSince = 0
 	local hitAt = -10
+	-- L'attaque du boss : le rond rouge au sol, et jusqu'à quand le joueur est assommé.
+	local ring: { edge: Part, fill: Part }? = nil
+	local aimedAt = -10
+	local stunnedUntil = -10
+	local stars: { Part } = {}
+	local arrow: Model? = nil
+	local arrowHeat = 0
 	local attackers: { { key: string, model: Model } } = {}
-	-- Chaque feuille, et le rond doré au sol là où elle tombe.
-	local leaves: { [number]: { model: Model, mark: Part, up: Vector3 } } = {}
+	-- Chaque objet du happening : sa forme, ce qui marque sa place au sol (feuille, trésor) et le
+	-- dernier coup reçu.
+	local pieces: { [number]: { model: Model, mark: Instance?, up: Vector3, hitAt: number } } = {}
 	local whirl: { Part } = {}
 	local whirlUp: Vector3? = nil
-	local blade: Model? = nil
+	local tool: Model? = nil
+	local toolName = ""
+	local standing: BasePart? = nil -- le personnage, s'il est sur la planète affichée
 	local swungAt = -10
 	local trophy: Model? = nil
 	local trophyOn: PlanetView.PlanetView? = nil
@@ -190,7 +112,107 @@ function EventView.new(): EventView
 		end)
 	end
 
+	-- Des éclats qui jaillissent d'une géode ouverte ou d'un coffre.
+	local function burst(base: CFrame, color: Color3)
+		for index = 1, 10 do
+			local angle = index / 10 * 2 * math.pi
+			local bit = Shapes.block(folder, Vector3.new(0.4, 0.7, 0.4), base * CFrame.new(0, 1, 0), color)
+			bit.Material = Enum.Material.Neon
+			TweenService:Create(bit, TweenInfo.new(0.55, Enum.EasingStyle.Quad), {
+				CFrame = base
+					* CFrame.new(math.cos(angle) * 3, 2.5 + (index % 3), math.sin(angle) * 3)
+					* CFrame.Angles(angle, angle, 0),
+				Size = Vector3.one * 0.05,
+			}):Play()
+			task.delay(0.6, function()
+				bit:Destroy()
+			end)
+		end
+	end
+
+	local function clearRing()
+		if ring then
+			ring.edge:Destroy()
+			ring.fill:Destroy()
+			ring = nil
+		end
+	end
+
+	-- Le rond rouge se remplit ; plein, le coup tombe.
+	local function drawRing(view: PlanetView.PlanetView, state: any, dt: number)
+		local slam = state.slam
+		if not slam then
+			clearRing()
+			return
+		end
+		slam.left = math.max(0, slam.left - dt)
+		local width = EventConfig.Boss.AttackRadius * 2
+		local base = view:frame(slam.up)
+		if not ring then
+			local edge = Shapes.pillar(folder, width, 0.1, base * CFrame.new(0, 0.25, 0), DANGER)
+			local fill = Shapes.pillar(folder, 0.1, 0.15, base * CFrame.new(0, 0.3, 0), DANGER)
+			edge.Material = Enum.Material.Neon
+			fill.Material = Enum.Material.Neon
+			edge.Transparency = 0.65
+			fill.Transparency = 0.35
+			ring = { edge = edge, fill = fill }
+		end
+		if ring then
+			local size = math.max(0.1, width * (1 - slam.left / EventConfig.Boss.AttackWarn))
+			ring.fill.Size = Vector3.new(0.15, size, size)
+		end
+	end
+
+	-- Des étoiles tournent autour de la tête tant que le joueur est assommé.
+	local function drawStars(root: BasePart?)
+		if not root or clock >= stunnedUntil then
+			for _, star in stars do
+				star:Destroy()
+			end
+			table.clear(stars)
+			return
+		end
+		if #stars == 0 then
+			for _ = 1, 3 do
+				local star = Shapes.block(folder, Vector3.one * 0.55, CFrame.identity, GOLD)
+				star.Material = Enum.Material.Neon
+				table.insert(stars, star)
+			end
+		end
+		for index, star in stars do
+			local angle = clock * 5 + index / 3 * 2 * math.pi
+			star.CFrame = root.CFrame
+				* CFrame.new(math.cos(angle) * 1.7, 3.2, math.sin(angle) * 1.7)
+				* CFrame.Angles(angle, angle, 0)
+		end
+	end
+
+	-- La flèche du trésor, devant les pieds du joueur, de la couleur du « chaud ou froid ».
+	local function drawArrow(view: PlanetView.PlanetView?, root: BasePart?, state: any)
+		local clue = if state and state.started and view and view.index == state.planet then state.clue else nil
+		if arrow and (not clue or arrowHeat ~= state.heat or not arrow.Parent) then
+			arrow:Destroy()
+			arrow = nil
+		end
+		if not (clue and view and root) then
+			return
+		end
+		local up = (root.Position - view.center).Unit
+		local toward = clue - up * clue:Dot(up)
+		if toward.Magnitude < 1e-3 then
+			return
+		end
+		local direction = toward.Unit
+		local model = arrow or EventModels.arrow(folder, HEAT[state.heat])
+		arrow = model
+		arrowHeat = state.heat
+		local ahead = 4.5 + math.sin(clock * 5) * 0.5
+		local at = (up + direction * (ahead / view.surface.radius)).Unit
+		model:PivotTo(view:frame(at, direction) * CFrame.new(0, 0.7, 0))
+	end
+
 	local function clearBoss()
+		clearRing()
 		if boss then
 			boss:Destroy()
 			boss = nil
@@ -202,12 +224,21 @@ function EventView.new(): EventView
 		table.clear(attackers)
 	end
 
-	local function clearWind()
-		for _, entry in leaves do
-			entry.model:Destroy()
-			entry.mark:Destroy()
+	local function removePiece(id: number)
+		local drawn = pieces[id]
+		if drawn then
+			drawn.model:Destroy()
+			if drawn.mark then
+				drawn.mark:Destroy()
+			end
+			pieces[id] = nil
 		end
-		table.clear(leaves)
+	end
+
+	local function clearHappening()
+		for id in pieces do
+			removePiece(id)
+		end
 		for _, part in whirl do
 			part:Destroy()
 		end
@@ -244,28 +275,29 @@ function EventView.new(): EventView
 	local function setState(state: any)
 		if not state or not self.state or self.state.id ~= state.id then
 			clearBoss()
-			clearWind()
+			clearHappening()
 		end
 		if not state then
 			self.state = nil
 			return
 		end
 		local copy = table.clone(state)
-		copy.leaves = {}
-		for _, entry in state.leaves or {} do
-			copy.leaves[entry.id] = { up = entry.up, age = entry.age }
+		copy.pieces = {}
+		for _, entry in state.pieces or {} do
+			copy.pieces[entry.id] = { up = entry.up, age = entry.age, hp = entry.hp }
 		end
 		self.state = copy
 	end
 
 	local function drawTrophy(view: PlanetView.PlanetView?, trophies: { [string]: boolean })
-		local wanted = view ~= nil and trophies[tostring(view.index)] == true
+		local settings = if view then EventConfig.Planets[view.index] else nil
+		local wanted = view ~= nil and settings ~= nil and trophies[tostring(view.index)] == true
 		if trophy and (not wanted or trophyOn ~= view or not trophy.Parent) then
 			trophy:Destroy()
 			trophy = nil
 		end
-		if wanted and view and not trophy then
-			local model = mole(folder, true)
+		if wanted and view and settings and not trophy then
+			local model = EventModels.Bosses[settings.Boss](folder, true)
 			model:ScaleTo(0.32)
 			trophy = model
 			trophyOn = view
@@ -277,16 +309,16 @@ function EventView.new(): EventView
 		end
 	end
 
-	local function drawSword(root: BasePart?)
+	local function drawTool(root: BasePart?)
 		if not root or clock - swungAt > SWORD_STAYS then
-			if blade then
-				blade:Destroy()
-				blade = nil
+			if tool then
+				tool:Destroy()
+				tool = nil
 			end
 			return
 		end
-		local model = blade or sword(folder)
-		blade = model
+		local model = tool or (TOOLS[toolName] or EventModels.sword)(folder)
+		tool = model
 		local alpha = math.min(1, (clock - swungAt) / SWING)
 		model:PivotTo(root.CFrame * CFrame.new(1.7, 0, -0.8) * CFrame.Angles(-0.2 - alpha * 1.7, 0, -0.15))
 	end
@@ -300,7 +332,7 @@ function EventView.new(): EventView
 			bossUp = up
 			bossSince = clock
 		end
-		local model = boss or mole(folder, false)
+		local model = boss or EventModels.Bosses[state.name](folder, false)
 		boss = model
 		local toward = if root then (root.Position - view.center).Unit - up else Vector3.zAxis
 		if toward.Magnitude < 1e-3 then
@@ -309,10 +341,16 @@ function EventView.new(): EventView
 		local base = view:frame(up, toward)
 		local rise = math.min(1, (clock - bossSince) / RISE)
 		local flinch = math.max(0, 1 - (clock - hitAt) / 0.2)
+		-- Il bondit pendant que le rond se remplit : on voit le coup venir.
+		local leap = if state.slam then math.sin(math.min(1, (clock - aimedAt) / EventConfig.Boss.AttackWarn) * math.pi) else 0
 		model:PivotTo(
 			base
-				* CFrame.new(math.sin(clock * 60) * flinch * 0.35, (1 - rise) * -7 + math.abs(math.sin(clock * 2.5)) * 0.25, flinch * 0.5)
-				* CFrame.Angles(flinch * 0.25, 0, math.sin(clock * 2.5) * 0.05)
+				* CFrame.new(
+					math.sin(clock * 60) * flinch * 0.35,
+					(1 - rise) * -7 + math.abs(math.sin(clock * 2.5)) * 0.25 + leap * 3.5,
+					flinch * 0.5
+				)
+				* CFrame.Angles(flinch * 0.25 - leap * 0.35, 0, math.sin(clock * 2.5) * 0.05)
 		)
 
 		if #attackers ~= #active then
@@ -360,17 +398,17 @@ function EventView.new(): EventView
 					* CFrame.Angles(angle, angle * 1.3, 0)
 			end
 		end
-		for id, entry in state.leaves do
+		for id, entry in state.pieces do
 			entry.age += dt
-			local drawn = leaves[id]
+			local drawn = pieces[id]
 			if not drawn then
-				local model = leaf(folder)
+				local model = EventModels.leaf(folder)
 				model:ScaleTo(1.5)
 				local mark = Shapes.pillar(folder, 2.6, 0.1, view:frame(entry.up) * CFrame.new(0, 0.1, 0), GOLD)
 				mark.Material = Enum.Material.Neon
 				mark.Transparency = 0.55
-				drawn = { model = model, mark = mark, up = entry.up }
-				leaves[id] = drawn
+				drawn = { model = model, mark = mark, up = entry.up, hitAt = -10 }
+				pieces[id] = drawn
 			end
 			local fallen = math.min(1, entry.age / settings.Fall)
 			local swirl = (1 - fallen) * 1.2
@@ -381,11 +419,60 @@ function EventView.new(): EventView
 					* CFrame.Angles(math.sin(angle) * 0.5 * (1 - fallen), angle, 0)
 			)
 		end
-		for id, drawn in leaves do
-			if not state.leaves[id] then
-				drawn.model:Destroy()
-				drawn.mark:Destroy()
-				leaves[id] = nil
+	end
+
+	-- Géodes : elles sortent de terre et tremblent à chaque coup de pioche.
+	local function drawGeodes(view: PlanetView.PlanetView, state: any, dt: number)
+		for id, entry in state.pieces do
+			entry.age += dt
+			local drawn = pieces[id]
+			if not drawn then
+				drawn = { model = EventModels.geode(folder, id), mark = nil, up = entry.up, hitAt = -10 }
+				pieces[id] = drawn
+			end
+			local rise = math.min(1, entry.age / RISE)
+			local flinch = math.max(0, 1 - (clock - drawn.hitAt) / 0.2)
+			drawn.model:PivotTo(
+				view:frame(drawn.up)
+					* CFrame.new(math.sin(clock * 60) * flinch * 0.3, (1 - rise) * -3, 0)
+					* CFrame.Angles(0, id * 1.7, flinch * 0.15)
+			)
+		end
+	end
+
+	-- Trésor : une fois trouvé, la croix, et le coffre qui monte à chaque coup de pelle.
+	local function drawTreasure(view: PlanetView.PlanetView, state: any, dt: number)
+		local hits = EventConfig.Treasure.Hits
+		for id, entry in state.pieces do
+			entry.age += dt
+			local drawn = pieces[id]
+			if not drawn then
+				local cross = EventModels.cross(folder)
+				cross:PivotTo(view:frame(entry.up))
+				drawn = { model = EventModels.chest(folder), mark = cross, up = entry.up, hitAt = -10 }
+				pieces[id] = drawn
+			end
+			local out = (hits - entry.hp) / hits
+			local flinch = math.max(0, 1 - (clock - drawn.hitAt) / 0.2)
+			drawn.model:PivotTo(
+				view:frame(drawn.up)
+					* CFrame.new(math.sin(clock * 60) * flinch * 0.3, -1.9 + out * 2, 0)
+					* CFrame.Angles(0, 0, flinch * 0.12)
+			)
+		end
+	end
+
+	local function drawHappening(view: PlanetView.PlanetView, root: BasePart?, state: any, dt: number)
+		if state.name == "wind" then
+			drawWind(view, root, state, dt)
+		elseif state.name == "geodes" then
+			drawGeodes(view, state, dt)
+		else
+			drawTreasure(view, state, dt)
+		end
+		for id in pieces do
+			if not state.pieces[id] then
+				removePiece(id)
 			end
 		end
 	end
@@ -415,22 +502,68 @@ function EventView.new(): EventView
 					local spread = Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 3
 					float((at * CFrame.new(spread.X, 7.5, spread.Z)).Position, `-{lost}`, rgb(255, 120, 90), 2.4)
 				end
-			elseif event.type == "windLeaf" then
-				state.leaves[event.leaf] = { up = event.up, age = 0 }
-			elseif event.type == "windGone" then
-				state.leaves[event.leaf] = nil
+			elseif event.type == "bossAim" then
+				state.slam = { up = event.up, left = event.left }
+				aimedAt = clock
+				clearRing()
+			elseif event.type == "bossSlam" then
+				state.slam = nil
+				state.hp = event.hp
+				clearRing()
+				local view = drawnOn
+				if view and view.index == state.planet then
+					local base = view:frame(event.up)
+					burst(base, DEBRIS[state.name] or DANGER)
+					if event.hit then
+						-- Les étoiles et le coup bloqué ne concernent que la personne visée.
+						local root = standing
+						if mine and root then
+							stunnedUntil = clock + EventConfig.Boss.Stun
+							local up = (root.Position - view.center).Unit
+							float(root.Position + up * 5, Locale.text("event.stunned"), DANGER, 6)
+						end
+					end
+				end
+			elseif event.type == "eventPiece" then
+				state.clue = nil
+				local entry = state.pieces[event.piece]
+				if entry then
+					entry.hp = event.hp
+					local drawn = pieces[event.piece]
+					if drawn then
+						drawn.hitAt = clock
+					end
+				else
+					state.pieces[event.piece] = { up = event.up, age = 0, hp = event.hp }
+				end
+			elseif event.type == "eventHeat" then
+				state.heat = event.heat
+				state.clue = event.clue or state.clue
+				-- Un mot au-dessus de la tête, en plus du bandeau.
+				local root, view = standing, drawnOn
+				if root and view and view.index == state.planet then
+					local up = (root.Position - view.center).Unit
+					float(root.Position + up * 5, Locale.text(`event.treasure.heat{event.heat}`), HEAT[event.heat], 5)
+				end
+			elseif event.type == "eventGone" then
+				state.pieces[event.piece] = nil
 				if event.caught then
 					state.caught += 1
-					local drawn = leaves[event.leaf]
+					local drawn, view = pieces[event.piece], drawnOn
 					if drawn then
 						float(drawn.model:GetPivot().Position, `+{Locale.number(event.value)}`, GOLD, 2.6)
+						if view and state.name ~= "wind" then
+							local color = if state.name == "geodes" then EventModels.geodeColor(event.piece) else GOLD
+							burst(view:frame(drawn.up), color)
+						end
 					end
+					removePiece(event.piece)
 				end
 			elseif event.type == "planetEventEnd" and state.id == event.id then
 				if state.kind == "boss" then
 					sinkBoss()
 				end
-				clearWind()
+				clearHappening()
 				self.state = nil
 			end
 		end,
@@ -443,18 +576,23 @@ function EventView.new(): EventView
 			end
 			if view ~= drawnOn then
 				clearBoss()
-				clearWind()
+				clearHappening()
 				drawnOn = view
 			end
+			standing = if view then root else nil
+			toolName = if state then state.name else toolName
 			drawTrophy(view, trophies)
-			drawSword(if view then root else nil)
+			drawTool(standing)
+			drawStars(standing)
+			drawArrow(view, standing, state)
 			if not (state and view and state.started and view.index == state.planet) then
 				return
 			end
 			if state.kind == "boss" then
 				drawBoss(view, root, state, active)
+				drawRing(view, state, dt)
 			else
-				drawWind(view, root, state, dt)
+				drawHappening(view, root, state, dt)
 			end
 		end,
 
@@ -468,9 +606,11 @@ function EventView.new(): EventView
 			if boss and distance((boss:GetPivot() * CFrame.new(0, 3.4, 0)).Position) < PICK_BOSS then
 				return "boss"
 			end
-			local best, bestDistance = nil :: number?, PICK_LEAF
-			for id, drawn in leaves do
-				local gap = distance(drawn.model:GetPivot().Position)
+			local best, bestDistance = nil :: number?, PICK_PIECE
+			-- Une feuille est visée en son centre ; une géode ou un coffre, un peu plus haut.
+			local height = if self.state and self.state.name == "wind" then 0 else 1.2
+			for id, drawn in pieces do
+				local gap = distance((drawn.model:GetPivot() * CFrame.new(0, height, 0)).Position)
 				if gap < bestDistance then
 					best, bestDistance = id, gap
 				end
@@ -478,8 +618,13 @@ function EventView.new(): EventView
 			return best
 		end,
 
-		swing = function(_)
+		swing = function(_): boolean
+			local state = self.state
+			if not state or state.name == "wind" or clock < stunnedUntil then
+				return false
+			end
 			swungAt = clock
+			return true
 		end,
 	}
 	return self

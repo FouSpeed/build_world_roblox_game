@@ -65,7 +65,12 @@ function EventBanner.new(go: () -> ()): EventBanner
 			detail.Visible = on and not fighting
 			life.Visible = fighting
 			if on then
-				detail.Text = Locale.text(`event.{state.name}.near`, { n = state.caught, total = state.total })
+				-- Trésor : chaud ou froid, puis « creuse » une fois la croix trouvée.
+				local key = "near"
+				if state.name == "treasure" then
+					key = if next(state.pieces) then "found" else `heat{state.heat}`
+				end
+				detail.Text = Locale.text(`event.{state.name}.{key}`, { n = state.caught, total = state.total })
 				if fighting then
 					setLife(state.hp / math.max(1, state.health))
 				end

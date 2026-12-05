@@ -1,7 +1,8 @@
 --!strict
 -- Les événements d'une planète, côté serveur : un boss à battre à l'épée avec ses animaux, ou le
--- happening de la planète (sur la Terre, le grand vent). Chaque joueur a les siens. Le serveur
--- décide de tout ; le client ne fait que montrer. Voir EventConfig.
+-- happening de la planète (grand vent sur la Terre, géodes sur la Roche, trésor enfoui dans le
+-- Désert). Chaque joueur a les siens. Le serveur décide de tout ; le client ne fait que montrer.
+-- Voir EventConfig.
 
 local EventConfig = require(script.Parent.Parent.Config.EventConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
@@ -13,6 +14,12 @@ type Sim = SimCore.Sim
 type PlanetEvent = SimCore.PlanetEvent
 
 local ANIMAL_REPORT = 0.5 -- secondes entre deux annonces des dégâts des animaux
+
+local HAPPENINGS: { [string]: any } = {
+	wind = EventConfig.Wind,
+	geodes = EventConfig.Geodes,
+	treasure = EventConfig.Treasure,
+}
 
 local PlanetEvents = {}
 
@@ -64,16 +71,19 @@ local function candidates(sim: Sim): { number }
 	return found
 end
 
--- Ce que le client sait de l'événement.
+-- Ce que le client sait de l'événement. Un trésor pas encore trouvé n'en fait pas partie.
 function PlanetEvents.state(sim: Sim): { [string]: any }?
 	local event = sim.event
 	if not event then
 		return nil
 	end
-	local leaves = {}
-	for id, leaf in event.leaves do
-		table.insert(leaves, { id = id, up = leaf.up, age = leaf.age })
+	local pieces = {}
+	for id, piece in event.pieces do
+		if not piece.hidden then
+			table.insert(pieces, { id = id, up = piece.up, age = piece.age, hp = piece.hp })
+		end
 	end
+	local happening = HAPPENINGS[event.name]
 	return {
 		id = event.id,
 		kind = event.kind,
@@ -85,9 +95,12 @@ function PlanetEvents.state(sim: Sim): { [string]: any }?
 		health = event.health,
 		up = event.up,
 		move = event.move,
-		leaves = leaves,
+		pieces = pieces,
+		heat = event.heat,
+		clue = event.clue,
+		slam = event.slam,
 		caught = event.caught,
-		total = EventConfig.Wind.Leaves,
+		total = if happening then happening.Total else 0,
 	}
 end
 
@@ -95,10 +108,10 @@ local function announce(sim: Sim)
 	SimCore.emit(sim, { type = "planetEvent", event = PlanetEvents.state(sim) })
 end
 
--- Lance un événement ("boss" ou "wind") sur cette planète.
+-- Lance un événement ("boss" ou "happening") sur cette planète.
 function PlanetEvents.start(sim: Sim, kind: string, planet: number): boolean
 	local settings = EventConfig.Planets[planet]
-	if not settings or not reachable(sim, planet) or (kind ~= "boss" and kind ~= "wind") then
+	if not settings or not reachable(sim, planet) or (kind ~= "boss" and kind ~= "happening") then
 		return false
 	end
 	sim.eventId += 1
@@ -117,9 +130,14 @@ function PlanetEvents.start(sim: Sim, kind: string, planet: number): boolean
 		strikes = {},
 		animalDamage = 0,
 		animalTimer = 0,
-		leaves = {},
-		nextLeaf = 1,
-		spawnTimer = EventConfig.Wind.Every,
+		pieces = {},
+		nextPiece = 1,
+		spawnTimer = 0,
+		heat = 1,
+		clue = nil,
+		attackWait = EventConfig.Boss.AttackMax,
+		slam = nil,
+		stunnedUntil = 0,
 		caught = 0,
 		coins = 0,
 		age = 0,
@@ -161,15 +179,16 @@ local function bossWon(sim: Sim)
 	close(sim, true, reward, trophy)
 end
 
-local function windOver(sim: Sim)
+local function happeningOver(sim: Sim)
 	local event = sim.event :: PlanetEvent
-	local total = EventConfig.Wind.Leaves
+	local settings = HAPPENINGS[event.name]
+	local total = settings.Total
 	local bonus = 0
 	if event.caught >= total then
-		bonus = math.floor(Economy.creatureValue(sim.data) * EventConfig.Wind.AllBonus + 0.5)
+		bonus = math.floor(Economy.creatureValue(sim.data) * settings.AllBonus + 0.5)
 		sim.data.coins += bonus
 	end
-	SimCore.notice(sim, if bonus > 0 then "event.wind.all" else "event.wind.done", {
+	SimCore.notice(sim, `event.{event.name}.{if bonus > 0 then "all" else "done"}`, {
 		event = event.name,
 		n = event.caught,
 		total = total,
@@ -204,7 +223,14 @@ end
 
 -- Une case posée à `low`..`high` studs de `up`, sans arbre ni machine ; la plus proche de ces
 -- distances s'il n'y en a pas. `clear` (le boss) : de préférence loin de ce qui le cacherait.
-local function spot(sim: Sim, up: Vector3, low: number, high: number, clear: boolean?): Vector3
+local function spot(
+	sim: Sim,
+	up: Vector3,
+	low: number,
+	high: number,
+	clear: boolean?,
+	avoid: { { up: Vector3, room: number } }?
+): Vector3
 	local planet, surface, tiles = shown(sim)
 	local data = sim.data
 	local visit = sim.visit
@@ -214,8 +240,12 @@ local function spot(sim: Sim, up: Vector3, low: number, high: number, clear: boo
 		if visit then {} else data.machines
 	)
 	local around = if clear then obstacles(sim) else {}
+	for _, more in avoid or {} do
+		table.insert(around, more)
+	end
 	local good: { Vector3 } = {}
 	local open: { Vector3 } = {} -- à bonne distance et dégagées
+	local apart: { Vector3 } = {} -- à bonne distance, loin au moins de ce qui est dans `avoid`
 	local best, bestGap = up, math.huge
 	for _, tile in tiles do
 		if not built[tile] then
@@ -232,6 +262,15 @@ local function spot(sim: Sim, up: Vector3, low: number, high: number, clear: boo
 				if free then
 					table.insert(open, center)
 				end
+				local alone = avoid ~= nil
+				for _, other in avoid or {} do
+					if surface:distance(center, other.up) < other.room then
+						alone = false
+					end
+				end
+				if alone then
+					table.insert(apart, center)
+				end
 			else
 				local gap = if distance < low then low - distance else distance - high
 				if gap < bestGap then
@@ -242,6 +281,9 @@ local function spot(sim: Sim, up: Vector3, low: number, high: number, clear: boo
 	end
 	if #open > 0 then
 		return open[sim.eventRandom:NextInteger(1, #open)]
+	end
+	if #apart > 0 then
+		return apart[sim.eventRandom:NextInteger(1, #apart)]
 	end
 	if #good > 0 then
 		return good[sim.eventRandom:NextInteger(1, #good)]
@@ -288,6 +330,9 @@ function PlanetEvents.hit(sim: Sim, hitterUp: Vector3?, by: string?): boolean
 		return false
 	end
 	local who = by or "player"
+	if who == "player" and event.age < event.stunnedUntil then
+		return false -- assommé
+	end
 	local last = event.strikes[who]
 	if last and event.age - last < EventConfig.Boss.TapGap - 1e-6 then
 		return false
@@ -297,33 +342,77 @@ function PlanetEvents.hit(sim: Sim, hitterUp: Vector3?, by: string?): boolean
 	return true
 end
 
-local function takeLeaf(sim: Sim, id: number, by: string)
+-- Un objet du happening est pris : ses pièces.
+local function take(sim: Sim, id: number, by: string)
 	local event = sim.event :: PlanetEvent
-	local leaf = event.leaves[id]
-	event.leaves[id] = nil
-	local value = math.floor(Economy.creatureValue(sim.data) * EventConfig.Wind.Value + 0.5)
+	local piece = event.pieces[id]
+	event.pieces[id] = nil
+	local value = math.floor(Economy.creatureValue(sim.data) * HAPPENINGS[event.name].Value + 0.5)
 	sim.data.coins += value
 	event.coins += value
 	event.caught += 1
-	SimCore.emit(sim, { type = "windGone", leaf = id, caught = true, value = value, by = by, up = leaf.up })
+	SimCore.emit(sim, { type = "eventGone", piece = id, caught = true, value = value, by = by, up = piece.up })
 end
 
--- Le joueur (ou un ami) appuie sur une feuille du tourbillon.
-function PlanetEvents.catchLeaf(sim: Sim, id: number, catcherUp: Vector3?, by: string?): boolean
+-- Le joueur (ou un ami) appuie sur un objet du happening : une feuille est prise aussitôt, une
+-- géode ou la croix d'un trésor demandent plusieurs coups.
+function PlanetEvents.touch(sim: Sim, id: number, toucherUp: Vector3?, by: string?): boolean
 	local event = sim.event
-	if not event or event.kind ~= "wind" or not catcherUp then
+	if not event or event.kind ~= "happening" or not toucherUp then
 		return false
 	end
-	local leaf = event.leaves[id]
+	local piece = event.pieces[id]
 	local planet, surface = shown(sim)
-	if not leaf or planet ~= event.planet then
+	if not piece or piece.hidden or planet ~= event.planet then
 		return false
 	end
-	if surface:distance(leaf.up, catcherUp) > EventConfig.Wind.TapReach then
+	local settings = HAPPENINGS[event.name]
+	if surface:distance(piece.up, toucherUp) > settings.TapReach then
 		return false
 	end
-	takeLeaf(sim, id, by or "player")
+	local who = by or "player"
+	if piece.hp > 1 then
+		local last = event.strikes[who]
+		if last and event.age - last < EventConfig.Boss.TapGap - 1e-6 then
+			return false
+		end
+		event.strikes[who] = event.age
+		piece.hp -= 1
+		SimCore.emit(sim, { type = "eventPiece", id = event.id, piece = id, up = piece.up, hp = piece.hp })
+		return true
+	end
+	take(sim, id, who)
 	return true
+end
+
+-- Le boss vise le joueur : un rond rouge, puis le coup. Resté dedans, il est assommé et le boss
+-- reprend de la vie.
+local function stepAttack(sim: Sim, dt: number, playerUp: Vector3)
+	local event = sim.event :: PlanetEvent
+	local settings = EventConfig.Boss
+	local _, surface = shown(sim)
+	local slam = event.slam
+	if slam then
+		slam.left -= dt
+		if slam.left > 0 then
+			return
+		end
+		event.slam = nil
+		event.attackWait = between(sim, settings.AttackMin, settings.AttackMax)
+		local hit = surface:distance(slam.up, playerUp) <= settings.AttackRadius
+		if hit then
+			event.stunnedUntil = event.age + settings.Stun
+			event.hp = math.min(event.health, event.hp + settings.Heal)
+		end
+		SimCore.emit(sim, { type = "bossSlam", id = event.id, up = slam.up, hit = hit, hp = event.hp })
+		return
+	end
+	event.attackWait -= dt
+	local up = event.up
+	if event.attackWait <= 0 and up and surface:distance(up, playerUp) <= settings.AttackRange then
+		event.slam = { up = playerUp, left = settings.AttackWarn }
+		SimCore.emit(sim, { type = "bossAim", id = event.id, up = playerUp, left = settings.AttackWarn })
+	end
 end
 
 local function stepBoss(sim: Sim, dt: number, playerUp: Vector3)
@@ -332,7 +421,7 @@ local function stepBoss(sim: Sim, dt: number, playerUp: Vector3)
 	for _, key in sim.data.active do
 		rate += Economy.animalRate(key) * EventConfig.Boss.AnimalDamage
 	end
-	event.animalDamage += rate * dt
+	event.animalDamage += math.min(rate, EventConfig.Boss.AnimalCap) * dt
 	event.animalTimer += dt
 	if event.animalTimer >= ANIMAL_REPORT then
 		event.animalTimer = 0
@@ -344,17 +433,18 @@ local function stepBoss(sim: Sim, dt: number, playerUp: Vector3)
 	end
 	if sim.event == event then
 		maybeMove(sim, playerUp)
+		stepAttack(sim, dt, playerUp)
 	end
 end
 
 local function stepWind(sim: Sim, dt: number, playerUp: Vector3?)
 	local event = sim.event :: PlanetEvent
 	local settings = EventConfig.Wind
-	for id, leaf in event.leaves do
+	for id, leaf in event.pieces do
 		leaf.age += dt
 		if leaf.age >= settings.Fall + settings.Rest then
-			event.leaves[id] = nil
-			SimCore.emit(sim, { type = "windGone", leaf = id, caught = false })
+			event.pieces[id] = nil
+			SimCore.emit(sim, { type = "eventGone", piece = id, caught = false })
 		end
 	end
 	if not playerUp then
@@ -362,24 +452,103 @@ local function stepWind(sim: Sim, dt: number, playerUp: Vector3?)
 	end
 	local _, surface = shown(sim)
 	-- En marchant dessous, quand elle est assez basse.
-	for id, leaf in event.leaves do
+	for id, leaf in event.pieces do
 		if
 			leaf.age >= settings.Fall * settings.LowShare
 			and surface:distance(leaf.up, playerUp) <= settings.TouchReach
 		then
-			takeLeaf(sim, id, "player")
+			take(sim, id, "player")
 		end
 	end
 	event.spawnTimer += dt
-	if event.spawnTimer >= settings.Every and event.nextLeaf <= settings.Leaves then
+	if event.spawnTimer >= settings.Every and event.nextPiece <= settings.Total then
 		event.spawnTimer = 0
-		local id = event.nextLeaf
-		event.nextLeaf += 1
+		local id = event.nextPiece
+		event.nextPiece += 1
 		local up = spot(sim, playerUp, settings.MinDistance, settings.MaxDistance)
-		event.leaves[id] = { up = up, age = 0 }
-		SimCore.emit(sim, { type = "windLeaf", id = event.id, leaf = id, up = up })
+		event.pieces[id] = { up = up, age = 0, hp = 1 }
+		SimCore.emit(sim, { type = "eventPiece", id = event.id, piece = id, up = up, hp = 1 })
 	end
 end
+
+-- Les géodes sortent de terre autour du joueur et y restent jusqu'à la fin.
+local function stepGeodes(sim: Sim, dt: number, playerUp: Vector3?)
+	local event = sim.event :: PlanetEvent
+	local settings = EventConfig.Geodes
+	if not playerUp or event.nextPiece > settings.Total then
+		return
+	end
+	event.spawnTimer += dt
+	if event.spawnTimer < settings.Every then
+		return
+	end
+	event.spawnTimer = 0
+	local id = event.nextPiece
+	event.nextPiece += 1
+	local others = {}
+	for _, geode in event.pieces do
+		table.insert(others, { up = geode.up, room = settings.Room })
+	end
+	local up = spot(sim, playerUp, settings.MinDistance, settings.MaxDistance, true, others)
+	event.pieces[id] = { up = up, age = 0, hp = settings.Hits }
+	SimCore.emit(sim, { type = "eventPiece", id = event.id, piece = id, up = up, hp = settings.Hits })
+end
+
+-- Un trésor à la fois, caché : une flèche montre le chemin et « chaud ou froid » la distance,
+-- jusqu'à passer tout près ; la croix apparaît alors et il n'y a plus qu'à creuser.
+local function stepTreasure(sim: Sim, dt: number, playerUp: Vector3?)
+	local event = sim.event :: PlanetEvent
+	local settings = EventConfig.Treasure
+	if not playerUp then
+		return
+	end
+	local id, treasure = next(event.pieces)
+	if not id then
+		if event.nextPiece > settings.Total then
+			return
+		end
+		id = event.nextPiece
+		event.nextPiece += 1
+		treasure = {
+			up = spot(sim, playerUp, settings.MinDistance, settings.MaxDistance, true),
+			age = 0,
+			hp = settings.Hits,
+			hidden = true,
+		}
+		event.pieces[id :: number] = treasure :: any
+		event.heat = 1
+		event.clue = (treasure :: any).up
+		SimCore.emit(sim, { type = "eventHeat", id = event.id, heat = 1, clue = event.clue })
+	end
+	local piece = treasure :: any
+	if not piece.hidden then
+		return
+	end
+	local _, surface = shown(sim)
+	local distance = surface:distance(piece.up, playerUp)
+	if distance <= settings.FindReach then
+		piece.hidden = false
+		event.clue = nil
+		SimCore.emit(sim, { type = "eventPiece", id = event.id, piece = id, up = piece.up, hp = piece.hp })
+		return
+	end
+	local heat = 1
+	for step, near in settings.Warm do
+		if distance <= near then
+			heat = step + 1
+		end
+	end
+	if heat ~= event.heat then
+		event.heat = heat
+		SimCore.emit(sim, { type = "eventHeat", id = event.id, heat = heat })
+	end
+end
+
+local STEPS: { [string]: (Sim, number, Vector3?) -> () } = {
+	wind = stepWind,
+	geodes = stepGeodes,
+	treasure = stepTreasure,
+}
 
 -- `playerUp` : la place du joueur sur la planète où il se trouve, nil s'il n'est sur aucune.
 function PlanetEvents.step(sim: Sim, dt: number, playerUp: Vector3?)
@@ -403,7 +572,7 @@ function PlanetEvents.step(sim: Sim, dt: number, playerUp: Vector3?)
 			planet = here
 		end
 		-- Le happening d'abord (plus doux), puis ils alternent.
-		PlanetEvents.start(sim, if sim.eventKind == "wind" then "boss" else "wind", planet)
+		PlanetEvents.start(sim, if sim.eventKind == "happening" then "boss" else "happening", planet)
 		return
 	end
 
@@ -420,7 +589,7 @@ function PlanetEvents.step(sim: Sim, dt: number, playerUp: Vector3?)
 			event.left = EventConfig.Boss.Duration
 			event.up = spot(sim, here, EventConfig.Boss.MinDistance, EventConfig.Boss.MaxDistance, true)
 		else
-			event.left = EventConfig.Wind.Duration
+			event.left = HAPPENINGS[event.name].Duration
 		end
 		announce(sim)
 	end
@@ -434,7 +603,7 @@ function PlanetEvents.step(sim: Sim, dt: number, playerUp: Vector3?)
 			SimCore.notice(sim, `event.{event.name}.fled`)
 			close(sim, false, 0, false)
 		else
-			windOver(sim)
+			happeningOver(sim)
 		end
 		return
 	end
@@ -446,10 +615,10 @@ function PlanetEvents.step(sim: Sim, dt: number, playerUp: Vector3?)
 			stepBoss(sim, dt, here)
 		end
 	else
-		stepWind(sim, dt, here)
-		-- Toutes les feuilles sont passées : fini sans attendre.
-		if sim.event == event and event.nextLeaf > EventConfig.Wind.Leaves and next(event.leaves) == nil then
-			windOver(sim)
+		STEPS[event.name](sim, dt, here)
+		-- Tous les objets sont passés : fini sans attendre.
+		if sim.event == event and event.nextPiece > HAPPENINGS[event.name].Total and next(event.pieces) == nil then
+			happeningOver(sim)
 		end
 	end
 end
