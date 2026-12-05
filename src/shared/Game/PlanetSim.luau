@@ -888,13 +888,14 @@ function PlanetSim.creaturesState(self: Sim): { { [string]: any } }
 	return Creatures.state(self)
 end
 
--- Événements des planètes (voir PlanetEvents) : un coup d'épée, une feuille du tourbillon.
+-- Événements des planètes (voir PlanetEvents) : un coup sur le boss, un appui sur un objet du
+-- happening.
 function PlanetSim.eventHit(self: Sim, playerUp: Vector3?, by: string?): boolean
 	return PlanetEvents.hit(self, playerUp, by)
 end
 
-function PlanetSim.eventLeaf(self: Sim, id: number, playerUp: Vector3?, by: string?): boolean
-	return PlanetEvents.catchLeaf(self, id, playerUp, by)
+function PlanetSim.eventTouch(self: Sim, id: number, playerUp: Vector3?, by: string?): boolean
+	return PlanetEvents.touch(self, id, playerUp, by)
 end
 
 function PlanetSim.eventState(self: Sim): { [string]: any }?

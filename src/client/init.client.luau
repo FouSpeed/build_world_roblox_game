@@ -173,7 +173,14 @@ local eventBanner = EventBanner.new(function()
 end)
 local cometsOn = false -- le bandeau des comètes est affiché
 -- Ce qui concerne un événement de planète ; vrai si c'en est un.
-local EVENT_TYPES = { planetEvent = true, bossHit = true, windLeaf = true, windGone = true, planetEventEnd = true }
+local EVENT_TYPES = {
+	planetEvent = true,
+	bossHit = true,
+	eventPiece = true,
+	eventGone = true,
+	eventHeat = true,
+	planetEventEnd = true,
+}
 local function eventNews(shown: EventView.EventView, event: any): boolean
 	if not EVENT_TYPES[event.type] then
 		return false
@@ -182,8 +189,10 @@ local function eventNews(shown: EventView.EventView, event: any): boolean
 	shown:handle(event)
 	if event.type == "planetEvent" and (not before or before.id ~= event.event.id) then
 		Audio.play("arrival")
-	elseif event.type == "windGone" and event.caught then
+	elseif event.type == "eventGone" and event.caught then
 		Audio.play("pop", 1.2)
+	elseif event.type == "eventHeat" and event.heat > 1 then
+		Audio.play("pop", 0.6 + event.heat * 0.2) -- de plus en plus aigu en approchant
 	elseif event.type == "planetEventEnd" and event.won then
 		Audio.play("rare")
 		Effects.confetti()
@@ -1886,7 +1895,7 @@ UserInputService.InputEnded:Connect(function(input, processed)
 		end
 		return
 	end
-	-- Un appui sur le boss ou sur une feuille du tourbillon, chez soi ou chez un ami.
+	-- Un appui sur le boss ou sur un objet du happening, chez soi ou chez un ami.
 	local walking = ground()
 	if walking and not placing and not removing and tap then
 		local shown = if ClientState.zone == "guest" then theirEvent else myEvent
@@ -1898,7 +1907,10 @@ UserInputService.InputEnded:Connect(function(input, processed)
 			ClientState.send("eventHit")
 			return
 		elseif aimed then
-			ClientState.send("eventLeaf", aimed)
+			if shown:swing() then -- pioche ou pelle ; rien pour une feuille
+				Audio.play("knock", 1.1 + math.random() * 0.3)
+			end
+			ClientState.send("eventTouch", aimed)
 			return
 		end
 	end
