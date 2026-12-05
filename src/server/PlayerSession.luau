@@ -49,6 +49,8 @@ local GUEST_EVENTS = {
 		eventPiece = true,
 		eventGone = true,
 		eventHeat = true,
+		bossAim = true,
+		bossSlam = true,
 		planetEventEnd = true,
 	},
 	visit = {
@@ -57,6 +59,8 @@ local GUEST_EVENTS = {
 		eventPiece = true,
 		eventGone = true,
 		eventHeat = true,
+		bossAim = true,
+		bossSlam = true,
 		planetEventEnd = true,
 	},
 }

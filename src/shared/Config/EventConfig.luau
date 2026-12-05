@@ -23,18 +23,28 @@ local EventConfig = {
 
 	-- Les mêmes réglages pour tous les boss.
 	Boss = {
-		Health = 60, -- un coup d'épée en enlève 1
-		Duration = 90,
+		Health = 180, -- un coup d'épée en enlève 1
+		Duration = 100,
 		TapGap = 0.18, -- secondes entre deux coups d'un même joueur
 		TapReach = 18, -- portée de l'épée, en studs
 		AnimalDamage = 5, -- dégâts par seconde d'un animal : sa vitesse (AnimalConfig.Rates) × ceci
-		Moves = 2, -- il replonge sous terre et ressort ailleurs ce nombre de fois
+		AnimalCap = 1.5, -- et au plus tant à eux tous : le joueur doit faire le gros du travail
+		Moves = 3, -- il replonge sous terre et ressort ailleurs ce nombre de fois
+		-- Son attaque : un rond rouge sous le joueur. S'il y est encore à la fin, il est assommé et
+		-- le boss reprend de la vie.
+		AttackMin = 3, -- secondes entre deux attaques
+		AttackMax = 4.5,
+		AttackWarn = 1.4, -- le temps de sortir du rond
+		AttackRadius = 6,
+		AttackRange = 32, -- il n'attaque pas un joueur plus loin que ceci
+		Stun = 2.5, -- secondes sans pouvoir frapper
+		Heal = 12,
 		MinDistance = 8, -- où il sort, par rapport au joueur
 		MaxDistance = 16,
 		BoardRoom = 12, -- il sort au moins à cette distance du panneau et du portail
 		TreeRoom = 7, -- et à celle-ci des arbres et machines, quand c'est possible
 		Reward = 40, -- pièces : ce que valent tant de créatures normales
-		HelperShare = 0.25, -- un ami gagne, par coup, cette part d'une de ses créatures
+		HelperShare = 0.1, -- un ami gagne, par coup, cette part d'une de ses créatures
 	},
 
 	-- Les happenings. `Total` objets à prendre en `Duration` secondes ; `Value` : pièces de chacun,
@@ -57,13 +67,13 @@ local EventConfig = {
 	},
 
 	Geodes = {
-		Duration = 45,
+		Duration = 70,
 		Total = 8, -- géodes à casser
 		Every = 0.4, -- secondes entre deux géodes qui sortent
 		Hits = 4, -- coups de pioche pour en ouvrir une
-		MinDistance = 5,
-		MaxDistance = 18,
-		Room = 5, -- studs entre deux géodes, quand c'est possible
+		MinDistance = 10,
+		MaxDistance = 34,
+		Room = 14, -- studs entre deux géodes, quand c'est possible
 		TapReach = 14,
 		Value = 5,
 		AllBonus = 20,
@@ -75,8 +85,9 @@ local EventConfig = {
 		Hits = 3, -- coups de pelle une fois la croix trouvée
 		MinDistance = 14, -- où il est caché, par rapport au joueur
 		MaxDistance = 36,
-		FindReach = 5, -- la croix apparaît quand le joueur passe aussi près
-		-- Chaud ou froid : à moins de ces distances, de « tiède » à « brûlant ».
+		FindReach = 6, -- la croix apparaît quand le joueur passe aussi près
+		-- Une flèche montre le chemin, et « chaud ou froid » dit à quelle distance : à moins de ces
+		-- distances, de « tiède » à « brûlant ».
 		Warm = { 24, 16, 10 },
 		TapReach = 14,
 		Value = 10,

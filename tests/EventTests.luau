@@ -86,6 +86,7 @@ suite:test("le boss : à portée, pas plus vite que permis, des pièces et un tr
 	check(not PlanetEvents.hit(sim, event.up), "deux coups d'un coup")
 	local before = sim.data.coins
 	local moves = 0
+	event.attackWait = math.huge -- ses attaques ont leur test
 	for _ = 1, EventConfig.Boss.Health + 5 do
 		if not sim.event then
 			break
@@ -118,7 +119,39 @@ suite:test("les animaux au travail frappent aussi, tant que le joueur est là", 
 	pass(sim, 2, nil)
 	check(sim.event.hp == sim.event.health, "ils frappent sans le joueur")
 	pass(sim, 4, up)
-	check(sim.event.hp <= sim.event.health - 10, `{sim.event.hp} points de vie`)
+	local lost = sim.event.health - sim.event.hp
+	check(lost >= 4 and lost <= 4 * EventConfig.Boss.AnimalCap + 1, `{lost} points de vie en moins`)
+end)
+
+suite:test("le boss attaque : resté dans le rond, assommé et lui soigné ; sorti, rien", function()
+	local sim, up = ready()
+	local settings = EventConfig.Boss
+	PlanetEvents.start(sim, "boss", 1)
+	pass(sim, 0.1, up)
+	local event = sim.event
+	local hurt = event.health - 20 -- pas assez pour qu'il change de place
+	event.hp = hurt
+	event.attackWait = 0
+	sim:drain()
+	pass(sim, 0.1, event.up)
+	check(event.slam and last(sim:drain(), "bossAim"), "pas de rond rouge")
+	pass(sim, settings.AttackWarn + 0.1, event.up)
+	local slam = last(sim:drain(), "bossSlam")
+	check(slam and slam.hit and event.hp == hurt + settings.Heal, "pas touché, ou pas soigné")
+	check(not PlanetEvents.hit(sim, event.up), "frappe en étant assommé")
+	check(PlanetEvents.hit(sim, event.up, "ami"), "l'ami est bloqué aussi")
+	pass(sim, settings.Stun, nil)
+	pass(sim, 0.1, event.up)
+	event.slam = nil
+	check(PlanetEvents.hit(sim, event.up), "toujours assommé")
+	event.attackWait = 0
+	pass(sim, 0.1, event.up)
+	local hp = event.hp
+	local side = event.up:Cross(Vector3.new(0.3, 0.9, 0.2)).Unit
+	local angle = (settings.AttackRadius + 3) / sim.surface.radius
+	pass(sim, settings.AttackWarn + 0.1, event.up * math.cos(angle) + side * math.sin(angle))
+	slam = last(sim:drain(), "bossSlam")
+	check(slam and not slam.hit and event.hp == hp, "touché en étant sorti du rond")
 end)
 
 suite:test("le boss s'en va si on n'en vient pas à bout", function()
@@ -223,7 +256,8 @@ suite:test("le trésor : caché, chaud ou froid, puis on creuse la croix", funct
 	for number = 1, EventConfig.Treasure.Total do
 		local id, treasure = next(sim.event.pieces)
 		check(id and treasure.hidden, `trésor {number} pas caché`)
-		check(#sim:eventState().pieces == 0, "sa place est donnée au client")
+		check(#sim:eventState().pieces == 0, "le coffre est montré trop tôt")
+		check(sim:eventState().clue == treasure.up, "la flèche ne mène nulle part")
 		check(not PlanetEvents.touch(sim, id, treasure.up), "creusé avant d'être trouvé")
 		sim:drain()
 		pass(sim, 0.1, treasure.up)

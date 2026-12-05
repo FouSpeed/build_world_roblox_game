@@ -166,8 +166,8 @@ local cometBanner = CometBanner.new(function()
 end)
 local cometsAsked = false
 -- Les événements des planètes : le mien, et celui de la personne que je visite.
-local myEvent = EventView.new()
-local theirEvent = EventView.new()
+local myEvent = EventView.new(true)
+local theirEvent = EventView.new(false)
 local eventBanner = EventBanner.new(function()
 	ClientState.send("goEvent")
 end)
@@ -179,6 +179,8 @@ local EVENT_TYPES = {
 	eventPiece = true,
 	eventGone = true,
 	eventHeat = true,
+	bossAim = true,
+	bossSlam = true,
 	planetEventEnd = true,
 }
 local function eventNews(shown: EventView.EventView, event: any): boolean
@@ -191,6 +193,10 @@ local function eventNews(shown: EventView.EventView, event: any): boolean
 		Audio.play("arrival")
 	elseif event.type == "eventGone" and event.caught then
 		Audio.play("pop", 1.2)
+	elseif event.type == "bossAim" then
+		Audio.play("knock", 0.7) -- attention !
+	elseif event.type == "bossSlam" then
+		Audio.play("knock", if event.hit then 0.45 else 0.9)
 	elseif event.type == "eventHeat" and event.heat > 1 then
 		Audio.play("pop", 0.6 + event.heat * 0.2) -- de plus en plus aigu en approchant
 	elseif event.type == "planetEventEnd" and event.won then
@@ -1902,9 +1908,10 @@ UserInputService.InputEnded:Connect(function(input, processed)
 		local ray = workspace.CurrentCamera:ScreenPointToRay(input.Position.X, input.Position.Y)
 		local aimed = shown:pick(ray)
 		if aimed == "boss" then
-			shown:swing()
-			Audio.play("knock", 1.3 + math.random() * 0.3)
-			ClientState.send("eventHit")
+			if shown:swing() then -- rien quand le boss vient d'assommer le joueur
+				Audio.play("knock", 1.3 + math.random() * 0.3)
+				ClientState.send("eventHit")
+			end
 			return
 		elseif aimed then
 			if shown:swing() then -- pioche ou pelle ; rien pour une feuille

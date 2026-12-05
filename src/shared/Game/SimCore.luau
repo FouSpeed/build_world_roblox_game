@@ -75,6 +75,10 @@ export type PlanetEvent = {
 	nextPiece: number,
 	spawnTimer: number,
 	heat: number, -- trésor : de 1 (froid) à 4 (brûlant)
+	clue: Vector3?, -- trésor pas encore trouvé : où mène la flèche
+	attackWait: number, -- boss : secondes avant sa prochaine attaque
+	slam: { up: Vector3, left: number }?, -- boss : le rond rouge en cours
+	stunnedUntil: number, -- boss : le joueur ne peut pas frapper avant (`age`)
 	caught: number,
 	coins: number,
 }

@@ -305,6 +305,22 @@ function EventModels.sword(parent: Instance): Model
 	return model
 end
 
+-- La flèche qui mène au trésor, à plat, tournée vers -Z.
+function EventModels.arrow(parent: Instance, color: Color3): Model
+	local _, _, block, done = kit(parent, "Arrow", false)
+	local parts = { block(Vector3.new(0.7, 0.3, 2.6), Vector3.new(0, 0, 0.6), color) }
+	for _, side in { -1, 1 } do
+		table.insert(
+			parts,
+			block(Vector3.new(0.7, 0.3, 2.1), Vector3.new(side * 0.6, 0, -0.9), color, CFrame.Angles(0, side * -0.75, 0))
+		)
+	end
+	for _, part in parts do
+		part.Material = Enum.Material.Neon
+	end
+	return done()
+end
+
 function EventModels.pickaxe(parent: Instance): Model
 	local _, _, block, done = kit(parent, "Pickaxe", false)
 	block(Vector3.new(0.35, 3.4, 0.35), Vector3.new(0, 1.2, 0), rgb(130, 82, 45))

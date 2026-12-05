@@ -31,6 +31,9 @@ end
 local GOLD = EventModels.Gold
 -- Trésor : de froid à brûlant.
 local HEAT = { rgb(120, 190, 255), rgb(255, 225, 120), rgb(255, 150, 60), rgb(255, 80, 60) }
+-- Ce que soulève le coup de chaque boss, et le rond qui l'annonce.
+local DEBRIS = { mole = rgb(150, 104, 62), golem = rgb(120, 124, 140), scorpion = rgb(150, 230, 90) }
+local DANGER = rgb(255, 60, 50)
 -- L'outil que le joueur tient, quand ce n'est pas l'épée.
 local TOOLS: { [string]: (Instance) -> Model } = {
 	geodes = EventModels.pickaxe,
@@ -60,7 +63,8 @@ export type EventView = {
 
 local EventView = {}
 
-function EventView.new(): EventView
+-- `mine` : mes événements ; faux pour ceux de la personne que je visite.
+function EventView.new(mine: boolean): EventView
 	local folder = Instance.new("Folder")
 	folder.Name = "PlanetEvents"
 	folder.Parent = workspace
@@ -72,6 +76,13 @@ function EventView.new(): EventView
 	local bossUp: Vector3? = nil
 	local bossSince = 0
 	local hitAt = -10
+	-- L'attaque du boss : le rond rouge au sol, et jusqu'à quand le joueur est assommé.
+	local ring: { edge: Part, fill: Part }? = nil
+	local aimedAt = -10
+	local stunnedUntil = -10
+	local stars: { Part } = {}
+	local arrow: Model? = nil
+	local arrowHeat = 0
 	local attackers: { { key: string, model: Model } } = {}
 	-- Chaque objet du happening : sa forme, ce qui marque sa place au sol (feuille, trésor) et le
 	-- dernier coup reçu.
@@ -119,7 +130,89 @@ function EventView.new(): EventView
 		end
 	end
 
+	local function clearRing()
+		if ring then
+			ring.edge:Destroy()
+			ring.fill:Destroy()
+			ring = nil
+		end
+	end
+
+	-- Le rond rouge se remplit ; plein, le coup tombe.
+	local function drawRing(view: PlanetView.PlanetView, state: any, dt: number)
+		local slam = state.slam
+		if not slam then
+			clearRing()
+			return
+		end
+		slam.left = math.max(0, slam.left - dt)
+		local width = EventConfig.Boss.AttackRadius * 2
+		local base = view:frame(slam.up)
+		if not ring then
+			local edge = Shapes.pillar(folder, width, 0.1, base * CFrame.new(0, 0.25, 0), DANGER)
+			local fill = Shapes.pillar(folder, 0.1, 0.15, base * CFrame.new(0, 0.3, 0), DANGER)
+			edge.Material = Enum.Material.Neon
+			fill.Material = Enum.Material.Neon
+			edge.Transparency = 0.65
+			fill.Transparency = 0.35
+			ring = { edge = edge, fill = fill }
+		end
+		if ring then
+			local size = math.max(0.1, width * (1 - slam.left / EventConfig.Boss.AttackWarn))
+			ring.fill.Size = Vector3.new(0.15, size, size)
+		end
+	end
+
+	-- Des étoiles tournent autour de la tête tant que le joueur est assommé.
+	local function drawStars(root: BasePart?)
+		if not root or clock >= stunnedUntil then
+			for _, star in stars do
+				star:Destroy()
+			end
+			table.clear(stars)
+			return
+		end
+		if #stars == 0 then
+			for _ = 1, 3 do
+				local star = Shapes.block(folder, Vector3.one * 0.55, CFrame.identity, GOLD)
+				star.Material = Enum.Material.Neon
+				table.insert(stars, star)
+			end
+		end
+		for index, star in stars do
+			local angle = clock * 5 + index / 3 * 2 * math.pi
+			star.CFrame = root.CFrame
+				* CFrame.new(math.cos(angle) * 1.7, 3.2, math.sin(angle) * 1.7)
+				* CFrame.Angles(angle, angle, 0)
+		end
+	end
+
+	-- La flèche du trésor, devant les pieds du joueur, de la couleur du « chaud ou froid ».
+	local function drawArrow(view: PlanetView.PlanetView?, root: BasePart?, state: any)
+		local clue = if state and state.started and view and view.index == state.planet then state.clue else nil
+		if arrow and (not clue or arrowHeat ~= state.heat or not arrow.Parent) then
+			arrow:Destroy()
+			arrow = nil
+		end
+		if not (clue and view and root) then
+			return
+		end
+		local up = (root.Position - view.center).Unit
+		local toward = clue - up * clue:Dot(up)
+		if toward.Magnitude < 1e-3 then
+			return
+		end
+		local direction = toward.Unit
+		local model = arrow or EventModels.arrow(folder, HEAT[state.heat])
+		arrow = model
+		arrowHeat = state.heat
+		local ahead = 4.5 + math.sin(clock * 5) * 0.5
+		local at = (up + direction * (ahead / view.surface.radius)).Unit
+		model:PivotTo(view:frame(at, direction) * CFrame.new(0, 0.7, 0))
+	end
+
 	local function clearBoss()
+		clearRing()
 		if boss then
 			boss:Destroy()
 			boss = nil
@@ -248,10 +341,16 @@ function EventView.new(): EventView
 		local base = view:frame(up, toward)
 		local rise = math.min(1, (clock - bossSince) / RISE)
 		local flinch = math.max(0, 1 - (clock - hitAt) / 0.2)
+		-- Il bondit pendant que le rond se remplit : on voit le coup venir.
+		local leap = if state.slam then math.sin(math.min(1, (clock - aimedAt) / EventConfig.Boss.AttackWarn) * math.pi) else 0
 		model:PivotTo(
 			base
-				* CFrame.new(math.sin(clock * 60) * flinch * 0.35, (1 - rise) * -7 + math.abs(math.sin(clock * 2.5)) * 0.25, flinch * 0.5)
-				* CFrame.Angles(flinch * 0.25, 0, math.sin(clock * 2.5) * 0.05)
+				* CFrame.new(
+					math.sin(clock * 60) * flinch * 0.35,
+					(1 - rise) * -7 + math.abs(math.sin(clock * 2.5)) * 0.25 + leap * 3.5,
+					flinch * 0.5
+				)
+				* CFrame.Angles(flinch * 0.25 - leap * 0.35, 0, math.sin(clock * 2.5) * 0.05)
 		)
 
 		if #attackers ~= #active then
@@ -403,7 +502,30 @@ function EventView.new(): EventView
 					local spread = Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 3
 					float((at * CFrame.new(spread.X, 7.5, spread.Z)).Position, `-{lost}`, rgb(255, 120, 90), 2.4)
 				end
+			elseif event.type == "bossAim" then
+				state.slam = { up = event.up, left = event.left }
+				aimedAt = clock
+				clearRing()
+			elseif event.type == "bossSlam" then
+				state.slam = nil
+				state.hp = event.hp
+				clearRing()
+				local view = drawnOn
+				if view and view.index == state.planet then
+					local base = view:frame(event.up)
+					burst(base, DEBRIS[state.name] or DANGER)
+					if event.hit then
+						-- Les étoiles et le coup bloqué ne concernent que la personne visée.
+						local root = standing
+						if mine and root then
+							stunnedUntil = clock + EventConfig.Boss.Stun
+							local up = (root.Position - view.center).Unit
+							float(root.Position + up * 5, Locale.text("event.stunned"), DANGER, 6)
+						end
+					end
+				end
 			elseif event.type == "eventPiece" then
+				state.clue = nil
 				local entry = state.pieces[event.piece]
 				if entry then
 					entry.hp = event.hp
@@ -416,6 +538,7 @@ function EventView.new(): EventView
 				end
 			elseif event.type == "eventHeat" then
 				state.heat = event.heat
+				state.clue = event.clue or state.clue
 				-- Un mot au-dessus de la tête, en plus du bandeau.
 				local root, view = standing, drawnOn
 				if root and view and view.index == state.planet then
@@ -460,11 +583,14 @@ function EventView.new(): EventView
 			toolName = if state then state.name else toolName
 			drawTrophy(view, trophies)
 			drawTool(standing)
+			drawStars(standing)
+			drawArrow(view, standing, state)
 			if not (state and view and state.started and view.index == state.planet) then
 				return
 			end
 			if state.kind == "boss" then
 				drawBoss(view, root, state, active)
+				drawRing(view, state, dt)
 			else
 				drawHappening(view, root, state, dt)
 			end
@@ -494,7 +620,7 @@ function EventView.new(): EventView
 
 		swing = function(_): boolean
 			local state = self.state
-			if not state or state.name == "wind" then
+			if not state or state.name == "wind" or clock < stunnedUntil then
 				return false
 			end
 			swungAt = clock

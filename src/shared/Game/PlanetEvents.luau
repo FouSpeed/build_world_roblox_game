@@ -97,6 +97,8 @@ function PlanetEvents.state(sim: Sim): { [string]: any }?
 		move = event.move,
 		pieces = pieces,
 		heat = event.heat,
+		clue = event.clue,
+		slam = event.slam,
 		caught = event.caught,
 		total = if happening then happening.Total else 0,
 	}
@@ -132,6 +134,10 @@ function PlanetEvents.start(sim: Sim, kind: string, planet: number): boolean
 		nextPiece = 1,
 		spawnTimer = 0,
 		heat = 1,
+		clue = nil,
+		attackWait = EventConfig.Boss.AttackMax,
+		slam = nil,
+		stunnedUntil = 0,
 		caught = 0,
 		coins = 0,
 		age = 0,
@@ -239,6 +245,7 @@ local function spot(
 	end
 	local good: { Vector3 } = {}
 	local open: { Vector3 } = {} -- à bonne distance et dégagées
+	local apart: { Vector3 } = {} -- à bonne distance, loin au moins de ce qui est dans `avoid`
 	local best, bestGap = up, math.huge
 	for _, tile in tiles do
 		if not built[tile] then
@@ -255,6 +262,15 @@ local function spot(
 				if free then
 					table.insert(open, center)
 				end
+				local alone = avoid ~= nil
+				for _, other in avoid or {} do
+					if surface:distance(center, other.up) < other.room then
+						alone = false
+					end
+				end
+				if alone then
+					table.insert(apart, center)
+				end
 			else
 				local gap = if distance < low then low - distance else distance - high
 				if gap < bestGap then
@@ -265,6 +281,9 @@ local function spot(
 	end
 	if #open > 0 then
 		return open[sim.eventRandom:NextInteger(1, #open)]
+	end
+	if #apart > 0 then
+		return apart[sim.eventRandom:NextInteger(1, #apart)]
 	end
 	if #good > 0 then
 		return good[sim.eventRandom:NextInteger(1, #good)]
@@ -311,6 +330,9 @@ function PlanetEvents.hit(sim: Sim, hitterUp: Vector3?, by: string?): boolean
 		return false
 	end
 	local who = by or "player"
+	if who == "player" and event.age < event.stunnedUntil then
+		return false -- assommé
+	end
 	local last = event.strikes[who]
 	if last and event.age - last < EventConfig.Boss.TapGap - 1e-6 then
 		return false
@@ -363,13 +385,43 @@ function PlanetEvents.touch(sim: Sim, id: number, toucherUp: Vector3?, by: strin
 	return true
 end
 
+-- Le boss vise le joueur : un rond rouge, puis le coup. Resté dedans, il est assommé et le boss
+-- reprend de la vie.
+local function stepAttack(sim: Sim, dt: number, playerUp: Vector3)
+	local event = sim.event :: PlanetEvent
+	local settings = EventConfig.Boss
+	local _, surface = shown(sim)
+	local slam = event.slam
+	if slam then
+		slam.left -= dt
+		if slam.left > 0 then
+			return
+		end
+		event.slam = nil
+		event.attackWait = between(sim, settings.AttackMin, settings.AttackMax)
+		local hit = surface:distance(slam.up, playerUp) <= settings.AttackRadius
+		if hit then
+			event.stunnedUntil = event.age + settings.Stun
+			event.hp = math.min(event.health, event.hp + settings.Heal)
+		end
+		SimCore.emit(sim, { type = "bossSlam", id = event.id, up = slam.up, hit = hit, hp = event.hp })
+		return
+	end
+	event.attackWait -= dt
+	local up = event.up
+	if event.attackWait <= 0 and up and surface:distance(up, playerUp) <= settings.AttackRange then
+		event.slam = { up = playerUp, left = settings.AttackWarn }
+		SimCore.emit(sim, { type = "bossAim", id = event.id, up = playerUp, left = settings.AttackWarn })
+	end
+end
+
 local function stepBoss(sim: Sim, dt: number, playerUp: Vector3)
 	local event = sim.event :: PlanetEvent
 	local rate = 0
 	for _, key in sim.data.active do
 		rate += Economy.animalRate(key) * EventConfig.Boss.AnimalDamage
 	end
-	event.animalDamage += rate * dt
+	event.animalDamage += math.min(rate, EventConfig.Boss.AnimalCap) * dt
 	event.animalTimer += dt
 	if event.animalTimer >= ANIMAL_REPORT then
 		event.animalTimer = 0
@@ -381,6 +433,7 @@ local function stepBoss(sim: Sim, dt: number, playerUp: Vector3)
 	end
 	if sim.event == event then
 		maybeMove(sim, playerUp)
+		stepAttack(sim, dt, playerUp)
 	end
 end
 
@@ -441,8 +494,8 @@ local function stepGeodes(sim: Sim, dt: number, playerUp: Vector3?)
 	SimCore.emit(sim, { type = "eventPiece", id = event.id, piece = id, up = up, hp = settings.Hits })
 end
 
--- Un trésor à la fois, caché : le joueur n'apprend que « chaud » ou « froid », jusqu'à passer
--- tout près ; la croix apparaît alors et il n'y a plus qu'à creuser.
+-- Un trésor à la fois, caché : une flèche montre le chemin et « chaud ou froid » la distance,
+-- jusqu'à passer tout près ; la croix apparaît alors et il n'y a plus qu'à creuser.
 local function stepTreasure(sim: Sim, dt: number, playerUp: Vector3?)
 	local event = sim.event :: PlanetEvent
 	local settings = EventConfig.Treasure
@@ -464,7 +517,8 @@ local function stepTreasure(sim: Sim, dt: number, playerUp: Vector3?)
 		}
 		event.pieces[id :: number] = treasure :: any
 		event.heat = 1
-		SimCore.emit(sim, { type = "eventHeat", id = event.id, heat = 1 })
+		event.clue = (treasure :: any).up
+		SimCore.emit(sim, { type = "eventHeat", id = event.id, heat = 1, clue = event.clue })
 	end
 	local piece = treasure :: any
 	if not piece.hidden then
@@ -474,6 +528,7 @@ local function stepTreasure(sim: Sim, dt: number, playerUp: Vector3?)
 	local distance = surface:distance(piece.up, playerUp)
 	if distance <= settings.FindReach then
 		piece.hidden = false
+		event.clue = nil
 		SimCore.emit(sim, { type = "eventPiece", id = event.id, piece = id, up = piece.up, hp = piece.hp })
 		return
 	end
