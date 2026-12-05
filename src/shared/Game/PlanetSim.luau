@@ -15,6 +15,7 @@ local AnimalRules = require(script.Parent.AnimalRules)
 local Collection = require(script.Parent.Collection)
 local CollectionConfig = require(script.Parent.Parent.Config.CollectionConfig)
 local Creatures = require(script.Parent.Creatures)
+local PlanetEvents = require(script.Parent.PlanetEvents)
 local Daily = require(script.Parent.Daily)
 local Economy = require(script.Parent.Economy)
 local Guests = require(script.Parent.Guests)
@@ -147,6 +148,7 @@ function PlanetSim.new(data: PlayerData.Data, seed: number?): Sim
 		events = {},
 		restricted = false,
 		goldRain = false,
+		skyBusy = false,
 		random = if seed then Random.new(seed) else Random.new(),
 		nextLeafId = 1,
 		bagNoticeCooldown = 0,
@@ -156,6 +158,7 @@ function PlanetSim.new(data: PlayerData.Data, seed: number?): Sim
 	-- Une ancienne partie remplit son carnet avec ce qu'elle a déjà, sans annonce.
 	Collection.update(data)
 	load(self)
+	PlanetEvents.reset(self, seed)
 	return self
 end
 
@@ -401,6 +404,7 @@ function PlanetSim.step(self: Sim, dt: number, playerUp: Vector3?)
 	AnimalRules.step(self, dt)
 	Creatures.step(self, dt, if self.visit then nil else playerUp)
 	stepMachines(self, dt)
+	PlanetEvents.step(self, dt, playerUp)
 	rewardPlanets(self)
 	stepBook(self, dt)
 	-- Le temps du boost ne s'écoule qu'en jeu.
@@ -882,6 +886,19 @@ end
 
 function PlanetSim.creaturesState(self: Sim): { { [string]: any } }
 	return Creatures.state(self)
+end
+
+-- Événements des planètes (voir PlanetEvents) : un coup d'épée, une feuille du tourbillon.
+function PlanetSim.eventHit(self: Sim, playerUp: Vector3?, by: string?): boolean
+	return PlanetEvents.hit(self, playerUp, by)
+end
+
+function PlanetSim.eventLeaf(self: Sim, id: number, playerUp: Vector3?, by: string?): boolean
+	return PlanetEvents.catchLeaf(self, id, playerUp, by)
+end
+
+function PlanetSim.eventState(self: Sim): { [string]: any }?
+	return PlanetEvents.state(self)
 end
 
 -- La créature recherchée en ce moment, nil s'il n'y en a pas.

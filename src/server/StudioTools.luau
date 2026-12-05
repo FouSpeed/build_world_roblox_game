@@ -24,6 +24,7 @@
 --   game.ServerStorage:SetAttribute("TestTraveler", 1)       un voyageur passe (1 à 5)
 --   game.ServerStorage:SetAttribute("TestBoard", true)       faux classement sur le panneau de l'île
 --   game.ServerStorage:SetAttribute("TestTurbo", 10)         tout va 10 fois plus vite (voir Turbo)
+--   game.ServerStorage:SetAttribute("TestEvent", 1)          boss (2 : happening) sur la planète
 --   game.ServerStorage:SetAttribute("TestDays", 1)           un jour passe : cadeau du jour prêt
 
 local RunService = game:GetService("RunService")
@@ -34,6 +35,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LootConfig = require(Shared.Config.LootConfig)
 local StoreConfig = require(Shared.Config.StoreConfig)
 local AnimalRules = require(Shared.Game.AnimalRules)
+local EventConfig = require(Shared.Config.EventConfig)
+local PlanetEvents = require(Shared.Game.PlanetEvents)
 local PlanetSim = require(Shared.Game.PlanetSim)
 local SimCore = require(Shared.Game.SimCore)
 local Turbo = require(Shared.Game.Turbo)
@@ -277,6 +280,19 @@ function StudioTools.watchStore(
 	end)
 end
 
+-- Un événement tout de suite : 1 le boss, 2 le happening, sur la planète où se trouve le joueur
+-- si elle en a, sinon sur la Terre.
+function StudioTools.startEvent(sim: PlanetSim.Sim, which: number)
+	local planet = sim:shownPlanet()
+	if not EventConfig.Planets[planet] then
+		planet = 1
+	end
+	sim.event = nil
+	if not PlanetEvents.start(sim, if which == 2 then "wind" else "boss", planet) then
+		warn("TestEvent : aucune planète à événement n'est accessible")
+	end
+end
+
 -- Réagit aux attributs changés pendant la partie. `apply` reçoit chaque joueur connecté.
 function StudioTools.watch(apply: (name: string, value: number) -> ())
 	if not RunService:IsStudio() then
@@ -299,6 +315,7 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 		"TestBig",
 		"TestComets",
 		"TestTraveler",
+		"TestEvent",
 		"TestDays",
 	}
 	for _, name in names do
@@ -319,6 +336,7 @@ function StudioTools.watch(apply: (name: string, value: number) -> ())
 					or name == "TestBig"
 					or name == "TestComets"
 					or name == "TestTraveler"
+					or name == "TestEvent"
 					or name == "TestDays"
 				then
 					ServerStorage:SetAttribute(name, nil)

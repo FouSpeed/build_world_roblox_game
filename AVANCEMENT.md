@@ -14,8 +14,12 @@ Dernière mise à jour : 5 décembre 2026 (arbres rares validés)
 
 - Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion.
 - **Point 6** (branche `feature/evenements-planetes`) : au moins 2 événements par planète, dont au
-  moins un **happening unique** à chacune (demandé le 05/12). D'abord un pilote sur une seule
-  planète, puis les autres. Conception à valider avant de coder.
+  moins un **happening unique** à chacune (demandé le 05/12).
+- **Pilote sur la Terre codé, à essayer par l'utilisateur** : Taupe géante et Grand vent
+  (`Game/PlanetEvents`, `Config/EventConfig`, `World/EventView`). Dans Studio, `TestEvent` = 1 ou 2.
+  Jamais essayés : aide d'un ami, fluidité sur téléphone. Ensuite : les neuf autres planètes (table
+  des happenings proposée : géodes, trésor, marée, éruption, piñata, trampolines, cristaux
+  chantants, course d'anneaux, train jouet).
 - Ensuite **point 7** : graphismes en qualité haute, décor des planètes compris. Dans Studio,
   `TestPlanet` choisit la planète, `TestTrees` plante des arbres de toutes raretés.
 - DA validée (04/12) : 3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des
