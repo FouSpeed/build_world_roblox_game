@@ -5,14 +5,14 @@ Dernière mise à jour : 5 décembre 2026 (pilote des événements validé)
 ## Où on en est
 
 - Dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9, points 1 à 5 de la
-  deuxième liste, arbres rares. **En ligne : la version 63** (04/12) ; ce qui a suivi n'est pas
-  republié. Jeu privé. GitHub : `main` envoyé le 05/12.
+  deuxième liste, arbres rares, pilote des événements. **En ligne : la version 63** (04/12) ; ce qui
+  a suivi n'est pas republié. Jeu privé. GitHub : le pilote n'est pas envoyé.
 
 ## Prochaine étape
 
 - Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion.
-- **Point 6** (branche `feature/evenements-planetes`) : 2 événements par planète au moins, dont un
-  **happening unique**. **Pilote Terre validé le 05/12** (Taupe géante, Grand vent ;
+- **Point 6** (nouvelle branche) : 2 événements par planète au moins, dont un **happening unique**.
+  **Pilote Terre validé le 05/12** (Taupe géante, Grand vent ;
   `Game/PlanetEvents`, `TestEvent` 1 ou 2 ; 270 tests). Pas essayés : aide d'un ami, téléphone.
   **Suite** : les autres planètes, une ou deux à la fois, chacune son boss à thème et son happening :
   géodes, trésor, marée, éruption, piñata, trampolines, cristaux chantants, course d'anneaux, train
