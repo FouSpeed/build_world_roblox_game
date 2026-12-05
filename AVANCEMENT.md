@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 5 décembre 2026 (pilote des événements à essayer)
+Dernière mise à jour : 5 décembre 2026 (pilote des événements validé)
 
 ## Où on en est
 
@@ -12,10 +12,11 @@ Dernière mise à jour : 5 décembre 2026 (pilote des événements à essayer)
 
 - Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion.
 - **Point 6** (branche `feature/evenements-planetes`) : 2 événements par planète au moins, dont un
-  **happening unique**. Pilote Terre (Taupe géante, Grand vent ; `Game/PlanetEvents`) codé,
-  270 tests (05/12), **à essayer par l'utilisateur** (`TestEvent` 1 ou 2). Pas essayés : aide d'un
-  ami, téléphone. Puis les autres planètes : géodes, trésor, marée, éruption, piñata, trampolines,
-  cristaux chantants, course d'anneaux, train jouet (proposés).
+  **happening unique**. **Pilote Terre validé le 05/12** (Taupe géante, Grand vent ;
+  `Game/PlanetEvents`, `TestEvent` 1 ou 2 ; 270 tests). Pas essayés : aide d'un ami, téléphone.
+  **Suite** : les autres planètes, une ou deux à la fois, chacune son boss à thème et son happening :
+  géodes, trésor, marée, éruption, piñata, trampolines, cristaux chantants, course d'anneaux, train
+  jouet (proposés).
 - Ensuite **point 7** : graphismes en qualité haute, décor des planètes compris. Dans Studio,
   `TestPlanet` choisit la planète, `TestTrees` plante des arbres de toutes raretés.
 - DA validée (04/12) : 3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des
