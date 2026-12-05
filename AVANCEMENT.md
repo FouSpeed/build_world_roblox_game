@@ -1,11 +1,11 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 5 décembre 2026 (Bonbons et combat refait, dans `main`)
+Dernière mise à jour : 5 décembre 2026 (événements des Champignons, dans `main`)
 
 ## Où on en est
 
 - Dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9, points 1 à 5 de la
-  deuxième liste, arbres rares, événements des planètes 1 à 6, combat refait (284 tests, 05/12).
+  deuxième liste, arbres rares, événements des planètes 1 à 7, combat refait (287 tests, 05/12).
   **En ligne : la version 63** (04/12) ; ce qui a suivi n'est ni republié ni envoyé sur GitHub (événements). Jeu privé.
 
 ## Prochaine étape
@@ -17,8 +17,8 @@ Dernière mise à jour : 5 décembre 2026 (Bonbons et combat refait, dans `main`
   Studio, `TestPlanet` 6 (avant toute visite), `TestVisit` 1 à 5, `TestEvent` 1 (boss) ou 2.
   Bonbons : Ours gélatine, piñata. Combat (05/12) : le bras manie l'outil (`World/ToolSwing`), une
   zone d'attaque par boss (`Game/BossShapes` ; un nouveau boss doit y avoir la sienne).
-  **À valider** (branche `feature/evenements-planete-7`, 287 tests) : Champignons, Crapaud géant
-  (animé, quatre flaques) et trampolines (`TestPlanet` 7, `TestFill` 0.8, `TestEvent` 1 ou 2).
+  Champignons : Crapaud géant (animé, quatre flaques) et trampolines (`TestPlanet` 7, `TestFill`
+  0.8, `TestEvent` 1 ou 2).
   **Suite** : planètes 8 à 10, une ou deux à la fois : cristaux chantants, course d'anneaux, train
   jouet (proposés), chacune avec son boss. **Animations** des grands monstres (demandé) : Pieuvre
   et Dragon faits (`EventModels`), Taupe, Golem et Scorpion à faire.
@@ -57,4 +57,4 @@ Dernière mise à jour : 5 décembre 2026 (Bonbons et combat refait, dans `main`
   3D, miniatures, vidéo ; chantier 8 abandonné.
 - 04/12 : badges, boutique, tutoriels, Index, Voyage, compétences, comètes, île des records,
   voyageurs, observatoire en cercle, rebirth renforcé, Auto payant, planètes 6 à 8, décor à thème.
-- 05/12 : planètes 9 et 10, arbres rares (`World/TreeAura`), événements 1 à 6, combat refait.
+- 05/12 : planètes 9 et 10, arbres rares (`World/TreeAura`), événements 1 à 7, combat refait.
