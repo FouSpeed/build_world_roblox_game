@@ -4,7 +4,7 @@
 -- l'événement commence. Le rater ne coûte rien.
 
 local EventConfig = {
-	-- Les planètes qui ont des événements, avec leur boss et leur happening à elles : les cinq
+	-- Les planètes qui ont des événements, avec leur boss et leur happening à elles : les six
 	-- premières pour l'instant.
 	Planets = {
 		[1] = { Boss = "mole", Happening = "wind" },
@@ -12,6 +12,7 @@ local EventConfig = {
 		[3] = { Boss = "scorpion", Happening = "treasure" },
 		[4] = { Boss = "kraken", Happening = "tide" },
 		[5] = { Boss = "dragon", Happening = "eruption" },
+		[6] = { Boss = "gummyking", Happening = "pinata" },
 	} :: { [number]: { Boss: string, Happening: string } },
 
 	FirstMin = 120, -- secondes avant le premier d'une session
@@ -135,6 +136,26 @@ local EventConfig = {
 		RockWarn = 1.6, -- le temps de sortir du rond
 		RockRadius = 5,
 		Stun = 2,
+	},
+
+	-- La piñata : suspendue entre deux sucres d'orge. Tapée au bâton, elle lâche des bonbons à
+	-- ramasser, puis réapparaît ailleurs ; la dernière fois, elle disparaît.
+	Pinata = {
+		Duration = 75,
+		Total = 24, -- bonbons, lâchés en `Stages` fois
+		Stages = 4,
+		Hits = 8, -- coups de bâton pour faire pleuvoir les bonbons
+		MinDistance = 10, -- où elle pend, par rapport au joueur
+		MaxDistance = 16,
+		MinCandy = 4, -- où retombent les bonbons, par rapport à elle
+		MaxCandy = 11,
+		Room = 3, -- studs entre deux bonbons, quand c'est possible
+		Fall = 0.9, -- secondes de vol
+		Rest = 12, -- puis au sol avant de disparaître
+		TouchReach = 4,
+		TapReach = 18, -- portée du bâton et d'un appui
+		Value = 2,
+		AllBonus = 20,
 	},
 }
 

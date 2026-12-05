@@ -194,6 +194,8 @@ local function eventNews(shown: EventView.EventView, event: any): boolean
 		Audio.play("arrival")
 	elseif event.type == "eventGone" and event.caught then
 		Audio.play("pop", 1.2)
+	elseif event.type == "bossHit" and event.hp <= 0 and before and before.name == "pinata" then
+		Audio.play("pop", 0.7) -- elle éclate
 	elseif event.type == "bossAim" then
 		Audio.play("knock", 0.7) -- attention !
 	elseif event.type == "bossSlam" then

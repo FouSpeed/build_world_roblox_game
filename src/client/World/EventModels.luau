@@ -410,6 +410,198 @@ local function dragon(parent: Instance, gold: boolean): (Model, Pose?)
 	return model, if gold then nil else pose
 end
 
+local CANDY = { rgb(255, 82, 140), rgb(70, 200, 255), rgb(255, 205, 50), rgb(110, 220, 110), rgb(180, 110, 255) }
+
+-- L'Ours gélatine géant, couronné : il tremblote, dodeline de la tête, et lève les pattes avant
+-- de les abattre.
+local function gummyking(parent: Instance, gold: boolean): (Model, Pose?)
+	local model, oval, block, done = kit(parent, "GummyKing", gold)
+	local jelly, deep, light = rgb(236, 50, 96), rgb(188, 24, 76), rgb(255, 138, 170)
+	local function gel(part: Part): Part
+		if not gold then
+			part.Transparency = 0.18
+			part.Material = Enum.Material.Glass
+			part.Reflectance = 0.05
+		end
+		return part
+	end
+	-- Les dragées tombées autour de lui.
+	if not gold then
+		for step = 1, 10 do
+			local angle = step / 10 * 2 * math.pi
+			local size = 1 + (step % 3) * 0.45
+			oval(
+				Vector3.new(size, size, size),
+				Vector3.new(math.cos(angle) * 4, size * 0.25, math.sin(angle) * 4),
+				CANDY[step % #CANDY + 1]
+			)
+		end
+	end
+	gel(oval(Vector3.new(4.6, 4.8, 3.8), Vector3.new(0, 3, 0), jelly))
+	oval(Vector3.new(2.7, 2.9, 0.9), Vector3.new(0, 2.8, -1.65), light)
+	for _, side in { -1, 1 } do
+		gel(oval(Vector3.new(2, 2.2, 2.2), Vector3.new(side * 1.5, 1.1, -0.2), deep))
+		gel(oval(Vector3.new(1.8, 1.2, 2.2), Vector3.new(side * 1.65, 0.6, -1.1), jelly))
+		oval(Vector3.new(0.9, 0.7, 0.3), Vector3.new(side * 1.65, 0.7, -2.2), light)
+	end
+
+	local head: { BasePart } = {
+		gel(oval(Vector3.new(4, 3.6, 3.6), Vector3.new(0, 6.5, -0.2), jelly)),
+		oval(Vector3.new(1.9, 1.4, 1.1), Vector3.new(0, 5.9, -1.9), light),
+		oval(Vector3.new(0.8, 0.55, 0.4), Vector3.new(0, 6.3, -2.42), rgb(80, 12, 40)),
+		block(Vector3.new(0.9, 0.2, 0.2), Vector3.new(0, 5.55, -2.4), rgb(80, 12, 40)),
+	}
+	for _, side in { -1, 1 } do
+		table.insert(head, gel(oval(Vector3.new(1.5, 1.5, 0.9), Vector3.new(side * 1.6, 8.1, -0.1), deep)))
+		table.insert(head, oval(Vector3.new(0.8, 0.8, 0.35), Vector3.new(side * 1.58, 8.1, -0.55), light))
+		table.insert(head, oval(Vector3.new(0.7, 0.85, 0.4), Vector3.new(side * 0.85, 7.1, -1.85), rgb(255, 255, 255)))
+		table.insert(head, oval(Vector3.new(0.35, 0.45, 0.2), Vector3.new(side * 0.8, 7.05, -2.08), rgb(30, 14, 30)))
+		table.insert(head, block(Vector3.new(1, 0.25, 0.3), Vector3.new(side * 0.85, 7.75, -1.85), deep, CFrame.Angles(0, 0, side * 0.35)))
+	end
+	-- La couronne en sucre.
+	table.insert(head, block(Vector3.new(2.2, 0.6, 2.2), Vector3.new(0, 8.4, -0.1), GOLD))
+	for step = 0, 5 do
+		local angle = step / 6 * 2 * math.pi
+		local at = Vector3.new(math.cos(angle) * 0.95, 9, -0.1 + math.sin(angle) * 0.95)
+		table.insert(head, block(Vector3.new(0.4, 0.9, 0.4), at, GOLD))
+		table.insert(head, oval(Vector3.new(0.55, 0.55, 0.55), at + Vector3.new(0, 0.6, 0), CANDY[step % #CANDY + 1]))
+	end
+
+	local arms: { { side: number, parts: { { part: BasePart, at: CFrame } } } } = {}
+	for _, side in { -1, 1 } do
+		local arm = { side = side, parts = {} }
+		for _, part in {
+			gel(oval(Vector3.new(1.6, 2.8, 1.6), Vector3.new(side * 2.7, 3.7, -0.4), deep, CFrame.Angles(-0.3, 0, side * 0.5))),
+			gel(oval(Vector3.new(1.8, 1.7, 1.8), Vector3.new(side * 3.3, 2.5, -0.9), jelly)),
+			oval(Vector3.new(0.8, 0.8, 0.3), Vector3.new(side * 3.3, 2.5, -1.82), light),
+		} do
+			table.insert(arm.parts, { part = part, at = part.CFrame })
+		end
+		table.insert(arms, arm)
+	end
+
+	local headAt: { CFrame } = {}
+	for index, part in head do
+		headAt[index] = part.CFrame
+	end
+
+	local function pose(clock: number, wind: number?)
+		local origin = model:GetPivot()
+		local lift = raised(wind)
+		local nod = around(
+			Vector3.new(0, 5, 0),
+			CFrame.Angles(lift * 0.25, 0, math.sin(clock * 2.6) * 0.1 * (1 - lift))
+		)
+		for index, part in head do
+			part.CFrame = origin * nod * headAt[index]
+		end
+		for _, arm in arms do
+			local sway = math.sin(clock * 3 + arm.side) * 0.12
+			local turn = around(Vector3.new(arm.side * 2, 4.7, 0), CFrame.Angles(sway + lift * 2.5, 0, arm.side * lift * 0.5))
+			for _, entry in arm.parts do
+				entry.part.CFrame = origin * turn * entry.at
+			end
+		end
+	end
+	done() -- le pivot d'abord : la pose s'en sert
+	pose(0, nil)
+	return model, if gold then nil else pose
+end
+
+EventModels.CandyColors = CANDY
+EventModels.PinataBar = 9.6 -- hauteur de la barre qui porte la piñata
+EventModels.PinataBody = -4.4 -- milieu de la piñata, sous la barre
+
+-- Les deux sucres d'orge et la barre qui portent la piñata.
+function EventModels.pinataStand(parent: Instance): Model
+	local _, oval, block, done = kit(parent, "PinataStand", false)
+	local red, white = rgb(232, 50, 70), rgb(250, 248, 244)
+	for _, side in { -1, 1 } do
+		for step = 0, 7 do
+			block(
+				Vector3.new(0.7, 1.25, 0.7),
+				Vector3.new(side * 4.2, 0.6 + step * 1.25, 0),
+				if step % 2 == 0 then red else white
+			)
+		end
+		oval(Vector3.new(1.3, 1.3, 1.3), Vector3.new(side * 4.2, 10.2, 0), rgb(255, 205, 50))
+		oval(Vector3.new(2, 0.8, 2), Vector3.new(side * 4.2, 0.2, 0), rgb(255, 130, 180))
+	end
+	block(Vector3.new(8.4, 0.5, 0.5), Vector3.new(0, EventModels.PinataBar, 0), rgb(150, 92, 48))
+	return done()
+end
+
+-- La piñata : un petit âne en papier multicolore au bout de sa corde. Son pivot est en haut de la
+-- corde, pour qu'elle se balance.
+function EventModels.pinata(parent: Instance): Model
+	local _, oval, block, done = kit(parent, "Pinata", false)
+	local y = EventModels.PinataBody
+	block(Vector3.new(0.18, -y - 1.2, 0.18), Vector3.new(0, (y + 1.2) / 2, 0), rgb(236, 220, 180))
+	-- Le corps rayé, en tranches.
+	for step = -2, 2 do
+		block(Vector3.new(0.82, 2.4, 2.1), Vector3.new(step * 0.8, y, 0), CANDY[step + 3])
+	end
+	-- Le cou et la tête, d'un côté ; la queue de l'autre.
+	block(Vector3.new(1.1, 1.8, 1.2), Vector3.new(-2.1, y + 1.4, 0), CANDY[2], CFrame.Angles(0, 0, 0.3))
+	block(Vector3.new(2, 1.2, 1.3), Vector3.new(-2.9, y + 2.3, 0), CANDY[1])
+	block(Vector3.new(0.6, 0.9, 1), Vector3.new(-3.9, y + 2.1, 0), CANDY[3])
+	for _, side in { -1, 1 } do
+		block(Vector3.new(0.4, 1.4, 0.35), Vector3.new(-2.35, y + 3.45, side * 0.45), CANDY[5], CFrame.Angles(side * 0.2, 0, -0.25))
+		oval(Vector3.new(0.45, 0.55, 0.2), Vector3.new(-3, y + 2.5, side * 0.68), rgb(255, 255, 255))
+		oval(Vector3.new(0.22, 0.3, 0.12), Vector3.new(-3.04, y + 2.48, side * 0.8), rgb(30, 20, 30))
+		for _, x in { -1.5, 1.5 } do
+			block(Vector3.new(0.65, 1.7, 0.65), Vector3.new(x, y - 1.8, side * 0.6), CANDY[4])
+			block(Vector3.new(0.75, 0.4, 0.75), Vector3.new(x, y - 2.7, side * 0.6), CANDY[3])
+		end
+	end
+	for step = -1, 1 do
+		block(
+			Vector3.new(0.25, 1.6, 0.25),
+			Vector3.new(2.45, y - 0.1, step * 0.3),
+			CANDY[step + 3],
+			CFrame.Angles(step * 0.3, 0, 0.7)
+		)
+	end
+	local glint = oval(Vector3.new(0.5, 0.5, 0.5), Vector3.new(0, y + 1.3, 0), rgb(255, 235, 140))
+	sparkle(glint, rgb(255, 235, 140))
+	return done()
+end
+
+-- Un bonbon dans son papier, centré sur son pivot.
+function EventModels.candy(parent: Instance, id: number): Model
+	local color = CANDY[id % #CANDY + 1]
+	local _, oval, block, done = kit(parent, "Candy", false)
+	local core = oval(Vector3.new(1.5, 1.15, 1.15), Vector3.zero, color)
+	oval(Vector3.new(0.35, 1.18, 1.18), Vector3.zero, rgb(255, 255, 255))
+	for _, side in { -1, 1 } do
+		for _, tilt in { -1, 1 } do
+			block(
+				Vector3.new(0.75, 0.2, 0.55),
+				Vector3.new(side * 1.05, tilt * 0.22, 0),
+				color:Lerp(Color3.new(1, 1, 1), 0.3),
+				CFrame.Angles(0, 0, side * tilt * 0.55)
+			)
+		end
+	end
+	sparkle(core, color)
+	return done()
+end
+
+-- Le bâton à piñata : un sucre d'orge.
+function EventModels.stick(parent: Instance): Model
+	local _, _, block, done = kit(parent, "Stick", false)
+	for step = 0, 6 do
+		block(
+			Vector3.new(0.38, 0.52, 0.38),
+			Vector3.new(0, -0.3 + step * 0.52, 0),
+			if step % 2 == 0 then rgb(232, 50, 70) else rgb(250, 248, 244)
+		)
+	end
+	block(Vector3.new(0.38, 0.38, 0.9), Vector3.new(0, 3.1, -0.3), rgb(250, 248, 244))
+	block(Vector3.new(0.38, 0.55, 0.38), Vector3.new(0, 2.8, -0.75), rgb(232, 50, 70))
+	return done()
+end
+
 -- Un boss par nom (voir EventConfig.Planets). Ceux qui ont des membres mobiles rendent aussi leur
 -- animation.
 EventModels.Bosses = {
@@ -418,6 +610,7 @@ EventModels.Bosses = {
 	scorpion = scorpion,
 	kraken = kraken,
 	dragon = dragon,
+	gummyking = gummyking,
 } :: { [string]: (Instance, boolean) -> (Model, Pose?) }
 
 -- Ce que crachent certains boss sur le rond rouge : d'où (dans le modèle) et de quelle couleur.

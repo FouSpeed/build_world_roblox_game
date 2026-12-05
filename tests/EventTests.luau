@@ -69,7 +69,7 @@ end)
 
 suite:test("pas d'événement sur une planète sans événements ou hors d'atteinte", function()
 	local sim = ready()
-	check(not PlanetEvents.start(sim, "boss", 6), "les Bonbons n'ont pas encore d'événement")
+	check(not PlanetEvents.start(sim, "boss", 7), "les Champignons n'ont pas encore d'événement")
 	check(not PlanetEvents.start(sim, "boss", 2), "la Roche n'est pas encore atteinte")
 	check(not PlanetEvents.start(sim, "autre", 1), "sorte inconnue acceptée")
 end)
@@ -390,6 +390,69 @@ suite:test("l'éruption : un rocher assomme qui reste dans le rond", function()
 	event.pieces[100] = { up = up, age = settings.Fall, hp = 1 }
 	pass(sim, 0.1, up)
 	check(event.pieces[100] == nil, "toujours assommé")
+end)
+
+suite:test("les Bonbons : l'Ours gélatine et son trophée", function()
+	local sim, up = onPlanet(6)
+	check(PlanetEvents.start(sim, "boss", 6), "pas parti")
+	pass(sim, 0.1, up)
+	check(sim.event.name == "gummyking" and sim.event.up, "pas d'ours")
+	sim.event.hp = 1
+	check(PlanetEvents.hit(sim, sim.event.up), "coup refusé")
+	check(sim.data.trophies["6"], "pas de trophée")
+end)
+
+suite:test("la piñata : des coups, une pluie de bonbons, puis elle change de place", function()
+	local sim, up = onPlanet(6)
+	local settings = EventConfig.Pinata
+	check(PlanetEvents.start(sim, "happening", 6), "pas parti")
+	pass(sim, 0.1, up)
+	local event = sim.event
+	local first = event.up
+	check(event.name == "pinata" and first and sim:eventState().up, "pas de piñata")
+	check(not PlanetEvents.hit(sim, -first), "tapée de l'autre côté de la planète")
+	check(PlanetEvents.hit(sim, first), "coup refusé")
+	check(not PlanetEvents.hit(sim, first), "deux coups d'un coup")
+	check(next(event.pieces) == nil, "des bonbons au premier coup")
+	for _ = 2, settings.Hits do
+		pass(sim, 0.2, nil)
+		check(PlanetEvents.hit(sim, first), "coup refusé")
+	end
+	local count = 0
+	local id, candy
+	for key, value in event.pieces do
+		count += 1
+		id, candy = key, value
+	end
+	check(count == settings.Total // settings.Stages, `{count} bonbons`)
+	check(event.hp == settings.Hits and event.up and event.up ~= first, "pas repartie ailleurs")
+	check(not PlanetEvents.touch(sim, id, candy.up), "pris en plein vol")
+	pass(sim, settings.Fall, nil)
+	check(PlanetEvents.touch(sim, id, candy.up), "appui refusé")
+end)
+
+suite:test("la piñata : tout ramasser donne la prime", function()
+	local sim, up = onPlanet(6)
+	PlanetEvents.start(sim, "happening", 6)
+	pass(sim, 0.1, up)
+	local before = sim.data.coins
+	for _ = 1, 600 do
+		if not sim.event then
+			break
+		end
+		pass(sim, 0.2, nil)
+		if sim.event then
+			if sim.event.up then
+				PlanetEvents.hit(sim, sim.event.up)
+			end
+			for other, one in sim.event.pieces do
+				PlanetEvents.touch(sim, other, one.up)
+			end
+		end
+	end
+	local ended = last(sim:drain(), "planetEventEnd")
+	check(sim.event == nil and ended and ended.won, "pas de prime pour tous les bonbons")
+	check(sim.data.coins > before, "pas de pièces")
 end)
 
 suite:test("sur la Terre terminée, il faut y retourner", function()
