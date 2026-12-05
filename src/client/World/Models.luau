@@ -10,6 +10,7 @@ local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 
 local MachineMeshes = require(script.Parent.MachineMeshes)
 local Shapes = require(script.Parent.Shapes)
+local TreeAura = require(script.Parent.TreeAura)
 local TreeMeshes = require(script.Parent.TreeMeshes)
 
 local WOOD = Color3.fromRGB(166, 112, 62)
@@ -304,17 +305,25 @@ local function voidTree(model: Model, base: CFrame, s: number)
 	orbit.Parent = model
 end
 
--- Anime l'anneau et les planètes d'un arbre unique construit par `Models.tree`.
+-- Les parties d'un arbre qui tournent, et leur vitesse (radians par seconde).
+local SPINS = { Ring = 0.7, Orbit = -1.1, Crown = 0.5 }
+
+-- Anime ce qui tourne dans un arbre construit par `Models.tree` ; nil s'il n'y a rien.
 function Models.spinner(tree: Model): ((time: number) -> ())?
-	local ring = tree:FindFirstChild("Ring")
-	local orbit = tree:FindFirstChild("Orbit")
-	if not (ring and ring:IsA("Model") and orbit and orbit:IsA("Model")) then
+	local moving: { { model: Model, start: CFrame, speed: number } } = {}
+	for name, speed in SPINS do
+		local part = tree:FindFirstChild(name)
+		if part and part:IsA("Model") then
+			table.insert(moving, { model = part, start = part.WorldPivot, speed = speed })
+		end
+	end
+	if #moving == 0 then
 		return nil
 	end
-	local ringStart, orbitStart = ring.WorldPivot, orbit.WorldPivot
 	return function(time: number)
-		ring:PivotTo(ringStart * CFrame.Angles(0, (time * 0.7) % (2 * math.pi), 0))
-		orbit:PivotTo(orbitStart * CFrame.Angles(0, (-time * 1.1) % (2 * math.pi), 0))
+		for _, spin in moving do
+			spin.model:PivotTo(spin.start * CFrame.Angles(0, (time * spin.speed) % (2 * math.pi), 0))
+		end
 	end
 end
 
@@ -327,10 +336,8 @@ function Models.facing(planet: PlanetCatalog.PlanetKind, tile: number): CFrame
 	return CFrame.Angles(0, Random.new(tile * 7919):NextNumber(0, 2 * math.pi), 0)
 end
 
--- Un arbre de la planète, à la forme de celle-ci. Les arbres issus de graines ont le feuillage
--- teinté et des fruits à la couleur de leur rareté ; `scale` grandit avec le niveau. L'arbre
--- unique a sa propre forme.
-function Models.tree(base: CFrame, planet: PlanetCatalog.PlanetKind, kind: string, scale: number): Model
+-- Le bois, le feuillage et les fruits.
+local function grownTree(base: CFrame, planet: PlanetCatalog.PlanetKind, kind: string, scale: number): Model
 	local model = newModel("Tree")
 	local colors = planet.Colors
 	local fruit = if kind == "basic" then colors.Leaf else LootConfig.RarityColors[kind]
@@ -351,6 +358,15 @@ function Models.tree(base: CFrame, planet: PlanetCatalog.PlanetKind, kind: strin
 			ball.Material = Enum.Material.Neon
 		end
 	end
+	return model
+end
+
+-- Un arbre de la planète, à la forme de celle-ci. Les arbres issus de graines ont le feuillage
+-- teinté, des fruits à la couleur de leur rareté et des ornements d'autant plus riches qu'ils
+-- sont rares (TreeAura) ; `scale` grandit avec le niveau. L'arbre unique a sa propre forme.
+function Models.tree(base: CFrame, planet: PlanetCatalog.PlanetKind, kind: string, scale: number): Model
+	local model = grownTree(base, planet, kind, scale)
+	TreeAura.add(model, base, kind, scale)
 	return model
 end
 

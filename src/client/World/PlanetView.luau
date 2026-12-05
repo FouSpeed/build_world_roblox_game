@@ -25,6 +25,7 @@ local PlanetRenderer = require(script.Parent.PlanetRenderer)
 local PlanetStyle = require(script.Parent.PlanetStyle)
 local SceneryModels = require(script.Parent.SceneryModels)
 local Shapes = require(script.Parent.Shapes)
+local TreeAura = require(script.Parent.TreeAura)
 
 local GHOST_COLOR = Color3.fromRGB(205, 235, 255)
 local MARK_COLOR = Color3.fromRGB(255, 80, 80)
@@ -48,7 +49,7 @@ type TreeObject = {
 	radius: number,
 	faded: boolean,
 	signature: string,
-	spin: ((time: number) -> ())?, -- anime un arbre unique
+	spin: ((time: number) -> ())?, -- anime ce qui tourne autour d'un arbre rare
 }
 
 export type PlanetView = {
@@ -289,7 +290,7 @@ function PlanetView.new(
 						table.insert(parts, child)
 					end
 				end
-				local anchor = Shapes.block(built, Vector3.one * 0.2, base * CFrame.new(0, 10.4 * scale, 0), GHOST_COLOR)
+				local anchor = Shapes.block(built, Vector3.one * 0.2, base * CFrame.new(0, TreeAura.signHeight(tree.kind) * scale, 0), GHOST_COLOR)
 				anchor.Transparency = 1
 				local label = Shapes.sign(anchor, "", 5.5, 60)
 				label.TextColor3 = LootConfig.RarityColors[tree.kind]
@@ -306,7 +307,7 @@ function PlanetView.new(
 					radius = 3.8 * scale,
 					faded = false,
 					signature = signature,
-					spin = if tree.kind == "unique" then Models.spinner(built) else nil,
+					spin = Models.spinner(built),
 				}
 				treeObjects[tree.id] = object :: TreeObject
 			end
