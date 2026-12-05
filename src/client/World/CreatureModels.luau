@@ -34,6 +34,9 @@ local MOTION: { [string]: { height: number, hops: boolean? } } = {
 	gemmouse = { height = 0 },
 	geodeturtle = { height = 0 },
 	crystalfox = { height = 0 },
+	cloudsheep = { height = 0 },
+	swallow = { height = 1.9 },
+	skywhale = { height = 2.2 },
 }
 
 -- Un modèle et ce qui s'anime : ailes (battent), parties colorées (arc-en-ciel), hauteur de vol.
@@ -305,6 +308,51 @@ function CreatureModels.build(kind: string, variant: string, id: number, size: n
 		local tail = CFrame.new(0, 0.72, 0.55) * CFrame.Angles(0.85, 0, 0)
 		local body, tip = Shapes.crystal(model, tail, 0.45, 0.8, pink)
 		body.Material, tip.Material = Enum.Material.Neon, Enum.Material.Neon
+	elseif kind == "cloudsheep" then -- mouton-nuage : une laine en boules de nuage, tête mauve
+		local wool, face = Color3.fromRGB(255, 248, 240), Color3.fromRGB(112, 84, 112)
+		for _, x in { 0.25, -0.25 } do
+			for _, z in { -0.3, 0.35 } do
+				block(Vector3.new(0.16, 0.4, 0.16), CFrame.new(x, 0.2, z), face)
+			end
+		end
+		ball(0.95, Vector3.new(0, 0.75, 0.05), wool, true)
+		for _, spot in { Vector3.new(0.3, 0.82, 0.35), Vector3.new(-0.3, 0.82, 0.35), Vector3.new(0.3, 0.82, -0.25), Vector3.new(-0.3, 0.82, -0.25) } do
+			ball(0.6, spot, wool, true)
+		end
+		ball(0.55, Vector3.new(0, 1.12, 0.1), wool, true)
+		ball(0.45, Vector3.new(0, 0.85, -0.6), face)
+		ball(0.3, Vector3.new(0, 1.08, -0.56), wool, true)
+		for _, side in { 1, -1 } do
+			ball(0.12, Vector3.new(side * 0.12, 0.9, -0.79), Color3.new(1, 1, 1))
+			ball(0.07, Vector3.new(side * 0.12, 0.9, -0.85), DARK)
+			block(Vector3.new(0.28, 0.08, 0.14), CFrame.new(side * 0.28, 0.9, -0.55) * CFrame.Angles(0, 0, -side * 0.4), face)
+		end
+	elseif kind == "swallow" then -- hirondelle : dos bleu nuit, ventre blanc, gorge rousse, queue fourchue
+		local navy, white, rust = Color3.fromRGB(40, 52, 110), Color3.fromRGB(250, 248, 244), Color3.fromRGB(222, 112, 70)
+		table.insert(painted, Shapes.ellipsoid(model, Vector3.new(0.42, 0.38, 0.8), CFrame.identity, navy))
+		Shapes.ellipsoid(model, Vector3.new(0.34, 0.28, 0.6), CFrame.new(0, -0.08, -0.05), white)
+		ball(0.36, Vector3.new(0, 0.08, -0.42), navy, true)
+		ball(0.2, Vector3.new(0, -0.03, -0.55), rust)
+		block(Vector3.new(0.07, 0.07, 0.16), CFrame.new(0, 0.06, -0.66), DARK)
+		for _, side in { 1, -1 } do
+			ball(0.1, Vector3.new(side * 0.14, 0.13, -0.52), white)
+			ball(0.06, Vector3.new(side * 0.16, 0.13, -0.56), DARK)
+			block(Vector3.new(0.08, 0.04, 0.55), CFrame.new(side * 0.1, 0, 0.6) * CFrame.Angles(0, side * 0.3, 0), navy, true)
+			wing(Vector3.new(0.9, 0.05, 0.35), Vector3.new(side * 0.6, 0.05, -0.1), side, navy)
+		end
+	elseif kind == "skywhale" then -- petite baleine volante : ventre crème, nageoires qui battent, jet de nuage
+		local blue, cream = Color3.fromRGB(150, 168, 236), Color3.fromRGB(255, 240, 226)
+		table.insert(painted, Shapes.ellipsoid(model, Vector3.new(0.95, 0.85, 1.6), CFrame.identity, blue))
+		Shapes.ellipsoid(model, Vector3.new(0.75, 0.45, 1.3), CFrame.new(0, -0.22, -0.05), cream)
+		block(Vector3.new(0.3, 0.28, 0.6), CFrame.new(0, 0.05, 0.95), blue, true)
+		block(Vector3.new(0.95, 0.06, 0.35), CFrame.new(0, 0.1, 1.3), blue, true)
+		for _, side in { 1, -1 } do
+			ball(0.12, Vector3.new(side * 0.4, 0.05, -0.55), DARK)
+			wing(Vector3.new(0.6, 0.05, 0.35), Vector3.new(side * 0.6, -0.12, -0.15), side, blue)
+		end
+		ball(0.28, Vector3.new(0, 0.58, -0.3), Color3.new(1, 1, 1))
+		ball(0.2, Vector3.new(0.14, 0.7, -0.24), Color3.new(1, 1, 1))
+		ball(0.2, Vector3.new(-0.13, 0.68, -0.36), Color3.new(1, 1, 1))
 	else -- cosmic : une petite étoile lumineuse
 		local color = Color3.fromRGB(190, 120, 255)
 		local a = block(Vector3.new(1.2, 0.3, 0.3), CFrame.identity, color, true)

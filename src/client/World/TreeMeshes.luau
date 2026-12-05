@@ -65,7 +65,7 @@ local function group(tree: Model, name: string, parts: { BasePart }, center: CFr
 end
 
 -- Les formes d'arbre à thème n'ont pas de modèle Blender : les blocs de Models.
-local BLOCK_TREES = { candy = true, mushroom = true, crystal = true }
+local BLOCK_TREES = { candy = true, mushroom = true, crystal = true, cloud = true }
 
 -- Dessine l'arbre dans `model` si les modèles 3D sont chargés ; false sinon (les blocs de Models
 -- prennent le relais). `foliage` et `fruit` : couleurs selon la rareté, `glowing` : fruits qui

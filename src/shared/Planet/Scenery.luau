@@ -33,6 +33,7 @@ local KINDS: { [string]: { string } } = {
 	candy = { "lollipop", "gumdrop", "gumdrop", "candycane" },
 	mushroom = { "toadstool", "toadstool", "moss", "fern" },
 	crystal = { "cluster", "cluster", "diamond", "pearlrock", "frozenpond" },
+	cloud = { "cloudpuff", "cloudpuff", "cloudtower", "sunpool", "feather" },
 	cosmic = { "crystal", "crystal", "rock", "mushroom" },
 }
 

@@ -155,6 +155,21 @@ local motifs: { [string]: Motif } = {
 			end
 		end,
 	},
+	-- Nuages : de petits flocons de nuage crème, et parfois un éclat doré du soleil couchant.
+	cloud = {
+		share = 0.22,
+		draw = function(parent, colors, spot, random)
+			local x, z = random:NextNumber(-0.9, 0.9), random:NextNumber(-0.9, 0.9)
+			for _, puff in { { dx = 0, dz = 0, size = 1 }, { dx = 0.5, dz = 0.2, size = 0.7 }, { dx = -0.45, dz = 0.15, size = 0.65 } } do
+				disc(parent, spot(x + puff.dx, z + puff.dz, 0), puff.size, 0.12, colors.Foliage)
+			end
+			if random:NextNumber() < 0.5 then
+				local mark = spot(random:NextNumber(-1.5, 1.5), random:NextNumber(-1.5, 1.5), random:NextNumber(0, math.pi))
+				line(parent, mark, 0.5, 0.14, colors.DetailAlt :: Color3)
+				line(parent, mark * CFrame.Angles(0, math.pi / 2, 0), 0.5, 0.14, colors.DetailAlt :: Color3)
+			end
+		end,
+	},
 	-- Style cosmique : des petites étoiles à huit branches.
 	cosmic = {
 		share = 0.17,
@@ -240,6 +255,18 @@ local air: { [string]: Air } = {
 		glow = 0.9,
 		lift = 0.15,
 		wind = 0.2,
+	},
+	-- Une poussière d'or et de pêche, qui dérive dans la lumière du soir.
+	cloud = {
+		texture = SPARKLE,
+		colors = { Color3.fromRGB(255, 214, 110), Color3.fromRGB(255, 186, 160) },
+		size = 0.38,
+		rate = 16,
+		lifetime = NumberRange.new(3, 5),
+		speed = NumberRange.new(0.1, 0.4),
+		glow = 0.8,
+		lift = 0.2,
+		wind = 0.45,
 	},
 	-- Des spores claires qui montent doucement.
 	mushroom = {
