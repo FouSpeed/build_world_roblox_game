@@ -1,24 +1,24 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 4 décembre 2026 (planète 8 validée)
+Dernière mise à jour : 5 décembre 2026 (planète 9 validée)
 
 ## Où on en est
 
 - Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9, points 1 à 4
-  de la deuxième liste, planètes 6, 7 et 8. 260 tests sur 260 (04/12, avec la planète 8).
+  de la deuxième liste, planètes 6 à 9. 260 tests sur 260 (05/12, avec la planète 9).
 - **En ligne : la version 63** (04/12, publiée par l'utilisateur). Le cercle des planètes, le décor et
-  les planètes 6 à 8 sont dans `main`, **pas republiés**.
-- Jeu privé sur Roblox (classé 13+ faute de questionnaire). GitHub : planète 8 pas envoyée.
+  les planètes 6 à 9 sont dans `main`, **pas republiés**.
+- Jeu privé sur Roblox (classé 13+ faute de questionnaire). GitHub : planètes 8 et 9 pas envoyées.
 
 ## Prochaine étape
 
-- **Point 5** (nouvelle branche) : planète 9 « Nuages » (Claude : questions de style d'abord), puis
-  10 « Jouets ». Dans Studio, `TestPlanet` choisit la planète d'arrivée (réglé sur 8).
+- **Point 5** (nouvelle branche) : planète 10 « Jouets » (Claude : questions de style d'abord).
+  Dans Studio, `TestPlanet` choisit la planète d'arrivée.
 - DA validée (04/12) : 3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des
   œufs : mêmes pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`). Éviter un sol
   qui rappelle une autre planète.
 - Les nouvelles créatures empruntent une case de l'Index (`standIns` dans `Collection`) : dessins à
-  faire. Les statues ont déjà la place pour les 27.
+  faire. Les statues ont déjà la place pour les 27 (24 utilisées).
 - **À améliorer** (demandé le 04/12) :
   - plus un arbre est rare, plus il doit être stylé (aujourd'hui seule la couleur change) ;
   - point 7 : le graphisme du décor des planètes.
@@ -33,7 +33,7 @@ Dernière mise à jour : 4 décembre 2026 (planète 8 validée)
 
 - Les tests ne chargent pas le client : toujours lancer une partie et lire les erreurs avant de publier.
 - Rojo peut rater des modifications, le mode Édition garde d'anciens modules : suivre
-  `/tester-studio` (sa comparaison disque / Studio pas encore essayée dans Studio).
+  `/tester-studio` : sa comparaison disque / Studio a bien repéré une ligne ratée (05/12).
 - Jamais essayés pour de vrai : classements et records entre serveurs, bonus d'amis et visites à
   plus de 2, aide entre amis à 2 joueurs, boutique, remise des badges, vrai téléphone, vraie
   sauvegarde, manette, anglais à l'écran, pastilles des pass et du boost, objets 3D sur serveur,
@@ -50,11 +50,10 @@ Dernière mise à jour : 4 décembre 2026 (planète 8 validée)
 
 ## Décisions récentes
 
+- 05/12 : **planète 9** : nuages au coucher du soleil (sol abricot et pêche, ombres mauves, or),
+  arbres-nuages ; mouton-nuage, hirondelle, baleine du ciel ; petit nuage sur les animaux.
 - 04/12 : **planète 8** : glacier de gemmes (blanc nacré, turquoise, rose), arbres en gerbe de
   cristaux ; souris, tortue-géode et renard de cristal ; corne de cristal sur les animaux.
-- 04/12 : **planète 7** : conte joyeux (sol lilas, chapeaux rouges à pois) ; champignon sauteur,
-  hérisson, papillon de nuit ; mini chapeau sur les animaux. Costumes posés sur la tête.
-- 04/12 : statues des records sur **deux rangées** (île de même taille).
 - 04/12 : **décor** selon le thème, nuages, anneau ou lune (`Planet/Scenery`, `World/SceneryModels`).
 
 ## Historique
@@ -64,4 +63,4 @@ Dernière mise à jour : 4 décembre 2026 (planète 8 validée)
 - 04/12 : badges, boutique en ligne, œufs, tutoriels, Sommaire, Index, Voyage, arbre des compétences,
   comètes, accueil aéré, île des records, grands carreaux, voyageurs (`Config/TravelerConfig`).
 - 04/12 : observatoire en cercle, écran de chargement, vidage par les arbres, rebirth renforcé, Auto
-  payant, planètes 6, 7 et 8.
+  payant, planètes 6, 7 (conte, champignons) et 8 ; statues sur deux rangées.
