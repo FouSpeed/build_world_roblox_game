@@ -1,8 +1,8 @@
 --!strict
 -- Les événements d'une planète, côté serveur : un boss à battre à l'épée avec ses animaux, ou le
 -- happening de la planète (grand vent sur la Terre, géodes sur la Roche, trésor enfoui dans le
--- Désert, marée sur l'Océan, éruption sur la Lave, piñata sur les Bonbons). Chaque joueur a les
--- siens. Le serveur décide de tout ; le client ne fait que montrer. Voir EventConfig.
+-- Désert, marée sur l'Océan, éruption sur la Lave, piñata sur les Bonbons, trampolines sur les
+-- Champignons). Chaque joueur a les siens. Le serveur décide de tout ; le client ne fait que montrer. Voir EventConfig.
 
 local EventConfig = require(script.Parent.Parent.Config.EventConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
@@ -23,6 +23,7 @@ local HAPPENINGS: { [string]: any } = {
 	tide = EventConfig.Tide,
 	eruption = EventConfig.Eruption,
 	pinata = EventConfig.Pinata,
+	trampolines = EventConfig.Trampolines,
 }
 
 local PlanetEvents = {}
@@ -747,6 +748,44 @@ local function stepPinata(sim: Sim, dt: number, playerUp: Vector3?)
 	end
 end
 
+-- Les champignons sortent autour du joueur ; marcher sur l'un prend son étoile (le client fait
+-- rebondir).
+local function stepTrampolines(sim: Sim, dt: number, playerUp: Vector3?)
+	local event = sim.event :: PlanetEvent
+	local settings = EventConfig.Trampolines
+	local _, surface = shown(sim)
+	for id, mushroom in event.pieces do
+		mushroom.age += dt
+		if mushroom.age >= settings.Rest then
+			event.pieces[id] = nil
+			SimCore.emit(sim, { type = "eventGone", piece = id, caught = false })
+		elseif
+			playerUp
+			and mushroom.age >= settings.Grow - 1e-6
+			and surface:distance(mushroom.up, playerUp) <= settings.TouchReach
+		then
+			take(sim, id, "player")
+		end
+	end
+	if not playerUp or event.nextPiece > settings.Total then
+		return
+	end
+	event.spawnTimer += dt
+	if event.spawnTimer < settings.Every and next(event.pieces) ~= nil then
+		return
+	end
+	event.spawnTimer = 0
+	local id = event.nextPiece
+	event.nextPiece += 1
+	local others = {}
+	for _, mushroom in event.pieces do
+		table.insert(others, { up = mushroom.up, room = settings.Room })
+	end
+	local up = spot(sim, playerUp, settings.MinDistance, settings.MaxDistance, true, others)
+	event.pieces[id] = { up = up, age = 0, hp = 1 }
+	SimCore.emit(sim, { type = "eventPiece", id = event.id, piece = id, up = up, hp = 1 })
+end
+
 local STEPS: { [string]: (Sim, number, Vector3?) -> () } = {
 	wind = stepWind,
 	geodes = stepGeodes,
@@ -754,6 +793,7 @@ local STEPS: { [string]: (Sim, number, Vector3?) -> () } = {
 	tide = stepTide,
 	eruption = stepEruption,
 	pinata = stepPinata,
+	trampolines = stepTrampolines,
 }
 
 -- `playerUp` : la place du joueur sur la planète où il se trouve, nil s'il n'est sur aucune.

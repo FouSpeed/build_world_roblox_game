@@ -17,9 +17,11 @@ Dernière mise à jour : 5 décembre 2026 (Bonbons et combat refait, dans `main`
   Studio, `TestPlanet` 6 (avant toute visite), `TestVisit` 1 à 5, `TestEvent` 1 (boss) ou 2.
   Bonbons : Ours gélatine, piñata. Combat (05/12) : le bras manie l'outil (`World/ToolSwing`), une
   zone d'attaque par boss (`Game/BossShapes` ; un nouveau boss doit y avoir la sienne).
-  **Suite** : planètes 7 à 10, une ou deux à la fois : trampolines, cristaux chantants, course
-  d'anneaux, train jouet (proposés), chacune avec son boss. **Animations** des grands monstres
-  (demandé) : Pieuvre et Dragon faits (`EventModels`), Taupe, Golem et Scorpion à faire.
+  **À valider** (branche `feature/evenements-planete-7`, 287 tests) : Champignons, Crapaud géant
+  (animé, quatre flaques) et trampolines (`TestPlanet` 7, `TestFill` 0.8, `TestEvent` 1 ou 2).
+  **Suite** : planètes 8 à 10, une ou deux à la fois : cristaux chantants, course d'anneaux, train
+  jouet (proposés), chacune avec son boss. **Animations** des grands monstres (demandé) : Pieuvre
+  et Dragon faits (`EventModels`), Taupe, Golem et Scorpion à faire.
 - Ensuite **point 7** : graphismes en qualité haute, décor compris (`TestPlanet`, `TestTrees`).
 - DA validée (04/12) : 3 créatures neuves chacune ; sol (qui ne rappelle aucune autre planète), arbre,
   décor, couleurs propres ; animaux des œufs : mêmes pouvoirs, accessoire au thème (`Themes`).
