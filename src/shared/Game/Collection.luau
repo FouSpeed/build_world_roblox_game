@@ -56,6 +56,9 @@ local standIns: { [string]: string } = {
 	cloudsheep = "beetle",
 	swallow = "butterfly",
 	skywhale = "fish",
+	teddy = "frog",
+	windupbot = "beetle",
+	paperplane = "butterfly",
 }
 for _, page in CollectionConfig.Pages do
 	for _, entry in pages[page.Key] do

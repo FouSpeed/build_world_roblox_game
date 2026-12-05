@@ -214,9 +214,35 @@ local function cloudTree(model: Model, base: CFrame, colors: PlanetCatalog.Color
 	return { top + Vector3.new(3, 1.5, 1.2), top + Vector3.new(-3.1, 1.5, -0.6), top + Vector3.new(0.2, 3.85, -0.3) }
 end
 
+-- Jouets : une tour de cubes à jouer un peu de travers, chacun avec un carré clair sur deux faces,
+-- et une boule au sommet. Les cubes décalés laissent des rebords où se posent les fruits.
+local TOY_FACE = Color3.fromRGB(255, 250, 238)
+
+local function cubeStack(model: Model, base: CFrame, colors: PlanetCatalog.Colors, foliage: Color3, s: number): { Vector3 }
+	local y = 0
+	local paints = { colors.Trunk, foliage, colors.TileDark, foliage }
+	for index, cube in {
+		{ width = 2.4, x = 0, turn = 0.1 },
+		{ width = 2.1, x = 0.5, turn = -0.2 },
+		{ width = 1.8, x = -0.4, turn = 0.25 },
+		{ width = 1.5, x = 0.2, turn = -0.1 },
+	} do
+		local w = cube.width
+		local center = at(base, cube.x * s, (y + w / 2) * s, 0) * CFrame.Angles(0, cube.turn, 0)
+		Shapes.block(model, Vector3.one * (w * s), center, paints[index])
+		for _, side in { 1, -1 } do
+			Shapes.block(model, Vector3.new(w * 0.6, w * 0.6, 0.06) * s, center * CFrame.new(0, 0, side * w / 2 * s), TOY_FACE)
+		end
+		y += w
+	end
+	Shapes.ball(model, 1.4 * s, base:PointToWorldSpace(Vector3.new(0.2, y + 0.6, 0) * s), colors.DetailAlt :: Color3)
+	return { Vector3.new(-0.9, 2.85, 0), Vector3.new(1.05, 4.95, 0), Vector3.new(-0.95, 6.75, 0) }
+end
+
 local treeShapes: { [string]: Shape } = {
 	candy = lollipop,
 	cloud = cloudTree,
+	toy = cubeStack,
 	crystal = sheaf,
 	mushroom = toadstool,
 	desert = cactus,
@@ -363,6 +389,13 @@ function Models.distantTree(parent: Instance, base: CFrame, planet: PlanetCatalo
 		ball(0, 7.4, 5, color)
 		ball(2.1, 6.8, 3.2, color)
 		ball(-2.1, 6.9, 3.2, color)
+	elseif shape == "toy" then
+		local y = 0
+		for index, cube in { { width = 2.4, x = 0 }, { width = 2.1, x = 0.5 }, { width = 1.8, x = -0.4 } } do
+			local paint = if index == 2 then color else if index == 1 then colors.Trunk else colors.TileDark
+			Shapes.block(parent, Vector3.one * (cube.width * s), at(base, cube.x * s, (y + cube.width / 2) * s, 0), paint)
+			y += cube.width
+		end
 	elseif shape == "mushroom" then
 		pillar(0, 0, 1.5, 6.2, colors.Trunk)
 		Shapes.ellipsoid(parent, Vector3.new(6.4, 3.4, 6.4) * s, at(base, 0, 6.2 * s, 0), color)
