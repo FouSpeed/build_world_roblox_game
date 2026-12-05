@@ -187,8 +187,36 @@ local function sheaf(model: Model, base: CFrame, colors: PlanetCatalog.Colors, f
 	return { Vector3.new(2.9, 5.5, 0), Vector3.new(-1.5, 5.2, -2.5), Vector3.new(0, 8.2, 0) }
 end
 
+-- Nuages : un tronc fin qui zigzague, coiffé de grosses boules de nuage, dorées par en dessous.
+local function cloudTree(model: Model, base: CFrame, colors: PlanetCatalog.Colors, foliage: Color3, s: number): { Vector3 }
+	local foot = base
+	for _, bend in { 0.25, -0.35, 0.2 } do
+		foot = foot * CFrame.Angles(0, 0, bend)
+		Shapes.pillar(model, 0.7 * s, 2.2 * s, foot, colors.Trunk)
+		foot = foot * CFrame.new(0, 2.2 * s, 0)
+		-- Une boule à chaque coude, pour ne pas voir de cassure.
+		Shapes.ball(model, 0.7 * s, foot.Position, colors.Trunk)
+	end
+	local top = base:PointToObjectSpace(foot.Position) / s
+	local glow = foliage:Lerp(colors.Detail :: Color3, 0.45)
+	for _, puff in {
+		{ at = Vector3.new(0, 1.2, 0), size = 4.2, color = foliage },
+		{ at = Vector3.new(2, 0.6, 0.6), size = 3, color = foliage },
+		{ at = Vector3.new(-2, 0.7, -0.4), size = 3.2, color = foliage },
+		{ at = Vector3.new(0.4, 0.5, 1.9), size = 2.8, color = foliage },
+		{ at = Vector3.new(-0.3, 0.6, -1.9), size = 2.8, color = foliage },
+		{ at = Vector3.new(0.6, 2.6, -0.3), size = 2.6, color = foliage },
+		{ at = Vector3.new(1.2, -0.4, -0.6), size = 2, color = glow },
+		{ at = Vector3.new(-1, -0.3, 0.9), size = 2, color = glow },
+	} do
+		Shapes.ball(model, puff.size * s, base:PointToWorldSpace((top + puff.at) * s), puff.color)
+	end
+	return { top + Vector3.new(3, 1.5, 1.2), top + Vector3.new(-3.1, 1.5, -0.6), top + Vector3.new(0.2, 3.85, -0.3) }
+end
+
 local treeShapes: { [string]: Shape } = {
 	candy = lollipop,
+	cloud = cloudTree,
 	crystal = sheaf,
 	mushroom = toadstool,
 	desert = cactus,
@@ -330,6 +358,11 @@ function Models.distantTree(parent: Instance, base: CFrame, planet: PlanetCatalo
 			local paint = if side == 0 then color else color:Lerp(colors.Detail :: Color3, 0.8)
 			Shapes.crystal(parent, foot, (if side == 0 then 1.9 else 1.4) * s, (if side == 0 then 5.8 else 4.2) * s, paint)
 		end
+	elseif shape == "cloud" then
+		pillar(0, 0, 0.8, 6.4, colors.Trunk)
+		ball(0, 7.4, 5, color)
+		ball(2.1, 6.8, 3.2, color)
+		ball(-2.1, 6.9, 3.2, color)
 	elseif shape == "mushroom" then
 		pillar(0, 0, 1.5, 6.2, colors.Trunk)
 		Shapes.ellipsoid(parent, Vector3.new(6.4, 3.4, 6.4) * s, at(base, 0, 6.2 * s, 0), color)

@@ -79,7 +79,23 @@ local GeneratedPlanetConfig = {
 				DetailAlt = Color3.fromRGB(110, 216, 226),
 			},
 		},
-	} :: { [number]: { Look: string, Colors: { [string]: Color3 } } },
+		-- Nuages au coucher du soleil : un sol abricot et pêche, des ombres mauves, des reflets
+		-- d'or (plus rosé que le sable du Désert, plus chaud que la Bonbon).
+		[9] = {
+			Look = "cloud",
+			Colors = {
+				TileLight = Color3.fromRGB(255, 216, 182),
+				TileDark = Color3.fromRGB(244, 180, 168),
+				Side = Color3.fromRGB(190, 128, 158),
+				Core = Color3.fromRGB(124, 76, 130),
+				Trunk = Color3.fromRGB(146, 100, 138),
+				Foliage = Color3.fromRGB(255, 244, 236),
+				Leaf = Color3.fromRGB(255, 192, 56),
+				Detail = Color3.fromRGB(255, 160, 122),
+				DetailAlt = Color3.fromRGB(255, 226, 118),
+			},
+		},
+	} ::{ [number]: { Look: string, Colors: { [string]: Color3 } } },
 
 	-- Le nom : un début, une fin et le numéro (« Zorvia 6 »), le même dans toutes les langues.
 	NameStarts = {

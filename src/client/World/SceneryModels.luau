@@ -76,6 +76,33 @@ local draws: { [string]: Draw } = {
 			Shapes.block(parent, Vector3.new(glint.length * size, 0.04, 0.12), spot, WHITE)
 		end
 	end,
+	-- Un petit nuage posé au sol, doré par en dessous.
+	cloudpuff = function(parent, base, size, colors)
+		ball(parent, base, Vector3.new(0, 0.45, 0) * size, 1.1 * size, colors.Foliage)
+		ball(parent, base, Vector3.new(0.6, 0.3, 0.1) * size, 0.8 * size, colors.Foliage)
+		ball(parent, base, Vector3.new(-0.55, 0.3, -0.1) * size, 0.75 * size, colors.Foliage)
+		ball(parent, base, Vector3.new(0.1, 0.12, 0.35) * size, 0.6 * size, colors.Foliage:Lerp(colors.Detail :: Color3, 0.5))
+	end,
+	-- Une colonne de nuage qui monte, de plus en plus petite.
+	cloudtower = function(parent, base, size, colors)
+		for step, puff in { { y = 0.4, d = 1.3 }, { y = 1.15, d = 1 }, { y = 1.75, d = 0.75 }, { y = 2.2, d = 0.5 } } do
+			local x = if step % 2 == 0 then 0.15 else -0.1
+			ball(parent, base, Vector3.new(x, puff.y, 0) * size, puff.d * size, colors.Foliage:Lerp(colors.Detail :: Color3, 0.3 - step * 0.07))
+		end
+	end,
+	-- Une mare qui reflète le soleil couchant.
+	sunpool = function(parent, base, size, colors)
+		Shapes.pillar(parent, 2.4 * size, 0.1, base, colors.DetailAlt :: Color3).Reflectance = 0.3
+		local glint = base * CFrame.new(-0.3 * size, 0.12, 0.2 * size) * CFrame.Angles(0, 0.5, 0)
+		Shapes.block(parent, Vector3.new(0.8 * size, 0.04, 0.14), glint, WHITE)
+	end,
+	-- Une grande plume d'hirondelle plantée dans le sol, un peu penchée.
+	feather = function(parent, base, size, colors)
+		local lean = base * CFrame.Angles(0.25, 0, 0.15)
+		Shapes.block(parent, Vector3.new(0.08, 1.9, 0.08) * size, lean * CFrame.new(0, 0.95 * size, 0), colors.Trunk)
+		Shapes.ellipsoid(parent, Vector3.new(0.6, 1.5, 0.08) * size, lean * CFrame.new(0.12 * size, 1.2 * size, 0), colors.Foliage)
+		Shapes.ellipsoid(parent, Vector3.new(0.4, 0.5, 0.09) * size, lean * CFrame.new(0.1 * size, 1.75 * size, 0), colors.Detail :: Color3)
+	end,
 	toadstool = function(parent, base, size, colors)
 		Shapes.pillar(parent, 0.3 * size, 0.7 * size, base, colors.Trunk)
 		local cap = base * CFrame.new(0, 0.75 * size, 0)
@@ -171,6 +198,7 @@ function SceneryModels.decorate(
 end
 
 local CLOUD = Color3.fromRGB(250, 250, 255)
+local SUNSET_CLOUDS = { Color3.fromRGB(255, 236, 222), Color3.fromRGB(255, 200, 170), Color3.fromRGB(240, 186, 210) }
 local RING_PARTS = 36
 
 export type SkyView = {
@@ -207,14 +235,18 @@ function SceneryModels.sky(
 	end
 
 	local size = math.clamp(kind.Radius * 0.14, 4, 11)
-	for _ = 1, clouds do
+	-- La planète des Nuages en a deux fois plus, teintés par le coucher du soleil.
+	local sunset = kind.Look.Ground == "cloud"
+	local tints = if sunset then SUNSET_CLOUDS else { CLOUD }
+	for _ = 1, if sunset then clouds * 2 else clouds do
+		local tint = tints[random:NextInteger(1, #tints)]
 		local direction = random:NextUnitVector()
 		local side = direction:Cross(random:NextUnitVector()).Unit
 		local model = orbit(random:NextNumber(0.02, 0.05), side)
 		local position = center + direction * (kind.Radius + height)
 		for puff = -1, 1 do
 			local diameter = size * (if puff == 0 then 1 else 0.7)
-			local cloud = Shapes.ball(model, diameter, position + side * (puff * size * 0.55), CLOUD)
+			local cloud = Shapes.ball(model, diameter, position + side * (puff * size * 0.55), tint)
 			cloud.Transparency = 0.25
 		end
 		model.WorldPivot = CFrame.new(center)

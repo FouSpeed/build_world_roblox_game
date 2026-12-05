@@ -25,8 +25,8 @@ local function hasEvent(events: { any }, kind: string): any?
 	return nil
 end
 
-suite:test("cinq pages : 12 animaux, 6 arbres, 21 créatures, 21 dorées, 21 arc-en-ciel", function()
-	local sizes = { animals = 12, trees = 6, creatures = 21, golden = 21, rainbow = 21 }
+suite:test("cinq pages : 12 animaux, 6 arbres, 24 créatures, 24 dorées, 24 arc-en-ciel", function()
+	local sizes = { animals = 12, trees = 6, creatures = 24, golden = 24, rainbow = 24 }
 	check(#CollectionConfig.Pages == 5, "nombre de pages")
 	for _, page in CollectionConfig.Pages do
 		local count = #Collection.entries(page.Key)
@@ -45,7 +45,7 @@ suite:test("chaque ligne a sa case sur la planche des dessins, sans trou ni doub
 	local expected = 0
 	for _, page in CollectionConfig.Pages do
 		for _, entry in Collection.entries(page.Key) do
-			if table.find({ "gummy", "sugarmouse", "cupcake", "shroomling", "hedgehog", "moth", "gemmouse", "geodeturtle", "crystalfox" }, entry.name) then
+			if table.find({ "gummy", "sugarmouse", "cupcake", "shroomling", "hedgehog", "moth", "gemmouse", "geodeturtle", "crystalfox", "cloudsheep", "swallow", "skywhale" }, entry.name) then
 				check(Collection.cell(entry.key), `{entry.key} sans case`)
 			else
 				check(Collection.cell(entry.key) == expected, `{entry.key} : case {Collection.cell(entry.key)}`)

@@ -21,10 +21,11 @@ local CreatureConfig = {
 		candy = { "gummy", "sugarmouse", "cupcake" },
 		mushroom = { "shroomling", "hedgehog", "moth" },
 		crystal = { "gemmouse", "geodeturtle", "crystalfox" },
+		cloud = { "cloudsheep", "swallow", "skywhale" },
 	} :: { [string]: { string } },
 	Weights = { 3, 2, 1 },
 	-- Vitesse de chaque sorte, par rapport à `Speed` (1 si absente).
-	SpeciesSpeed = { gemmouse = 1.2, geodeturtle = 0.6, crystalfox = 1.1, hedgehog = 0.8, moth = 1.2, sugarmouse = 1.3, snail = 0.5, ladybug = 0.8, jelly = 0.7, bee = 1.4 } :: { [string]: number },
+	SpeciesSpeed = { cloudsheep = 0.8, swallow = 1.5, skywhale = 0.7, gemmouse = 1.2, geodeturtle = 0.6, crystalfox = 1.1, hedgehog = 0.8, moth = 1.2, sugarmouse = 1.3, snail = 0.5, ladybug = 0.8, jelly = 0.7, bee = 1.4 } :: { [string]: number },
 
 	-- Nombre à la fois, proportionnel à la part de la planète complétée (60 % : trois fois plus
 	-- qu'à 20 %). Planète complète : une créature pour `TilesPerCreature` cases, au plus
@@ -86,9 +87,12 @@ local CreatureConfig = {
 		gemmouse = 9,
 		geodeturtle = 28,
 		crystalfox = 60,
+		cloudsheep = 40,
+		swallow = 18,
+		skywhale = 150,
 	} :: { [string]: number },
 	-- Toutes les sortes, dans l'ordre des statues de l'île et des statistiques.
-	All = { "butterfly", "ladybug", "snail", "firefly", "bee", "beetle", "frog", "fish", "salamander", "cosmic", "jelly", "comet", "gummy", "sugarmouse", "cupcake", "shroomling", "hedgehog", "moth", "gemmouse", "geodeturtle", "crystalfox" },
+	All = { "butterfly", "ladybug", "snail", "firefly", "bee", "beetle", "frog", "fish", "salamander", "cosmic", "jelly", "comet", "gummy", "sugarmouse", "cupcake", "shroomling", "hedgehog", "moth", "gemmouse", "geodeturtle", "crystalfox", "cloudsheep", "swallow", "skywhale" },
 
 	-- Records de la semaine (la plus grosse de chaque sorte attrapée par un joueur lui-même) :
 	-- un magasin trié de Roblox par sorte et par semaine (lundi 0 h UTC), relu une sorte à la
