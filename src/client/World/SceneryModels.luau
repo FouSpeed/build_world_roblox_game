@@ -103,6 +103,43 @@ local draws: { [string]: Draw } = {
 		Shapes.ellipsoid(parent, Vector3.new(0.6, 1.5, 0.08) * size, lean * CFrame.new(0.12 * size, 1.2 * size, 0), colors.Foliage)
 		Shapes.ellipsoid(parent, Vector3.new(0.4, 0.5, 0.09) * size, lean * CFrame.new(0.1 * size, 1.75 * size, 0), colors.Detail :: Color3)
 	end,
+	-- Deux ou trois cubes à jouer, empilés ou tombés à côté.
+	blocks = function(parent, base, size, colors)
+		local list = { colors.Detail :: Color3, colors.TileDark, colors.DetailAlt :: Color3 }
+		local first = 1 + math.floor(size * 40) % 3
+		Shapes.block(parent, Vector3.one * (0.7 * size), base * CFrame.new(0, 0.35 * size, 0), list[first])
+		local top = base * CFrame.new(0.05 * size, 1.05 * size, 0) * CFrame.Angles(0, 0.4, 0)
+		Shapes.block(parent, Vector3.one * (0.7 * size), top * CFrame.new(0, -0.35 * size, 0), list[first % 3 + 1])
+		local fallen = base * CFrame.new(0.8 * size, 0.3 * size, 0.3 * size) * CFrame.Angles(0.3, 0.7, 0)
+		Shapes.block(parent, Vector3.one * (0.6 * size), fallen, list[(first + 1) % 3 + 1])
+	end,
+	-- Un ballon à deux bandes de couleur.
+	toyball = function(parent, base, size, colors)
+		local center = base * CFrame.new(0, 0.6 * size, 0)
+		Shapes.ball(parent, 1.2 * size, center.Position, colors.Detail :: Color3)
+		for _, band in { { y = 0.2, color = colors.DetailAlt :: Color3 }, { y = -0.2, color = colors.TileLight } } do
+			Shapes.pillar(parent, 1.17 * size, 0.18 * size, center * CFrame.new(0, (band.y - 0.09) * size, 0), band.color)
+		end
+	end,
+	-- Une toupie rayée, penchée sur sa pointe.
+	spinningtop = function(parent, base, size, colors)
+		local tilt = base * CFrame.Angles(0.2, 0, 0.15)
+		ball(parent, tilt, Vector3.new(0, 0.12, 0) * size, 0.25 * size, colors.Core)
+		for step, disk in { { y = 0.2, d = 0.5 }, { y = 0.4, d = 0.95 }, { y = 0.62, d = 1.2 }, { y = 0.84, d = 0.9 } } do
+			local paint = if step % 2 == 0 then colors.Detail :: Color3 else colors.TileLight
+			Shapes.pillar(parent, disk.d * size, 0.22 * size, tilt * CFrame.new(0, disk.y * size, 0), paint)
+		end
+		Shapes.pillar(parent, 0.14 * size, 0.45 * size, tilt * CFrame.new(0, 1.05 * size, 0), colors.Core)
+	end,
+	-- Un gros crayon de couleur planté de biais.
+	crayon = function(parent, base, size, colors)
+		local list = { colors.Detail :: Color3, colors.TileDark, colors.DetailAlt :: Color3, colors.Leaf }
+		local paint = list[1 + math.floor(size * 40) % 4]
+		local lean = base * CFrame.Angles(0.35, 0, 0)
+		Shapes.pillar(parent, 0.4 * size, 1.5 * size, lean, paint)
+		Shapes.pillar(parent, 0.42 * size, 0.25 * size, lean * CFrame.new(0, 0.3 * size, 0), WHITE)
+		ball(parent, lean, Vector3.new(0, 1.55, 0) * size, 0.32 * size, paint:Lerp(BLACK, 0.2))
+	end,
 	toadstool = function(parent, base, size, colors)
 		Shapes.pillar(parent, 0.3 * size, 0.7 * size, base, colors.Trunk)
 		local cap = base * CFrame.new(0, 0.75 * size, 0)

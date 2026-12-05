@@ -170,6 +170,22 @@ local motifs: { [string]: Motif } = {
 			end
 		end,
 	},
+	-- Jouets : des pions ronds et des dominos de couleur, éparpillés sur le tapis de jeu.
+	toy = {
+		share = 0.2,
+		draw = function(parent, colors, spot, random)
+			local list = { colors.Detail :: Color3, colors.DetailAlt :: Color3, colors.Leaf, colors.Core }
+			for _ = 1, random:NextInteger(2, 3) do
+				local mark = spot(random:NextNumber(-1.5, 1.5), random:NextNumber(-1.5, 1.5), random:NextNumber(0, math.pi))
+				local color = list[random:NextInteger(1, #list)]
+				if random:NextNumber() < 0.5 then
+					disc(parent, mark, 0.6, 0.14, color)
+				else
+					line(parent, mark, 0.8, 0.4, color)
+				end
+			end
+		end,
+	},
 	-- Style cosmique : des petites étoiles à huit branches.
 	cosmic = {
 		share = 0.17,
@@ -267,6 +283,18 @@ local air: { [string]: Air } = {
 		glow = 0.8,
 		lift = 0.2,
 		wind = 0.45,
+	},
+	-- Des confettis rouges et bleus qui tombent en tournoyant.
+	toy = {
+		texture = SPARKLE,
+		colors = { Color3.fromRGB(255, 90, 90), Color3.fromRGB(90, 170, 255) },
+		size = 0.32,
+		rate = 18,
+		lifetime = NumberRange.new(3, 5),
+		speed = NumberRange.new(0.2, 0.6),
+		glow = 0.3,
+		lift = -0.5,
+		wind = 0.35,
 	},
 	-- Des spores claires qui montent doucement.
 	mushroom = {

@@ -95,7 +95,23 @@ local GeneratedPlanetConfig = {
 				DetailAlt = Color3.fromRGB(255, 226, 118),
 			},
 		},
-	} ::{ [number]: { Look: string, Colors: { [string]: Color3 } } },
+		-- Jouets : un coffre à jouets, tapis de jeu en damier jaune et bleu vif, rouge et vert en
+		-- touches, plastique brillant (aucune autre planète n'a ces couleurs primaires).
+		[10] = {
+			Look = "toy",
+			Colors = {
+				TileLight = Color3.fromRGB(255, 208, 62),
+				TileDark = Color3.fromRGB(62, 136, 232),
+				Side = Color3.fromRGB(222, 58, 54),
+				Core = Color3.fromRGB(42, 62, 142),
+				Trunk = Color3.fromRGB(228, 60, 56),
+				Foliage = Color3.fromRGB(72, 198, 92),
+				Leaf = Color3.fromRGB(255, 128, 36),
+				Detail = Color3.fromRGB(232, 52, 60),
+				DetailAlt = Color3.fromRGB(62, 200, 112),
+			},
+		},
+	} :: { [number]: { Look: string, Colors: { [string]: Color3 } } },
 
 	-- Le nom : un début, une fin et le numéro (« Zorvia 6 »), le même dans toutes les langues.
 	NameStarts = {

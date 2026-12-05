@@ -68,9 +68,12 @@ local function headTop(model: Model, species: string): CFrame
 end
 
 -- L'allure de la planète : une cerise sur sa crème (Bonbons), un petit chapeau (Champignons),
--- une corne de cristal (Cristal), un petit nuage qui flotte au-dessus de la tête (Nuages).
+-- une corne de cristal (Cristal), un petit nuage qui flotte au-dessus de la tête (Nuages), une
+-- casquette à hélice (Jouets).
+local DRESSED = { candy = true, mushroom = true, crystal = true, cloud = true, toy = true }
+
 local function dress(model: Model, species: string, theme: string?)
-	if theme ~= "candy" and theme ~= "mushroom" and theme ~= "crystal" and theme ~= "cloud" then
+	if not (theme and DRESSED[theme]) then
 		return
 	end
 	local top = headTop(model, species)
@@ -81,6 +84,21 @@ local function dress(model: Model, species: string, theme: string?)
 	if theme == "candy" then
 		ball(0.55, Vector3.new(0, 0.05, 0), Color3.fromRGB(255, 245, 235))
 		ball(0.3, Vector3.new(0, 0.4, 0), Color3.fromRGB(215, 25, 55))
+		return
+	end
+	if theme == "toy" then
+		-- Calotte rouge et visière bleue vers l'avant, hélice jaune et bleue sur un petit axe.
+		local parts = {
+			Shapes.ellipsoid(model, Vector3.new(0.8, 0.5, 0.8), top * CFrame.new(0, 0.02, 0), Color3.fromRGB(222, 58, 54)),
+			Shapes.block(model, Vector3.new(0.5, 0.06, 0.3), top * CFrame.new(0, 0.02, -0.45), Color3.fromRGB(62, 136, 232)),
+			Shapes.pillar(model, 0.06, 0.2, top * CFrame.new(0, 0.24, 0), Color3.fromRGB(240, 240, 240)),
+			Shapes.block(model, Vector3.new(0.4, 0.04, 0.13), top * CFrame.new(0.2, 0.45, 0), Color3.fromRGB(255, 208, 62)),
+			Shapes.block(model, Vector3.new(0.4, 0.04, 0.13), top * CFrame.new(-0.2, 0.45, 0), Color3.fromRGB(62, 136, 232)),
+		}
+		for _, part in parts do
+			part.Name = "Costume"
+		end
+		ball(0.1, Vector3.new(0, 0.47, 0), Color3.fromRGB(255, 208, 62))
 		return
 	end
 	if theme == "cloud" then

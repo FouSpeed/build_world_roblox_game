@@ -37,6 +37,9 @@ local MOTION: { [string]: { height: number, hops: boolean? } } = {
 	cloudsheep = { height = 0 },
 	swallow = { height = 1.9 },
 	skywhale = { height = 2.2 },
+	teddy = { height = 0 },
+	windupbot = { height = 0 },
+	paperplane = { height = 2 },
 }
 
 -- Un modèle et ce qui s'anime : ailes (battent), parties colorées (arc-en-ciel), hauteur de vol.
@@ -353,6 +356,43 @@ function CreatureModels.build(kind: string, variant: string, id: number, size: n
 		ball(0.28, Vector3.new(0, 0.58, -0.3), Color3.new(1, 1, 1))
 		ball(0.2, Vector3.new(0.14, 0.7, -0.24), Color3.new(1, 1, 1))
 		ball(0.2, Vector3.new(-0.13, 0.68, -0.36), Color3.new(1, 1, 1))
+	elseif kind == "teddy" then -- ourson en peluche : debout, ventre et museau clairs
+		local fur, tan = Color3.fromRGB(176, 120, 72), Color3.fromRGB(236, 200, 150)
+		ball(0.8, Vector3.new(0, 0.65, 0), fur, true)
+		ball(0.45, Vector3.new(0, 0.6, -0.22), tan)
+		ball(0.65, Vector3.new(0, 1.25, -0.05), fur, true)
+		ball(0.28, Vector3.new(0, 1.18, -0.33), tan)
+		ball(0.1, Vector3.new(0, 1.24, -0.47), DARK)
+		for _, side in { 1, -1 } do
+			ball(0.25, Vector3.new(side * 0.25, 1.52, -0.02), fur, true)
+			ball(0.13, Vector3.new(side * 0.25, 1.52, -0.12), tan)
+			ball(0.09, Vector3.new(side * 0.13, 1.33, -0.32), DARK)
+			ball(0.3, Vector3.new(side * 0.42, 0.75, -0.1), fur, true)
+			ball(0.34, Vector3.new(side * 0.2, 0.17, -0.1), fur, true)
+		end
+	elseif kind == "windupbot" then -- robot à clé : corps rouge en fer-blanc, tête argent, clé dans le dos
+		local red, silver, gold = Color3.fromRGB(220, 58, 54), Color3.fromRGB(200, 206, 218), Color3.fromRGB(230, 184, 60)
+		block(Vector3.new(0.7, 0.7, 0.5), CFrame.new(0, 0.75, 0), red, true)
+		block(Vector3.new(0.5, 0.42, 0.42), CFrame.new(0, 1.32, 0), silver)
+		ball(0.18, Vector3.new(0, 0.85, -0.26), gold)
+		block(Vector3.new(0.05, 0.25, 0.05), CFrame.new(0, 1.65, 0), silver)
+		ball(0.13, Vector3.new(0, 1.8, 0), red, true)
+		for _, side in { 1, -1 } do
+			ball(0.12, Vector3.new(side * 0.12, 1.36, -0.21), Color3.fromRGB(255, 230, 90)).Material = Enum.Material.Neon
+			block(Vector3.new(0.2, 0.4, 0.25), CFrame.new(side * 0.18, 0.2, 0), silver)
+			block(Vector3.new(0.14, 0.45, 0.14), CFrame.new(side * 0.44, 0.75, 0), silver)
+			block(Vector3.new(0.26, 0.2, 0.05), CFrame.new(side * 0.15, 0.8, 0.5), gold)
+		end
+		block(Vector3.new(0.08, 0.08, 0.25), CFrame.new(0, 0.8, 0.37), gold)
+	elseif kind == "paperplane" then -- avion en papier : deux ailes en V, une bande bleue, des yeux au nez
+		local paper, blue = Color3.fromRGB(250, 250, 246), Color3.fromRGB(70, 130, 230)
+		block(Vector3.new(0.06, 0.25, 1.2), CFrame.new(0, -0.08, 0), paper)
+		for _, side in { 1, -1 } do
+			local spot = CFrame.new(side * 0.3, 0.05, 0.1) * CFrame.Angles(0, side * 0.3, side * 0.15)
+			block(Vector3.new(0.55, 0.04, 1.1), spot, paper, true)
+			block(Vector3.new(0.1, 0.05, 0.9), spot * CFrame.new(side * 0.12, 0.01, 0), blue)
+			ball(0.08, Vector3.new(side * 0.06, 0.06, -0.5), DARK)
+		end
 	else -- cosmic : une petite étoile lumineuse
 		local color = Color3.fromRGB(190, 120, 255)
 		local a = block(Vector3.new(1.2, 0.3, 0.3), CFrame.identity, color, true)
