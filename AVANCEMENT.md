@@ -5,10 +5,8 @@ Dernière mise à jour : 5 décembre 2026 (événements de l'Océan et de la Lav
 ## Où on en est
 
 - Dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9, points 1 à 5 de la
-  deuxième liste, arbres rares, événements des planètes 1 à 3. **En ligne : la version 63** (04/12) ;
+  deuxième liste, arbres rares, événements des planètes 1 à 5 (280 tests, 05/12). **En ligne : la version 63** (04/12) ;
   ce qui a suivi n'est pas republié. Jeu privé. GitHub : les événements ne sont pas envoyés.
-- Branche `feature/evenements-planetes-4-5` (validée, **pas encore fusionnée**) : événements 4 et 5,
-  280 tests réussis le 05/12.
 
 ## Prochaine étape
 
