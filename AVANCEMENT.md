@@ -32,8 +32,8 @@ Dernière mise à jour : 4 décembre 2026 (planète 8 validée)
 ## Problèmes ouverts
 
 - Les tests ne chargent pas le client : toujours lancer une partie et lire les erreurs avant de publier.
-- Dans Studio, vérifier que le code est à jour (Rojo peut en rater) et tester pendant une partie, côté
-  Server : en mode Édition (comme `/tester-studio`), d'anciens modules restent en mémoire.
+- Rojo peut rater des modifications, le mode Édition garde d'anciens modules : suivre
+  `/tester-studio` (sa comparaison disque / Studio pas encore essayée dans Studio).
 - Jamais essayés pour de vrai : classements et records entre serveurs, bonus d'amis et visites à
   plus de 2, aide entre amis à 2 joueurs, boutique, remise des badges, vrai téléphone, vraie
   sauvegarde, manette, anglais à l'écran, pastilles des pass et du boost, objets 3D sur serveur,
