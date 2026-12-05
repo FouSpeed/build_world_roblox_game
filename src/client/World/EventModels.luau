@@ -49,6 +49,23 @@ local EventModels = {}
 
 EventModels.Gold = GOLD
 
+-- L'animation d'un boss : replace ses morceaux mobiles. `clock` : le temps ; `wind` : l'avancée de
+-- son attaque, de 0 à 1 (nil : il n'attaque pas).
+export type Pose = (clock: number, wind: number?) -> ()
+
+-- Il lève ses membres pendant presque toute l'attaque, puis les abat.
+local function raised(wind: number?): number
+	if not wind then
+		return 0
+	end
+	return if wind < 0.8 then math.sin(wind / 0.8 * math.pi / 2) else math.max(0, 1 - (wind - 0.8) / 0.2)
+end
+
+-- Tourne autour d'un point du modèle.
+local function around(point: Vector3, angles: CFrame): CFrame
+	return CFrame.new(point) * angles * CFrame.new(-point)
+end
+
 -- La Taupe géante.
 local function mole(parent: Instance, gold: boolean): Model
 	local model, oval, block, done = kit(parent, "Mole", gold)
@@ -205,12 +222,294 @@ local function scorpion(parent: Instance, gold: boolean): Model
 	return done()
 end
 
--- Un boss par nom (voir EventConfig.Planets).
+-- La Pieuvre géante : coiffée d'un chapeau de pirate, ses six tentacules ondulent ; ceux de devant
+-- se dressent puis frappent quand elle attaque.
+local function kraken(parent: Instance, gold: boolean): (Model, Pose?)
+	local model, oval, block, done = kit(parent, "Kraken", gold)
+	local skin, dark, pink = rgb(168, 76, 188), rgb(122, 50, 150), rgb(255, 164, 204)
+	-- La glace brisée autour d'elle.
+	if not gold then
+		for step = 1, 10 do
+			local angle = step / 10 * 2 * math.pi
+			local size = 1.4 + (step % 3) * 0.6
+			block(
+				Vector3.new(size, size * 0.4, size),
+				Vector3.new(math.cos(angle) * 4.4, 0.2, math.sin(angle) * 4.4),
+				if step % 2 == 0 then rgb(226, 246, 255) else rgb(150, 210, 240),
+				CFrame.Angles(0.25, angle, 0.2)
+			)
+		end
+	end
+	oval(Vector3.new(4.6, 3, 4.2), Vector3.new(0, 2.3, 0), skin)
+	oval(Vector3.new(5, 5.6, 4.6), Vector3.new(0, 4.9, 0.5), skin)
+	for _, spotAt in { Vector3.new(1.6, 6.6, -0.9), Vector3.new(-1.2, 7, -0.4), Vector3.new(2.1, 5.2, 0.2) } do
+		oval(Vector3.new(0.8, 0.8, 0.5), spotAt, dark)
+	end
+	for _, side in { -1, 1 } do
+		oval(Vector3.new(1.35, 1.55, 0.8), Vector3.new(side * 0.95, 4.1, -1.8), rgb(255, 255, 255))
+		oval(Vector3.new(0.62, 0.8, 0.3), Vector3.new(side * 0.85, 4, -2.18), rgb(30, 20, 40))
+		block(Vector3.new(1.4, 0.3, 0.4), Vector3.new(side * 0.95, 5, -1.95), dark, CFrame.Angles(0, 0, side * 0.35))
+		oval(Vector3.new(0.8, 0.5, 0.3), Vector3.new(side * 1.65, 3.15, -1.75), pink)
+	end
+	oval(Vector3.new(1, 0.7, 0.5), Vector3.new(0, 2.9, -2.05), rgb(60, 24, 70))
+	-- Le chapeau de pirate.
+	oval(Vector3.new(4.4, 0.55, 3), Vector3.new(0, 7.45, 0.4), rgb(38, 34, 52))
+	oval(Vector3.new(2.7, 2, 2.3), Vector3.new(0, 8, 0.5), rgb(38, 34, 52))
+	oval(Vector3.new(0.75, 0.75, 0.3), Vector3.new(0, 8.15, -0.68), rgb(250, 248, 240))
+	block(Vector3.new(2.8, 0.25, 0.2), Vector3.new(0, 7.75, -0.72), GOLD)
+
+	local arms: { { angle: number, front: boolean, parts: { Part }, tips: { Part } } } = {}
+	for index, degrees in { 32, -32, 90, -90, 148, -148 } do
+		local arm = { angle = math.rad(degrees), front = math.abs(degrees) < 45, parts = {}, tips = {} }
+		for step = 1, 7 do
+			local size = 1.75 - step * 0.17
+			table.insert(arm.parts, oval(Vector3.new(size, size, size), Vector3.zero, if index % 2 == 0 then skin else skin:Lerp(dark, 0.25)))
+			table.insert(arm.tips, oval(Vector3.one * (size * 0.4), Vector3.zero, pink))
+		end
+		table.insert(arms, arm)
+	end
+	local heights = { 1.6, 1.05, 0.65, 0.5, 0.6, 0.95, 1.55 }
+	local function pose(clock: number, wind: number?)
+		local origin = model:GetPivot()
+		local lift = raised(wind)
+		for index, arm in arms do
+			local out = Vector3.new(math.sin(arm.angle), 0, -math.cos(arm.angle))
+			local side = Vector3.new(-out.Z, 0, out.X)
+			local up = if arm.front then lift else 0
+			for step, part in arm.parts do
+				local reach = 1.4 + step * 0.72 * (1 - up * 0.45)
+				local wave = math.sin(clock * 3 + step * 0.85 + index * 1.9)
+				local at = out * reach
+					+ side * (math.sin(clock * 2 + step * 0.7 + index) * 0.11 * step)
+					+ Vector3.yAxis * (heights[step] + wave * 0.1 * step + up * step * 0.95)
+				part.CFrame = origin * CFrame.new(at)
+				arm.tips[step].CFrame = origin * CFrame.new(at + Vector3.yAxis * (part.Size.Y * 0.45))
+			end
+		end
+	end
+	done() -- le pivot d'abord : la pose s'en sert
+	pose(0, nil)
+	return model, if gold then nil else pose
+end
+
+-- Le Dragon de lave : il bat des ailes, remue la queue, et se cabre gueule ouverte avant de cracher.
+local function dragon(parent: Instance, gold: boolean): (Model, Pose?)
+	local model, oval, block, done = kit(parent, "Dragon", gold)
+	local scale, dark, belly, horn = rgb(206, 54, 36), rgb(112, 28, 34), rgb(255, 176, 52), rgb(255, 232, 170)
+	local function glow(part: BasePart)
+		if not gold then
+			part.Material = Enum.Material.Neon
+		end
+	end
+	if not gold then
+		for step = 1, 10 do
+			local angle = step / 10 * 2 * math.pi
+			local size = 1.2 + (step % 3) * 0.5
+			local rock = block(
+				Vector3.new(size, size * 0.55, size),
+				Vector3.new(math.cos(angle) * 3.9, 0.25, math.sin(angle) * 3.9),
+				if step % 2 == 0 then rgb(46, 38, 46) else rgb(255, 120, 24),
+				CFrame.Angles(angle, angle * 2, 0.3)
+			)
+			if step % 2 == 1 then
+				glow(rock)
+			end
+		end
+	end
+	oval(Vector3.new(4, 3.9, 4.8), Vector3.new(0, 2.9, 0.6), scale)
+	oval(Vector3.new(2.7, 3, 1.3), Vector3.new(0, 2.6, -1.4), belly)
+	for _, side in { -1, 1 } do
+		for _, z in { -0.5, 1.9 } do
+			block(Vector3.new(1.1, 1.8, 1.2), Vector3.new(side * 1.55, 1.3, z), dark, CFrame.Angles(0, 0, side * 0.15))
+			oval(Vector3.new(1.5, 0.8, 1.9), Vector3.new(side * 1.7, 0.4, z - 0.35), scale)
+			block(Vector3.new(0.25, 0.25, 0.55), Vector3.new(side * 1.7, 0.3, z - 1.35), horn)
+		end
+	end
+	for step = 0, 2 do
+		block(Vector3.new(0.3, 0.9, 0.9), Vector3.new(0, 4.85 - step * 0.2, 0.2 + step * 0.95), dark, CFrame.Angles(math.pi / 4, 0, 0))
+	end
+
+	-- La queue.
+	local tail: { Part } = {}
+	for step = 1, 6 do
+		local size = 2 - step * 0.22
+		table.insert(tail, oval(Vector3.new(size, size, size * 1.35), Vector3.zero, if step % 2 == 0 then dark else scale))
+	end
+	local flame = block(Vector3.new(1.1, 1.1, 1.1), Vector3.zero, rgb(255, 140, 30))
+	glow(flame)
+
+	-- Le cou et la tête, puis la mâchoire, qui s'ouvre.
+	local head: { BasePart } = {
+		oval(Vector3.new(2.2, 2.4, 2.2), Vector3.new(0, 4.4, -1.4), scale),
+		oval(Vector3.new(1.9, 2, 1.9), Vector3.new(0, 5.5, -1.9), scale),
+		oval(Vector3.new(2.8, 2.2, 2.6), Vector3.new(0, 6.5, -2.4), scale),
+		oval(Vector3.new(1.9, 1.1, 2.1), Vector3.new(0, 6.2, -3.8), scale),
+	}
+	local jaw: { BasePart } = { oval(Vector3.new(1.7, 0.6, 2), Vector3.new(0, 5.4, -3.5), belly) }
+	for _, side in { -1, 1 } do
+		table.insert(head, oval(Vector3.new(0.75, 0.8, 0.45), Vector3.new(side * 0.8, 7, -3.4), rgb(255, 236, 90)))
+		table.insert(head, oval(Vector3.new(0.2, 0.6, 0.2), Vector3.new(side * 0.76, 6.98, -3.62), rgb(30, 14, 14)))
+		table.insert(head, block(Vector3.new(1.1, 0.28, 0.45), Vector3.new(side * 0.82, 7.5, -3.35), dark, CFrame.Angles(0, 0, side * 0.4)))
+		table.insert(head, block(Vector3.new(0.45, 1.9, 0.45), Vector3.new(side * 0.95, 7.9, -1.7), horn, CFrame.Angles(0.55, 0, side * -0.3)))
+		table.insert(head, oval(Vector3.new(0.35, 0.3, 0.35), Vector3.new(side * 0.45, 6.55, -4.7), dark))
+		table.insert(head, block(Vector3.new(0.2, 0.45, 0.2), Vector3.new(side * 0.55, 5.8, -4.5), rgb(255, 252, 240)))
+	end
+
+	-- Les ailes.
+	local wings: { { side: number, parts: { { part: BasePart, at: CFrame } } } } = {}
+	for _, side in { -1, 1 } do
+		local wing = { side = side, parts = {} }
+		local function add(part: BasePart)
+			table.insert(wing.parts, { part = part, at = part.CFrame })
+		end
+		add(block(Vector3.new(4.2, 0.4, 0.4), Vector3.new(side * 3.4, 5.4, 0.5), dark, CFrame.Angles(0, 0, side * 0.3)))
+		for step = 0, 2 do
+			local length = 3 - step * 0.65
+			add(block(
+				Vector3.new(1.45, 0.14, length),
+				Vector3.new(side * (2.15 + step * 1.35), 4.95 + step * 0.4, 0.6 + length / 2),
+				rgb(255, 122, 36):Lerp(rgb(255, 186, 60), step / 2),
+				CFrame.Angles(0, 0, side * 0.3)
+			))
+		end
+		table.insert(wings, wing)
+	end
+
+	-- La tête et la mâchoire tournent à partir de leur place de départ.
+	local headAt: { CFrame } = {}
+	for index, part in head do
+		headAt[index] = part.CFrame
+	end
+	local jawAt = jaw[1].CFrame
+
+	local function pose(clock: number, wind: number?)
+		local origin = model:GetPivot()
+		local lift = raised(wind)
+		for _, wing in wings do
+			local flap = math.sin(clock * (if wind then 11 else 4)) * (0.3 + lift * 0.15) + lift * 0.35
+			local turn = around(Vector3.new(wing.side * 1.4, 4.4, 0.8), CFrame.Angles(0, 0, wing.side * flap))
+			for _, entry in wing.parts do
+				entry.part.CFrame = origin * turn * entry.at
+			end
+		end
+		for step, part in tail do
+			local sway = math.sin(clock * 2.4 - step * 0.7) * 0.22 * step
+			part.CFrame = origin * CFrame.new(sway, 2.7 - step * 0.35 + math.max(0, step - 4) * 0.6, 2.4 + step * 0.9)
+		end
+		local last = tail[#tail].CFrame
+		flame.CFrame = last * CFrame.new(0, 0.2, 1) * CFrame.Angles(clock * 3, clock * 4, 0)
+		local nod = around(Vector3.new(0, 4, -1), CFrame.Angles(lift * 0.55 + math.sin(clock * 1.8) * 0.06, math.sin(clock * 1.3) * 0.1 * (1 - lift), 0))
+		for index, part in head do
+			part.CFrame = origin * nod * headAt[index]
+		end
+		local open = if wind then lift * 0.7 else math.max(0, math.sin(clock * 2.2)) * 0.15
+		jaw[1].CFrame = origin * nod * around(Vector3.new(0, 5.8, -2.6), CFrame.Angles(-open, 0, 0)) * jawAt
+	end
+	done() -- le pivot d'abord : la pose s'en sert
+	pose(0, nil)
+	return model, if gold then nil else pose
+end
+
+-- Un boss par nom (voir EventConfig.Planets). Ceux qui ont des membres mobiles rendent aussi leur
+-- animation.
 EventModels.Bosses = {
 	mole = mole,
 	golem = golem,
 	scorpion = scorpion,
-} :: { [string]: (Instance, boolean) -> Model }
+	kraken = kraken,
+	dragon = dragon,
+} :: { [string]: (Instance, boolean) -> (Model, Pose?) }
+
+-- Ce que crachent certains boss sur le rond rouge : d'où (dans le modèle) et de quelle couleur.
+EventModels.Shots = {
+	kraken = { from = Vector3.new(0, 2.9, -2.6), color = rgb(70, 30, 100) },
+	dragon = { from = Vector3.new(0, 6.4, -5), color = rgb(255, 140, 30) },
+} :: { [string]: { from: Vector3, color: Color3 } }
+
+-- La boule crachée par un boss, ou le rocher brûlant du volcan.
+function EventModels.shot(parent: Instance, name: string): Model
+	local model, oval, block, done = kit(parent, "Shot", false)
+	local shot = EventModels.Shots[name]
+	if shot then
+		local core = oval(Vector3.new(2, 2, 2), Vector3.zero, shot.color)
+		if name == "dragon" then
+			core.Material = Enum.Material.Neon
+		end
+		sparkle(core, shot.color)
+	else
+		local core = block(Vector3.new(2.1, 1.9, 2), Vector3.zero, rgb(60, 40, 44), CFrame.Angles(0.5, 0.4, 0.3))
+		for step = -1, 1 do
+			block(Vector3.new(0.35, 2.15, 2.15), Vector3.new(step * 0.65, 0, 0), rgb(255, 110, 24), CFrame.Angles(0.5 + step, 0.4, 0.3)).Material =
+				Enum.Material.Neon
+		end
+		sparkle(core, rgb(255, 160, 40))
+	end
+	return done()
+end
+
+-- Le volcan de l'éruption.
+function EventModels.volcano(parent: Instance): Model
+	local model, oval, block, done = kit(parent, "Volcano", false)
+	for step = 0, 5 do
+		Shapes.pillar(model, 8.4 - step * 1.15, 1.1, CFrame.new(0, step, 0), rgb(88, 56, 52):Lerp(rgb(52, 36, 42), step / 5))
+	end
+	local lava = Shapes.pillar(model, 2.2, 0.3, CFrame.new(0, 6, 0), rgb(255, 150, 30))
+	lava.Material = Enum.Material.Neon
+	for step = 1, 5 do
+		local angle = step / 5 * 2 * math.pi
+		local streak = block(
+			Vector3.new(0.55, 3.4 - (step % 3) * 0.8, 0.3),
+			Vector3.new(math.cos(angle) * 1.8, 4.6 + (step % 3) * 0.3, math.sin(angle) * 1.8),
+			rgb(255, 108, 20),
+			CFrame.Angles(0, -angle + math.pi / 2, 0) * CFrame.Angles(-0.5, 0, 0)
+		)
+		streak.Material = Enum.Material.Neon
+		oval(Vector3.new(1.8, 1.1, 1.8), Vector3.new(math.cos(angle + 0.6) * 4.3, 0.3, math.sin(angle + 0.6) * 4.3), rgb(66, 44, 48))
+	end
+	sparkle(lava, rgb(255, 190, 60))
+	return done()
+end
+
+-- Une pépite brûlante, centrée sur son pivot.
+function EventModels.ember(parent: Instance, id: number): Model
+	local _, oval, block, done = kit(parent, "Ember", false)
+	local core = oval(Vector3.new(1.5, 1.2, 1.4), Vector3.zero, GOLD)
+	core.Material = Enum.Material.Neon
+	block(Vector3.new(0.8, 0.8, 0.8), Vector3.new(0.4, 0.3, 0.2), rgb(255, 140, 30), CFrame.Angles(id, 0.6, 0.8)).Material =
+		Enum.Material.Neon
+	block(Vector3.new(0.7, 0.7, 0.7), Vector3.new(-0.45, -0.15, -0.2), rgb(255, 240, 150), CFrame.Angles(0.5, id, 0.7)).Material =
+		Enum.Material.Neon
+	sparkle(core, rgb(255, 215, 90))
+	return done()
+end
+
+-- Un coquillage ouvert avec sa perle, posé sur le sol.
+function EventModels.shell(parent: Instance, id: number): Model
+	local colors = { rgb(255, 150, 170), rgb(255, 196, 120), rgb(206, 160, 255), rgb(255, 128, 108) }
+	local color = colors[id % #colors + 1]
+	local _, oval, block, done = kit(parent, "Seashell", false)
+	for step = -2, 2 do
+		oval(
+			Vector3.new(0.75, 0.3, 1.9),
+			Vector3.new(step * 0.45, 1 - math.abs(step) * 0.14, 0.55),
+			if step % 2 == 0 then color else color:Lerp(Color3.new(1, 1, 1), 0.35),
+			CFrame.Angles(-1.05, 0, 0) * CFrame.Angles(0, step * 0.28, 0)
+		)
+		oval(Vector3.new(0.75, 0.3, 1.5), Vector3.new(step * 0.42, 0.25, -0.15), color, CFrame.Angles(0, step * 0.28, 0))
+	end
+	block(Vector3.new(0.9, 0.3, 0.4), Vector3.new(0, 0.3, 0.65), color)
+	local pearl = oval(Vector3.new(0.85, 0.85, 0.85), Vector3.new(0, 0.7, -0.2), rgb(250, 250, 255))
+	pearl.Material = Enum.Material.Neon
+	sparkle(pearl, color)
+	return done()
+end
+
+-- La mer qui monte : une grosse boule d'eau autour de la planète, invisible à marée basse.
+function EventModels.sea(parent: Instance, center: Vector3): Part
+	local sea = Shapes.ball(parent, 1, center, rgb(40, 150, 220))
+	sea.Transparency = 1
+	return sea
+end
 
 -- Une feuille dorée, centrée sur son pivot.
 function EventModels.leaf(parent: Instance): Model

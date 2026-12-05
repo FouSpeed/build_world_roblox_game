@@ -32,8 +32,19 @@ local GOLD = EventModels.Gold
 -- Trésor : de froid à brûlant.
 local HEAT = { rgb(120, 190, 255), rgb(255, 225, 120), rgb(255, 150, 60), rgb(255, 80, 60) }
 -- Ce que soulève le coup de chaque boss, et le rond qui l'annonce.
-local DEBRIS = { mole = rgb(150, 104, 62), golem = rgb(120, 124, 140), scorpion = rgb(150, 230, 90) }
+local DEBRIS = {
+	mole = rgb(150, 104, 62),
+	golem = rgb(120, 124, 140),
+	scorpion = rgb(150, 230, 90),
+	kraken = rgb(110, 60, 160),
+	dragon = rgb(255, 140, 30),
+	eruption = rgb(255, 110, 30),
+}
 local DANGER = rgb(255, 60, 50)
+-- Les happenings sans outil : on ramasse.
+local NO_TOOL = { wind = true, tide = true, eruption = true }
+local SEA_HIGH, SEA_LOW = 1.7, -1.5 -- hauteur de la mer par rapport au sol
+local VOLCANO_TOP = 6.4
 -- L'outil que le joueur tient, quand ce n'est pas l'épée.
 local TOOLS: { [string]: (Instance) -> Model } = {
 	geodes = EventModels.pickaxe,
@@ -84,6 +95,14 @@ function EventView.new(mine: boolean): EventView
 	local arrow: Model? = nil
 	local arrowHeat = 0
 	local attackers: { { key: string, model: Model } } = {}
+	local bossPose: EventModels.Pose? = nil
+	-- Ce qui vole vers le rond rouge : la boule d'un boss ou le rocher du volcan.
+	local shot: Model? = nil
+	local sea: Part? = nil
+	local seaLevel = SEA_LOW
+	local volcano: Model? = nil
+	local volcanoSince = 0
+	local eruptedAt = -10
 	-- Chaque objet du happening : sa forme, ce qui marque sa place au sol (feuille, trésor) et le
 	-- dernier coup reçu.
 	local pieces: { [number]: { model: Model, mark: Instance?, up: Vector3, hitAt: number } } = {}
@@ -136,6 +155,46 @@ function EventView.new(mine: boolean): EventView
 			ring.fill:Destroy()
 			ring = nil
 		end
+		if shot then
+			shot:Destroy()
+			shot = nil
+		end
+	end
+
+	-- La taille du rond et le temps qu'il laisse : ceux du boss, ou des rochers du volcan.
+	local function attack(state: any): (number, number, number)
+		if state.kind == "boss" then
+			local settings = EventConfig.Boss
+			return settings.AttackRadius, settings.AttackWarn, settings.Stun
+		end
+		local settings = EventConfig.Eruption
+		return settings.RockRadius, settings.RockWarn, settings.Stun
+	end
+
+	-- La boule (ou le rocher) part en cloche et arrive quand le rond est plein.
+	local function drawShot(view: PlanetView.PlanetView, state: any, progress: number)
+		local from: Vector3? = nil
+		if state.name == "eruption" then
+			local mountain = volcano
+			if mountain then
+				from = (mountain:GetPivot() * CFrame.new(0, VOLCANO_TOP, 0)).Position
+			end
+		else
+			local mouth = EventModels.Shots[state.name]
+			local model = boss
+			if mouth and model then
+				from = (model:GetPivot() * CFrame.new(mouth.from)).Position
+			end
+		end
+		if not from then
+			return
+		end
+		local flying = shot or EventModels.shot(folder, state.name)
+		shot = flying
+		local target = view:frame(state.slam.up)
+		local height = math.sin(progress * math.pi) * (if state.name == "eruption" then 12 else 5)
+		local at = from:Lerp((target * CFrame.new(0, 0.8, 0)).Position, progress) + target.UpVector * height
+		flying:PivotTo(CFrame.new(at) * CFrame.Angles(clock * 7, clock * 5, 0))
 	end
 
 	-- Le rond rouge se remplit ; plein, le coup tombe.
@@ -146,7 +205,8 @@ function EventView.new(mine: boolean): EventView
 			return
 		end
 		slam.left = math.max(0, slam.left - dt)
-		local width = EventConfig.Boss.AttackRadius * 2
+		local radius, warn = attack(state)
+		local width = radius * 2
 		local base = view:frame(slam.up)
 		if not ring then
 			local edge = Shapes.pillar(folder, width, 0.1, base * CFrame.new(0, 0.25, 0), DANGER)
@@ -157,10 +217,12 @@ function EventView.new(mine: boolean): EventView
 			fill.Transparency = 0.35
 			ring = { edge = edge, fill = fill }
 		end
+		local progress = math.clamp(1 - slam.left / warn, 0, 1)
 		if ring then
-			local size = math.max(0.1, width * (1 - slam.left / EventConfig.Boss.AttackWarn))
+			local size = math.max(0.1, width * progress)
 			ring.fill.Size = Vector3.new(0.15, size, size)
 		end
+		drawShot(view, state, progress)
 	end
 
 	-- Des étoiles tournent autour de la tête tant que le joueur est assommé.
@@ -218,6 +280,7 @@ function EventView.new(mine: boolean): EventView
 			boss = nil
 		end
 		bossUp = nil
+		bossPose = nil
 		for _, attacker in attackers do
 			attacker.model:Destroy()
 		end
@@ -244,10 +307,21 @@ function EventView.new(mine: boolean): EventView
 		end
 		table.clear(whirl)
 		whirlUp = nil
+		if sea then
+			sea:Destroy()
+			sea = nil
+		end
+		seaLevel = SEA_LOW
+		if volcano then
+			volcano:Destroy()
+			volcano = nil
+			clearRing()
+		end
 	end
 
-	-- La Taupe replonge sous terre avant de disparaître.
-	local function sinkBoss()
+	-- Le boss replonge sous terre avant de disparaître ; le dragon, lui, s'envole s'il n'est pas
+	-- battu.
+	local function sinkBoss(flies: boolean)
 		local model = boss
 		if not model then
 			return
@@ -260,7 +334,7 @@ function EventView.new(mine: boolean): EventView
 			model:PivotTo(value)
 		end)
 		local tween = TweenService:Create(handle, TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
-			Value = at * CFrame.new(0, -8, 0) * CFrame.Angles(0, math.pi, 0),
+			Value = at * CFrame.new(0, if flies then 40 else -8, 0) * CFrame.Angles(0, math.pi, 0),
 		})
 		tween.Completed:Once(function()
 			handle:Destroy()
@@ -332,8 +406,12 @@ function EventView.new(mine: boolean): EventView
 			bossUp = up
 			bossSince = clock
 		end
-		local model = boss or EventModels.Bosses[state.name](folder, false)
-		boss = model
+		local model = boss
+		if not model then
+			model, bossPose = EventModels.Bosses[state.name](folder, false)
+			boss = model
+		end
+		local body = model :: Model
 		local toward = if root then (root.Position - view.center).Unit - up else Vector3.zAxis
 		if toward.Magnitude < 1e-3 then
 			toward = Vector3.zAxis
@@ -341,17 +419,23 @@ function EventView.new(mine: boolean): EventView
 		local base = view:frame(up, toward)
 		local rise = math.min(1, (clock - bossSince) / RISE)
 		local flinch = math.max(0, 1 - (clock - hitAt) / 0.2)
-		-- Il bondit pendant que le rond se remplit : on voit le coup venir.
-		local leap = if state.slam then math.sin(math.min(1, (clock - aimedAt) / EventConfig.Boss.AttackWarn) * math.pi) else 0
-		model:PivotTo(
+		local wind = if state.slam then math.min(1, (clock - aimedAt) / EventConfig.Boss.AttackWarn) else nil
+		-- Sans membres à animer, il bondit pendant que le rond se remplit : on voit le coup venir.
+		local leap = if wind and not bossPose then math.sin(wind * math.pi) else 0
+		-- Le dragon arrive du ciel ; les autres sortent de terre.
+		local entry = if state.name == "dragon" then (1 - rise) * 18 else (1 - rise) * -7
+		body:PivotTo(
 			base
 				* CFrame.new(
 					math.sin(clock * 60) * flinch * 0.35,
-					(1 - rise) * -7 + math.abs(math.sin(clock * 2.5)) * 0.25 + leap * 3.5,
+					entry + math.abs(math.sin(clock * 2.5)) * 0.25 + leap * 3.5,
 					flinch * 0.5
 				)
 				* CFrame.Angles(flinch * 0.25 - leap * 0.35, 0, math.sin(clock * 2.5) * 0.05)
 		)
+		if bossPose then
+			bossPose(clock, wind)
+		end
 
 		if #attackers ~= #active then
 			for _, attacker in attackers do
@@ -462,8 +546,72 @@ function EventView.new(mine: boolean): EventView
 		end
 	end
 
+	-- Marée : la mer monte et descend, les coquillages restent sur le sable.
+	local function drawTide(view: PlanetView.PlanetView, state: any, dt: number)
+		local water = sea or EventModels.sea(folder, view.center)
+		sea = water
+		local ground = (view:frame(Vector3.yAxis).Position - view.center).Magnitude
+		local target = if state.high then SEA_HIGH else SEA_LOW
+		seaLevel += (target - seaLevel) * math.min(1, dt * 1.6)
+		local wave = math.sin(clock * 2.2) * 0.15
+		water.Size = Vector3.one * (2 * (ground + seaLevel + wave))
+		water.Transparency = if seaLevel < -0.9 then 1 else 0.45
+		for id, entry in state.pieces do
+			entry.age += dt
+			local drawn = pieces[id]
+			if not drawn then
+				drawn = { model = EventModels.shell(folder, id), mark = nil, up = entry.up, hitAt = -10 }
+				pieces[id] = drawn
+			end
+			local rise = math.min(1, entry.age / RISE)
+			drawn.model:PivotTo(view:frame(drawn.up) * CFrame.new(0, (1 - rise) * -1.5, 0) * CFrame.Angles(0, id * 2.3, 0))
+		end
+	end
+
+	-- Éruption : le volcan sort de terre et tremble à chaque pépite, qui vole en cloche.
+	local function drawEruption(view: PlanetView.PlanetView, state: any, dt: number)
+		local settings = EventConfig.Eruption
+		if not state.up then
+			return
+		end
+		if not volcano then
+			volcano = EventModels.volcano(folder)
+			volcanoSince = clock
+		end
+		local mountain = volcano :: Model
+		local rise = math.min(1, (clock - volcanoSince) / (RISE * 2))
+		local shake = math.max(0, 1 - (clock - eruptedAt) / 0.35)
+		mountain:PivotTo(view:frame(state.up) * CFrame.new(math.sin(clock * 55) * shake * 0.25, (1 - rise) * -7, 0))
+		local top = (mountain:GetPivot() * CFrame.new(0, VOLCANO_TOP, 0)).Position
+		for id, entry in state.pieces do
+			entry.age += dt
+			local drawn = pieces[id]
+			if not drawn then
+				local mark = Shapes.pillar(folder, 2, 0.1, view:frame(entry.up) * CFrame.new(0, 0.1, 0), GOLD)
+				mark.Material = Enum.Material.Neon
+				mark.Transparency = 0.55
+				drawn = { model = EventModels.ember(folder, id), mark = mark, up = entry.up, hitAt = -10 }
+				pieces[id] = drawn
+				if entry.age < 0.3 then
+					eruptedAt = clock
+				end
+			end
+			local flown = math.min(1, entry.age / settings.Fall)
+			local ground = view:frame(drawn.up)
+			local at = top:Lerp((ground * CFrame.new(0, 0.8, 0)).Position, flown)
+				+ ground.UpVector * (math.sin(flown * math.pi) * 9)
+			local spin = if flown < 1 then entry.age * 8 else clock * 1.5
+			drawn.model:PivotTo(CFrame.new(at) * CFrame.Angles(0, spin, if flown < 1 then spin else 0))
+		end
+	end
+
 	local function drawHappening(view: PlanetView.PlanetView, root: BasePart?, state: any, dt: number)
-		if state.name == "wind" then
+		if state.name == "tide" then
+			drawTide(view, state, dt)
+		elseif state.name == "eruption" then
+			drawEruption(view, state, dt)
+			drawRing(view, state, dt)
+		elseif state.name == "wind" then
 			drawWind(view, root, state, dt)
 		elseif state.name == "geodes" then
 			drawGeodes(view, state, dt)
@@ -515,10 +663,11 @@ function EventView.new(mine: boolean): EventView
 					local base = view:frame(event.up)
 					burst(base, DEBRIS[state.name] or DANGER)
 					if event.hit then
+						local _, _, stun = attack(state)
 						-- Les étoiles et le coup bloqué ne concernent que la personne visée.
 						local root = standing
 						if mine and root then
-							stunnedUntil = clock + EventConfig.Boss.Stun
+							stunnedUntil = clock + stun
 							local up = (root.Position - view.center).Unit
 							float(root.Position + up * 5, Locale.text("event.stunned"), DANGER, 6)
 						end
@@ -536,6 +685,8 @@ function EventView.new(mine: boolean): EventView
 				else
 					state.pieces[event.piece] = { up = event.up, age = 0, hp = event.hp }
 				end
+			elseif event.type == "eventTide" then
+				state.high = event.high
 			elseif event.type == "eventHeat" then
 				state.heat = event.heat
 				state.clue = event.clue or state.clue
@@ -552,7 +703,7 @@ function EventView.new(mine: boolean): EventView
 					local drawn, view = pieces[event.piece], drawnOn
 					if drawn then
 						float(drawn.model:GetPivot().Position, `+{Locale.number(event.value)}`, GOLD, 2.6)
-						if view and state.name ~= "wind" then
+						if view and state.name ~= "wind" and state.name ~= "tide" then
 							local color = if state.name == "geodes" then EventModels.geodeColor(event.piece) else GOLD
 							burst(view:frame(drawn.up), color)
 						end
@@ -561,7 +712,7 @@ function EventView.new(mine: boolean): EventView
 				end
 			elseif event.type == "planetEventEnd" and state.id == event.id then
 				if state.kind == "boss" then
-					sinkBoss()
+					sinkBoss(state.name == "dragon" and not event.won)
 				end
 				clearHappening()
 				self.state = nil
@@ -620,7 +771,7 @@ function EventView.new(mine: boolean): EventView
 
 		swing = function(_): boolean
 			local state = self.state
-			if not state or state.name == "wind" or clock < stunnedUntil then
+			if not state or NO_TOOL[state.name] or clock < stunnedUntil then
 				return false
 			end
 			swungAt = clock

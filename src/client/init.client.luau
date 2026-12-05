@@ -179,6 +179,7 @@ local EVENT_TYPES = {
 	eventPiece = true,
 	eventGone = true,
 	eventHeat = true,
+	eventTide = true,
 	bossAim = true,
 	bossSlam = true,
 	planetEventEnd = true,
@@ -199,6 +200,8 @@ local function eventNews(shown: EventView.EventView, event: any): boolean
 		Audio.play("knock", if event.hit then 0.45 else 0.9)
 	elseif event.type == "eventHeat" and event.heat > 1 then
 		Audio.play("pop", 0.6 + event.heat * 0.2) -- de plus en plus aigu en approchant
+	elseif event.type == "eventTide" then
+		Audio.play("arrival", if event.high then 0.7 else 1.3) -- la vague arrive, ou repart
 	elseif event.type == "planetEventEnd" and event.won then
 		Audio.play("rare")
 		Effects.confetti()

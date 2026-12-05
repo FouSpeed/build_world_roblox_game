@@ -4,12 +4,14 @@
 -- l'événement commence. Le rater ne coûte rien.
 
 local EventConfig = {
-	-- Les planètes qui ont des événements, avec leur boss et leur happening à elles : Terre, Roche
-	-- et Désert pour l'instant.
+	-- Les planètes qui ont des événements, avec leur boss et leur happening à elles : les cinq
+	-- premières pour l'instant.
 	Planets = {
 		[1] = { Boss = "mole", Happening = "wind" },
 		[2] = { Boss = "golem", Happening = "geodes" },
 		[3] = { Boss = "scorpion", Happening = "treasure" },
+		[4] = { Boss = "kraken", Happening = "tide" },
+		[5] = { Boss = "dragon", Happening = "eruption" },
 	} :: { [number]: { Boss: string, Happening: string } },
 
 	FirstMin = 120, -- secondes avant le premier d'une session
@@ -92,6 +94,47 @@ local EventConfig = {
 		TapReach = 14,
 		Value = 10,
 		AllBonus = 20,
+	},
+
+	-- La marée : la mer monte, puis se retire en laissant des coquillages à ramasser avant la
+	-- vague suivante.
+	Tide = {
+		Duration = 75,
+		Total = 20, -- coquillages
+		PerWave = 5,
+		Rise = 3, -- secondes avant que la mer se retire la première fois
+		Low = 12, -- secondes à marée basse
+		High = 4, -- secondes sous la vague
+		MinDistance = 6,
+		MaxDistance = 22,
+		Room = 6, -- studs entre deux coquillages, quand c'est possible
+		TouchReach = 4,
+		TapReach = 16,
+		Value = 2,
+		AllBonus = 20,
+	},
+
+	-- L'éruption : un volcan sort de terre et crache des pépites à ramasser, et des rochers brûlants
+	-- sur le joueur (rond rouge). Pris dessous, il est assommé et ne ramasse plus un moment.
+	Eruption = {
+		Duration = 55,
+		Total = 20, -- pépites
+		Every = 1.8, -- secondes entre deux pépites
+		Fall = 1.8, -- secondes de vol
+		Rest = 6, -- puis au sol avant de refroidir
+		MinDistance = 4,
+		MaxDistance = 16,
+		VolcanoMin = 14, -- où sort le volcan, par rapport au joueur
+		VolcanoMax = 22,
+		VolcanoRoom = 8, -- les pépites ne tombent pas dessus
+		TouchReach = 4,
+		TapReach = 16,
+		Value = 2,
+		AllBonus = 20,
+		RockEvery = 4, -- secondes entre deux rochers
+		RockWarn = 1.6, -- le temps de sortir du rond
+		RockRadius = 5,
+		Stun = 2,
 	},
 }
 

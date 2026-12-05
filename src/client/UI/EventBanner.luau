@@ -69,6 +69,8 @@ function EventBanner.new(go: () -> ()): EventBanner
 				local key = "near"
 				if state.name == "treasure" then
 					key = if next(state.pieces) then "found" else `heat{state.heat}`
+				elseif state.name == "tide" and state.high then
+					key = "high"
 				end
 				detail.Text = Locale.text(`event.{state.name}.{key}`, { n = state.caught, total = state.total })
 				if fighting then

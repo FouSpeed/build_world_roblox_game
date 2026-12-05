@@ -1,7 +1,7 @@
 --!strict
 -- Les événements d'une planète, côté serveur : un boss à battre à l'épée avec ses animaux, ou le
 -- happening de la planète (grand vent sur la Terre, géodes sur la Roche, trésor enfoui dans le
--- Désert). Chaque joueur a les siens. Le serveur décide de tout ; le client ne fait que montrer.
+-- Désert, marée sur l'Océan, éruption sur la Lave). Chaque joueur a les siens. Le serveur décide de tout ; le client ne fait que montrer.
 -- Voir EventConfig.
 
 local EventConfig = require(script.Parent.Parent.Config.EventConfig)
@@ -19,6 +19,8 @@ local HAPPENINGS: { [string]: any } = {
 	wind = EventConfig.Wind,
 	geodes = EventConfig.Geodes,
 	treasure = EventConfig.Treasure,
+	tide = EventConfig.Tide,
+	eruption = EventConfig.Eruption,
 }
 
 local PlanetEvents = {}
@@ -99,6 +101,7 @@ function PlanetEvents.state(sim: Sim): { [string]: any }?
 		heat = event.heat,
 		clue = event.clue,
 		slam = event.slam,
+		high = event.high,
 		caught = event.caught,
 		total = if happening then happening.Total else 0,
 	}
@@ -116,10 +119,11 @@ function PlanetEvents.start(sim: Sim, kind: string, planet: number): boolean
 	end
 	sim.eventId += 1
 	sim.eventKind = kind
+	local name = if kind == "boss" then settings.Boss else settings.Happening
 	sim.event = {
 		id = sim.eventId,
 		kind = kind,
-		name = if kind == "boss" then settings.Boss else settings.Happening,
+		name = name,
 		planet = planet,
 		started = false,
 		left = EventConfig.Arrive,
@@ -132,7 +136,8 @@ function PlanetEvents.start(sim: Sim, kind: string, planet: number): boolean
 		animalTimer = 0,
 		pieces = {},
 		nextPiece = 1,
-		spawnTimer = 0,
+		spawnTimer = if name == "tide" then EventConfig.Tide.Rise else 0,
+		high = name == "tide", -- la marée commence haute
 		heat = 1,
 		clue = nil,
 		attackWait = EventConfig.Boss.AttackMax,
@@ -371,6 +376,12 @@ function PlanetEvents.touch(sim: Sim, id: number, toucherUp: Vector3?, by: strin
 		return false
 	end
 	local who = by or "player"
+	if event.name == "eruption" then
+		-- Pas en plein vol, ni en étant assommé.
+		if piece.age < settings.Fall - 1e-6 or (who == "player" and event.age < event.stunnedUntil) then
+			return false
+		end
+	end
 	if piece.hp > 1 then
 		local last = event.strikes[who]
 		if last and event.age - last < EventConfig.Boss.TapGap - 1e-6 then
@@ -544,10 +555,118 @@ local function stepTreasure(sim: Sim, dt: number, playerUp: Vector3?)
 	end
 end
 
+-- La marée : la mer se retire et laisse des coquillages, puis la vague suivante emporte ceux qui
+-- restent.
+local function stepTide(sim: Sim, dt: number, playerUp: Vector3?)
+	local event = sim.event :: PlanetEvent
+	local settings = EventConfig.Tide
+	if not playerUp then
+		return
+	end
+	local _, surface = shown(sim)
+	for id, shell in event.pieces do
+		shell.age += dt
+		if surface:distance(shell.up, playerUp) <= settings.TouchReach then
+			take(sim, id, "player")
+		end
+	end
+	event.spawnTimer -= dt
+	-- Tout est ramassé : la vague suivante n'attend pas.
+	if not event.high and next(event.pieces) == nil then
+		event.spawnTimer = math.min(event.spawnTimer, 1)
+	end
+	if event.spawnTimer > 0 then
+		return
+	end
+	if event.high then
+		event.high = false
+		event.spawnTimer = settings.Low
+		SimCore.emit(sim, { type = "eventTide", id = event.id, high = false })
+		local others = {}
+		for _ = 1, settings.PerWave do
+			if event.nextPiece > settings.Total then
+				break
+			end
+			local id = event.nextPiece
+			event.nextPiece += 1
+			local up = spot(sim, playerUp, settings.MinDistance, settings.MaxDistance, true, others)
+			table.insert(others, { up = up, room = settings.Room })
+			event.pieces[id] = { up = up, age = 0, hp = 1 }
+			SimCore.emit(sim, { type = "eventPiece", id = event.id, piece = id, up = up, hp = 1 })
+		end
+	else
+		event.high = true
+		event.spawnTimer = settings.High
+		SimCore.emit(sim, { type = "eventTide", id = event.id, high = true })
+		for id in event.pieces do
+			event.pieces[id] = nil
+			SimCore.emit(sim, { type = "eventGone", piece = id, caught = false })
+		end
+	end
+end
+
+-- L'éruption : des pépites tombent autour du joueur, et des rochers sur lui. Les annonces du rond
+-- rouge sont les mêmes que pour un boss.
+local function stepEruption(sim: Sim, dt: number, playerUp: Vector3?)
+	local event = sim.event :: PlanetEvent
+	local settings = EventConfig.Eruption
+	local _, surface = shown(sim)
+	for id, ember in event.pieces do
+		ember.age += dt
+		if ember.age >= settings.Fall + settings.Rest then
+			event.pieces[id] = nil
+			SimCore.emit(sim, { type = "eventGone", piece = id, caught = false })
+		end
+	end
+	local slam = event.slam
+	if slam then
+		slam.left -= dt
+		if slam.left <= 0 then
+			event.slam = nil
+			local hit = playerUp ~= nil and surface:distance(slam.up, playerUp) <= settings.RockRadius
+			if hit then
+				event.stunnedUntil = event.age + settings.Stun
+			end
+			SimCore.emit(sim, { type = "bossSlam", id = event.id, up = slam.up, hit = hit, hp = 0 })
+		end
+	end
+	if not playerUp then
+		return
+	end
+	if event.age >= event.stunnedUntil then
+		for id, ember in event.pieces do
+			if ember.age >= settings.Fall - 1e-6 and surface:distance(ember.up, playerUp) <= settings.TouchReach then
+				take(sim, id, "player")
+			end
+		end
+	end
+	if event.nextPiece > settings.Total then
+		return
+	end
+	event.spawnTimer += dt
+	if event.spawnTimer >= settings.Every then
+		event.spawnTimer = 0
+		local id = event.nextPiece
+		event.nextPiece += 1
+		local volcano = { { up = event.up :: Vector3, room = settings.VolcanoRoom } }
+		local up = spot(sim, playerUp, settings.MinDistance, settings.MaxDistance, false, volcano)
+		event.pieces[id] = { up = up, age = 0, hp = 1 }
+		SimCore.emit(sim, { type = "eventPiece", id = event.id, piece = id, up = up, hp = 1 })
+	end
+	event.attackWait -= dt
+	if event.attackWait <= 0 and not event.slam then
+		event.attackWait = settings.RockEvery
+		event.slam = { up = playerUp, left = settings.RockWarn }
+		SimCore.emit(sim, { type = "bossAim", id = event.id, up = playerUp, left = settings.RockWarn })
+	end
+end
+
 local STEPS: { [string]: (Sim, number, Vector3?) -> () } = {
 	wind = stepWind,
 	geodes = stepGeodes,
 	treasure = stepTreasure,
+	tide = stepTide,
+	eruption = stepEruption,
 }
 
 -- `playerUp` : la place du joueur sur la planète où il se trouve, nil s'il n'est sur aucune.
@@ -590,6 +709,10 @@ function PlanetEvents.step(sim: Sim, dt: number, playerUp: Vector3?)
 			event.up = spot(sim, here, EventConfig.Boss.MinDistance, EventConfig.Boss.MaxDistance, true)
 		else
 			event.left = HAPPENINGS[event.name].Duration
+			if event.name == "eruption" then
+				local settings = EventConfig.Eruption
+				event.up = spot(sim, here, settings.VolcanoMin, settings.VolcanoMax, true)
+			end
 		end
 		announce(sim)
 	end
