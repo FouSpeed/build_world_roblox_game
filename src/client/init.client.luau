@@ -1912,6 +1912,13 @@ UserInputService.InputEnded:Connect(function(input, processed)
 		local shown = if ClientState.zone == "guest" then theirEvent else myEvent
 		local ray = workspace.CurrentCamera:ScreenPointToRay(input.Position.X, input.Position.Y)
 		local aimed = shown:pick(ray)
+		-- Le personnage se tourne vers ce qu'il frappe.
+		local target = if aimed then shown:where(aimed) else nil
+		local character = controller
+		if target and character then
+			local up = character.state.up
+			character.state.facing = SphereMath.tangentUnit(target - up, up)
+		end
 		if aimed == "boss" then
 			if shown:swing() then -- rien quand le boss vient d'assommer le joueur
 				Audio.play("knock", 1.3 + math.random() * 0.3)

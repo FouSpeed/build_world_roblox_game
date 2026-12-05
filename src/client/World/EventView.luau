@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local EventConfig = require(Shared.Config.EventConfig)
+local BossShapes = require(Shared.Game.BossShapes)
 local PlayerData = require(Shared.Game.PlayerData)
 local Locale = require(Shared.Locale)
 
@@ -16,13 +17,13 @@ local AnimalModels = require(script.Parent.AnimalModels)
 local EventModels = require(script.Parent.EventModels)
 local PlanetView = require(script.Parent.PlanetView)
 local Shapes = require(script.Parent.Shapes)
+local ToolSwing = require(script.Parent.ToolSwing)
 
 local RISE = 0.7 -- secondes pour sortir de terre
-local SWING = 0.18 -- secondes d'un coup d'épée
-local SWORD_STAYS = 1.2
 local PICK_BOSS = 4.5
 local PICK_PIECE = 2.8
 local WHIRL_BITS = 26
+local IMPACTS = 55 -- au plus tant d'éclats quand une attaque tombe
 
 local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
@@ -31,7 +32,7 @@ end
 local GOLD = EventModels.Gold
 -- Trésor : de froid à brûlant.
 local HEAT = { rgb(120, 190, 255), rgb(255, 225, 120), rgb(255, 150, 60), rgb(255, 80, 60) }
--- Ce que soulève le coup de chaque boss, et le rond qui l'annonce.
+-- Ce que soulève le coup d'un boss ou d'un rocher, et la zone qui l'annonce.
 local DEBRIS = {
 	mole = rgb(150, 104, 62),
 	golem = rgb(120, 124, 140),
@@ -47,11 +48,12 @@ local NO_TOOL = { wind = true, tide = true, eruption = true }
 local SEA_HIGH, SEA_LOW = 1.7, -1.5 -- hauteur de la mer par rapport au sol
 local VOLCANO_TOP = 6.4
 -- L'outil que le joueur tient, quand ce n'est pas l'épée.
-local TOOLS: { [string]: (Instance) -> Model } = {
-	geodes = EventModels.pickaxe,
-	treasure = EventModels.shovel,
-	pinata = EventModels.stick,
+local TOOLS: { [string]: { kind: string, build: (Instance) -> Model } } = {
+	geodes = { kind = "pickaxe", build = EventModels.pickaxe },
+	treasure = { kind = "shovel", build = EventModels.shovel },
+	pinata = { kind = "stick", build = EventModels.stick },
 }
+local SWORD = { kind = "sword", build = EventModels.sword }
 
 export type EventView = {
 	-- La dernière description donnée par le serveur (nil : aucun événement).
@@ -72,6 +74,8 @@ export type EventView = {
 	pick: (self: EventView, ray: Ray) -> any,
 	-- Un coup d'épée, de pioche ou de pelle ; faux si cet événement n'a pas d'outil.
 	swing: (self: EventView) -> boolean,
+	-- Où se trouve ce qu'on vise (voir `pick`), pour que le personnage s'y tourne.
+	where: (self: EventView, aimed: any) -> Vector3?,
 }
 
 local EventView = {}
@@ -89,8 +93,9 @@ function EventView.new(mine: boolean): EventView
 	local bossUp: Vector3? = nil
 	local bossSince = 0
 	local hitAt = -10
-	-- L'attaque du boss : le rond rouge au sol, et jusqu'à quand le joueur est assommé.
+	-- L'attaque : la zone du boss ou le rond d'un rocher, et jusqu'à quand le joueur est assommé.
 	local ring: { edge: Part, fill: Part }? = nil
+	local zone: { { part: Part, order: number } } = {}
 	local aimedAt = -10
 	local stunnedUntil = -10
 	local stars: { Part } = {}
@@ -98,7 +103,7 @@ function EventView.new(mine: boolean): EventView
 	local arrowHeat = 0
 	local attackers: { { key: string, model: Model } } = {}
 	local bossPose: EventModels.Pose? = nil
-	-- Ce qui vole vers le rond rouge : la boule d'un boss ou le rocher du volcan.
+	-- Le rocher du volcan qui vole vers son rond.
 	local shot: Model? = nil
 	local sea: Part? = nil
 	local seaLevel = SEA_LOW
@@ -116,10 +121,9 @@ function EventView.new(mine: boolean): EventView
 	local pieces: { [number]: { model: Model, mark: Instance?, up: Vector3, hitAt: number } } = {}
 	local whirl: { Part } = {}
 	local whirlUp: Vector3? = nil
-	local tool: Model? = nil
+	local arm = ToolSwing.new(folder)
 	local toolName = ""
 	local standing: BasePart? = nil -- le personnage, s'il est sur la planète affichée
-	local swungAt = -10
 	local trophy: Model? = nil
 	local trophyOn: PlanetView.PlanetView? = nil
 
@@ -167,45 +171,90 @@ function EventView.new(mine: boolean): EventView
 			shot:Destroy()
 			shot = nil
 		end
+		for _, cell in zone do
+			cell.part:Destroy()
+		end
+		table.clear(zone)
 	end
 
-	-- La taille du rond et le temps qu'il laisse : ceux du boss, ou des rochers du volcan.
-	local function attack(state: any): (number, number, number)
+	-- Le temps que laisse l'attaque et celui où l'on reste assommé : boss, ou rochers du volcan.
+	local function timing(state: any): (number, number)
 		if state.kind == "boss" then
-			local settings = EventConfig.Boss
-			return settings.AttackRadius, settings.AttackWarn, settings.Stun
+			return EventConfig.Boss.AttackWarn, EventConfig.Boss.Stun
 		end
-		local settings = EventConfig.Eruption
-		return settings.RockRadius, settings.RockWarn, settings.Stun
+		return EventConfig.Eruption.RockWarn, EventConfig.Eruption.Stun
 	end
 
-	-- La boule (ou le rocher) part en cloche et arrive quand le rond est plein.
-	local function drawShot(view: PlanetView.PlanetView, state: any, progress: number)
-		local from: Vector3? = nil
-		if state.name == "eruption" then
-			local mountain = volcano
-			if mountain then
-				from = (mountain:GetPivot() * CFrame.new(0, VOLCANO_TOP, 0)).Position
-			end
-		else
-			local mouth = EventModels.Shots[state.name]
-			local model = boss
-			if mouth and model then
-				from = (model:GetPivot() * CFrame.new(mouth.from)).Position
+	-- Le sol à la place (`x`, `z`) d'une zone, tourné de `yaw`.
+	local function zoneFrame(view: PlanetView.PlanetView, slam: any, x: number, z: number, yaw: number): CFrame
+		local radius = view.surface.radius
+		local up = BossShapes.toWorld(radius, slam.up, slam.forward, x, z)
+		local ahead =
+			BossShapes.toWorld(radius, slam.up, slam.forward, x + math.sin(yaw) * 0.5, z + math.cos(yaw) * 0.5)
+		return view:frame(up, ahead - up)
+	end
+
+	-- La zone du boss, visible tout de suite ; elle se remplit, et pleine, le coup tombe.
+	local function drawZone(view: PlanetView.PlanetView, state: any, progress: number)
+		local slam = state.slam
+		if #zone == 0 then
+			for index, cell in BossShapes.cells(BossShapes.parts(state.name, slam.reach)) do
+				-- Un rien de décalage en hauteur, là où deux morceaux se croisent.
+				local at = zoneFrame(view, slam, cell.x, cell.z, cell.yaw)
+					* CFrame.new(0, 0.22 + (index % 7) * 0.008, 0)
+				local part = Shapes.block(folder, Vector3.new(cell.width, 0.1, cell.depth), at, DANGER)
+				part.Material = Enum.Material.Neon
+				table.insert(zone, { part = part, order = cell.order })
 			end
 		end
-		if not from then
+		for _, cell in zone do
+			cell.part.Transparency = if cell.order <= progress then 0.35 else 0.72
+		end
+	end
+
+	-- Le coup du boss : ce qu'il fait jaillir tout le long de sa zone, du départ vers le bout.
+	local function impact(view: PlanetView.PlanetView, name: string, slam: any)
+		local cells = BossShapes.cells(BossShapes.parts(name, slam.reach))
+		local step = math.max(1, math.ceil(#cells / IMPACTS))
+		for index = 1, #cells, step do
+			local cell = cells[index]
+			local base = zoneFrame(view, slam, cell.x, cell.z, cell.yaw)
+			task.delay(cell.order * 0.18, function()
+				local part, turn, height = EventModels.impact(folder, name, index)
+				local size = part.Size
+				part.CFrame = base * CFrame.new(0, -size.Y / 2, 0) * turn
+				TweenService:Create(part, TweenInfo.new(0.16, Enum.EasingStyle.Back), {
+					CFrame = base * CFrame.new(0, height, 0) * turn,
+				}):Play()
+				task.delay(0.28, function()
+					TweenService:Create(part, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+						CFrame = base * CFrame.new(0, -0.4, 0) * turn,
+						Size = size * 0.1,
+						Transparency = 1,
+					}):Play()
+					task.delay(0.35, function()
+						part:Destroy()
+					end)
+				end)
+			end)
+		end
+	end
+
+	-- Le rocher du volcan part en cloche et arrive quand son rond est plein.
+	local function drawShot(view: PlanetView.PlanetView, state: any, progress: number)
+		local mountain = volcano
+		if not mountain then
 			return
 		end
-		local flying = shot or EventModels.shot(folder, state.name)
+		local from = (mountain:GetPivot() * CFrame.new(0, VOLCANO_TOP, 0)).Position
+		local flying = shot or EventModels.shot(folder)
 		shot = flying
 		local target = view:frame(state.slam.up)
-		local height = math.sin(progress * math.pi) * (if state.name == "eruption" then 12 else 5)
+		local height = math.sin(progress * math.pi) * 12
 		local at = from:Lerp((target * CFrame.new(0, 0.8, 0)).Position, progress) + target.UpVector * height
 		flying:PivotTo(CFrame.new(at) * CFrame.Angles(clock * 7, clock * 5, 0))
 	end
 
-	-- Le rond rouge se remplit ; plein, le coup tombe.
 	local function drawRing(view: PlanetView.PlanetView, state: any, dt: number)
 		local slam = state.slam
 		if not slam then
@@ -213,8 +262,13 @@ function EventView.new(mine: boolean): EventView
 			return
 		end
 		slam.left = math.max(0, slam.left - dt)
-		local radius, warn = attack(state)
-		local width = radius * 2
+		local warn = timing(state)
+		local progress = math.clamp(1 - slam.left / warn, 0, 1)
+		if slam.forward then
+			drawZone(view, state, progress)
+			return
+		end
+		local width = EventConfig.Eruption.RockRadius * 2
 		local base = view:frame(slam.up)
 		if not ring then
 			local edge = Shapes.pillar(folder, width, 0.1, base * CFrame.new(0, 0.25, 0), DANGER)
@@ -225,7 +279,6 @@ function EventView.new(mine: boolean): EventView
 			fill.Transparency = 0.35
 			ring = { edge = edge, fill = fill }
 		end
-		local progress = math.clamp(1 - slam.left / warn, 0, 1)
 		if ring then
 			local size = math.max(0.1, width * progress)
 			ring.fill.Size = Vector3.new(0.15, size, size)
@@ -405,20 +458,6 @@ function EventView.new(mine: boolean): EventView
 		end
 	end
 
-	local function drawTool(root: BasePart?)
-		if not root or clock - swungAt > SWORD_STAYS then
-			if tool then
-				tool:Destroy()
-				tool = nil
-			end
-			return
-		end
-		local model = tool or (TOOLS[toolName] or EventModels.sword)(folder)
-		tool = model
-		local alpha = math.min(1, (clock - swungAt) / SWING)
-		model:PivotTo(root.CFrame * CFrame.new(1.7, 0, -0.8) * CFrame.Angles(-0.2 - alpha * 1.7, 0, -0.15))
-	end
-
 	local function drawBoss(view: PlanetView.PlanetView, root: BasePart?, state: any, active: { string })
 		local up = state.up
 		if not up then
@@ -442,7 +481,7 @@ function EventView.new(mine: boolean): EventView
 		local rise = math.min(1, (clock - bossSince) / RISE)
 		local flinch = math.max(0, 1 - (clock - hitAt) / 0.2)
 		local wind = if state.slam then math.min(1, (clock - aimedAt) / EventConfig.Boss.AttackWarn) else nil
-		-- Sans membres à animer, il bondit pendant que le rond se remplit : on voit le coup venir.
+		-- Sans membres à animer, il bondit pendant que la zone se remplit : on voit le coup venir.
 		local leap = if wind and not bossPose then math.sin(wind * math.pi) else 0
 		-- Le dragon arrive du ciel ; les autres sortent de terre.
 		local entry = if state.name == "dragon" then (1 - rise) * 18 else (1 - rise) * -7
@@ -738,7 +777,7 @@ function EventView.new(mine: boolean): EventView
 					float((at * CFrame.new(spread.X, 7.5, spread.Z)).Position, `-{lost}`, rgb(255, 120, 90), 2.4)
 				end
 			elseif event.type == "bossAim" then
-				state.slam = { up = event.up, left = event.left }
+				state.slam = { up = event.up, left = event.left, forward = event.forward, reach = event.reach }
 				aimedAt = clock
 				clearRing()
 			elseif event.type == "bossSlam" then
@@ -747,10 +786,13 @@ function EventView.new(mine: boolean): EventView
 				clearRing()
 				local view = drawnOn
 				if view and view.index == state.planet then
-					local base = view:frame(event.up)
-					burst(base, DEBRIS[state.name] or DANGER)
+					if event.forward then
+						impact(view, state.name, event)
+					else
+						burst(view:frame(event.up), DEBRIS[state.name] or DANGER)
+					end
 					if event.hit then
-						local _, _, stun = attack(state)
+						local _, stun = timing(state)
 						-- Les étoiles et le coup bloqué ne concernent que la personne visée.
 						local root = standing
 						if mine and root then
@@ -823,7 +865,8 @@ function EventView.new(mine: boolean): EventView
 			standing = if view then root else nil
 			toolName = if state then state.name else toolName
 			drawTrophy(view, trophies)
-			drawTool(standing)
+			local tool = TOOLS[toolName] or SWORD
+			arm:update(dt, standing, tool.kind, tool.build)
 			drawStars(standing)
 			drawArrow(view, standing, state)
 			if not (state and view and state.started and view.index == state.planet) then
@@ -868,8 +911,20 @@ function EventView.new(mine: boolean): EventView
 			if not state or NO_TOOL[state.name] or clock < stunnedUntil then
 				return false
 			end
-			swungAt = clock
+			arm:swing()
 			return true
+		end,
+
+		where = function(_, aimed: any): Vector3?
+			local state = self.state
+			if not state then
+				return nil
+			end
+			if aimed == "boss" then
+				return state.up
+			end
+			local drawn = pieces[aimed]
+			return if drawn then drawn.up else nil
 		end,
 	}
 	return self

@@ -613,31 +613,50 @@ EventModels.Bosses = {
 	gummyking = gummyking,
 } :: { [string]: (Instance, boolean) -> (Model, Pose?) }
 
--- Ce que crachent certains boss sur le rond rouge : d'où (dans le modèle) et de quelle couleur.
-EventModels.Shots = {
-	kraken = { from = Vector3.new(0, 2.9, -2.6), color = rgb(70, 30, 100) },
-	dragon = { from = Vector3.new(0, 6.4, -5), color = rgb(255, 140, 30) },
-} :: { [string]: { from: Vector3, color: Color3 } }
-
--- La boule crachée par un boss, ou le rocher brûlant du volcan.
-function EventModels.shot(parent: Instance, name: string): Model
-	local model, oval, block, done = kit(parent, "Shot", false)
-	local shot = EventModels.Shots[name]
-	if shot then
-		local core = oval(Vector3.new(2, 2, 2), Vector3.zero, shot.color)
-		if name == "dragon" then
-			core.Material = Enum.Material.Neon
-		end
-		sparkle(core, shot.color)
-	else
-		local core = block(Vector3.new(2.1, 1.9, 2), Vector3.zero, rgb(60, 40, 44), CFrame.Angles(0.5, 0.4, 0.3))
-		for step = -1, 1 do
-			block(Vector3.new(0.35, 2.15, 2.15), Vector3.new(step * 0.65, 0, 0), rgb(255, 110, 24), CFrame.Angles(0.5 + step, 0.4, 0.3)).Material =
-				Enum.Material.Neon
-		end
-		sparkle(core, rgb(255, 160, 40))
+-- Le rocher brûlant que crache le volcan.
+function EventModels.shot(parent: Instance): Model
+	local model, _, block, done = kit(parent, "Shot", false)
+	local core = block(Vector3.new(2.1, 1.9, 2), Vector3.zero, rgb(60, 40, 44), CFrame.Angles(0.5, 0.4, 0.3))
+	for step = -1, 1 do
+		block(Vector3.new(0.35, 2.15, 2.15), Vector3.new(step * 0.65, 0, 0), rgb(255, 110, 24), CFrame.Angles(0.5 + step, 0.4, 0.3)).Material =
+			Enum.Material.Neon
 	end
+	sparkle(core, rgb(255, 160, 40))
 	return done()
+end
+
+-- Un éclat du coup d'un boss : terre (Taupe), rocher (Golem), dard de venin (Scorpion), bout de
+-- tentacule (Pieuvre), flamme (Dragon) ou boule de gelée (Ours). Rend la pièce, son inclinaison et
+-- la hauteur où elle monte.
+function EventModels.impact(parent: Instance, name: string, index: number): (Part, CFrame, number)
+	local spin = CFrame.Angles(0, index * 2.4, 0)
+	local lean = CFrame.Angles(math.sin(index) * 0.35, index * 2.4, math.cos(index) * 0.35)
+	local part: Part
+	if name == "mole" then
+		local color = rgb(150, 104, 62):Lerp(rgb(104, 70, 44), (index % 3) / 2)
+		part = Shapes.ellipsoid(parent, Vector3.new(2.6, 1.9, 2.6), CFrame.identity, color)
+		return part, spin, 0.5
+	elseif name == "golem" then
+		local color = rgb(120, 124, 140):Lerp(rgb(70, 74, 92), (index % 3) / 2)
+		part = Shapes.block(parent, Vector3.new(1.4, 2.8, 1.4), CFrame.identity, color)
+		return part, lean, 1.1
+	elseif name == "scorpion" then
+		part = Shapes.block(parent, Vector3.new(0.6, 3.2, 0.6), CFrame.identity, rgb(150, 230, 90))
+		part.Material = Enum.Material.Neon
+		return part, lean, 1.3
+	elseif name == "kraken" then
+		local color = if index % 2 == 0 then rgb(168, 76, 188) else rgb(255, 164, 204)
+		part = Shapes.ellipsoid(parent, Vector3.new(1.3, 4.6, 1.3), CFrame.identity, color)
+		return part, lean, 1.8
+	elseif name == "dragon" then
+		local color = rgb(255, 90, 20):Lerp(rgb(255, 210, 60), (index % 4) / 3)
+		part = Shapes.block(parent, Vector3.new(1.5, 2.4, 1.5), CFrame.identity, color)
+		part.Material = Enum.Material.Neon
+		return part, lean * CFrame.Angles(0, 0, math.pi / 4), 2.2
+	end
+	part = Shapes.ellipsoid(parent, Vector3.new(1.9, 1.9, 1.9), CFrame.identity, CANDY[index % #CANDY + 1])
+	part.Transparency = 0.15
+	return part, spin, 1.4
 end
 
 -- Le volcan de l'éruption.

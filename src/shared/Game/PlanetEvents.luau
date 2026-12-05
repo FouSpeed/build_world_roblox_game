@@ -7,6 +7,7 @@
 local EventConfig = require(script.Parent.Parent.Config.EventConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
+local BossShapes = require(script.Parent.BossShapes)
 local Economy = require(script.Parent.Economy)
 local SimCore = require(script.Parent.SimCore)
 
@@ -442,8 +443,8 @@ function PlanetEvents.touch(sim: Sim, id: number, toucherUp: Vector3?, by: strin
 	return true
 end
 
--- Le boss vise le joueur : un rond rouge, puis le coup. Resté dedans, il est assommé et le boss
--- reprend de la vie.
+-- Le boss vise le joueur : sa zone rouge (voir BossShapes), puis le coup. Resté dedans, le joueur
+-- est assommé et le boss reprend de la vie.
 local function stepAttack(sim: Sim, dt: number, playerUp: Vector3)
 	local event = sim.event :: PlanetEvent
 	local settings = EventConfig.Boss
@@ -456,19 +457,37 @@ local function stepAttack(sim: Sim, dt: number, playerUp: Vector3)
 		end
 		event.slam = nil
 		event.attackWait = between(sim, settings.AttackMin, settings.AttackMax)
-		local hit = surface:distance(slam.up, playerUp) <= settings.AttackRadius
+		local forward, reach = slam.forward :: Vector3, slam.reach :: number
+		local x, z = BossShapes.toLocal(surface.radius, slam.up, forward, playerUp)
+		local hit = BossShapes.contains(BossShapes.parts(event.name, reach), x, z)
 		if hit then
 			event.stunnedUntil = event.age + settings.Stun
 			event.hp = math.min(event.health, event.hp + settings.Heal)
 		end
-		SimCore.emit(sim, { type = "bossSlam", id = event.id, up = slam.up, hit = hit, hp = event.hp })
+		SimCore.emit(sim, {
+			type = "bossSlam",
+			id = event.id,
+			up = slam.up,
+			forward = forward,
+			reach = reach,
+			hit = hit,
+			hp = event.hp,
+		})
 		return
 	end
 	event.attackWait -= dt
 	local up = event.up
 	if event.attackWait <= 0 and up and surface:distance(up, playerUp) <= settings.AttackRange then
-		event.slam = { up = playerUp, left = settings.AttackWarn }
-		SimCore.emit(sim, { type = "bossAim", id = event.id, up = playerUp, left = settings.AttackWarn })
+		local anchor, forward, reach = BossShapes.aim(event.name, up, playerUp, surface.radius)
+		event.slam = { up = anchor, forward = forward, reach = reach, left = settings.AttackWarn }
+		SimCore.emit(sim, {
+			type = "bossAim",
+			id = event.id,
+			up = anchor,
+			forward = forward,
+			reach = reach,
+			left = settings.AttackWarn,
+		})
 	end
 end
 

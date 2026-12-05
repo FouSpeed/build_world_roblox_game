@@ -78,7 +78,9 @@ export type PlanetEvent = {
 	heat: number, -- trésor : de 1 (froid) à 4 (brûlant)
 	clue: Vector3?, -- trésor pas encore trouvé : où mène la flèche
 	attackWait: number, -- boss, éruption : secondes avant la prochaine attaque
-	slam: { up: Vector3, left: number }?, -- boss, éruption : le rond rouge en cours
+	-- Boss, éruption : la zone rouge en cours. `forward` et `reach` : la forme de celle d'un boss
+	-- (voir BossShapes) ; sans eux, le rond d'un rocher.
+	slam: { up: Vector3, left: number, forward: Vector3?, reach: number? }?,
 	stunnedUntil: number, -- le joueur est assommé jusque-là (`age`)
 	high: boolean, -- marée : la mer est haute
 	caught: number,
