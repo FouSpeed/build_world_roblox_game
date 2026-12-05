@@ -59,8 +59,8 @@ Faits le 04/12, dans un écran au premier plan (`UI/EggScreen`), pas dans le mon
   qualité basse ou haute.
 - [x] **3. Observatoire** : planètes disposées en cercle tout autour, au lieu de deux lignes.
 - [x] **4. Planètes vides d'un côté** : elles paraissent vides vues de l'observatoire.
-- [ ] **5. Planètes 5 à 9** : animaux et textures différents, pour casser la répétition.
-  Faites : Bonbons (6) et Champignons géants (7). Restent : Cristal, Nuages, Jouets.
+- [x] **5. Planètes 5 à 9** : animaux et textures différents, pour casser la répétition.
+  Faites : Bonbons (6), Champignons géants (7), Cristal (8), Nuages (9) et Jouets (10), le 05/12.
 - [ ] **6. Événements sur les planètes** : au moins 2 différents par planète (exemple : boss à
   combattre avec ses créatures et une épée, avec une récompense). Cela rend l'observatoire utile ;
   ajouter des boutons pour se téléporter à côté d'un événement.
@@ -69,8 +69,8 @@ Faits le 04/12, dans un écran au premier plan (`UI/EggScreen`), pas dans le mon
 
 ## Arbres (demandé le 4 décembre 2026)
 
-- [ ] **Arbres rares plus stylés** : plus un arbre est rare, plus il doit avoir de l'allure
-  (aujourd'hui, seule sa couleur change).
+- [x] **Arbres rares plus stylés** : plus un arbre est rare, plus il doit avoir de l'allure
+  (fait le 05/12 : ornements qui s'ajoutent selon la rareté).
 
 ## Promotion (tout à la fin)
 

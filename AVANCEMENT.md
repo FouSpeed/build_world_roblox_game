@@ -12,6 +12,7 @@ Dernière mise à jour : 5 décembre 2026 (arbres rares validés)
 
 ## Prochaine étape
 
+- Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion.
 - **Point 7** : améliorer le graphisme du décor des planètes (Claude, nouvelle branche ; demandé le
   04/12). Dans Studio, `TestPlanet` choisit la planète, `TestTrees` plante des arbres de toutes
   raretés.
