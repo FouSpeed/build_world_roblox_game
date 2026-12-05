@@ -38,6 +38,7 @@ local DEBRIS = {
 	scorpion = rgb(150, 230, 90),
 	kraken = rgb(110, 60, 160),
 	dragon = rgb(255, 140, 30),
+	gummyking = rgb(255, 80, 140),
 	eruption = rgb(255, 110, 30),
 }
 local DANGER = rgb(255, 60, 50)
@@ -49,6 +50,7 @@ local VOLCANO_TOP = 6.4
 local TOOLS: { [string]: (Instance) -> Model } = {
 	geodes = EventModels.pickaxe,
 	treasure = EventModels.shovel,
+	pinata = EventModels.stick,
 }
 
 export type EventView = {
@@ -103,6 +105,12 @@ function EventView.new(mine: boolean): EventView
 	local volcano: Model? = nil
 	local volcanoSince = 0
 	local eruptedAt = -10
+	-- La piñata, son support, et d'où est parti chaque bonbon.
+	local pinata: Model? = nil
+	local stand: Model? = nil
+	local pinataUp: Vector3? = nil
+	local pinataSince = 0
+	local origins: { [number]: Vector3 } = {}
 	-- Chaque objet du happening : sa forme, ce qui marque sa place au sol (feuille, trésor) et le
 	-- dernier coup reçu.
 	local pieces: { [number]: { model: Model, mark: Instance?, up: Vector3, hitAt: number } } = {}
@@ -298,7 +306,21 @@ function EventView.new(mine: boolean): EventView
 		end
 	end
 
+	local function clearPinata()
+		if pinata then
+			pinata:Destroy()
+			pinata = nil
+		end
+		if stand then
+			stand:Destroy()
+			stand = nil
+		end
+		pinataUp = nil
+	end
+
 	local function clearHappening()
+		clearPinata()
+		table.clear(origins)
 		for id in pieces do
 			removePiece(id)
 		end
@@ -605,8 +627,67 @@ function EventView.new(mine: boolean): EventView
 		end
 	end
 
+	-- La piñata tombe du ciel entre ses sucres d'orge, se balance, et s'agite sous les coups.
+	-- Ses bonbons partent d'elle en cloche.
+	local function drawPinata(view: PlanetView.PlanetView, root: BasePart?, state: any, dt: number)
+		local settings = EventConfig.Pinata
+		local up = state.up
+		if not up or state.hp <= 0 then
+			clearPinata()
+		else
+			if pinataUp ~= up then
+				clearPinata()
+				pinataUp = up
+				pinataSince = clock
+				local toward = if root then (root.Position - view.center).Unit - up else Vector3.zAxis
+				if toward.Magnitude < 1e-3 then
+					toward = Vector3.zAxis
+				end
+				local frame = EventModels.pinataStand(folder)
+				frame:PivotTo(view:frame(up, toward))
+				stand = frame
+				pinata = EventModels.pinata(folder)
+			end
+			local frame = stand :: Model
+			local body = pinata :: Model
+			local rise = math.min(1, (clock - pinataSince) / RISE)
+			local flinch = math.max(0, 1 - (clock - hitAt) / 0.45)
+			body:PivotTo(
+				frame:GetPivot()
+					* CFrame.new(0, EventModels.PinataBar + (1 - rise) * 14, 0)
+					* CFrame.Angles(
+						math.sin(clock * 17) * flinch * 0.45,
+						math.sin(clock * 0.9) * 0.4,
+						math.sin(clock * 2.2) * 0.14 + math.sin(clock * 13) * flinch * 0.3
+					)
+			)
+		end
+		for id, entry in state.pieces do
+			entry.age += dt
+			local drawn = pieces[id]
+			if not drawn then
+				local mark = Shapes.pillar(folder, 2, 0.1, view:frame(entry.up) * CFrame.new(0, 0.1, 0), GOLD)
+				mark.Material = Enum.Material.Neon
+				mark.Transparency = 0.55
+				drawn = { model = EventModels.candy(folder, id), mark = mark, up = entry.up, hitAt = -10 }
+				pieces[id] = drawn
+			end
+			local flown = math.min(1, entry.age / settings.Fall)
+			local ground = view:frame(drawn.up)
+			local rest = (ground * CFrame.new(0, 0.8, 0)).Position
+			local from = origins[id] or (ground * CFrame.new(0, 8, 0)).Position
+			local at = from:Lerp(rest, flown) + ground.UpVector * (math.sin(flown * math.pi) * 6)
+			local spin = if flown < 1 then entry.age * 9 else clock * 1.5
+			drawn.model:PivotTo(
+				CFrame.new(at) * ground.Rotation * CFrame.Angles(0, spin, if flown < 1 then spin else 0)
+			)
+		end
+	end
+
 	local function drawHappening(view: PlanetView.PlanetView, root: BasePart?, state: any, dt: number)
-		if state.name == "tide" then
+		if state.name == "pinata" then
+			drawPinata(view, root, state, dt)
+		elseif state.name == "tide" then
 			drawTide(view, state, dt)
 		elseif state.name == "eruption" then
 			drawEruption(view, state, dt)
@@ -645,6 +726,12 @@ function EventView.new(mine: boolean): EventView
 				local lost = state.hp - event.hp
 				state.hp = event.hp
 				hitAt = clock
+				if pinata and event.hp <= 0 then
+					local middle = pinata:GetPivot() * CFrame.new(0, EventModels.PinataBody, 0)
+					for _, color in EventModels.CandyColors do
+						burst(middle * CFrame.Angles(0, math.random() * 6, 0), color)
+					end
+				end
 				if boss and lost > 0 then
 					local at = boss:GetPivot()
 					local spread = Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 3
@@ -675,6 +762,9 @@ function EventView.new(mine: boolean): EventView
 				end
 			elseif event.type == "eventPiece" then
 				state.clue = nil
+				if pinata and not state.pieces[event.piece] then
+					origins[event.piece] = (pinata:GetPivot() * CFrame.new(0, EventModels.PinataBody, 0)).Position
+				end
 				local entry = state.pieces[event.piece]
 				if entry then
 					entry.hp = event.hp
@@ -755,6 +845,10 @@ function EventView.new(mine: boolean): EventView
 				return if along > 0 then (offset - direction * along).Magnitude else math.huge
 			end
 			if boss and distance((boss:GetPivot() * CFrame.new(0, 3.4, 0)).Position) < PICK_BOSS then
+				return "boss"
+			end
+			-- La piñata se tape comme un boss.
+			if pinata and distance((pinata:GetPivot() * CFrame.new(0, EventModels.PinataBody, 0)).Position) < PICK_BOSS then
 				return "boss"
 			end
 			local best, bestDistance = nil :: number?, PICK_PIECE

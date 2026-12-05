@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 5 décembre 2026 (événements de l'Océan et de la Lave validés)
+Dernière mise à jour : 5 décembre 2026 (événements des Bonbons validés)
 
 ## Où on en est
 
@@ -15,8 +15,10 @@ Dernière mise à jour : 5 décembre 2026 (événements de l'Océan et de la Lav
   **Faits** (validés le 05/12 ; `Game/PlanetEvents`) : Terre (Taupe, grand vent), Roche (Golem,
   géodes), Désert (Scorpion, trésor à flèche), Océan (Pieuvre, marée), Lave (Dragon, éruption). Dans
   Studio, `TestPlanet` 6 (avant toute visite), `TestVisit` 1 à 5, `TestEvent` 1 (boss) ou 2.
-  **Suite** : planètes 6 à 10, une ou deux à la fois : piñata, trampolines, cristaux chantants,
-  course d'anneaux, train jouet (proposés), chacune avec son boss. **Animations** des grands monstres
+  Bonbons (Ours gélatine, piñata) : validés le 05/12, 283 tests, branche `feature/evenements-planete-6`
+  pas encore fusionnée. **Demandé** : refaire le coup d'épée, une zone d'attaque différente par boss.
+  **Suite** : planètes 7 à 10, une ou deux à la fois : trampolines, cristaux chantants, course
+  d'anneaux, train jouet (proposés), chacune avec son boss. **Animations** des grands monstres
   (demandé) : Pieuvre et Dragon faits (`EventModels`), Taupe, Golem et Scorpion à faire.
 - Ensuite **point 7** : graphismes en qualité haute, décor compris (`TestPlanet`, `TestTrees`).
 - DA validée (04/12) : 3 créatures neuves chacune ; sol (qui ne rappelle aucune autre planète), arbre,

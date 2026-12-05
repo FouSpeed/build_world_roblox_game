@@ -1,8 +1,8 @@
 --!strict
 -- Les événements d'une planète, côté serveur : un boss à battre à l'épée avec ses animaux, ou le
 -- happening de la planète (grand vent sur la Terre, géodes sur la Roche, trésor enfoui dans le
--- Désert, marée sur l'Océan, éruption sur la Lave). Chaque joueur a les siens. Le serveur décide de tout ; le client ne fait que montrer.
--- Voir EventConfig.
+-- Désert, marée sur l'Océan, éruption sur la Lave, piñata sur les Bonbons). Chaque joueur a les
+-- siens. Le serveur décide de tout ; le client ne fait que montrer. Voir EventConfig.
 
 local EventConfig = require(script.Parent.Parent.Config.EventConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
@@ -21,6 +21,7 @@ local HAPPENINGS: { [string]: any } = {
 	treasure = EventConfig.Treasure,
 	tide = EventConfig.Tide,
 	eruption = EventConfig.Eruption,
+	pinata = EventConfig.Pinata,
 }
 
 local PlanetEvents = {}
@@ -120,6 +121,10 @@ function PlanetEvents.start(sim: Sim, kind: string, planet: number): boolean
 	sim.eventId += 1
 	sim.eventKind = kind
 	local name = if kind == "boss" then settings.Boss else settings.Happening
+	local health = if kind == "boss"
+		then EventConfig.Boss.Health
+		elseif name == "pinata" then EventConfig.Pinata.Hits
+		else 0
 	sim.event = {
 		id = sim.eventId,
 		kind = kind,
@@ -127,8 +132,8 @@ function PlanetEvents.start(sim: Sim, kind: string, planet: number): boolean
 		planet = planet,
 		started = false,
 		left = EventConfig.Arrive,
-		hp = if kind == "boss" then EventConfig.Boss.Health else 0,
-		health = if kind == "boss" then EventConfig.Boss.Health else 0,
+		hp = health, -- boss, ou piñata : les coups qui restent
+		health = health,
 		up = nil,
 		move = 0,
 		strikes = {},
@@ -320,10 +325,42 @@ local function maybeMove(sim: Sim, playerUp: Vector3)
 	announce(sim)
 end
 
--- Le joueur (ou un ami en visite, `by`) donne un coup d'épée au boss : vrai s'il porte.
+-- Les bonbons jaillissent. La piñata va ensuite ailleurs, ou disparaît s'il n'en reste plus.
+local function burstPinata(sim: Sim, hitterUp: Vector3)
+	local event = sim.event :: PlanetEvent
+	local settings = EventConfig.Pinata
+	local from = event.up :: Vector3
+	local others = {}
+	for _, candy in event.pieces do
+		table.insert(others, { up = candy.up, room = settings.Room })
+	end
+	for _ = 1, settings.Total // settings.Stages do
+		local id = event.nextPiece
+		event.nextPiece += 1
+		local up = spot(sim, from, settings.MinCandy, settings.MaxCandy, false, others)
+		table.insert(others, { up = up, room = settings.Room })
+		event.pieces[id] = { up = up, age = 0, hp = 1 }
+		SimCore.emit(sim, { type = "eventPiece", id = event.id, piece = id, up = up, hp = 1 })
+	end
+	if event.nextPiece <= settings.Total then
+		event.move += 1
+		event.hp = event.health
+		event.up = spot(sim, hitterUp, settings.MinDistance, settings.MaxDistance, true, { { up = from, room = 12 } })
+	else
+		event.up = nil
+	end
+	announce(sim)
+end
+
+-- Le joueur (ou un ami en visite, `by`) donne un coup d'épée au boss, ou de bâton à la piñata :
+-- vrai s'il porte.
 function PlanetEvents.hit(sim: Sim, hitterUp: Vector3?, by: string?): boolean
 	local event = sim.event
-	if not event or event.kind ~= "boss" or not event.started or not hitterUp then
+	if not event or not event.started or not hitterUp then
+		return false
+	end
+	local pinata = event.name == "pinata"
+	if event.kind ~= "boss" and not (pinata and event.hp > 0) then
 		return false
 	end
 	local planet, surface = shown(sim)
@@ -331,7 +368,8 @@ function PlanetEvents.hit(sim: Sim, hitterUp: Vector3?, by: string?): boolean
 	if planet ~= event.planet or not up then
 		return false
 	end
-	if surface:distance(up, hitterUp) > EventConfig.Boss.TapReach then
+	local reach = if pinata then EventConfig.Pinata.TapReach else EventConfig.Boss.TapReach
+	if surface:distance(up, hitterUp) > reach then
 		return false
 	end
 	local who = by or "player"
@@ -343,7 +381,15 @@ function PlanetEvents.hit(sim: Sim, hitterUp: Vector3?, by: string?): boolean
 		return false
 	end
 	event.strikes[who] = event.age
-	damage(sim, 1, who)
+	if pinata then
+		event.hp -= 1
+		SimCore.emit(sim, { type = "bossHit", id = event.id, hp = event.hp, by = who })
+		if event.hp <= 0 then
+			burstPinata(sim, hitterUp)
+		end
+	else
+		damage(sim, 1, who)
+	end
 	return true
 end
 
@@ -376,7 +422,7 @@ function PlanetEvents.touch(sim: Sim, id: number, toucherUp: Vector3?, by: strin
 		return false
 	end
 	local who = by or "player"
-	if event.name == "eruption" then
+	if event.name == "eruption" or event.name == "pinata" then
 		-- Pas en plein vol, ni en étant assommé.
 		if piece.age < settings.Fall - 1e-6 or (who == "player" and event.age < event.stunnedUntil) then
 			return false
@@ -661,12 +707,34 @@ local function stepEruption(sim: Sim, dt: number, playerUp: Vector3?)
 	end
 end
 
+-- La piñata ne lâche ses bonbons que sous les coups (voir `hit`) ; ici ils volent, se ramassent
+-- en marchant dessus puis disparaissent.
+local function stepPinata(sim: Sim, dt: number, playerUp: Vector3?)
+	local event = sim.event :: PlanetEvent
+	local settings = EventConfig.Pinata
+	local _, surface = shown(sim)
+	for id, candy in event.pieces do
+		candy.age += dt
+		if candy.age >= settings.Fall + settings.Rest then
+			event.pieces[id] = nil
+			SimCore.emit(sim, { type = "eventGone", piece = id, caught = false })
+		elseif
+			playerUp
+			and candy.age >= settings.Fall - 1e-6
+			and surface:distance(candy.up, playerUp) <= settings.TouchReach
+		then
+			take(sim, id, "player")
+		end
+	end
+end
+
 local STEPS: { [string]: (Sim, number, Vector3?) -> () } = {
 	wind = stepWind,
 	geodes = stepGeodes,
 	treasure = stepTreasure,
 	tide = stepTide,
 	eruption = stepEruption,
+	pinata = stepPinata,
 }
 
 -- `playerUp` : la place du joueur sur la planète où il se trouve, nil s'il n'est sur aucune.
@@ -712,6 +780,9 @@ function PlanetEvents.step(sim: Sim, dt: number, playerUp: Vector3?)
 			if event.name == "eruption" then
 				local settings = EventConfig.Eruption
 				event.up = spot(sim, here, settings.VolcanoMin, settings.VolcanoMax, true)
+			elseif event.name == "pinata" then
+				local settings = EventConfig.Pinata
+				event.up = spot(sim, here, settings.MinDistance, settings.MaxDistance, true)
 			end
 		end
 		announce(sim)
