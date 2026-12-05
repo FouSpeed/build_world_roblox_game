@@ -12,6 +12,7 @@ local CollectionConfig = require(Config.CollectionConfig)
 local CometConfig = require(Config.CometConfig)
 local CreatureConfig = require(Config.CreatureConfig)
 local DailyConfig = require(Config.DailyConfig)
+local EventConfig = require(Config.EventConfig)
 local GameConfig = require(Config.GameConfig)
 local LootConfig = require(Config.LootConfig)
 local PlanetCatalog = require(Config.PlanetCatalog)
@@ -53,6 +54,7 @@ local SCHEMAS: { [string]: { { any } } } = {
 	relics = { { "planet", BLUE }, { "relic", GOLD }, { "pedestal", PURPLE } },
 	rebirth = { { "planet", BLUE }, { "stardust", Kit.Colors.Stardust }, { "reborn", GOLD } },
 	comets = { { "comet", CYAN }, { "planet", GREEN }, { "creature", GOLD } },
+	events = { { "comet", CYAN }, { "planet", GREEN }, { "coins", GOLD } },
 	travelers = { { "comet", CYAN }, { "boost", GOLD }, { "coins", GOLD } },
 	offline = { { "offline", BLUE }, { "animals", PURPLE }, { "coins", GOLD } },
 	gifts = { { "daily", GREEN }, { "book", BLUE }, { "coins", GOLD } },
@@ -129,6 +131,12 @@ local function values(key: string): { [string]: any }
 			warning = CometConfig.Warning,
 			duration = CometConfig.Duration,
 			n = CometConfig.PerPlayer,
+		}
+	elseif key == "events" then
+		return {
+			min = EventConfig.IntervalMin // 60,
+			max = EventConfig.IntervalMax // 60,
+			arrive = EventConfig.Arrive,
 		}
 	elseif key == "travelers" then
 		return {

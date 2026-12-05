@@ -129,6 +129,8 @@ export type Data = {
 	collectionClaimed: { [string]: boolean },
 	-- Badges Roblox déjà remis (voir BadgeRules), pour ne pas les redemander à chaque fois.
 	badges: { [string]: boolean },
+	-- Planètes (en texte) dont le boss a été battu au moins une fois : leur trophée y reste.
+	trophies: { [string]: boolean },
 }
 
 local PlayerData = {
@@ -196,6 +198,7 @@ function PlayerData.template(): Data
 		collected = {},
 		collectionClaimed = {},
 		badges = {},
+		trophies = {},
 	}
 end
 
@@ -432,6 +435,7 @@ function PlayerData.migrate(data: Data)
 	data.collected = data.collected or {}
 	data.collectionClaimed = data.collectionClaimed or {}
 	data.badges = data.badges or {}
+	data.trophies = data.trophies or {}
 	data.goldRains = data.goldRains or 0 -- chantier 7
 	mergeSeeds(data) -- sans effet sur une partie déjà convertie
 	local history = {}

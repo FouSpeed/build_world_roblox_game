@@ -65,6 +65,7 @@ local EggScreen = require(script.UI.EggScreen)
 local FriendBadge = require(script.UI.FriendBadge)
 local BonusBar = require(script.UI.BonusBar)
 local CometBanner = require(script.UI.CometBanner)
+local EventBanner = require(script.UI.EventBanner)
 local Hud = require(script.UI.Hud)
 local Kit = require(script.UI.Kit)
 local Panels = require(script.UI.Panels)
@@ -73,6 +74,7 @@ local Tutorial = require(script.UI.Tutorial)
 local CometSky = require(script.World.CometSky)
 local CometView = require(script.World.CometView)
 local DistantPlanets = require(script.World.DistantPlanets)
+local EventView = require(script.World.EventView)
 local IslandMeshes = require(script.World.IslandMeshes)
 local IslandView = require(script.World.IslandView)
 local LeaderboardView = require(script.World.LeaderboardView)
@@ -163,6 +165,31 @@ local cometBanner = CometBanner.new(function()
 	ClientState.send("goIsland")
 end)
 local cometsAsked = false
+-- Les événements des planètes : le mien, et celui de la personne que je visite.
+local myEvent = EventView.new()
+local theirEvent = EventView.new()
+local eventBanner = EventBanner.new(function()
+	ClientState.send("goEvent")
+end)
+local cometsOn = false -- le bandeau des comètes est affiché
+-- Ce qui concerne un événement de planète ; vrai si c'en est un.
+local EVENT_TYPES = { planetEvent = true, bossHit = true, windLeaf = true, windGone = true, planetEventEnd = true }
+local function eventNews(shown: EventView.EventView, event: any): boolean
+	if not EVENT_TYPES[event.type] then
+		return false
+	end
+	local before = shown.state
+	shown:handle(event)
+	if event.type == "planetEvent" and (not before or before.id ~= event.event.id) then
+		Audio.play("arrival")
+	elseif event.type == "windGone" and event.caught then
+		Audio.play("pop", 1.2)
+	elseif event.type == "planetEventEnd" and event.won then
+		Audio.play("rare")
+		Effects.confetti()
+	end
+	return true
+end
 -- Les bonus en cours, en petit en bas de l'écran (amis, boost, pluie dorée, pass).
 local bonusBar = BonusBar.new()
 -- Bonus d'amis : les amis présents (le serveur les compte) et la pastille qui les montre.
@@ -1215,6 +1242,12 @@ local function noticeText(event: any, current: PlanetView.PlanetView?): string
 			coins = if values.coins then Locale.number(values.coins) else nil,
 			size = if values.size then Locale.length(values.creature, values.size) else nil,
 		}
+	elseif values and values.event then
+		values = {
+			n = values.n,
+			total = values.total,
+			coins = if values.coins then Locale.number(values.coins) else nil,
+		}
 	elseif values and values.kind then
 		values = {
 			kind = Locale.text(`tree.{values.kind}`),
@@ -1362,6 +1395,7 @@ end
 
 ClientState.connect({
 	snapshot = function(snapshot)
+		myEvent:set(snapshot.planetEvent)
 		buildPlanet(snapshot)
 		showWanted(snapshot.wanted)
 		Audio.refresh() -- la musique démarre avec la partie
@@ -1423,6 +1457,7 @@ ClientState.connect({
 	comets = function(message)
 		if message.phase then
 			cometBanner:set(message.phase, message.left or 0)
+			cometsOn = message.phase ~= "idle"
 			cometSky:set(message.phase)
 			nightSky:setCalm(message.phase ~= "idle")
 			if message.phase ~= "shower" then
@@ -1450,6 +1485,7 @@ ClientState.connect({
 			guestView:destroy()
 		end
 		guestSerial += 1
+		theirEvent:set(image.planetEvent)
 		guestView = drawPlanet(image, image.hopper, function(tree)
 			return describeTree(guest.data, guest.visit, ClientState.guestClock(guest), tree)
 		end, "sign.toIsland")
@@ -1474,7 +1510,7 @@ ClientState.connect({
 		for _, event in news.events or {} do
 			if event.type == "seed" then
 				current:seedFall(event.tile)
-			else
+			elseif not eventNews(theirEvent, event) then
 				planetEvent(current, event)
 			end
 		end
@@ -1529,6 +1565,9 @@ ClientState.connect({
 	zone = applyZone,
 	event = function(event)
 		local current = view
+		if eventNews(myEvent, event) then
+			return
+		end
 		if event.type == "notice" then
 			hud:notice(noticeText(event, current))
 			if ERROR_NOTICES[event.key] then
@@ -1846,6 +1885,22 @@ UserInputService.InputEnded:Connect(function(input, processed)
 			end
 		end
 		return
+	end
+	-- Un appui sur le boss ou sur une feuille du tourbillon, chez soi ou chez un ami.
+	local walking = ground()
+	if walking and not placing and not removing and tap then
+		local shown = if ClientState.zone == "guest" then theirEvent else myEvent
+		local ray = workspace.CurrentCamera:ScreenPointToRay(input.Position.X, input.Position.Y)
+		local aimed = shown:pick(ray)
+		if aimed == "boss" then
+			shown:swing()
+			Audio.play("knock", 1.3 + math.random() * 0.3)
+			ClientState.send("eventHit")
+			return
+		elseif aimed then
+			ClientState.send("eventLeaf", aimed)
+			return
+		end
 	end
 	-- En visite sur la planète d'un ami, un appui sur une de ses créatures l'attrape pour lui.
 	local visited = guestView
@@ -2180,6 +2235,25 @@ RunService:BindToRenderStep("Planet", Enum.RenderPriority.Camera.Value + 1, func
 	local current = view
 	if not current then
 		return
+	end
+	do
+		local walking = ground()
+		local guest = ClientState.guest
+		local visiting = ClientState.zone == "guest" and guest ~= nil
+		local root = if walking and body and body:IsA("BasePart") then body else nil
+		local step = math.min(frameTime, MAX_FRAME_TIME)
+		myEvent:update(
+			step,
+			if visiting then nil else walking,
+			root,
+			ClientState.data.active,
+			ClientState.data.trophies
+		)
+		theirEvent:update(step, if visiting then walking else nil, root, {}, if guest then guest.data.trophies else {})
+		local shown = if visiting then theirEvent.state else myEvent.state
+		local here = shown ~= nil and walking ~= nil and walking.index == shown.planet
+		-- Chez un autre, son événement ne se montre que sur place (pas de bouton pour mon compte).
+		eventBanner:update(if visiting and not here then nil else shown, here, cometsOn)
 	end
 	local dt = math.min(frameTime, MAX_FRAME_TIME)
 	observatory:update(dt)

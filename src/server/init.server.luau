@@ -586,6 +586,10 @@ StudioTools.watch(function(name: string, value: number)
 		elseif name == "TestBig" then
 			-- Une créature normale de cette taille (×3 : trois fois plus grande), près du joueur.
 			session:spawnRare("normal", value)
+		elseif name == "TestEvent" then
+			-- 1 : le boss, 2 : le happening, sur la planète où il se trouve (sinon la Terre).
+			StudioTools.startEvent(session.sim, value)
+			session:flush()
 		elseif name == "TestDays" then
 			StudioTools.passDays(session.sim, value)
 		end
@@ -658,6 +662,7 @@ RunService.Heartbeat:Connect(function(frameTime)
 	local raining = rainActive()
 	for _, session in sessions do
 		session.sim.goldRain = raining
+		session.sim.skyBusy = shower.phase ~= "idle"
 		-- Une erreur chez un joueur ne doit pas arrêter le jeu des autres.
 		local ok, problem = pcall(function()
 			session:step(dt)

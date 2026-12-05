@@ -1,21 +1,24 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 5 décembre 2026 (arbres rares validés)
+Dernière mise à jour : 5 décembre 2026 (pilote des événements validé)
 
 ## Où on en est
 
-- Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9, points 1 à 4
-  de la deuxième liste, planètes 6 à 10, arbres rares. 260 tests sur 260 (05/12).
-- **En ligne : la version 63** (04/12, publiée par l'utilisateur). Le cercle des planètes, le décor,
-  les planètes 6 à 10 et les arbres rares sont dans `main`, **pas republiés**.
-- Jeu privé sur Roblox (classé 13+ faute de questionnaire). GitHub : `main` envoyé le 05/12.
+- Dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9, points 1 à 5 de la
+  deuxième liste, arbres rares, pilote des événements. **En ligne : la version 63** (04/12) ; ce qui
+  a suivi n'est pas republié. Jeu privé. GitHub : le pilote n'est pas envoyé.
 
 ## Prochaine étape
 
 - Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion.
-- **Point 7** : améliorer le graphisme du décor des planètes (Claude, nouvelle branche ; demandé le
-  04/12). Dans Studio, `TestPlanet` choisit la planète, `TestTrees` plante des arbres de toutes
-  raretés.
+- **Point 6** (nouvelle branche) : 2 événements par planète au moins, dont un **happening unique**.
+  **Pilote Terre validé le 05/12** (Taupe géante, Grand vent ;
+  `Game/PlanetEvents`, `TestEvent` 1 ou 2 ; 270 tests). Pas essayés : aide d'un ami, téléphone.
+  **Suite** : les autres planètes, une ou deux à la fois, chacune son boss à thème et son happening :
+  géodes, trésor, marée, éruption, piñata, trampolines, cristaux chantants, course d'anneaux, train
+  jouet (proposés).
+- Ensuite **point 7** : graphismes en qualité haute, décor des planètes compris. Dans Studio,
+  `TestPlanet` choisit la planète, `TestTrees` plante des arbres de toutes raretés.
 - DA validée (04/12) : 3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des
   œufs : mêmes pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`). Éviter un sol
   qui rappelle une autre planète.
@@ -46,16 +49,11 @@ Dernière mise à jour : 5 décembre 2026 (arbres rares validés)
   (13,6 à 16,9 min) ; aucun œuf acheté sur Terre. 1er rebirth vers 150 min, 2e vers 260 min de plus
   (avant le renfort) ; 3e et 4e non mesurés. Prix des œufs fixes.
 
-## Décisions récentes
-
-- 05/12 : **arbres rares** (`World/TreeAura`), ornements qui s'ajoutent : fleurs (rare), cristaux
-  (épique), cercle doré et couronne (légendaire, couronne gardée), comètes (mythique), halo et rayon
-  (céleste). Commun et unique inchangés.
-
 ## Historique
 
 - 28/11-03/12 : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9 (v14), GitHub, pass, produits, objets
   3D, miniatures, vidéo ; chantier 8 abandonné.
 - 04/12 : badges, boutique, tutoriels, Index, Voyage, compétences, comètes, île des records,
   voyageurs, observatoire en cercle, rebirth renforcé, Auto payant, planètes 6 à 8, décor à thème.
-- 05/12 : planètes 9 (nuages) et 10 (jouets) ; la 8 (04/12) est le glacier de gemmes.
+- 05/12 : planètes 9 (nuages) et 10 (jouets) ; la 8 (04/12) est le glacier de gemmes. Arbres rares
+  (`World/TreeAura`) : ornements qui s'ajoutent avec la rareté.

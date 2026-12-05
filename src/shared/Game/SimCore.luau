@@ -54,6 +54,29 @@ export type Visit = {
 	treeTimers: { [number]: number },
 }
 
+-- L'événement en cours sur une planète du joueur (voir PlanetEvents).
+export type PlanetEvent = {
+	id: number,
+	kind: string, -- "boss" ou "wind"
+	name: string, -- le boss ou le happening (voir EventConfig.Planets)
+	planet: number,
+	started: boolean, -- le joueur est arrivé sur place
+	left: number, -- secondes pour y aller, puis secondes qui restent
+	age: number,
+	hp: number,
+	health: number,
+	up: Vector3?, -- où est le boss
+	move: number, -- fois où il a déjà changé de place
+	strikes: { [string]: number }, -- dernier coup de chacun (`age`)
+	animalDamage: number,
+	animalTimer: number,
+	leaves: { [number]: { up: Vector3, age: number } },
+	nextLeaf: number,
+	spawnTimer: number,
+	caught: number,
+	coins: number,
+}
+
 export type Sim = {
 	visit: Visit?, -- nil : le joueur n'est pas sur une planète terminée
 	data: PlayerData.Data,
@@ -96,6 +119,13 @@ export type Sim = {
 	-- Planète pleine : graines plantées une par une (voir TreeRules.stepExtra). `planet` et
 	-- `visit` disent où : si le joueur change de planète, ça s'arrête.
 	extraRun: { wait: number, planet: number, visit: boolean, done: number }?,
+	-- Événements des planètes : celui en cours, sinon les secondes avant le prochain.
+	event: PlanetEvent?,
+	eventWait: number,
+	eventId: number,
+	eventKind: string, -- la sorte du dernier
+	eventRandom: Random,
+	skyBusy: boolean, -- pluie de comètes en cours sur le serveur : les événements attendent
 }
 
 local SimCore = {}

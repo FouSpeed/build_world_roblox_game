@@ -11,6 +11,7 @@ local GameConfig = require(Shared.Config.GameConfig)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local CubeSphere = require(Shared.Planet.CubeSphere)
+local EventConfig = require(Shared.Config.EventConfig)
 local Creatures = require(Shared.Game.Creatures)
 local CreatureConfig = require(Shared.Config.CreatureConfig)
 local Economy = require(Shared.Game.Economy)
@@ -36,8 +37,20 @@ local CHANGES = { machines = true, trees = true, inventory = true, animals = tru
 -- Les seuls événements qu'un visiteur reçoit, sur la planète en cours ou sur une planète
 -- terminée. Tout le reste (messages, œufs, reliques) ne regarde que le propriétaire.
 local GUEST_EVENTS = {
-	current = { tile = true, leaf = true, leafGone = true, animal = true, creature = true, creatureGone = true },
-	visit = {},
+	current = {
+		tile = true,
+		leaf = true,
+		leafGone = true,
+		animal = true,
+		creature = true,
+		creatureGone = true,
+		planetEvent = true,
+		bossHit = true,
+		windLeaf = true,
+		windGone = true,
+		planetEventEnd = true,
+	},
+	visit = { planetEvent = true, bossHit = true, windLeaf = true, windGone = true, planetEventEnd = true },
 }
 
 export type Session = {
@@ -305,6 +318,7 @@ function PlayerSession.new(
 			daily = data.daily,
 			collected = data.collected,
 			collectionClaimed = data.collectionClaimed,
+			trophies = data.trophies,
 		}
 	end
 
@@ -332,6 +346,7 @@ function PlayerSession.new(
 			economy = values,
 			zone = session.zone,
 			offline = offline,
+			planetEvent = sim:eventState(),
 			visit = visitState(),
 			observatory = if session.zone == "observatory" then observatoryState() else nil,
 		}
@@ -354,6 +369,7 @@ function PlayerSession.new(
 			pedestals = data.pedestals,
 			history = finished,
 			clock = data.clock,
+			trophies = data.trophies,
 			-- Ils changent les pièces affichées sous les arbres.
 			passes = data.passes,
 			boost = math.ceil(data.boost),
@@ -383,6 +399,7 @@ function PlayerSession.new(
 			leaves = leaves,
 			animals = sim:animalsState(),
 			creatures = if sim.visit then {} else sim:creaturesState(),
+			planetEvent = sim:eventState(),
 			hopper = data.hopper,
 			data = publicData(),
 			observatory = if place == "observatory" then observatoryState() else nil,
@@ -489,6 +506,7 @@ function PlayerSession.new(
 					or kind == "reborn"
 					or kind == "extraRun"
 					or kind == "done" -- le son de l'action
+					or kind == "planetEventEnd"
 				then
 					table.insert(announced, event)
 				end
@@ -654,6 +672,22 @@ function PlayerSession.new(
 		end
 	end
 
+	-- En visite chez un ami, un coup d'épée sur son boss ou une feuille de son tourbillon.
+	local function helpEvent(leaf: number?)
+		local owner = hub:ownerOf(session) :: Session?
+		if not owner or Guests.place(owner.zone) ~= "planet" then
+			return
+		end
+		local up = upOn(owner.sim, owner.slot)
+		local by = `friend{player.UserId}`
+		if leaf then
+			owner.sim:eventLeaf(leaf, up, by)
+		elseif owner.sim:eventHit(up, by) then
+			local value = Economy.creatureValue(sim.data) * EventConfig.Boss.HelperShare
+			sim.data.coins += math.max(1, math.floor(value + 0.5))
+		end
+	end
+
 	-- Voyage rapide (bouton) : tout de suite sur l'île, à l'observatoire ou sur sa planète en
 	-- cours, d'où qu'il soit. Une visite chez un autre se termine d'abord par l'île.
 	local function jump(target: string)
@@ -678,9 +712,51 @@ function PlayerSession.new(
 		setZone(target)
 	end
 
+	-- « Y aller » d'un événement : sur la planète où il a lieu, d'où qu'il soit.
+	local function goEvent()
+		local event = sim.event
+		if not event then
+			return
+		end
+		local planet = event.planet
+		if session.zone == "guest" then
+			hub:leave(session) -- il est alors sur l'île
+		end
+		if planet == sim.data.planet then
+			jump("planet")
+		elseif session.zone ~= "planet" or sim:shownPlanet() ~= planet then
+			if sim:enterVisit(planet) then
+				session.zone = "planet"
+				player:SetAttribute("Zone", session.zone)
+			elseif sim.visit then
+				setZone("planet")
+			end
+		end
+	end
+
 	-- Les achats renvoient vrai s'ils ont réussi (pour « Max », qui les répète).
 	local actions: { [string]: (any, any) -> any }
 	actions = {
+		goEvent = function()
+			goEvent()
+		end,
+		eventHit = function()
+			if onPlanet() then
+				sim:eventHit(planetUp())
+			elseif session.zone == "guest" then
+				helpEvent(nil)
+			end
+		end,
+		eventLeaf = function(id)
+			if not isInteger(id) then
+				return
+			end
+			if onPlanet() then
+				sim:eventLeaf(id, planetUp())
+			elseif session.zone == "guest" then
+				helpEvent(id)
+			end
+		end,
 		travel = function(target)
 			travel(target)
 		end,

@@ -13,8 +13,8 @@ local check = Harness.check
 
 local suite = Harness.suite("Sommaire")
 
-suite:test("15 points, chacun avec ses textes", function()
-	check(#Guide.entries == 15, `{#Guide.entries} points`)
+suite:test("16 points, chacun avec ses textes", function()
+	check(#Guide.entries == 16, `{#Guide.entries} points`)
 	for number, entry in Guide.entries do
 		for _, part in { "name", "sum", "s1", "s2", "s3", "body" } do
 			check(Locale.tables.fr[`guide.{entry.key}.{part}`], `texte manquant : guide.{entry.key}.{part}`)
