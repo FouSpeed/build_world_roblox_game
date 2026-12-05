@@ -70,15 +70,17 @@ export type PlanetEvent = {
 	strikes: { [string]: number }, -- dernier coup de chacun (`age`)
 	animalDamage: number,
 	animalTimer: number,
-	-- Les objets du happening : feuilles, géodes ou trésor (`hidden` : pas encore trouvé).
+	-- Les objets du happening : feuilles, géodes, trésor (`hidden` : pas encore trouvé),
+	-- coquillages ou pépites.
 	pieces: { [number]: { up: Vector3, age: number, hp: number, hidden: boolean? } },
 	nextPiece: number,
 	spawnTimer: number,
 	heat: number, -- trésor : de 1 (froid) à 4 (brûlant)
 	clue: Vector3?, -- trésor pas encore trouvé : où mène la flèche
-	attackWait: number, -- boss : secondes avant sa prochaine attaque
-	slam: { up: Vector3, left: number }?, -- boss : le rond rouge en cours
-	stunnedUntil: number, -- boss : le joueur ne peut pas frapper avant (`age`)
+	attackWait: number, -- boss, éruption : secondes avant la prochaine attaque
+	slam: { up: Vector3, left: number }?, -- boss, éruption : le rond rouge en cours
+	stunnedUntil: number, -- le joueur est assommé jusque-là (`age`)
+	high: boolean, -- marée : la mer est haute
 	caught: number,
 	coins: number,
 }

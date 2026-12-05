@@ -69,7 +69,7 @@ end)
 
 suite:test("pas d'événement sur une planète sans événements ou hors d'atteinte", function()
 	local sim = ready()
-	check(not PlanetEvents.start(sim, "boss", 4), "l'Océan n'a pas encore d'événement")
+	check(not PlanetEvents.start(sim, "boss", 6), "les Bonbons n'ont pas encore d'événement")
 	check(not PlanetEvents.start(sim, "boss", 2), "la Roche n'est pas encore atteinte")
 	check(not PlanetEvents.start(sim, "autre", 1), "sorte inconnue acceptée")
 end)
@@ -286,6 +286,110 @@ suite:test("le trésor : « brûlant » tout près, « froid » à l'autre bout"
 	local angle = (EventConfig.Treasure.FindReach + 2) / sim.surface.radius
 	pass(sim, 0.1, treasure.up * math.cos(angle) + side * math.sin(angle))
 	check(sim.event.heat == 4 and treasure.hidden, `chaleur {sim.event.heat}`)
+end)
+
+suite:test("l'Océan et la Lave : leur boss et leur trophée", function()
+	for planet, name in { [4] = "kraken", [5] = "dragon" } do
+		local sim, up = onPlanet(planet)
+		check(PlanetEvents.start(sim, "boss", planet), "pas parti")
+		pass(sim, 0.1, up)
+		check(sim.event.name == name and sim.event.up, `pas de {name}`)
+		sim.event.hp = 1
+		check(PlanetEvents.hit(sim, sim.event.up), "coup refusé")
+		check(sim.data.trophies[tostring(planet)], "pas de trophée")
+	end
+end)
+
+suite:test("la marée : des coquillages à marée basse, repris par la vague", function()
+	local sim, up = onPlanet(4)
+	local settings = EventConfig.Tide
+	check(PlanetEvents.start(sim, "happening", 4), "pas parti")
+	pass(sim, 0.1, up)
+	check(sim.event.name == "tide" and sim.event.high and next(sim.event.pieces) == nil, "pas de marée haute")
+	-- Le joueur reste à l'autre bout : il ne ramasse rien en marchant.
+	pass(sim, settings.Rise + 0.2, up)
+	local count = 0
+	for _ in sim.event.pieces do
+		count += 1
+	end
+	check(not sim.event.high and count == settings.PerWave, `{count} coquillages`)
+	pass(sim, settings.Low + 0.2, -up)
+	check(sim.event.high and next(sim.event.pieces) == nil, "la vague n'a rien repris")
+	check(sim.event.caught == 0, "pris de loin")
+end)
+
+suite:test("la marée : tout ramasser donne la prime, sans attendre la fin", function()
+	local sim, up = onPlanet(4)
+	PlanetEvents.start(sim, "happening", 4)
+	pass(sim, 0.1, up)
+	local before = sim.data.coins
+	for _ = 1, 600 do
+		if not sim.event then
+			break
+		end
+		pass(sim, 0.1, up)
+		if sim.event then
+			local id, shell = next(sim.event.pieces)
+			if id then
+				pass(sim, 0.1, shell.up) -- en passant dessus
+			end
+		end
+	end
+	local ended = last(sim:drain(), "planetEventEnd")
+	check(sim.event == nil and ended and ended.won, "pas tous ramassés à temps")
+	check(sim.data.coins > before, "pas de pièces")
+end)
+
+suite:test("l'éruption : un volcan, des pépites à ramasser une fois tombées", function()
+	local sim, up = onPlanet(5)
+	local settings = EventConfig.Eruption
+	check(PlanetEvents.start(sim, "happening", 5), "pas parti")
+	pass(sim, 0.1, up)
+	check(sim.event.name == "eruption" and sim.event.up and sim:eventState().up, "pas de volcan")
+	sim.event.attackWait = math.huge -- les rochers ont leur test
+	pass(sim, settings.Every, up)
+	local id, ember = next(sim.event.pieces)
+	check(id and ember, "pas de pépite")
+	check(not PlanetEvents.touch(sim, id, ember.up), "prise en plein vol")
+	pass(sim, settings.Fall, nil)
+	check(PlanetEvents.touch(sim, id, ember.up), "appui refusé")
+	for _ = 1, 600 do
+		if not sim.event then
+			break
+		end
+		pass(sim, 0.1, up)
+		if sim.event then
+			for other, one in sim.event.pieces do
+				PlanetEvents.touch(sim, other, one.up)
+			end
+		end
+	end
+	local ended = last(sim:drain(), "planetEventEnd")
+	check(sim.event == nil and ended and ended.won, "pas de prime pour toutes les pépites")
+end)
+
+suite:test("l'éruption : un rocher assomme qui reste dans le rond", function()
+	local sim, up = onPlanet(5)
+	local settings = EventConfig.Eruption
+	PlanetEvents.start(sim, "happening", 5)
+	pass(sim, 0.1, up)
+	local event = sim.event
+	event.attackWait = 0
+	sim:drain()
+	pass(sim, 0.1, up)
+	check(event.slam and last(sim:drain(), "bossAim"), "pas de rond rouge")
+	event.attackWait = math.huge
+	pass(sim, settings.RockWarn + 0.1, up)
+	local slam = last(sim:drain(), "bossSlam")
+	check(slam and slam.hit, "pas touché")
+	event.pieces[99] = { up = up, age = settings.Fall, hp = 1 }
+	pass(sim, 0.1, up)
+	check(event.pieces[99] and not PlanetEvents.touch(sim, 99, up), "ramassée en étant assommé")
+	check(PlanetEvents.touch(sim, 99, up, "ami"), "l'ami est bloqué aussi")
+	pass(sim, settings.Stun, nil)
+	event.pieces[100] = { up = up, age = settings.Fall, hp = 1 }
+	pass(sim, 0.1, up)
+	check(event.pieces[100] == nil, "toujours assommé")
 end)
 
 suite:test("sur la Terre terminée, il faut y retourner", function()
