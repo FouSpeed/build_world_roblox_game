@@ -1,27 +1,25 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 5 décembre 2026 (planète 10 validée)
+Dernière mise à jour : 5 décembre 2026 (arbres rares validés)
 
 ## Où on en est
 
 - Tout est dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9, points 1 à 4
-  de la deuxième liste, planètes 6 à 10. 260 tests sur 260 (05/12, avec la planète 10).
-- **En ligne : la version 63** (04/12, publiée par l'utilisateur). Le cercle des planètes, le décor et
-  les planètes 6 à 10 sont dans `main`, **pas republiés**.
-- Jeu privé sur Roblox (classé 13+ faute de questionnaire). GitHub : planètes 8 à 10 pas envoyées.
+  de la deuxième liste, planètes 6 à 10, arbres rares. 260 tests sur 260 (05/12).
+- **En ligne : la version 63** (04/12, publiée par l'utilisateur). Le cercle des planètes, le décor,
+  les planètes 6 à 10 et les arbres rares sont dans `main`, **pas republiés**.
+- Jeu privé sur Roblox (classé 13+ faute de questionnaire). GitHub : `main` envoyé le 05/12.
 
 ## Prochaine étape
 
-- **Point 5 fini** (planètes 6 à 10 à thème). Suite : les améliorations ci-dessous (nouvelle branche).
-  Dans Studio, `TestPlanet` choisit la planète d'arrivée.
+- **Point 7** : améliorer le graphisme du décor des planètes (Claude, nouvelle branche ; demandé le
+  04/12). Dans Studio, `TestPlanet` choisit la planète, `TestTrees` plante des arbres de toutes
+  raretés.
 - DA validée (04/12) : 3 créatures neuves chacune ; sol, arbre, décor, couleurs propres ; animaux des
   œufs : mêmes pouvoirs, accessoire au thème (`Themes` dans `GeneratedPlanetConfig`). Éviter un sol
   qui rappelle une autre planète.
 - Les nouvelles créatures empruntent une case de l'Index (`standIns` dans `Collection`) : dessins à
   faire. Les 27 places des statues sont prises : une planète à thème de plus demandera d'agrandir l'île.
-- **À améliorer** (demandé le 04/12) :
-  - plus un arbre est rare, plus il doit être stylé (aujourd'hui seule la couleur change) ;
-  - point 7 : le graphisme du décor des planètes.
 - Avant l'ouverture au public (le jeu reste privé) :
   - Faits sur roblox.com : pass, produits, badges, miniatures, description et icône (fr et en).
   - **À la main, au moment du passage en public** : envoi de la vidéo (`assets/video/out`,
@@ -40,6 +38,8 @@ Dernière mise à jour : 5 décembre 2026 (planète 10 validée)
   compteurs et voyageurs au toucher.
 - Décor des planètes : fluidité sur téléphone non mesurée ; un arbre ou une machine peut partager la
   case d'un objet du décor.
+- Arbres rares (jusqu'à une centaine de pièces en plus) : fluidité sur téléphone non mesurée ; à
+  alléger en qualité basse si ça ralentit. L'observatoire ne montre pas leurs ornements.
 - Mode Auto : le 👍 n'est pas vérifiable par un script ; `PromptSetFavorite` jamais essayé.
 - `TestStore`/`TestBuy` avec l'accès de Studio aux API : les achats vont dans la vraie sauvegarde.
 - Le tas de feuilles des animaux flotte au-dessus de leur dos (mesuré jusqu'au repère des étoiles).
@@ -50,6 +50,9 @@ Dernière mise à jour : 5 décembre 2026 (planète 10 validée)
 
 ## Décisions récentes
 
+- 05/12 : **arbres rares** (`World/TreeAura`), ornements qui s'ajoutent : fleurs (rare), cristaux
+  (épique), cercle doré et couronne (légendaire, couronne gardée), comètes (mythique), halo et rayon
+  (céleste). Commun et unique inchangés.
 - 05/12 : **planète 10** : coffre à jouets (damier jaune et bleu vif), arbres en tour de cubes ;
   ourson, robot à clé, avion en papier ; casquette à hélice (immobile) sur les animaux.
 - 05/12 : **planète 9** : nuages au coucher du soleil (sol abricot et pêche, ombres mauves, or),
