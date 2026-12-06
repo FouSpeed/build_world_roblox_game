@@ -1397,7 +1397,7 @@ function EventModels.locomotive(parent: Instance): Model
 	puffs.Lifetime = NumberRange.new(0.9, 1.4)
 	puffs.Rate = 9
 	puffs.Speed = NumberRange.new(2, 3)
-	puffs.EmitterDirection = Enum.NormalId.Top
+	puffs.EmissionDirection = Enum.NormalId.Top
 	puffs.Parent = stack
 	return done()
 end
