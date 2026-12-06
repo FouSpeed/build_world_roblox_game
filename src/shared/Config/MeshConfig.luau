@@ -59,7 +59,7 @@ local MeshConfig: { [string]: Family } = {
 	},
 	-- Les 4 reliques, centrées sur l'origine (make_relics.py).
 	Relics = {
-		Asset = 87931223139945,
+		Asset = 124019924614545, -- v2 arrondi premium (12/2026) ; la v1 (87931223139945) est celle de la version en ligne
 		Folder = "RelicMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},

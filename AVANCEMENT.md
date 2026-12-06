@@ -34,6 +34,11 @@ Dernière mise à jour : 6 décembre 2026 (animations des boss, dans `main`)
   v1 en ligne `113632555569787`). Nouveaux rôles de couleur `Belly`, `Fuzz`, `Core` (`CreatureMeshes`). 296 tests OK ;
   en partie : 12 modèles chargés, orientation et ailes bonnes, aucune erreur liée. **Rendu validé par l'utilisateur
   (06/12)** ; ailes seules animées pour l'instant (pas de pattes ni d'antennes mobiles).
+- **Reliques refaites (branche `feature/reliques-detaillees`, 06/12, empilée sur les quatre autres)** : style A
+  (`make_relics.py` : pièce cannelée à perles, feuille à liseré, engrenages à rayons, truelle à gemme ; 1 400 à
+  11 900 triangles), envoyées sur Roblox (asset v2 `124019924614545`, v1 en ligne `87931223139945`). 296 tests OK,
+  les 4 modèles se chargent (`RelicMeshes`). **Rendu à voir en jeu** (piédestal, observatoire) ; pas de version
+  légère pour la qualité basse. Reste : île.
 
 - Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion. Point 6 terminé (animations des boss faites,
   06/12) ; reste le **point 7**, graphismes en qualité haute, décor compris (`TestPlanet`, `TestTrees`).
