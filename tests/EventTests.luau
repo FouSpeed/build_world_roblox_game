@@ -70,7 +70,7 @@ end)
 
 suite:test("pas d'événement sur une planète sans événements ou hors d'atteinte", function()
 	local sim = ready()
-	check(not PlanetEvents.start(sim, "boss", 9), "la planète 9 n'a pas encore d'événement")
+	check(not PlanetEvents.start(sim, "boss", 10), "la planète 10 n'a pas encore d'événement")
 	check(not PlanetEvents.start(sim, "boss", 2), "la Roche n'est pas encore atteinte")
 	check(not PlanetEvents.start(sim, "autre", 1), "sorte inconnue acceptée")
 end)
@@ -178,6 +178,7 @@ suite:test("chaque boss a sa zone, avec une place pour y échapper", function()
 		gummyking = { 4.5, 0 },
 		toad = { 5.2, 3 },
 		crystalfox = { 3.2, 0 },
+		stormcloud = { 4.8, 0 }, -- entre la foudre du centre et celle de la couronne
 	}
 	for _, settings in EventConfig.Planets do
 		local name = settings.Boss
@@ -620,6 +621,83 @@ suite:test("les cristaux chantants : toutes les manches donnent la prime", funct
 	local ended = last(sim:drain(), "planetEventEnd")
 	check(sim.event == nil and ended and ended.won, "pas toutes les manches à temps")
 	check(ended.reward > 0 and sim.data.coins > before, "pas de pièces")
+end)
+
+suite:test("les Nuages : le Nuage d'orage et son trophée", function()
+	local sim, up = onPlanet(9)
+	check(PlanetEvents.start(sim, "boss", 9), "pas parti")
+	pass(sim, 0.1, up)
+	check(sim.event.name == "stormcloud" and sim.event.up, "pas de nuage d'orage")
+	sim.event.hp = 1
+	check(PlanetEvents.hit(sim, sim.event.up), "coup refusé")
+	check(sim.data.trophies["9"], "pas de trophée")
+end)
+
+-- Le joueur court jusqu'à l'anneau en cours, sans jamais le toucher à distance.
+local function runRings(sim: any, up: Vector3, seconds: number)
+	for _ = 1, math.round(seconds / 0.1) do
+		if not sim.event then
+			break
+		end
+		local current: number? = nil
+		for id in sim.event.pieces do
+			if not current or id < current then
+				current = id
+			end
+		end
+		pass(sim, 0.1, if current then sim.event.pieces[current].up else up)
+	end
+end
+
+suite:test("la course d'anneaux : deux à la fois, dans l'ordre, du temps en plus à chacun", function()
+	local sim, up = onPlanet(9)
+	local settings = EventConfig.Rings
+	check(PlanetEvents.start(sim, "happening", 9), "pas parti")
+	pass(sim, 0.1, up)
+	local event = sim.event
+	local ids = {}
+	for id in event.pieces do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	check(event.name == "rings" and #ids == 2 and ids[2] == ids[1] + 1, `{#ids} anneaux posés`)
+	check(not PlanetEvents.touch(sim, ids[1], event.pieces[ids[1]].up), "un anneau pris à distance")
+	-- Passer près du suivant sans avoir pris le premier ne compte pas.
+	pass(sim, 0.1, event.pieces[ids[2]].up)
+	check(event.caught == 0 and event.pieces[ids[2]], "l'ordre n'est pas respecté")
+	-- Le premier : une prime de temps, et un nouvel anneau posé.
+	sim:drain()
+	local before, coins = event.left, sim.data.coins
+	pass(sim, 0.1, event.pieces[ids[1]].up)
+	check(event.caught == 1 and not event.pieces[ids[1]], "le premier n'est pas pris")
+	check(event.left > before - 0.3 + settings.TimeBonus - 0.01, "pas de temps en plus")
+	check(sim.data.coins > coins, "pas de pièces")
+	local gone = last(sim:drain(), "eventGone")
+	check(gone and gone.left == event.left, "le client n'est pas prévenu du temps")
+	pass(sim, 0.1, up)
+	local count = 0
+	for _ in event.pieces do
+		count += 1
+	end
+	check(count == 2, `{count} anneaux posés après le premier`)
+end)
+
+suite:test("la course d'anneaux : tous pris, c'est la prime ; trop lent, ça s'arrête", function()
+	local sim, up = onPlanet(9)
+	local settings = EventConfig.Rings
+	check(PlanetEvents.start(sim, "happening", 9), "pas parti")
+	pass(sim, 0.1, up)
+	local before = sim.data.coins
+	runRings(sim, up, settings.MaxTime + settings.Total * 2)
+	local ended = last(sim:drain(), "planetEventEnd")
+	check(sim.event == nil and ended and ended.won, "pas tous pris")
+	check(ended.reward > 0 and sim.data.coins > before, "pas de pièces")
+	-- Resté sur place : le temps s'écoule, aucun anneau.
+	local slow, slowUp = onPlanet(9)
+	PlanetEvents.start(slow, "happening", 9)
+	pass(slow, settings.Duration + 1, slowUp)
+	local over = last(slow:drain(), "planetEventEnd")
+	check(slow.event == nil and over and not over.won, "toujours là, ou gagné sans bouger")
 end)
 
 suite:test("sur la Terre terminée, il faut y retourner", function()

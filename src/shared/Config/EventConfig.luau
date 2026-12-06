@@ -4,7 +4,7 @@
 -- l'événement commence. Le rater ne coûte rien.
 
 local EventConfig = {
-	-- Les planètes qui ont des événements, avec leur boss et leur happening à elles : les huit
+	-- Les planètes qui ont des événements, avec leur boss et leur happening à elles : les neuf
 	-- premières pour l'instant.
 	Planets = {
 		[1] = { Boss = "mole", Happening = "wind" },
@@ -15,6 +15,7 @@ local EventConfig = {
 		[6] = { Boss = "gummyking", Happening = "pinata" },
 		[7] = { Boss = "toad", Happening = "trampolines" },
 		[8] = { Boss = "crystalfox", Happening = "crystals" },
+		[9] = { Boss = "stormcloud", Happening = "rings" },
 	} :: { [number]: { Boss: string, Happening: string } },
 
 	FirstMin = 120, -- secondes avant le premier d'une session
@@ -198,6 +199,22 @@ local EventConfig = {
 		TapReach = 22, -- portée d'un appui
 		Pitches = { 0.8, 1, 1.26, 1.5 }, -- la hauteur du son de chaque cristal
 		Value = 2,
+		AllBonus = 20,
+	},
+
+	-- La course d'anneaux : des anneaux dorés flottent l'un après l'autre, à traverser dans l'ordre
+	-- en courant. Seul le premier (grand, avec un rayon de lumière) compte ; le suivant s'annonce
+	-- en transparence. Chaque anneau pris rajoute du temps (`TimeBonus`, jusqu'à `MaxTime`).
+	Rings = {
+		Duration = 35, -- secondes au départ
+		TimeBonus = 2,
+		MaxTime = 45,
+		Total = 10, -- anneaux
+		MinDistance = 22, -- entre un anneau et le suivant
+		MaxDistance = 38,
+		TouchReach = 4.5, -- il suffit de passer aussi près
+		TapReach = 0, -- on ne les prend pas à distance
+		Value = 4,
 		AllBonus = 20,
 	},
 }

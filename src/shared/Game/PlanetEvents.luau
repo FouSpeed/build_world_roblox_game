@@ -2,7 +2,7 @@
 -- Les événements d'une planète, côté serveur : un boss à battre à l'épée avec ses animaux, ou le
 -- happening de la planète (grand vent sur la Terre, géodes sur la Roche, trésor enfoui dans le
 -- Désert, marée sur l'Océan, éruption sur la Lave, piñata sur les Bonbons, trampolines sur les
--- Champignons, cristaux chantants sur le Cristal). Chaque joueur a les siens. Le serveur décide de
+-- Champignons, cristaux chantants sur le Cristal, course d'anneaux sur les Nuages). Chaque joueur a les siens. Le serveur décide de
 -- tout ; le client ne fait que montrer. Voir EventConfig.
 
 local EventConfig = require(script.Parent.Parent.Config.EventConfig)
@@ -27,6 +27,7 @@ local HAPPENINGS: { [string]: any } = {
 	pinata = EventConfig.Pinata,
 	trampolines = EventConfig.Trampolines,
 	crystals = EventConfig.Crystals,
+	rings = EventConfig.Rings,
 }
 
 local PlanetEvents = {}
@@ -413,7 +414,13 @@ local function take(sim: Sim, id: number, by: string)
 	sim.data.coins += value
 	event.coins += value
 	event.caught += 1
-	SimCore.emit(sim, { type = "eventGone", piece = id, caught = true, value = value, by = by, up = piece.up })
+	-- Course d'anneaux : chaque anneau rajoute du temps ; le client recale son compte à rebours.
+	local left: number? = nil
+	if event.name == "rings" then
+		event.left = math.min(event.left + EventConfig.Rings.TimeBonus, EventConfig.Rings.MaxTime)
+		left = event.left
+	end
+	SimCore.emit(sim, { type = "eventGone", piece = id, caught = true, value = value, by = by, up = piece.up, left = left })
 end
 
 -- La mélodie repart du début, après un temps d'attente.
@@ -477,8 +484,8 @@ function PlanetEvents.touch(sim: Sim, id: number, toucherUp: Vector3?, by: strin
 		return false
 	end
 	local settings = HAPPENINGS[event.name]
-	if surface:distance(piece.up, toucherUp) > settings.TapReach then
-		return false
+	if event.name == "rings" or surface:distance(piece.up, toucherUp) > settings.TapReach then
+		return false -- les anneaux se traversent, on ne les prend pas à distance
 	end
 	if event.name == "crystals" then
 		return playCrystal(sim, id)
@@ -900,6 +907,41 @@ local function stepCrystals(sim: Sim, dt: number, playerUp: Vector3?)
 	end
 end
 
+-- La course d'anneaux : l'anneau en cours est le plus ancien ; le suivant attend en transparence.
+-- Un anneau se prend en passant tout près ; on ne saute pas l'ordre.
+local function stepRings(sim: Sim, dt: number, playerUp: Vector3?)
+	local event = sim.event :: PlanetEvent
+	local settings = EventConfig.Rings
+	if not playerUp then
+		return
+	end
+	local _, surface = shown(sim)
+	local current: number? = nil
+	for id, ring in event.pieces do
+		ring.age += dt
+		if not current or id < current then
+			current = id
+		end
+	end
+	if current and surface:distance(event.pieces[current].up, playerUp) <= settings.TouchReach then
+		take(sim, current, "player")
+	end
+	-- Toujours deux anneaux posés : l'actuel et le suivant.
+	local count = 0
+	for _ in event.pieces do
+		count += 1
+	end
+	while count < 2 and event.nextPiece <= settings.Total do
+		local id = event.nextPiece
+		event.nextPiece += 1
+		local up = spot(sim, event.last or playerUp, settings.MinDistance, settings.MaxDistance, true)
+		event.last = up
+		event.pieces[id] = { up = up, age = 0, hp = 1 }
+		SimCore.emit(sim, { type = "eventPiece", id = event.id, piece = id, up = up, hp = 1 })
+		count += 1
+	end
+end
+
 local STEPS: { [string]: (Sim, number, Vector3?) -> () } = {
 	wind = stepWind,
 	geodes = stepGeodes,
@@ -909,6 +951,7 @@ local STEPS: { [string]: (Sim, number, Vector3?) -> () } = {
 	pinata = stepPinata,
 	trampolines = stepTrampolines,
 	crystals = stepCrystals,
+	rings = stepRings,
 }
 
 -- `playerUp` : la place du joueur sur la planète où il se trouve, nil s'il n'est sur aucune.

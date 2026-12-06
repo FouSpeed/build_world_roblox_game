@@ -87,6 +87,7 @@ export type PlanetEvent = {
 	-- l'ordre de la mélodie, ceux déjà rejoués, la manche, l'attente avant la prochaine note et
 	-- combien en ont été jouées.
 	song: { phase: string, sequence: { number }, progress: number, round: number, wait: number, shown: number }?,
+	last: Vector3?, -- course d'anneaux : la place du dernier anneau posé
 	caught: number,
 	coins: number,
 }

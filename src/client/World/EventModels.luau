@@ -695,6 +695,80 @@ local function crystalfox(parent: Instance, gold: boolean): (Model, Pose?)
 	return model, if gold then nil else pose
 end
 
+-- Le Nuage d'orage : un gros nuage violet et grognon, un éclair pendu dessous. Quand il attaque, il
+-- gonfle et monte, et l'éclair crépite avant de tomber.
+local function stormcloud(parent: Instance, gold: boolean): (Model, Pose?)
+	local model, oval, block, done = kit(parent, "StormCloud", gold)
+	local dark, mid, light = rgb(78, 72, 124), rgb(104, 96, 156), rgb(142, 134, 190)
+	local bolt = rgb(255, 238, 90)
+	-- Des flaques de pluie sur le sol : elles ne bougent pas.
+	if not gold then
+		for step = 1, 7 do
+			local angle = step / 7 * 2 * math.pi + 0.4
+			local puddle = oval(
+				Vector3.new(2.2 + (step % 3) * 0.5, 0.15, 1.6 + (step % 2) * 0.5),
+				Vector3.new(math.cos(angle) * 4.6, 0.08, math.sin(angle) * 4.6),
+				rgb(120, 150, 215),
+				CFrame.Angles(0, angle, 0)
+			)
+			puddle.Material = Enum.Material.Glass
+		end
+	end
+
+	-- Tout ce qui suit monte et descend avec lui.
+	local body: { { part: BasePart, at: CFrame } } = {}
+	local function keep(part: Part): Part
+		table.insert(body, { part = part, at = part.CFrame })
+		return part
+	end
+	-- Les bosses du nuage : le plus clair en haut, le plus sombre dessous.
+	keep(oval(Vector3.new(7.4, 3.6, 5.8), Vector3.new(0, 4.6, 0), dark))
+	keep(oval(Vector3.new(4.6, 3.6, 4.4), Vector3.new(-3.4, 4.9, 0.3), mid))
+	keep(oval(Vector3.new(4.6, 3.4, 4.2), Vector3.new(3.5, 4.8, 0.2), mid))
+	keep(oval(Vector3.new(5, 3.8, 4.4), Vector3.new(-1.2, 6.6, 0.4), light))
+	keep(oval(Vector3.new(4.4, 3.4, 4), Vector3.new(1.9, 6.4, -0.2), light))
+	keep(oval(Vector3.new(3.2, 2.4, 3), Vector3.new(0.2, 7.9, 0.2), rgb(176, 168, 216)))
+	-- Son visage, vers -Z : deux yeux furieux et une bouche qui boude.
+	for _, side in { -1, 1 } do
+		keep(oval(Vector3.new(1.3, 1.5, 0.6), Vector3.new(side * 1.35, 5.1, -2.65), rgb(255, 255, 255)))
+		keep(oval(Vector3.new(0.6, 0.8, 0.4), Vector3.new(side * 1.25, 5, -2.95), rgb(34, 28, 56)))
+		keep(block(Vector3.new(1.7, 0.32, 0.4), Vector3.new(side * 1.45, 6, -2.7), rgb(40, 32, 70), CFrame.Angles(0, 0, side * 0.4)))
+		keep(oval(Vector3.new(1, 0.6, 0.35), Vector3.new(side * 2.6, 4.2, -2.55), rgb(255, 140, 170)))
+	end
+	keep(oval(Vector3.new(2.2, 0.9, 0.5), Vector3.new(0, 3.9, -2.8), rgb(40, 32, 70)))
+
+	-- L'éclair en zigzag sous le nuage.
+	local flashes: { BasePart } = {}
+	for index, spec in {
+		{ Vector3.new(0.4, 2.4, 0), 1.4, 0.35 },
+		{ Vector3.new(-0.5, 1.2, 0), 1.2, -0.45 },
+		{ Vector3.new(0.3, 0.2, 0), 1, 0.4 },
+	} do
+		local part = keep(block(Vector3.new(0.55, spec[2] :: number, 0.55), spec[1] :: Vector3, bolt, CFrame.Angles(0, 0, spec[3] :: number)))
+		part.Material = Enum.Material.Neon
+		flashes[index] = part
+	end
+
+	local function pose(clock: number, wind: number?)
+		local origin = model:GetPivot()
+		local lift = raised(wind)
+		local bob = math.sin(clock * 1.8) * 0.25
+		-- Il gonfle, monte, puis retombe d'un coup au moment de la foudre.
+		local base = origin * CFrame.new(0, bob + lift * 1.3, 0)
+		for _, entry in body do
+			entry.part.CFrame = base * entry.at
+		end
+		for _, part in flashes do
+			part.Transparency = if gold then 0
+				elseif wind then (if math.sin(clock * 50 + part.Size.Y * 7) > -0.2 then 0 else 0.85)
+				else 0.55
+		end
+	end
+	done() -- le pivot d'abord : la pose s'en sert
+	pose(0, nil)
+	return model, if gold then nil else pose
+end
+
 EventModels.CandyColors = CANDY
 EventModels.PinataBar = 9.6 -- hauteur de la barre qui porte la piñata
 EventModels.PinataBody = -4.4 -- milieu de la piñata, sous la barre
@@ -800,6 +874,7 @@ EventModels.Bosses = {
 	gummyking = gummyking,
 	toad = toad,
 	crystalfox = crystalfox,
+	stormcloud = stormcloud,
 } :: { [string]: (Instance, boolean) -> (Model, Pose?) }
 
 -- Le rocher brûlant que crache le volcan.
@@ -852,6 +927,15 @@ function EventModels.impact(parent: Instance, name: string, index: number): (Par
 		part = Shapes.block(parent, Vector3.new(0.9, 3.8, 0.9), CFrame.identity, color)
 		part.Material = Enum.Material.Neon
 		return part, lean, 1.6
+	elseif name == "stormcloud" then
+		-- Un éclat d'éclair, ou une goutte de pluie qui retombe.
+		if index % 2 == 0 then
+			part = Shapes.block(parent, Vector3.new(0.6, 3.4, 0.6), CFrame.identity, rgb(255, 238, 90))
+			part.Material = Enum.Material.Neon
+			return part, lean, 1.8
+		end
+		part = Shapes.ellipsoid(parent, Vector3.new(0.9, 1.4, 0.9), CFrame.identity, rgb(150, 180, 240))
+		return part, spin, 1
 	end
 	part = Shapes.ellipsoid(parent, Vector3.new(1.9, 1.9, 1.9), CFrame.identity, CANDY[index % #CANDY + 1])
 	part.Transparency = 0.15
@@ -973,6 +1057,50 @@ function EventModels.lightCrystal(model: Model, amount: number)
 			local light = part:FindFirstChildOfClass("PointLight")
 			if light then
 				light.Brightness = amount * 4
+			end
+		end
+	end
+end
+
+-- Un anneau de la course : un cerceau doré debout, qui flotte au-dessus d'un petit nuage, et un
+-- rayon de lumière pour le repérer de loin. Le cerceau est dans le plan X/Y : on le traverse par Z.
+-- Voir `lightRing`.
+EventModels.RingHeight = 4.6 -- le centre du cerceau, au-dessus du sol
+EventModels.RingRadius = 3.4
+
+function EventModels.ring(parent: Instance): Model
+	local model, oval, _, done = kit(parent, "Ring", false)
+	local cloud = rgb(255, 244, 236)
+	oval(Vector3.new(3.4, 0.9, 2.8), Vector3.new(0, 0.7, 0), cloud)
+	oval(Vector3.new(2.2, 0.9, 2), Vector3.new(1.2, 1.1, 0.3), cloud)
+	local count = 16
+	local radius = EventModels.RingRadius
+	for step = 1, count do
+		local angle = step / count * 2 * math.pi
+		local part = Shapes.block(
+			model,
+			Vector3.new(radius * 2 * math.pi / count * 1.12, 0.8, 0.8),
+			CFrame.new(math.cos(angle) * radius, EventModels.RingHeight + math.sin(angle) * radius, 0)
+				* CFrame.Angles(0, 0, angle + math.pi / 2),
+			if step % 2 == 0 then GOLD else rgb(255, 150, 70)
+		)
+		part.Name = "Hoop"
+	end
+	local beam = Shapes.pillar(model, 1, 26, CFrame.new(0, 0, 0), GOLD)
+	beam.Name = "Beam"
+	beam.Material = Enum.Material.Neon
+	return done()
+end
+
+-- Allume un anneau : `amount` de 0 (tout pâle, c'est le suivant) à 1 (c'est à lui).
+function EventModels.lightRing(model: Model, amount: number)
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") then
+			if part.Name == "Hoop" then
+				part.Material = if amount > 0.5 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+				part.Transparency = 0.72 * (1 - amount)
+			elseif part.Name == "Beam" then
+				part.Transparency = if amount > 0.5 then 0.7 else 1
 			end
 		end
 	end
