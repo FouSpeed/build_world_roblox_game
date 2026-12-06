@@ -27,8 +27,8 @@ Dernière mise à jour : 6 décembre 2026 (animations des boss, dans `main`)
   (`make_animals.py`, 3 000 à 6 000 triangles), envoyés sur Roblox (asset v3 `93366505127191`, v2 sans animation
   `100406026308369`, v1 en ligne `76008702631007`). Pièces mobiles (queues, ailes, pattes) : pivot dans le nom
   (`Rôle_Genre_x_y_z`), animées par `World/AnimalAnimator` (AnimalView et PetFollowers) ; calme à l'arrêt, pattes en
-  marche, rien en qualité basse. 296 tests OK, aucune erreur ; contrôle auto : 25 pièces mobiles bougent. **Rendu à
-  voir en vrai** (pas d'animal sur la planète de test : acheter un œuf). Reste : tête, oreilles, respiration ; créatures,
+  marche, rien en qualité basse. 296 tests OK, aucune erreur ; contrôle auto : 25 pièces mobiles bougent. **Rendu validé
+  par l'utilisateur (06/12).** Reste : tête, oreilles, respiration ; créatures,
   reliques, île.
 
 - Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion. Point 6 terminé (animations des boss faites,
