@@ -31,6 +31,13 @@ local MeshConfig: { [string]: Family } = {
 		Folder = "TreeMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},
+		-- Les arbres d'avant le style arrondi premium : moins de triangles, pour la qualité basse
+		-- (client/World/TreeMeshes). Mêmes noms de modèles.
+		TreesLite = {
+			Asset = 117229078837809,
+			Folder = "TreeLiteMeshes",
+			Compass = { Model = "compass", Front = "Front", Right = "Right" },
+		},
 	-- Le décor de l'île : rochers, portails, anneau de l'observatoire, socle, pot, statue
 	-- (make_island.py ; posés par client/World/IslandMeshes).
 	Island = {
