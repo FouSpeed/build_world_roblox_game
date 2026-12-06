@@ -1,11 +1,11 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 6 décembre 2026 (événements du Cristal, dans `main`)
+Dernière mise à jour : 6 décembre 2026 (événements des Nuages, dans `main`)
 
 ## Où on en est
 
 - Dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9, points 1 à 5 de la
-  deuxième liste, arbres rares, événements des planètes 1 à 8, combat refait (290 tests, 06/12).
+  deuxième liste, arbres rares, événements des planètes 1 à 9, combat refait (293 tests, 06/12).
   **En ligne : la version 63** (04/12) ; ce qui a suivi n'est ni republié ni envoyé sur GitHub (événements). Jeu privé.
 
 ## Prochaine étape
@@ -20,9 +20,9 @@ Dernière mise à jour : 6 décembre 2026 (événements du Cristal, dans `main`)
   zone d'attaque par boss (`Game/BossShapes` ; un nouveau boss doit y avoir la sienne).
   Champignons : Crapaud géant (animé, quatre flaques) et trampolines (`TestPlanet` 7, `TestFill`
   0.8, `TestEvent` 1 ou 2). Cristal : Renard de cristal (trois files de pointes) et cristaux
-  chantants (mélodie à rejouer), `TestPlanet` 8.
-  **Suite** : planètes 9 et 10, une à la fois : course d'anneaux, train jouet (proposés), chacune
-  avec son boss. **Animations** (demandé) : Pieuvre, Dragon faits ; Taupe, Golem, Scorpion à faire.
+  chantants (mélodie à rejouer), `TestPlanet` 8. Nuages : Nuage d'orage (zone en cible) et course
+  d'anneaux (dix anneaux dans l'ordre, du temps en plus à chacun), `TestPlanet` 9.
+  **Suite** : planète 10 (Jouets) : train jouet (proposé) et son boss. **Animations** (demandé) : Pieuvre, Dragon faits ; Taupe, Golem, Scorpion à faire.
 - DA validée (04/12) : 3 créatures neuves chacune ; sol (qui ne rappelle aucune autre planète), arbre,
   décor, couleurs propres ; animaux des œufs : mêmes pouvoirs, accessoire au thème (`Themes`).
 - Nouvelles créatures : case de l'Index empruntée (`standIns` dans `Collection`), dessins à faire. Les
@@ -57,4 +57,4 @@ Dernière mise à jour : 6 décembre 2026 (événements du Cristal, dans `main`)
   3D, miniatures, vidéo ; chantier 8 abandonné.
 - 04/12 : badges, boutique, tutoriels, Index, Voyage, compétences, comètes, île des records,
   voyageurs, observatoire en cercle, rebirth renforcé, Auto payant, planètes 6 à 8, décor à thème.
-- 05-06/12 : planètes 9 et 10, arbres rares (`World/TreeAura`), événements 1 à 8, combat refait.
+- 05-06/12 : planètes 9 et 10, arbres rares (`World/TreeAura`), événements 1 à 9, combat refait.
