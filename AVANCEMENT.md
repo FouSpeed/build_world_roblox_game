@@ -17,12 +17,19 @@ Dernière mise à jour : 6 décembre 2026 (animations des boss, dans `main`)
   anneaux du réacteur, soufflet, glaçon), flammes, lumière, fumée, étincelles, givre, vapeur ; calme au repos,
   plus vite quand des feuilles attendent (`setQueue`) ; lumière et particules coupées en qualité basse.
   Contrôle automatique OK (tout bouge) ; **rendu à voir en partie** (forge = `TestPlanet 5`). Ensuite, même
-  style pour animaux, créatures, reliques, île ; mesurer la fluidité sur téléphone.
+  style pour créatures, reliques, île ; mesurer la fluidité sur téléphone.
 - **Arbres refaits (branche `feature/arbres-detailles`, 06/12, empilée sur la précédente)** : même style A (`make_trees.py`),
   envoyés sur Roblox (asset v2 `134309844309427`). Les anciens arbres légers (v1 `117229078837809`) servent en qualité
   basse (famille `TreesLite`, dossier `TreeLiteMeshes`). Code synchronisé, 296 tests OK, aucune erreur en console ;
   **rendu validé par l'utilisateur (06/12)** (`TestPlanet` n'avance que vers l'avant : `TestVisit N` pour revenir ;
   `TestRare`, `TestTrees`). Arbres à thème en blocs (bonbons, champignons, cristal, nuages, jouets) pas refaits.
+- **Animaux refaits et animés (branche `feature/animaux-detailles`, 06/12, empilée sur les deux autres)** : style A
+  (`make_animals.py`, 3 000 à 6 000 triangles), envoyés sur Roblox (asset v3 `93366505127191`, v2 sans animation
+  `100406026308369`, v1 en ligne `76008702631007`). Pièces mobiles (queues, ailes, pattes) : pivot dans le nom
+  (`Rôle_Genre_x_y_z`), animées par `World/AnimalAnimator` (AnimalView et PetFollowers) ; calme à l'arrêt, pattes en
+  marche, rien en qualité basse. 296 tests OK, aucune erreur ; contrôle auto : 25 pièces mobiles bougent. **Rendu à
+  voir en vrai** (pas d'animal sur la planète de test : acheter un œuf). Reste : tête, oreilles, respiration ; créatures,
+  reliques, île.
 
 - Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion. Point 6 terminé (animations des boss faites,
   06/12) ; reste le **point 7**, graphismes en qualité haute, décor compris (`TestPlanet`, `TestTrees`).
