@@ -72,7 +72,8 @@ export type PlanetEvent = {
 	animalTimer: number,
 	-- Les objets du happening : feuilles, géodes, trésor (`hidden` : pas encore trouvé),
 	-- coquillages ou pépites.
-	pieces: { [number]: { up: Vector3, age: number, hp: number, hidden: boolean? } },
+	-- `wagon` : train jouet, le wagon qui porte ce jouet.
+	pieces: { [number]: { up: Vector3, age: number, hp: number, hidden: boolean?, wagon: number? } },
 	nextPiece: number,
 	spawnTimer: number,
 	heat: number, -- trésor : de 1 (froid) à 4 (brûlant)
@@ -88,6 +89,8 @@ export type PlanetEvent = {
 	-- combien en ont été jouées.
 	song: { phase: string, sequence: { number }, progress: number, round: number, wait: number, shown: number }?,
 	last: Vector3?, -- course d'anneaux : la place du dernier anneau posé
+	run: number, -- train jouet : secondes de route depuis le départ
+	reload: { [number]: number }, -- train jouet : secondes avant qu'un wagon vidé reçoive un jouet
 	caught: number,
 	coins: number,
 }

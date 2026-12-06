@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local EventConfig = require(Shared.Config.EventConfig)
 local PlanetEvents = require(Shared.Game.PlanetEvents)
 local BossShapes = require(Shared.Game.BossShapes)
+local TrainTrack = require(Shared.Game.TrainTrack)
 
 local Harness = require(script.Parent.Harness)
 local Helpers = require(script.Parent.Helpers)
@@ -179,6 +180,7 @@ suite:test("chaque boss a sa zone, avec une place pour y échapper", function()
 		toad = { 5.2, 3 },
 		crystalfox = { 3.2, 0 },
 		stormcloud = { 4.8, 0 }, -- entre la foudre du centre et celle de la couronne
+		robot = { 8, 18 }, -- en biais, hors de la ligne et de la barre
 	}
 	for _, settings in EventConfig.Planets do
 		local name = settings.Boss
@@ -698,6 +700,93 @@ suite:test("la course d'anneaux : tous pris, c'est la prime ; trop lent, ça s'a
 	pass(slow, settings.Duration + 1, slowUp)
 	local over = last(slow:drain(), "planetEventEnd")
 	check(slow.event == nil and over and not over.won, "toujours là, ou gagné sans bouger")
+end)
+
+suite:test("les Jouets : le Robot à clé et son trophée", function()
+	local sim, up = onPlanet(10)
+	check(PlanetEvents.start(sim, "boss", 10), "pas parti")
+	pass(sim, 0.1, up)
+	check(sim.event.name == "robot" and sim.event.up, "pas de Robot à clé")
+	sim.event.hp = 1
+	check(PlanetEvents.hit(sim, sim.event.up), "coup refusé")
+	check(sim.data.trophies["10"], "pas de trophée")
+end)
+
+suite:test("le train jouet : un jouet par wagon, posé sur le rail, pris en passant", function()
+	local sim, up = onPlanet(10)
+	local settings = EventConfig.Train
+	check(PlanetEvents.start(sim, "happening", 10), "pas parti")
+	-- Le joueur est parti de l'autre côté de la planète, pour que le train ne lui passe pas dessus.
+	local start, elsewhere = -up, up
+	pass(sim, 0.1, start)
+	local event = sim.event
+	check(event.name == "train" and event.up, "pas de train")
+	local count, wagons = 0, {}
+	for id, toy in event.pieces do
+		count += 1
+		wagons[toy.wagon] = id
+		local rail = TrainTrack.place(sim.surface.radius, event.up, TrainTrack.angle(event.run, toy.wagon))
+		check(sim.surface:distance(rail, toy.up) < 0.05, "le jouet n'est pas sur son wagon")
+	end
+	check(count == settings.Wagons, `{count} jouets au départ`)
+	local first = event.pieces[wagons[1]]
+	check(not PlanetEvents.touch(sim, wagons[1], first.up), "un jouet pris à distance")
+	-- Le wagon avance : le joueur qui reste sur place ne prend rien tant que le train n'est pas là.
+	local before, coins = event.caught, sim.data.coins
+	sim:drain()
+	pass(sim, 0.1, first.up)
+	check(event.caught == before + 1 and not event.pieces[wagons[1]], "le jouet n'est pas pris")
+	check(sim.data.coins > coins, "pas de pièces")
+	local gone = last(sim:drain(), "eventGone")
+	check(gone and gone.caught and gone.run == event.run, "le client n'est pas recalé")
+	-- Le wagon vidé attend avant de recevoir un autre jouet.
+	pass(sim, settings.Reload - 0.5, elsewhere)
+	check(not (function()
+		for _, toy in event.pieces do
+			if toy.wagon == 1 then
+				return true
+			end
+		end
+		return false
+	end)(), "rechargé trop tôt")
+	pass(sim, 1, elsewhere)
+	local reloaded = false
+	for _, toy in event.pieces do
+		reloaded = reloaded or toy.wagon == 1
+	end
+	check(reloaded, "pas rechargé")
+end)
+
+suite:test("le train jouet : tous les jouets, c'est la prime ; resté loin, rien", function()
+	local sim, up = onPlanet(10)
+	local settings = EventConfig.Train
+	check(PlanetEvents.start(sim, "happening", 10), "pas parti")
+	pass(sim, 0.1, up)
+	local before = sim.data.coins
+	-- Le joueur court après un jouet à la fois.
+	for _ = 1, math.round(settings.Duration / 0.1) do
+		if not sim.event then
+			break
+		end
+		local target = nil
+		for _, toy in sim.event.pieces do
+			target = toy.up
+			break
+		end
+		pass(sim, 0.1, target or up)
+	end
+	local ended = last(sim:drain(), "planetEventEnd")
+	check(sim.event == nil and ended and ended.won, "pas tous pris")
+	check(ended.reward > 0 and sim.data.coins > before, "pas de pièces")
+	-- Immobile à l'autre bout de la planète : le train passe sans lui.
+	local far, farUp = onPlanet(10)
+	PlanetEvents.start(far, "happening", 10)
+	pass(far, 0.1, farUp)
+	local away = far.event.up
+	local opposite = -away
+	pass(far, settings.Duration + 1, opposite)
+	local over = last(far:drain(), "planetEventEnd")
+	check(far.event == nil and over and not over.won and over.reward == 0, "des jouets pris de loin")
 end)
 
 suite:test("sur la Terre terminée, il faut y retourner", function()

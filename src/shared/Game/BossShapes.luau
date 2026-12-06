@@ -25,6 +25,7 @@ local TILE = 4.5 -- Ours gélatine : les cases de son damier
 local PUDDLE, PUDDLE_GAP = 3.4, 8 -- Crapaud : ses flaques, et leur écart à celle du milieu
 local LANE_WIDTH, LANE_GAP, LANE_LENGTH = 3.2, 6.4, 11 -- Renard de cristal : ses trois files de pointes
 local BOLT, BOLT_FROM, BOLT_TO = 3.2, 6.6, 10.5 -- Nuage d'orage : la foudre sur lui, et sa couronne
+local PUNCH, BAR = 4.4, 9 -- Robot à clé : sa ligne et la barre qui la croise, et sa demi-longueur
 local CELL = 2.5 -- taille visée des morceaux dessinés
 
 local BossShapes = {}
@@ -100,6 +101,13 @@ function BossShapes.parts(name: string, reach: number): { Part }
 			})
 		end
 		return parts
+	elseif name == "robot" then
+		-- Le coup de poing à clé : une ligne jusqu'au joueur et au-delà, croisée par une barre qui
+		-- passe sous lui. La place sûre est en biais, hors des deux.
+		return {
+			{ kind = "band", angle = 0, from = 2, to = reach + 8, width = PUNCH },
+			{ kind = "band", angle = math.pi / 2, from = -BAR, to = BAR, width = PUNCH, z = reach },
+		}
 	elseif name == "stormcloud" then
 		-- Une cible : la foudre tombe sous le joueur et sur une couronne autour de lui. Entre les
 		-- deux, un anneau épargné ; au-delà aussi.
