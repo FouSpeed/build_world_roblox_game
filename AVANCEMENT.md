@@ -1,6 +1,6 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 6 décembre 2026 (événements des Jouets, dans `main`)
+Dernière mise à jour : 6 décembre 2026 (animations des boss, dans `main`)
 
 ## Où on en est
 
@@ -10,9 +10,8 @@ Dernière mise à jour : 6 décembre 2026 (événements des Jouets, dans `main`)
 
 ## Prochaine étape
 
-- Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion. Point 6 : il ne reste que les **animations**
-  (Taupe, Golem, Scorpion) ; puis **point 7**, graphismes en qualité haute, décor compris
-  (`TestPlanet`, `TestTrees`).
+- Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion. Point 6 terminé (animations des boss faites,
+  06/12) ; reste le **point 7**, graphismes en qualité haute, décor compris (`TestPlanet`, `TestTrees`).
 - **Point 6** : 2 événements par planète au moins, dont un **happening unique**.
   **Faits** (`Game/PlanetEvents`) : Terre (Taupe, grand vent), Roche (Golem,
   géodes), Désert (Scorpion, trésor à flèche), Océan (Pieuvre, marée), Lave (Dragon, éruption). Dans
@@ -25,8 +24,8 @@ Dernière mise à jour : 6 décembre 2026 (événements des Jouets, dans `main`)
   d'anneaux (dix anneaux dans l'ordre, du temps en plus à chacun), `TestPlanet` 9.
   Jouets : Robot à clé (zone en ligne + barre) et train jouet (les wagons lancent des jouets à
   ramasser en courant ; position des wagons commune serveur/client dans `Game/TrainTrack`),
-  `TestPlanet` 10. **Animations** (demandé) : Pieuvre, Dragon faits ; Taupe, Golem, Scorpion faits sur
-  `feature/animations-boss` (06/12), à valider en partie (`TestPlanet` 6, `TestEvent` 1) avant fusion.
+  `TestPlanet` 10. **Animations** (demandé) : Pieuvre, Dragon faits ; Taupe, Golem, Scorpion faits et
+  fusionnés (06/12) ; pas encore vus en vrai combat (`TestPlanet` 6, `TestEvent` 1).
   Les tests ne chargent pas le client : après un nouveau modèle, lancer une partie et lire la console.
 - DA validée (04/12) : 3 créatures neuves chacune ; sol (qui ne rappelle aucune autre planète), arbre,
   décor, couleurs propres ; animaux des œufs : mêmes pouvoirs, accessoire au thème (`Themes`).
