@@ -32,8 +32,8 @@ Dernière mise à jour : 6 décembre 2026 (animations des boss, dans `main`)
 - **Créatures refaites (branche `feature/creatures-detaillees`, 06/12, empilée sur les trois autres)** : style A
   (`make_creatures.py`, 1 400 à 3 200 triangles), envoyées sur Roblox (asset v2 `132186511671735`, repère `compass` ;
   v1 en ligne `113632555569787`). Nouveaux rôles de couleur `Belly`, `Fuzz`, `Core` (`CreatureMeshes`). 296 tests OK ;
-  en partie : 12 modèles chargés, orientation et ailes bonnes, aucune erreur liée. **Rendu à voir en vrai** (`TestPlanet`,
-  attendre des créatures) ; ailes seules animées pour l'instant (pas de pattes ni d'antennes mobiles).
+  en partie : 12 modèles chargés, orientation et ailes bonnes, aucune erreur liée. **Rendu validé par l'utilisateur
+  (06/12)** ; ailes seules animées pour l'instant (pas de pattes ni d'antennes mobiles).
 
 - Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion. Point 6 terminé (animations des boss faites,
   06/12) ; reste le **point 7**, graphismes en qualité haute, décor compris (`TestPlanet`, `TestTrees`).
