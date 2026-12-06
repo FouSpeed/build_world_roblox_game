@@ -1,18 +1,19 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 6 décembre 2026 (événements des Nuages, dans `main`)
+Dernière mise à jour : 6 décembre 2026 (événements des Jouets, dans `main`)
 
 ## Où on en est
 
 - Dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9, points 1 à 5 de la
-  deuxième liste, arbres rares, événements des planètes 1 à 9, combat refait (293 tests, 06/12).
+  deuxième liste, arbres rares, événements des planètes 1 à 10, combat refait (296 tests, 06/12).
   **En ligne : la version 63** (04/12) ; ce qui a suivi n'est ni republié ni envoyé sur GitHub (événements). Jeu privé.
 
 ## Prochaine étape
 
-- Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion. Après le point 6 : **point 7**, graphismes
-  en qualité haute, décor compris (`TestPlanet`, `TestTrees`).
-- **Point 6** (nouvelle branche) : 2 événements par planète au moins, dont un **happening unique**.
+- Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion. Point 6 : il ne reste que les **animations**
+  (Taupe, Golem, Scorpion) ; puis **point 7**, graphismes en qualité haute, décor compris
+  (`TestPlanet`, `TestTrees`).
+- **Point 6** : 2 événements par planète au moins, dont un **happening unique**.
   **Faits** (`Game/PlanetEvents`) : Terre (Taupe, grand vent), Roche (Golem,
   géodes), Désert (Scorpion, trésor à flèche), Océan (Pieuvre, marée), Lave (Dragon, éruption). Dans
   Studio, `TestPlanet` 6 (avant toute visite), `TestVisit` 1 à 5, `TestEvent` 1 (boss) ou 2.
@@ -22,7 +23,10 @@ Dernière mise à jour : 6 décembre 2026 (événements des Nuages, dans `main`)
   0.8, `TestEvent` 1 ou 2). Cristal : Renard de cristal (trois files de pointes) et cristaux
   chantants (mélodie à rejouer), `TestPlanet` 8. Nuages : Nuage d'orage (zone en cible) et course
   d'anneaux (dix anneaux dans l'ordre, du temps en plus à chacun), `TestPlanet` 9.
-  **Suite** : planète 10 (Jouets) : train jouet (proposé) et son boss. **Animations** (demandé) : Pieuvre, Dragon faits ; Taupe, Golem, Scorpion à faire.
+  Jouets : Robot à clé (zone en ligne + barre) et train jouet (les wagons lancent des jouets à
+  ramasser en courant ; position des wagons commune serveur/client dans `Game/TrainTrack`),
+  `TestPlanet` 10. **Animations** (demandé) : Pieuvre, Dragon faits ; Taupe, Golem, Scorpion à faire.
+  Les tests ne chargent pas le client : après un nouveau modèle, lancer une partie et lire la console.
 - DA validée (04/12) : 3 créatures neuves chacune ; sol (qui ne rappelle aucune autre planète), arbre,
   décor, couleurs propres ; animaux des œufs : mêmes pouvoirs, accessoire au thème (`Themes`).
 - Nouvelles créatures : case de l'Index empruntée (`standIns` dans `Collection`), dessins à faire. Les
