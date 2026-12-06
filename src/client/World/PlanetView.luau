@@ -20,6 +20,7 @@ local Locale = require(Shared.Locale)
 local AnimalView = require(script.Parent.AnimalView)
 local CreatureView = require(script.Parent.CreatureView)
 local GraphicsQuality = require(script.Parent.Parent.GraphicsQuality)
+local MachineAnimator = require(script.Parent.MachineAnimator)
 local Models = require(script.Parent.Models)
 local PlanetRenderer = require(script.Parent.PlanetRenderer)
 local PlanetStyle = require(script.Parent.PlanetStyle)
@@ -232,6 +233,7 @@ function PlanetView.new(
 			if machine.tile ~= 0 then
 				local base = frame(CubeSphere.center(machine.tile, n))
 				local object = Models.machine(machine.kind, base, kind.Colors, kind.Look.Machine)
+					MachineAnimator.attach(object, base)
 				local first = object:FindFirstChildWhichIsA("BasePart")
 				if first then
 					local anchor = Shapes.block(
@@ -425,6 +427,7 @@ function PlanetView.new(
 
 		setQueue = function(_, leaves: number)
 			queued = leaves
+			MachineAnimator.setWorking(leaves > 0)
 			showQueue()
 		end,
 

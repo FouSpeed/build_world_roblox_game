@@ -21,7 +21,7 @@ local MeshConfig: { [string]: Family } = {
 	},
 	-- Les 6 formes de la machine offerte et la feuille posée dessus (make_machines.py).
 	Machines = {
-		Asset = 74697619064243, -- v2 « arrondi premium » (12/2026) ; la v1 (109658784550506) reste celle de la version en ligne
+		Asset = 95652535276930, -- v3 « arrondi premium », pièces mobiles séparées (12/2026) ; la v1 (109658784550506) reste celle de la version en ligne
 		Folder = "MachineMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},

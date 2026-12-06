@@ -231,7 +231,7 @@ def here(file):
 
 # Aperçu soigné (Cycles) : sol herbe, ciel, soleil, noms des objets. Les couleurs sont lues comme le
 # jeu les lit (sRGB) ; Fire, FireHot et Glow brillent comme du Neon, Iron est métallique.
-EMISSIVE = {"Fire": 2.2, "FireHot": 4.5, "Glow": 1.4}
+EMISSIVE = {"Fire": 2.2, "ChimneyFire": 2.2, "FireHot": 4.5, "Glow": 1.4, "Orb": 1.4, "Spinner": 1.4, "NodeX": 1.4, "NodeZ": 1.4}
 METALLIC = {"Iron": 0.85}
 ROUGHNESS = {"Iron": 0.32, "Leather": 0.75, "Wood": 0.7}
 

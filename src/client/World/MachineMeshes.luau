@@ -25,6 +25,14 @@ local FIXED: { [string]: Style } = {
 	Metal = { color = Color3.fromRGB(110, 122, 142) },
 	MetalDark = { color = DARK },
 	Roller = { color = Color3.fromRGB(80, 80, 96) },
+	RollerA = { color = Color3.fromRGB(80, 80, 96) },
+	RollerB = { color = Color3.fromRGB(80, 80, 96) },
+	Flywheel = { color = Color3.fromRGB(80, 80, 96) },
+	TeethA = { color = DARK },
+	TeethB = { color = DARK },
+	FlywheelDark = { color = DARK },
+	BellowsTop = { color = Color3.fromRGB(110, 72, 42) },
+	IceCube = { color = Color3.fromRGB(196, 238, 255), glass = true, transparency = 0.25 },
 	Clay = { color = Color3.fromRGB(198, 104, 62) },
 	ClayDark = { color = Color3.fromRGB(146, 70, 44) },
 	Frost = { color = Color3.fromRGB(118, 178, 222) },
@@ -38,6 +46,7 @@ local FIXED: { [string]: Style } = {
 	Leather = { color = Color3.fromRGB(128, 78, 52) },
 	FrostDark = { color = Color3.fromRGB(84, 142, 194) },
 	Fire = { color = Color3.fromRGB(255, 125, 35), neon = true },
+	ChimneyFire = { color = Color3.fromRGB(255, 125, 35), neon = true },
 	FireHot = { color = Color3.fromRGB(255, 214, 70), neon = true },
 }
 
@@ -66,7 +75,7 @@ local function styleOf(role: string, colors: PlanetCatalog.Colors): Style
 		return { color = colors.TileLight }
 	elseif role == "TileDark" then
 		return { color = colors.TileDark }
-	elseif role == "Glow" then
+	elseif role == "Glow" or role == "Orb" or role == "Spinner" or role == "NodeX" or role == "NodeZ" then
 		return { color = colors.DetailAlt or colors.Foliage, neon = true }
 	elseif role == "Leaf" then
 		return { color = colors.Leaf }
@@ -86,6 +95,7 @@ function MachineMeshes.build(kind: string, base: CFrame, colors: PlanetCatalog.C
 	end
 	local model = Instance.new("Model")
 	model.Name = kind
+	model:SetAttribute("Shape", name) -- pour MachineAnimator
 	MeshKit.copy(template, model, base, function(role: string): Style
 		return styleOf(role, colors)
 	end)
