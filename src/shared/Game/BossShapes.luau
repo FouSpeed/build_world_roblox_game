@@ -6,7 +6,7 @@
 local SphereMath = require(script.Parent.Parent.Planet.SphereMath)
 
 export type Part =
-	{ kind: "band", angle: number, from: number, to: number, width: number }
+	{ kind: "band", angle: number, from: number, to: number, width: number, x: number?, z: number? }
 	| { kind: "ring", inner: number, outer: number }
 	| { kind: "cone", half: number, range: number }
 	| { kind: "square", x: number, z: number, size: number }
@@ -23,12 +23,13 @@ local FAN_ANGLE, FAN_WIDTH = math.rad(28), 4 -- Pieuvre : trois tentacules
 local CONE_HALF = math.rad(28) -- Dragon : son souffle
 local TILE = 4.5 -- Ours gélatine : les cases de son damier
 local PUDDLE, PUDDLE_GAP = 3.4, 8 -- Crapaud : ses flaques, et leur écart à celle du milieu
+local LANE_WIDTH, LANE_GAP, LANE_LENGTH = 3.2, 6.4, 11 -- Renard de cristal : ses trois files de pointes
 local CELL = 2.5 -- taille visée des morceaux dessinés
 
 local BossShapes = {}
 
 -- Boss dont la zone part du joueur ; les autres partent d'eux-mêmes.
-local FROM_PLAYER: { [string]: boolean } = { scorpion = true, gummyking = true, toad = true }
+local FROM_PLAYER: { [string]: boolean } = { scorpion = true, gummyking = true, toad = true, crystalfox = true }
 
 -- Où commence la zone d'un boss en `boss` qui vise un joueur en `player`, son sens et la distance
 -- qui les sépare.
@@ -83,6 +84,20 @@ function BossShapes.parts(name: string, reach: number): { Part }
 			})
 		end
 		return parts
+	elseif name == "crystalfox" then
+		-- Trois files de pointes côte à côte, celle du milieu sous le joueur : il se glisse entre elles.
+		local parts: { Part } = {}
+		for side = -1, 1 do
+			table.insert(parts, {
+				kind = "band",
+				angle = 0,
+				from = -LANE_LENGTH,
+				to = LANE_LENGTH,
+				width = LANE_WIDTH,
+				x = side * LANE_GAP,
+			})
+		end
+		return parts
 	end
 	-- L'Ours gélatine : la case sous le joueur et les quatre en diagonale.
 	local parts: { Part } = {}
@@ -101,8 +116,9 @@ function BossShapes.contains(parts: { Part }, x: number, z: number): boolean
 	for _, part in parts do
 		if part.kind == "band" then
 			local sin, cos = math.sin(part.angle), math.cos(part.angle)
-			local along = x * sin + z * cos
-			if along >= part.from and along <= part.to and math.abs(x * cos - z * sin) <= part.width / 2 then
+			local px, pz = x - (part.x or 0), z - (part.z or 0)
+			local along = px * sin + pz * cos
+			if along >= part.from and along <= part.to and math.abs(px * cos - pz * sin) <= part.width / 2 then
 				return true
 			end
 		elseif part.kind == "ring" then
@@ -139,8 +155,8 @@ function BossShapes.cells(parts: { Part }): { Cell }
 			for index = 1, count do
 				local along = part.from + (index - 0.5) * depth
 				add(
-					math.sin(part.angle) * along,
-					math.cos(part.angle) * along,
+					(part.x or 0) + math.sin(part.angle) * along,
+					(part.z or 0) + math.cos(part.angle) * along,
 					part.angle,
 					part.width,
 					depth,

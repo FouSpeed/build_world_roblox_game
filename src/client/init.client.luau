@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CameraConfig = require(Shared.Config.CameraConfig)
 local CreatureConfig = require(Shared.Config.CreatureConfig)
 local MovementConfig = require(Shared.Config.MovementConfig)
+local EventConfig = require(Shared.Config.EventConfig)
 local GameConfig = require(Shared.Config.GameConfig)
 local LootConfig = require(Shared.Config.LootConfig)
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
@@ -180,6 +181,7 @@ local EVENT_TYPES = {
 	eventGone = true,
 	eventHeat = true,
 	eventTide = true,
+	eventNote = true,
 	bossAim = true,
 	bossSlam = true,
 	planetEventEnd = true,
@@ -204,6 +206,14 @@ local function eventNews(shown: EventView.EventView, event: any): boolean
 		Audio.play("pop", 0.6 + event.heat * 0.2) -- de plus en plus aigu en approchant
 	elseif event.type == "eventTide" then
 		Audio.play("arrival", if event.high then 0.7 else 1.3) -- la vague arrive, ou repart
+	elseif event.type == "eventNote" then
+		if event.what == "bad" then
+			Audio.play("knock", 0.5)
+		elseif event.what == "round" then
+			Audio.play("rare")
+		elseif event.crystal then
+			Audio.play("pop", EventConfig.Crystals.Pitches[event.crystal] or 1) -- la note du cristal
+		end
 	elseif event.type == "planetEventEnd" and event.won then
 		Audio.play("rare")
 		Effects.confetti()

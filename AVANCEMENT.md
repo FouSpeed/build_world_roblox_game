@@ -1,36 +1,36 @@
 # Avancement : Build a Planet Incremental
 
-Dernière mise à jour : 5 décembre 2026 (événements des Champignons, dans `main`)
+Dernière mise à jour : 6 décembre 2026 (événements du Cristal, dans `main`)
 
 ## Où on en est
 
 - Dans `main` (sauvegarde v14) : phases 0 à 8, mode Auto, chantiers 1 à 7 et 9, points 1 à 5 de la
-  deuxième liste, arbres rares, événements des planètes 1 à 7, combat refait (287 tests, 05/12).
+  deuxième liste, arbres rares, événements des planètes 1 à 8, combat refait (290 tests, 06/12).
   **En ligne : la version 63** (04/12) ; ce qui a suivi n'est ni republié ni envoyé sur GitHub (événements). Jeu privé.
 
 ## Prochaine étape
 
-- Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion.
+- Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion. Après le point 6 : **point 7**, graphismes
+  en qualité haute, décor compris (`TestPlanet`, `TestTrees`).
 - **Point 6** (nouvelle branche) : 2 événements par planète au moins, dont un **happening unique**.
-  **Faits** (validés le 05/12 ; `Game/PlanetEvents`) : Terre (Taupe, grand vent), Roche (Golem,
+  **Faits** (`Game/PlanetEvents`) : Terre (Taupe, grand vent), Roche (Golem,
   géodes), Désert (Scorpion, trésor à flèche), Océan (Pieuvre, marée), Lave (Dragon, éruption). Dans
   Studio, `TestPlanet` 6 (avant toute visite), `TestVisit` 1 à 5, `TestEvent` 1 (boss) ou 2.
   Bonbons : Ours gélatine, piñata. Combat (05/12) : le bras manie l'outil (`World/ToolSwing`), une
   zone d'attaque par boss (`Game/BossShapes` ; un nouveau boss doit y avoir la sienne).
   Champignons : Crapaud géant (animé, quatre flaques) et trampolines (`TestPlanet` 7, `TestFill`
-  0.8, `TestEvent` 1 ou 2).
-  **Suite** : planètes 8 à 10, une ou deux à la fois : cristaux chantants, course d'anneaux, train
-  jouet (proposés), chacune avec son boss. **Animations** des grands monstres (demandé) : Pieuvre
-  et Dragon faits (`EventModels`), Taupe, Golem et Scorpion à faire.
-- Ensuite **point 7** : graphismes en qualité haute, décor compris (`TestPlanet`, `TestTrees`).
+  0.8, `TestEvent` 1 ou 2). Cristal : Renard de cristal (trois files de pointes) et cristaux
+  chantants (mélodie à rejouer), `TestPlanet` 8.
+  **Suite** : planètes 9 et 10, une à la fois : course d'anneaux, train jouet (proposés), chacune
+  avec son boss. **Animations** (demandé) : Pieuvre, Dragon faits ; Taupe, Golem, Scorpion à faire.
 - DA validée (04/12) : 3 créatures neuves chacune ; sol (qui ne rappelle aucune autre planète), arbre,
   décor, couleurs propres ; animaux des œufs : mêmes pouvoirs, accessoire au thème (`Themes`).
 - Nouvelles créatures : case de l'Index empruntée (`standIns` dans `Collection`), dessins à faire. Les
   27 places de statues sont prises : une planète à thème de plus demandera d'agrandir l'île.
 - Avant l'ouverture au public (le jeu reste privé) : envoi **à la main** de la vidéo au passage en
   public (`assets/video/out`, `docs/tournage-video.md`) ; questionnaire de maturité (objets
-  aléatoires payants). Pass, produits, badges, miniatures, description et icône sont faits.
-  Open Cloud tout autorisé ; Claude demande avant chaque action sur Roblox.
+  aléatoires payants). Pass, produits, badges, miniatures, description, icône faits. Open Cloud tout
+  autorisé ; Claude demande avant chaque action sur Roblox.
 
 ## Problèmes ouverts
 
@@ -57,4 +57,4 @@ Dernière mise à jour : 5 décembre 2026 (événements des Champignons, dans `m
   3D, miniatures, vidéo ; chantier 8 abandonné.
 - 04/12 : badges, boutique, tutoriels, Index, Voyage, compétences, comètes, île des records,
   voyageurs, observatoire en cercle, rebirth renforcé, Auto payant, planètes 6 à 8, décor à thème.
-- 05/12 : planètes 9 et 10, arbres rares (`World/TreeAura`), événements 1 à 7, combat refait.
+- 05-06/12 : planètes 9 et 10, arbres rares (`World/TreeAura`), événements 1 à 8, combat refait.

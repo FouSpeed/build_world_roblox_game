@@ -71,8 +71,16 @@ function EventBanner.new(go: () -> ()): EventBanner
 					key = if next(state.pieces) then "found" else `heat{state.heat}`
 				elseif state.name == "tide" and state.high then
 					key = "high"
+				elseif state.name == "crystals" and state.phase then
+					key = state.phase -- « écoute » ou « à toi »
 				end
-				detail.Text = Locale.text(`event.{state.name}.{key}`, { n = state.caught, total = state.total })
+				detail.Text = Locale.text(`event.{state.name}.{key}`, {
+					n = state.caught,
+					total = state.total,
+					p = state.progress,
+					len = state.length,
+					round = state.round,
+				})
 				if fighting then
 					setLife(state.hp / math.max(1, state.health))
 				end

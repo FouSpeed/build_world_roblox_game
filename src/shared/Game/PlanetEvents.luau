@@ -2,11 +2,13 @@
 -- Les événements d'une planète, côté serveur : un boss à battre à l'épée avec ses animaux, ou le
 -- happening de la planète (grand vent sur la Terre, géodes sur la Roche, trésor enfoui dans le
 -- Désert, marée sur l'Océan, éruption sur la Lave, piñata sur les Bonbons, trampolines sur les
--- Champignons). Chaque joueur a les siens. Le serveur décide de tout ; le client ne fait que montrer. Voir EventConfig.
+-- Champignons, cristaux chantants sur le Cristal). Chaque joueur a les siens. Le serveur décide de
+-- tout ; le client ne fait que montrer. Voir EventConfig.
 
 local EventConfig = require(script.Parent.Parent.Config.EventConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
 local CubeSphere = require(script.Parent.Parent.Planet.CubeSphere)
+local SphereMath = require(script.Parent.Parent.Planet.SphereMath)
 local BossShapes = require(script.Parent.BossShapes)
 local Economy = require(script.Parent.Economy)
 local SimCore = require(script.Parent.SimCore)
@@ -24,6 +26,7 @@ local HAPPENINGS: { [string]: any } = {
 	eruption = EventConfig.Eruption,
 	pinata = EventConfig.Pinata,
 	trampolines = EventConfig.Trampolines,
+	crystals = EventConfig.Crystals,
 }
 
 local PlanetEvents = {}
@@ -89,6 +92,7 @@ function PlanetEvents.state(sim: Sim): { [string]: any }?
 		end
 	end
 	local happening = HAPPENINGS[event.name]
+	local song = event.song
 	return {
 		id = event.id,
 		kind = event.kind,
@@ -107,6 +111,11 @@ function PlanetEvents.state(sim: Sim): { [string]: any }?
 		high = event.high,
 		caught = event.caught,
 		total = if happening then happening.Total else 0,
+		-- Cristaux : écoute ou jeu, la manche, les notes rejouées et la longueur de la mélodie.
+		phase = if song then song.phase else nil,
+		round = if song then song.round else nil,
+		progress = if song then song.progress else nil,
+		length = if song then #song.sequence else nil,
 	}
 end
 
@@ -407,6 +416,54 @@ local function take(sim: Sim, id: number, by: string)
 	SimCore.emit(sim, { type = "eventGone", piece = id, caught = true, value = value, by = by, up = piece.up })
 end
 
+-- La mélodie repart du début, après un temps d'attente.
+local function listenAgain(sim: Sim)
+	local event = sim.event :: PlanetEvent
+	local song = event.song :: any
+	song.phase = "listen"
+	song.progress = 0
+	song.shown = 0
+	song.wait = EventConfig.Crystals.Pause
+	SimCore.emit(sim, { type = "eventNote", id = event.id, what = "listen", length = #song.sequence, round = song.round })
+end
+
+-- Quelqu'un appuie sur un cristal pendant que c'est à lui de jouer. Un bon cristal avance la
+-- mélodie ; la manche finie rapporte une pièce par note et ajoute une note à la suivante ; un
+-- mauvais la fait rejouer. Vrai si l'appui a compté.
+local function playCrystal(sim: Sim, id: number): boolean
+	local event = sim.event :: PlanetEvent
+	local settings = EventConfig.Crystals
+	local song = event.song
+	if not song or song.phase ~= "play" or not event.pieces[id] then
+		return false
+	end
+	if song.sequence[song.progress + 1] ~= id then
+		SimCore.emit(sim, { type = "eventNote", id = event.id, what = "bad", crystal = id })
+		listenAgain(sim)
+		return true
+	end
+	song.progress += 1
+	local length = #song.sequence
+	if song.progress < length then
+		SimCore.emit(sim, { type = "eventNote", id = event.id, what = "good", crystal = id, progress = song.progress })
+		return true
+	end
+	-- La manche est réussie.
+	local value = math.floor(Economy.creatureValue(sim.data) * settings.Value * length + 0.5)
+	sim.data.coins += value
+	event.coins += value
+	event.caught += length
+	SimCore.emit(sim, { type = "eventNote", id = event.id, what = "round", crystal = id, value = value, round = song.round })
+	if song.round >= settings.Rounds then
+		happeningOver(sim)
+		return true
+	end
+	song.round += 1
+	table.insert(song.sequence, sim.eventRandom:NextInteger(1, settings.Count))
+	listenAgain(sim)
+	return true
+end
+
 -- Le joueur (ou un ami) appuie sur un objet du happening : une feuille est prise aussitôt, une
 -- géode ou la croix d'un trésor demandent plusieurs coups.
 function PlanetEvents.touch(sim: Sim, id: number, toucherUp: Vector3?, by: string?): boolean
@@ -422,6 +479,9 @@ function PlanetEvents.touch(sim: Sim, id: number, toucherUp: Vector3?, by: strin
 	local settings = HAPPENINGS[event.name]
 	if surface:distance(piece.up, toucherUp) > settings.TapReach then
 		return false
+	end
+	if event.name == "crystals" then
+		return playCrystal(sim, id)
 	end
 	local who = by or "player"
 	if event.name == "eruption" or event.name == "pinata" then
@@ -786,6 +846,60 @@ local function stepTrampolines(sim: Sim, dt: number, playerUp: Vector3?)
 	SimCore.emit(sim, { type = "eventPiece", id = event.id, piece = id, up = up, hp = 1 })
 end
 
+-- Les cristaux sortent en cercle, puis jouent la mélodie note après note ; ensuite c'est au joueur.
+local function stepCrystals(sim: Sim, dt: number, playerUp: Vector3?)
+	local event = sim.event :: PlanetEvent
+	local settings = EventConfig.Crystals
+	if not playerUp then
+		return
+	end
+	local song = event.song
+	if not song then
+		local _, surface = shown(sim)
+		local center = event.up :: Vector3
+		local forward = SphereMath.tangentUnit(playerUp - center, center)
+		for index = 1, settings.Count do
+			local angle = (index - 1) / settings.Count * 2 * math.pi
+			local up = BossShapes.toWorld(
+				surface.radius,
+				center,
+				forward,
+				math.sin(angle) * settings.Radius,
+				math.cos(angle) * settings.Radius
+			)
+			event.pieces[index] = { up = up, age = 0, hp = 1 }
+			SimCore.emit(sim, { type = "eventPiece", id = event.id, piece = index, up = up, hp = 1 })
+		end
+		event.nextPiece = settings.Count + 1
+		local sequence = {}
+		for _ = 1, settings.FirstLength do
+			table.insert(sequence, sim.eventRandom:NextInteger(1, settings.Count))
+		end
+		event.song = { phase = "listen", sequence = sequence, progress = 0, round = 1, wait = settings.Pause, shown = 0 }
+		listenAgain(sim)
+		return
+	end
+	for _, crystal in event.pieces do
+		crystal.age += dt
+	end
+	if song.phase ~= "listen" then
+		return
+	end
+	song.wait -= dt
+	if song.wait > 0 then
+		return
+	end
+	if song.shown < #song.sequence then
+		song.shown += 1
+		song.wait = if song.shown == #song.sequence then settings.Tail else settings.NoteEvery
+		SimCore.emit(sim, { type = "eventNote", id = event.id, what = "show", crystal = song.sequence[song.shown] })
+	else
+		song.phase = "play"
+		song.progress = 0
+		SimCore.emit(sim, { type = "eventNote", id = event.id, what = "play", length = #song.sequence, round = song.round })
+	end
+end
+
 local STEPS: { [string]: (Sim, number, Vector3?) -> () } = {
 	wind = stepWind,
 	geodes = stepGeodes,
@@ -794,6 +908,7 @@ local STEPS: { [string]: (Sim, number, Vector3?) -> () } = {
 	eruption = stepEruption,
 	pinata = stepPinata,
 	trampolines = stepTrampolines,
+	crystals = stepCrystals,
 }
 
 -- `playerUp` : la place du joueur sur la planète où il se trouve, nil s'il n'est sur aucune.
@@ -841,6 +956,9 @@ function PlanetEvents.step(sim: Sim, dt: number, playerUp: Vector3?)
 				event.up = spot(sim, here, settings.VolcanoMin, settings.VolcanoMax, true)
 			elseif event.name == "pinata" then
 				local settings = EventConfig.Pinata
+				event.up = spot(sim, here, settings.MinDistance, settings.MaxDistance, true)
+			elseif event.name == "crystals" then
+				local settings = EventConfig.Crystals
 				event.up = spot(sim, here, settings.MinDistance, settings.MaxDistance, true)
 			end
 		end
