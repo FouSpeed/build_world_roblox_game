@@ -234,6 +234,162 @@ def void():
     g.add("Planet2", [ball(0.85, (-3.7, 7.6, 0), seg=12, rings=6)], c(90, 230, 235))
 
 
+# ---------------------------------------------------------------------------------------------
+# Les arbres à thème (planètes 6 à 10). Rôles propres : Detail et DetailAlt (couleurs de la planète),
+# Cream (blanc cassé), TileDark (couleur sombre du sol), Glow (feuillage éclairé), Star (étincelles).
+CREAM = c(255, 250, 238)
+
+
+def lollipop():
+    """Bonbons : une grande sucette à spirale, et deux petites autour."""
+    g = Group("lollipop")
+    trunk, foliage, cream, detail, detail_alt, sugar = [], [], [], [], [], []
+    # Pied : un petit socle rond, puis les bâtons.
+    trunk.append(disc(2.2, 0, 0.4, verts=16, round_=0.1))
+    for x, top, role in ((0, 6.0, "big"), (2.2, 2.6, "alt"), (-2.2, 3.4, "detail")):
+        trunk.append(rod((x, 0.3, 0), (x, top, 0), 0.5, 0.42, verts=10))
+        # Le disque de bonbon, debout dans le plan XY.
+        d = 4.6 if role == "big" else 2.0
+        bucket = {"big": foliage, "alt": detail, "detail": detail_alt}[role]
+        bucket.append(rod((x, top, -0.38), (x, top, 0.38), d, d, verts=24, round_=0.05))
+        cream.append(rod((x, top, -0.46), (x, top, 0.46), d * 0.68, d * 0.68, verts=24, round_=0.05))
+        bucket.append(rod((x, top, -0.52), (x, top, 0.52), d * 0.36, d * 0.36, verts=20, round_=0.05))
+        cream.append(rod((x, top, -0.58), (x, top, 0.58), d * 0.1, d * 0.1, verts=12, round_=0.04))
+        # Le bord du bonbon, en boudin.
+        cream.append(ring(d * 0.99, 0.2 if role == "big" else 0.14, (x, top, 0), axis="z", seg=28, mseg=6))
+    # Un nœud de ruban sur le grand bâton.
+    detail.append(ball(0.9, (0.6, 2.3, 0.0), scl=(1, 0.7, 0.5), seg=10, rings=5))
+    detail.append(ball(0.9, (-0.6, 2.3, 0.0), scl=(1, 0.7, 0.5), seg=10, rings=5))
+    detail_alt.append(ball(0.5, (0, 2.3, 0.1), seg=8, rings=4))
+    # Du sucre au pied.
+    for i in range(9):
+        a = i * 0.9 + 0.3
+        sugar.append(ball(0.34 + 0.08 * (i % 3), polar(1.9 + 0.5 * (i % 3), a, 0.12), seg=6, rings=3))
+    g.add("Trunk", trunk, TRUNK)
+    g.add("Foliage", foliage, FOLIAGE)
+    g.add("Cream", cream + sugar, CREAM)
+    g.add("Detail", detail, c(255, 140, 190))
+    g.add("DetailAlt", detail_alt, c(120, 200, 255))
+
+
+def toadstool():
+    """Champignons : un grand champignon à pois et deux petits à son pied."""
+    g = Group("toadstool")
+    trunk, dark, foliage, dots, light = [], [], [], [], []
+    trunk.append(disc(2.4, 0, 0.4, verts=16, round_=0.1))
+    dot_dirs = ((0.45, 0.85, 0.3), (-0.6, 0.75, 0.25), (-0.15, 0.65, -0.75), (0.8, 0.35, -0.5), (-0.35, 0.35, 0.87), (0.1, 0.95, 0.1))
+    for x, z, stem, width, height in ((0, 0, 6.2, 6.4, 3.4), (2.4, 0.8, 1.8, 2.3, 1.3), (-2.3, -0.9, 2.6, 2.0, 1.15)):
+        w = width * 0.23
+        trunk.append(rod((x, 0.2, z), (x, stem, z), w * 1.35, w * 0.95, verts=12))
+        # Le chapeau (un dôme aplati) et ses lamelles dessous.
+        foliage.append(ball(width, (x, stem, z), scl=(1, height / width, 1), seg=18, rings=9))
+        dark.append(rod((x, stem - 0.12, z), (x, stem + 0.05, z), width * 0.9, width * 0.92, verts=20))
+        dark.append(ring(w * 2.1, w * 0.45, (x, stem * 0.7, z), seg=14, mseg=5))
+        for dx, dy, dz in dot_dirs:
+            n = math.sqrt(dx * dx + dy * dy + dz * dz)
+            ux, uy, uz = dx / n, dy / n, dz / n
+            dots.append(ball(width * 0.15, (x + ux * width * 0.5 * 0.96, stem + uy * height * 0.5 * 0.96, z + uz * width * 0.5 * 0.96), seg=8, rings=4))
+        light.append(ball(width * 0.45, (x - width * 0.2, stem + height * 0.42, z + width * 0.1), scl=(1, 0.3, 1), seg=8, rings=4))
+    g.add("Trunk", trunk, TRUNK)
+    g.add("TrunkDark", dark, TRUNK_DARK)
+    g.add("Foliage", foliage, FOLIAGE)
+    g.add("Cream", dots, CREAM)
+    g.add("FoliageLight", light, FOLIAGE_LIGHT)
+    # Brins d'herbe et petites mousses au pied.
+    g.add("FoliageDark", tufts(10, 2.7, height=0.6, phase=0.2), FOLIAGE_DARK)
+
+
+SHEAF_SPIKES = (
+    (0.0, 0.0, 1.7, 5.8),
+    (0.0, 0.6, 1.2, 4.6),
+    (2.1, 0.65, 1.1, 4.4),
+    (4.2, 0.6, 1.1, 4.2),
+    (1.05, 1.05, 0.8, 2.9),
+    (3.15, 1.05, 0.8, 3.0),
+    (5.25, 1.05, 0.8, 2.7),
+)
+
+
+def sheaf():
+    """Cristal : une gerbe de grandes pointes sur un tronc court."""
+    g = Group("sheaf")
+    g.add("Trunk", [rod((0, 0.3, 0), (0, 1.8, 0), 2.2, 1.8, verts=8), disc(2.8, 0, 0.45, verts=8, round_=0.06)] + roots(4, 1.0, 1.9, height=0.7, verts=6), TRUNK)
+    blue_b, blue_t, pink_b, pink_t = [], [], [], []
+    for index, (turn, lean, width, height) in enumerate(SHEAF_SPIKES):
+        d = roblox_dir((0, turn, 0), roblox_dir((0, 0, -lean)))
+        a = Vector((0, 1.4, 0))
+        b = a + d * height
+        body = rod(tuple(a), tuple(b), width * 1.1, width * 1.15, verts=6)
+        tip = rod(tuple(b), tuple(b + d * width * 1.0), width * 1.15, 0.03, verts=6)
+        (pink_b if index % 2 == 0 else blue_b).append(body)
+        (pink_t if index % 2 == 0 else blue_t).append(tip)
+    # Petits éclats au pied et trois qui flottent.
+    for i in range(6):
+        ang = i * 2 * math.pi / 6 + 0.4
+        a = Vector(polar(1.7, ang, 0.2))
+        d = roblox_dir((math.sin(ang) * 0.5, 0, -math.cos(ang) * 0.5))
+        h = 1.2 + 0.3 * (i % 3)
+        b = a + d * h
+        blue_b.append(rod(tuple(a), tuple(b), 0.5, 0.55, verts=6))
+        blue_t.append(rod(tuple(b), tuple(b + d * 0.5), 0.55, 0.03, verts=6))
+    for p, s in (((2.6, 7.4, -1.0), 0.5), ((-2.5, 7.7, 0.9), 0.42), ((0.8, 9.2, 1.3), 0.36)):
+        pink_b.append(rod(p, (p[0], p[1] + s * 1.6, p[2]), s, s * 1.1, verts=6))
+        pink_t.append(rod((p[0], p[1] + s * 1.6, p[2]), (p[0], p[1] + s * 2.4, p[2]), s * 1.1, 0.03, verts=6))
+    g.add("Foliage", blue_b, FOLIAGE, smooth=False)
+    g.add("FoliageLight", blue_t, FOLIAGE_LIGHT, smooth=False)
+    g.add("Detail", pink_b, c(255, 140, 210), smooth=False)
+    g.add("DetailAlt", pink_t, c(255, 210, 235), smooth=False)
+
+
+def cloudtree():
+    """Nuages : un tronc fin qui zigzague, coiffé de touffes de nuage dorées par en dessous."""
+    g = Group("cloudtree")
+    trunk = [disc(2.0, 0, 0.35, verts=16, round_=0.1)]
+    x = y = 0.0
+    theta = 0.0
+    for bend in (0.25, -0.35, 0.2):
+        theta += bend
+        nx, ny = x - math.sin(theta) * 2.2, y + math.cos(theta) * 2.2
+        trunk.append(rod((x, y, 0), (nx, ny, 0), 0.78, 0.66, verts=10))
+        trunk.append(ball(0.72, (nx, ny, 0), seg=10, rings=5))
+        x, y = nx, ny
+    puffs = ((0, 1.2, 0, 4.2), (2, 0.6, 0.6, 3.0), (-2, 0.7, -0.4, 3.2), (0.4, 0.5, 1.9, 2.8), (-0.3, 0.6, -1.9, 2.8), (0.6, 2.4, -0.3, 2.4))
+    foliage = []
+    for dx, dy, dz, size in puffs:
+        foliage += cloud((x + dx, y + dy, dz), size, puffs=4, seg=12, rings=6)
+    glow = [ball(2.0, (x + 1.2, y - 0.4, -0.6), seg=10, rings=5), ball(2.0, (x - 1.0, y - 0.3, 0.9), seg=10, rings=5), ball(1.6, (x + 0.1, y - 0.5, 1.1), seg=10, rings=5)]
+    light = [ball(1.1, (x + 0.2, y + 3.0, -0.2), seg=8, rings=4), ball(0.9, (x - 1.4, y + 1.9, 1.0), seg=8, rings=4), ball(0.8, (x + 1.8, y + 1.9, -1.0), seg=8, rings=4)]
+    stars = [ball(0.22, p, seg=6, rings=3) for p in ((x + 2.4, y + 2.6, 1.3), (x - 2.7, y + 2.2, -0.8), (x - 0.6, y + 4.0, 1.0), (x + 1.2, y - 1.6, 1.4))]
+    g.add("Trunk", trunk, TRUNK)
+    g.add("Foliage", foliage, FOLIAGE)
+    g.add("Detail", glow, c(255, 200, 140))
+    g.add("FoliageLight", light, FOLIAGE_LIGHT)
+    g.add("Star", stars, c(255, 244, 190))
+    print("cloudtree top", x, y)
+
+
+def cubestack():
+    """Jouets : une tour de cubes à jouer un peu de travers, une boule au sommet."""
+    g = Group("cubestack")
+    shapes = {"Trunk": [], "Foliage": [], "TileDark": [], "Cream": []}
+    order = ("Trunk", "Foliage", "TileDark", "Foliage")
+    y = 0.0
+    top_x = 0.0
+    for index, (w, x, turn) in enumerate(((2.4, 0.0, 0.1), (2.1, 0.5, -0.2), (1.8, -0.4, 0.25), (1.5, 0.2, -0.1))):
+        center = (x, y + w / 2, 0)
+        shapes[order[index]].append(box((w, w, w), center, rot=(0, turn, 0), round_=0.14))
+        for side in (1, -1):
+            off = side * (w / 2 + 0.02)
+            shapes["Cream"].append(box((w * 0.6, w * 0.6, 0.1), (x + off * math.sin(turn), y + w / 2, off * math.cos(turn)), rot=(0, turn, 0), round_=0.05))
+        y += w
+        top_x = x
+    g.add("Trunk", shapes["Trunk"], TRUNK)
+    g.add("Foliage", shapes["Foliage"] + [rod((top_x - 0.35, y, 0), (top_x - 0.35, y + 0.18, 0), 0.5, 0.5, verts=10), rod((top_x + 0.35, y, 0), (top_x + 0.35, y + 0.18, 0), 0.5, 0.5, verts=10)], FOLIAGE)
+    g.add("TileDark", shapes["TileDark"], c(110, 90, 200))
+    g.add("Cream", shapes["Cream"], CREAM)
+    g.add("DetailAlt", [ball(1.4, (top_x, y + 0.6, 0), seg=12, rings=6)], c(255, 160, 90))
+
+
 def fruit():
     """Le fruit accroché aux arbres (repère : son centre)."""
     g = Group("fruit")
@@ -245,7 +401,7 @@ def fruit():
 
 def main():
     reset()
-    for build in (leafy, cactus, pine, charred, crystal, void, fruit):
+    for build in (leafy, cactus, pine, charred, crystal, void, lollipop, toadstool, sheaf, cloudtree, cubestack, fruit):
         build()
     compass()
     fix_normals()
