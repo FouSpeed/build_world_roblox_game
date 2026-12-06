@@ -43,11 +43,12 @@ local DEBRIS = {
 	gummyking = rgb(255, 80, 140),
 	toad = rgb(130, 210, 80),
 	crystalfox = rgb(170, 200, 255),
+	stormcloud = rgb(255, 238, 90),
 	eruption = rgb(255, 110, 30),
 }
 local DANGER = rgb(255, 60, 50)
 -- Les happenings sans outil : on ramasse.
-local NO_TOOL = { wind = true, tide = true, eruption = true, trampolines = true, crystals = true }
+local NO_TOOL = { wind = true, tide = true, eruption = true, trampolines = true, crystals = true, rings = true }
 local STAR_HEIGHT = 7.5 -- l'étoile au-dessus de son trampoline : assez bas pour rester à l'écran
 local REBOUNCE = 1.2 -- secondes avant de rebondir sur le même champignon
 local SEA_HIGH, SEA_LOW = 1.7, -1.5 -- hauteur de la mer par rapport au sol
@@ -813,6 +814,36 @@ function EventView.new(mine: boolean): EventView
 		end
 	end
 
+	-- Course d'anneaux : celui en cours est en pleine lumière, avec son rayon ; le suivant est pâle.
+	-- Chaque anneau se tourne vers le joueur : on le voit en rond, on le traverse.
+	local function drawRings(view: PlanetView.PlanetView, root: BasePart?, state: any, dt: number)
+		local current: number? = nil
+		for id in state.pieces do
+			if not current or id < current then
+				current = id
+			end
+		end
+		for id, entry in state.pieces do
+			entry.age += dt
+			local drawn = pieces[id]
+			if not drawn then
+				drawn = { model = EventModels.ring(folder), mark = nil, up = entry.up, hitAt = -10 }
+				pieces[id] = drawn
+			end
+			local frame = view:frame(drawn.up)
+			local yaw = clock * 0.6 + id
+			if root then
+				local there = frame:PointToObjectSpace(root.Position)
+				yaw = math.atan2(there.X, there.Z)
+			end
+			local rise = math.min(1, entry.age / RISE)
+			EventModels.lightRing(drawn.model, if id == current then 0.85 + math.sin(clock * 5) * 0.15 else 0.1)
+			drawn.model:PivotTo(
+				frame * CFrame.new(0, (1 - rise) * -6 + 0.3 + math.sin(clock * 2 + id) * 0.25, 0) * CFrame.Angles(0, yaw, 0)
+			)
+		end
+	end
+
 	-- Les champignons utilisés rebondissent une dernière fois, puis rentrent.
 	local function drawLeaving(view: PlanetView.PlanetView)
 		for index = #leaving, 1, -1 do
@@ -861,6 +892,8 @@ function EventView.new(mine: boolean): EventView
 			drawLeaving(view)
 		elseif state.name == "crystals" then
 			drawCrystals(view, state, dt)
+		elseif state.name == "rings" then
+			drawRings(view, root, state, dt)
 		elseif state.name == "pinata" then
 			drawPinata(view, root, state, dt)
 		elseif state.name == "tide" then
@@ -997,6 +1030,9 @@ function EventView.new(mine: boolean): EventView
 				end
 			elseif event.type == "eventGone" then
 				state.pieces[event.piece] = nil
+				if event.left then
+					state.left = event.left -- course d'anneaux : du temps en plus
+				end
 				if state.name == "trampolines" then
 					if event.caught then
 						state.caught += 1

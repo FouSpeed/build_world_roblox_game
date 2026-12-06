@@ -24,12 +24,14 @@ local CONE_HALF = math.rad(28) -- Dragon : son souffle
 local TILE = 4.5 -- Ours gélatine : les cases de son damier
 local PUDDLE, PUDDLE_GAP = 3.4, 8 -- Crapaud : ses flaques, et leur écart à celle du milieu
 local LANE_WIDTH, LANE_GAP, LANE_LENGTH = 3.2, 6.4, 11 -- Renard de cristal : ses trois files de pointes
+local BOLT, BOLT_FROM, BOLT_TO = 3.2, 6.6, 10.5 -- Nuage d'orage : la foudre sur lui, et sa couronne
 local CELL = 2.5 -- taille visée des morceaux dessinés
 
 local BossShapes = {}
 
 -- Boss dont la zone part du joueur ; les autres partent d'eux-mêmes.
-local FROM_PLAYER: { [string]: boolean } = { scorpion = true, gummyking = true, toad = true, crystalfox = true }
+local FROM_PLAYER: { [string]: boolean } =
+	{ scorpion = true, gummyking = true, toad = true, crystalfox = true, stormcloud = true }
 
 -- Où commence la zone d'un boss en `boss` qui vise un joueur en `player`, son sens et la distance
 -- qui les sépare.
@@ -98,6 +100,13 @@ function BossShapes.parts(name: string, reach: number): { Part }
 			})
 		end
 		return parts
+	elseif name == "stormcloud" then
+		-- Une cible : la foudre tombe sous le joueur et sur une couronne autour de lui. Entre les
+		-- deux, un anneau épargné ; au-delà aussi.
+		return {
+			{ kind = "disc", x = 0, z = 0, radius = BOLT },
+			{ kind = "ring", inner = BOLT_FROM, outer = BOLT_TO },
+		}
 	end
 	-- L'Ours gélatine : la case sous le joueur et les quatre en diagonale.
 	local parts: { Part } = {}
