@@ -93,7 +93,8 @@ function PlanetRenderer.new(
 				CubeSphere.center(tile, surface.tilesPerEdge),
 				function(direction: Vector3): number
 					return surface:groundRadius(direction)
-				end
+				end,
+				not low
 			)
 		end
 		model.Parent = tiles

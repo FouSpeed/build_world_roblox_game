@@ -45,6 +45,13 @@ local MeshConfig: { [string]: Family } = {
 		Folder = "IslandMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},
+	-- Le décor naturel des planètes : 31 sortes, en qualité haute (make_scenery.py ; posé par
+	-- client/World/SceneryMeshes).
+	Scenery = {
+		Asset = 0, -- à envoyer sur Roblox (assets/models/scenery.glb)
+		Folder = "SceneryMeshes",
+		Compass = { Model = "compass", Front = "Front", Right = "Right" },
+	},
 	-- Les 12 animaux, avec leur panier ou leur bloc de terre (make_animals.py).
 	Animals = {
 		Asset = 93366505127191, -- v3 arrondi premium, pièces mobiles (12/2026) ; v2 sans pièces mobiles : 100406026308369 ; v1 (version en ligne) : 76008702631007
