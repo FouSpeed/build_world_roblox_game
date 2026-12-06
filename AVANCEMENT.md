@@ -10,6 +10,12 @@ Dernière mise à jour : 6 décembre 2026 (animations des boss, dans `main`)
 
 ## Prochaine étape
 
+- **En cours (branche `feature/machines-detaillees`, 06/12)** : objets plus détaillés, style A « arrondi premium »
+  choisi. Les 6 machines sont refaites (`make_machines.py`, 4 000 à 12 000 triangles) et envoyées sur Roblox
+  (asset v2 `74697619064243` dans `MeshConfig` ; la v1 reste celle de la version en ligne). **À valider en
+  partie par l'utilisateur** (forge = planète 5 : `TestPlanet 5`). Ensuite, même style pour arbres, animaux,
+  créatures, reliques, île ; mesurer la fluidité sur téléphone (version allégée en qualité basse si besoin).
+
 - Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion. Point 6 terminé (animations des boss faites,
   06/12) ; reste le **point 7**, graphismes en qualité haute, décor compris (`TestPlanet`, `TestTrees`).
 - **Point 6** : 2 événements par planète au moins, dont un **happening unique**.
