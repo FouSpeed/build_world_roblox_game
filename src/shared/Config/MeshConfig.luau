@@ -15,9 +15,9 @@ export type Family = {
 local MeshConfig: { [string]: Family } = {
 	-- Les 12 créatures (make_creatures.py).
 	Creatures = {
-		Asset = 113632555569787,
+		Asset = 132186511671735, -- v2 arrondi premium (12/2026) ; la v1 (113632555569787, repère butterfly/EyeWhite/Wing_R) est celle de la version en ligne
 		Folder = "CreatureMeshes",
-		Compass = { Model = "butterfly", Front = "EyeWhite", Right = "Wing_R" },
+		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},
 	-- Les 6 formes de la machine offerte et la feuille posée dessus (make_machines.py).
 	Machines = {
