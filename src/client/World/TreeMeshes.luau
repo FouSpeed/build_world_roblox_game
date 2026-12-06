@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 
+local GraphicsQuality = require(script.Parent.Parent.GraphicsQuality)
 local MeshKit = require(script.Parent.MeshKit)
 
 local TreeMeshes = {}
@@ -16,6 +17,7 @@ local TreeMeshes = {}
 type Style = MeshKit.Style
 
 local FOLDER = "TreeMeshes"
+local LITE_FOLDER = "TreeLiteMeshes" -- les arbres peu détaillés, en qualité basse
 local BLACK, WHITE = Color3.new(0, 0, 0), Color3.new(1, 1, 1)
 
 -- Un peu plus saturée et lumineuse : sur un modèle lisse, la couleur paraît plus terne qu'en blocs.
@@ -44,6 +46,7 @@ local FRUITS: { [string]: { Vector3 } } = {
 -- L'arbre du vide, le même partout.
 local VOID: { [string]: Style } = {
 	Trunk = { color = Color3.fromRGB(58, 34, 98) },
+	TrunkDark = { color = Color3.fromRGB(40, 22, 72) },
 	Night = { color = Color3.fromRGB(32, 22, 66) },
 	Deep = { color = Color3.fromRGB(58, 38, 112) },
 	Star = { color = Color3.fromRGB(255, 244, 190), neon = true },
@@ -84,8 +87,9 @@ function TreeMeshes.build(
 		return false
 	end
 	local name = if kind == "unique" then "void" else SHAPES[planet.Look.Tree] or "leafy"
-	local template = MeshKit.template(FOLDER, name)
-	local fruitTemplate = MeshKit.template(FOLDER, "fruit")
+	local folder = if GraphicsQuality.low() and MeshKit.template(LITE_FOLDER, name) then LITE_FOLDER else FOLDER
+	local template = MeshKit.template(folder, name)
+	local fruitTemplate = MeshKit.template(folder, "fruit")
 	if not (template and fruitTemplate) then
 		return false
 	end
@@ -111,6 +115,20 @@ function TreeMeshes.build(
 	MeshKit.copy(template, model, base, function(role: string): Style
 		if role == "Trunk" then
 			return { color = colors.Trunk }
+		elseif role == "TrunkDark" then
+			return { color = colors.Trunk:Lerp(BLACK, 0.3) }
+		elseif role == "Hollow" then
+			return { color = Color3.fromRGB(32, 22, 18) }
+		elseif role == "Rock" then
+			return { color = Color3.fromRGB(142, 142, 154) }
+		elseif role == "Obsidian" then
+			return { color = Color3.fromRGB(40, 34, 44) }
+		elseif role == "Flower" then
+			return { color = Color3.fromRGB(255, 110, 150) }
+		elseif role == "Pollen" then
+			return { color = Color3.fromRGB(255, 220, 90) }
+		elseif role == "Spine" then
+			return { color = Color3.fromRGB(246, 240, 205) }
 		elseif role == "FoliageDark" then
 			return { color = foliage:Lerp(BLACK, 0.1) }
 		elseif role == "FoliageLight" then
@@ -131,6 +149,8 @@ function TreeMeshes.build(
 				return { color = fruit, neon = glowing }
 			elseif role == "Stem" then
 				return { color = Color3.fromRGB(110, 72, 42) }
+			elseif role == "Shine" then
+				return { color = Color3.new(1, 1, 1) }
 			end
 			return { color = Color3.fromRGB(90, 170, 60) }
 		end, nil, scale)
