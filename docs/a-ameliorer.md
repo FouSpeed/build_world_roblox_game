@@ -65,7 +65,7 @@ Faits le 04/12, dans un écran au premier plan (`UI/EggScreen`), pas dans le mon
   combattre avec ses créatures et une épée, avec une récompense). Cela rend l'observatoire utile ;
   ajouter des boutons pour se téléporter à côté d'un événement. Au moins un happening **unique** à
   chaque planète (demandé le 5 décembre).
-  Faits : planètes 1 à 7 (05/12). Restent les planètes 8 à 10, et de vraies animations pour la
+  Faits : planètes 1 à 8 (05/12 et 06/12). Restent les planètes 9 et 10, et de vraies animations pour la
   Taupe, le Golem et le Scorpion.
 - [ ] **7. Beaux graphismes** pour la qualité haute, plus détaillés (les actuels deviennent la
   qualité basse). Y compris le décor des planètes du point 4.
