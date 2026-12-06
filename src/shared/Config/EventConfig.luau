@@ -219,20 +219,25 @@ local EventConfig = {
 		AllBonus = 20,
 	},
 
-	-- Le train jouet : il tourne sur un rail rond, ses wagons chargés de jouets. Toucher un wagon
-	-- chargé prend son jouet ; il en reçoit un autre au bout de `Reload` secondes. Le rail, la
-	-- vitesse et l'écart entre wagons sont les mêmes pour le serveur et le client (Game/TrainTrack).
+	-- Le train jouet : il tourne sur un rail rond et, toutes les `Every` secondes, un de ses wagons
+	-- lance un jouet qui retombe à `MinThrow`..`MaxThrow` studs de lui. Il faut courir le ramasser
+	-- avant qu'il disparaisse. Le rail, la vitesse et l'écart entre wagons sont les mêmes pour le
+	-- serveur et le client (Game/TrainTrack).
 	Train = {
-		Duration = 50,
-		Wagons = 4,
+		Duration = 40,
+		Wagons = 4, -- la locomotive et trois wagons ; seuls les wagons lancent des jouets
 		Total = 12, -- jouets en tout
+		Every = 2, -- secondes entre deux jouets lancés
+		Fall = 1.1, -- secondes de vol
+		Rest = 6, -- puis au sol avant de disparaître
 		Radius = 15, -- studs : le rond du rail
 		Speed = 0.8, -- radians par seconde : 12 studs par seconde sur le rail
 		Spacing = 0.5, -- radians entre deux wagons
-		Reload = 3, -- secondes avant qu'un wagon vidé reçoive un autre jouet
 		MinDistance = 12, -- où est le centre du rail, par rapport au joueur
 		MaxDistance = 22,
-		TouchReach = 5, -- large : le client voit le train un peu en retard
+		MinThrow = 7, -- où le jouet retombe, par rapport au wagon
+		MaxThrow = 15,
+		TouchReach = 4,
 		TapReach = 0, -- on ne les prend pas à distance
 		Value = 3,
 		AllBonus = 20,

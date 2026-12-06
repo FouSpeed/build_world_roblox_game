@@ -721,40 +721,29 @@ suite:test("le train jouet : un jouet par wagon, posé sur le rail, pris en pass
 	pass(sim, 0.1, start)
 	local event = sim.event
 	check(event.name == "train" and event.up, "pas de train")
-	local count, wagons = 0, {}
-	for id, toy in event.pieces do
-		count += 1
-		wagons[toy.wagon] = id
-		local rail = TrainTrack.place(sim.surface.radius, event.up, TrainTrack.angle(event.run, toy.wagon))
-		check(sim.surface:distance(rail, toy.up) < 0.05, "le jouet n'est pas sur son wagon")
-	end
-	check(count == settings.Wagons, `{count} jouets au départ`)
-	local first = event.pieces[wagons[1]]
-	check(not PlanetEvents.touch(sim, wagons[1], first.up), "un jouet pris à distance")
-	-- Le wagon avance : le joueur qui reste sur place ne prend rien tant que le train n'est pas là.
-	local before, coins = event.caught, sim.data.coins
-	sim:drain()
-	pass(sim, 0.1, first.up)
-	check(event.caught == before + 1 and not event.pieces[wagons[1]], "le jouet n'est pas pris")
+	local id, toy = next(event.pieces)
+	check(id and toy and toy.wagon and toy.wagon >= 2, "pas de jouet lancé par un wagon")
+	-- Il retombe loin de son wagon : il faut courir.
+	local wagon = TrainTrack.place(sim.surface.radius, event.up, TrainTrack.angle(event.run, toy.wagon))
+	check(sim.surface:distance(wagon, toy.up) >= settings.MinThrow * 0.5, "le jouet est tombé sur son wagon")
+	local sent = last(sim:drain(), "eventPiece")
+	check(sent and sent.wagon == toy.wagon and sent.run == event.run, "le client n'est pas prévenu du wagon")
+	-- En vol, on ne le prend pas ; une fois posé, pas à distance non plus.
+	pass(sim, 0.1, toy.up)
+	check(event.caught == 0 and event.pieces[id], "pris en plein vol")
+	check(not PlanetEvents.touch(sim, id, toy.up), "un jouet pris à distance")
+	-- Posé : on le ramasse en courant dessus.
+	local coins = sim.data.coins
+	pass(sim, settings.Fall, toy.up)
+	check(event.caught == 1 and not event.pieces[id], "le jouet n'est pas ramassé")
 	check(sim.data.coins > coins, "pas de pièces")
 	local gone = last(sim:drain(), "eventGone")
-	check(gone and gone.caught and gone.run == event.run, "le client n'est pas recalé")
-	-- Le wagon vidé attend avant de recevoir un autre jouet.
-	pass(sim, settings.Reload - 0.5, elsewhere)
-	check(not (function()
-		for _, toy in event.pieces do
-			if toy.wagon == 1 then
-				return true
-			end
-		end
-		return false
-	end)(), "rechargé trop tôt")
-	pass(sim, 1, elsewhere)
-	local reloaded = false
-	for _, toy in event.pieces do
-		reloaded = reloaded or toy.wagon == 1
-	end
-	check(reloaded, "pas rechargé")
+	check(gone and gone.caught and gone.run and gone.run > 0, "le client n'est pas recalé")
+	-- Laissé au sol, il disparaît.
+	pass(sim, settings.Every, elsewhere)
+	local left = next(event.pieces)
+	pass(sim, settings.Fall + settings.Rest + 0.5, elsewhere)
+	check(left and not event.pieces[left], "le jouet ne disparaît pas")
 end)
 
 suite:test("le train jouet : tous les jouets, c'est la prime ; resté loin, rien", function()

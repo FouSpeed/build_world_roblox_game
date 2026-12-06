@@ -860,7 +860,7 @@ function EventView.new(mine: boolean): EventView
 	end
 
 	-- Train jouet : le rail se pose, puis la locomotive et ses wagons roulent dessus (la place de
-	-- chacun vient du temps de route, comme sur le serveur) ; chaque jouet voyage sur son wagon.
+	-- chacun vient du temps de route, comme sur le serveur) ; les wagons lancent des jouets au sol.
 	local function drawTrain(view: PlanetView.PlanetView, state: any, dt: number)
 		local center, run = state.up, state.run
 		if not center or not run then
@@ -897,20 +897,24 @@ function EventView.new(mine: boolean): EventView
 			entry.age += dt
 			local drawn = pieces[id]
 			if not drawn then
-				drawn = { model = EventModels.toy(folder, id), mark = nil, up = entry.up, hitAt = -10 }
+				-- Une colonne dorée marque l'endroit où il retombe.
+				local mark = Shapes.pillar(folder, 3, 0.1, view:frame(entry.up) * CFrame.new(0, 0.1, 0), GOLD)
+				mark.Material = Enum.Material.Neon
+				mark.Transparency = 0.55
+				drawn = { model = EventModels.toy(folder, id), mark = mark, up = entry.up, hitAt = -10 }
 				pieces[id] = drawn
 			end
-			local wagon = entry.wagon or 1
-			local car = cars[wagon]
-			if car then
-				local rise = math.min(1, entry.age / RISE)
-				local height = if wagon == 1 then 6.2 else EventModels.CarHeight
-				drawn.model:PivotTo(
-					car:GetPivot()
-						* CFrame.new(0, height - (1 - rise) * 2 + math.sin(clock * 4 + id) * 0.2, if wagon == 1 then 1.9 else 0)
-						* CFrame.Angles(0, clock * 2 + id, 0)
-				)
-			end
+			-- Il part de son wagon (là où il était à ce moment), monte en arc et se pose.
+			local flight = math.min(1, entry.age / EventConfig.Train.Fall)
+			local ground = view:frame(entry.up)
+			local launch = view:frame(TrainTrack.place(radius, center, TrainTrack.angle(run - entry.age, entry.wagon or 2)))
+			local from = launch.Position + launch.UpVector * EventModels.CarHeight
+			local to = ground.Position + ground.UpVector * 1
+			local arc = launch.UpVector * (math.sin(flight * math.pi) * 9)
+			local bob = if flight >= 1 then math.sin(clock * 4 + id) * 0.25 else 0
+			drawn.model:PivotTo(
+				CFrame.new(from:Lerp(to, flight) + arc + ground.UpVector * bob) * CFrame.Angles(clock * 3 + id, clock * 2, 0)
+			)
 		end
 	end
 

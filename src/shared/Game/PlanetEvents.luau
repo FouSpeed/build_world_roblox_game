@@ -157,7 +157,7 @@ function PlanetEvents.start(sim: Sim, kind: string, planet: number): boolean
 		animalTimer = 0,
 		pieces = {},
 		nextPiece = 1,
-		spawnTimer = if name == "tide" then EventConfig.Tide.Rise else 0,
+		spawnTimer = if name == "tide" then EventConfig.Tide.Rise elseif name == "train" then EventConfig.Train.Every else 0,
 		high = name == "tide", -- la marée commence haute
 		heat = 1,
 		clue = nil,
@@ -168,7 +168,6 @@ function PlanetEvents.start(sim: Sim, kind: string, planet: number): boolean
 		coins = 0,
 		age = 0,
 		run = 0,
-		reload = {},
 	}
 	announce(sim)
 	return true
@@ -961,51 +960,49 @@ local function stepRings(sim: Sim, dt: number, playerUp: Vector3?)
 	end
 end
 
--- Le train jouet : les wagons roulent sur le rail, chacun porte un jouet ; en passer tout près
--- le prend. Un wagon vidé en reçoit un autre après un moment, tant qu'il en reste à donner.
+-- Le train jouet : les wagons roulent sur le rail et lancent chacun leur tour un jouet, qui
+-- retombe un peu plus loin ; on le ramasse en courant dessus, avant qu'il disparaisse.
 local function stepTrain(sim: Sim, dt: number, playerUp: Vector3?)
 	local event = sim.event :: PlanetEvent
 	local settings = EventConfig.Train
 	local _, surface = shown(sim)
 	local center = event.up :: Vector3
 	event.run += dt
-	for _, toy in event.pieces do
-		toy.age += dt
-		toy.up = TrainTrack.place(surface.radius, center, TrainTrack.angle(event.run, toy.wagon :: number))
-	end
-	for wagon = 1, settings.Wagons do
-		local loaded = false
-		for _, toy in event.pieces do
-			loaded = loaded or toy.wagon == wagon
-		end
-		if not loaded and event.nextPiece <= settings.Total then
-			local wait = (event.reload[wagon] or 0) - dt
-			event.reload[wagon] = wait
-			if wait <= 0 then
-				local id = event.nextPiece
-				event.nextPiece += 1
-				local up = TrainTrack.place(surface.radius, center, TrainTrack.angle(event.run, wagon))
-				event.pieces[id] = { up = up, age = 0, hp = 1, wagon = wagon }
-				SimCore.emit(sim, {
-					type = "eventPiece",
-					id = event.id,
-					piece = id,
-					up = up,
-					hp = 1,
-					wagon = wagon,
-					run = event.run,
-				})
-			end
-		end
-	end
-	if not playerUp then
-		return
-	end
 	for id, toy in event.pieces do
-		if surface:distance(toy.up, playerUp) <= settings.TouchReach then
-			event.reload[toy.wagon :: number] = settings.Reload
+		toy.age += dt
+		if toy.age >= settings.Fall + settings.Rest then
+			event.pieces[id] = nil
+			SimCore.emit(sim, { type = "eventGone", piece = id, caught = false })
+		elseif
+			playerUp
+			and toy.age >= settings.Fall - 1e-6
+			and surface:distance(toy.up, playerUp) <= settings.TouchReach
+		then
 			take(sim, id, "player")
 		end
+	end
+	if event.nextPiece > settings.Total then
+		return
+	end
+	event.spawnTimer += dt
+	if event.spawnTimer >= settings.Every then
+		event.spawnTimer = 0
+		local id = event.nextPiece
+		event.nextPiece += 1
+		-- Les wagons à tour de rôle (la locomotive, le n° 1, n'en lance pas).
+		local wagon = 2 + (id - 1) % (settings.Wagons - 1)
+		local from = TrainTrack.place(surface.radius, center, TrainTrack.angle(event.run, wagon))
+		local up = spot(sim, from, settings.MinThrow, settings.MaxThrow, true)
+		event.pieces[id] = { up = up, age = 0, hp = 1, wagon = wagon }
+		SimCore.emit(sim, {
+			type = "eventPiece",
+			id = event.id,
+			piece = id,
+			up = up,
+			hp = 1,
+			wagon = wagon,
+			run = event.run,
+		})
 	end
 end
 
