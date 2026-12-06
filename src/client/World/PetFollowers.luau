@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PlayerData = require(Shared.Game.PlayerData)
 
+local AnimalAnimator = require(script.Parent.AnimalAnimator)
 local AnimalModels = require(script.Parent.AnimalModels)
 
 local SIDE = 3 -- studs à droite du joueur
@@ -93,6 +94,7 @@ function PetFollowers.new(): PetFollowers
 		if not pet then
 			local species, stars = PlayerData.parseAnimal(key)
 			local model = AnimalModels.build(species, stars)
+			AnimalAnimator.attach(model, species)
 			model.Parent = folder
 			pet = { key = key, model = model, position = target, heading = flat, elapsed = 0 }
 			pets[player] = pet
@@ -116,6 +118,7 @@ function PetFollowers.new(): PetFollowers
 			current.heading = current.heading:Lerp(flat, math.min(1, TURN * dt))
 			current.elapsed = 0
 		end
+		AnimalAnimator.setWalking(current.model, walk.Magnitude > MOVING)
 		local heading = Vector3.new(current.heading.X, 0, current.heading.Z)
 		if heading.Magnitude < 1e-3 then
 			heading = flat

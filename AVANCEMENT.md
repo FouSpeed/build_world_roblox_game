@@ -10,6 +10,41 @@ Dernière mise à jour : 6 décembre 2026 (animations des boss, dans `main`)
 
 ## Prochaine étape
 
+- **En cours (branche `feature/machines-detaillees`, 06/12)** : objets plus détaillés, style A « arrondi premium »
+  choisi. Les 6 machines sont refaites (`make_machines.py`, 4 000 à 12 000 triangles) et envoyées sur Roblox
+  (asset v3 `95652535276930` dans `MeshConfig` ; la v1 reste celle de la version en ligne). Style validé (06/12).
+  **Animations faites** (`World/MachineAnimator`, appelé par `PlanetView`) : pièces mobiles (rouleaux, volant,
+  anneaux du réacteur, soufflet, glaçon), flammes, lumière, fumée, étincelles, givre, vapeur ; calme au repos,
+  plus vite quand des feuilles attendent (`setQueue`) ; lumière et particules coupées en qualité basse.
+  Contrôle automatique OK (tout bouge) ; **rendu à voir en partie** (forge = `TestPlanet 5`). Ensuite, même
+  style pour créatures, reliques, île ; mesurer la fluidité sur téléphone.
+- **Arbres refaits (branche `feature/arbres-detailles`, 06/12, empilée sur la précédente)** : même style A (`make_trees.py`),
+  envoyés sur Roblox (asset v2 `134309844309427`). Les anciens arbres légers (v1 `117229078837809`) servent en qualité
+  basse (famille `TreesLite`, dossier `TreeLiteMeshes`). Code synchronisé, 296 tests OK, aucune erreur en console ;
+  **rendu validé par l'utilisateur (06/12)** (`TestPlanet` n'avance que vers l'avant : `TestVisit N` pour revenir ;
+  `TestRare`, `TestTrees`). Arbres à thème en blocs (bonbons, champignons, cristal, nuages, jouets) pas refaits.
+- **Animaux refaits et animés (branche `feature/animaux-detailles`, 06/12, empilée sur les deux autres)** : style A
+  (`make_animals.py`, 3 000 à 6 000 triangles), envoyés sur Roblox (asset v3 `93366505127191`, v2 sans animation
+  `100406026308369`, v1 en ligne `76008702631007`). Pièces mobiles (queues, ailes, pattes) : pivot dans le nom
+  (`Rôle_Genre_x_y_z`), animées par `World/AnimalAnimator` (AnimalView et PetFollowers) ; calme à l'arrêt, pattes en
+  marche, rien en qualité basse. 296 tests OK, aucune erreur ; contrôle auto : 25 pièces mobiles bougent. **Rendu validé
+  par l'utilisateur (06/12).** Reste : tête, oreilles, respiration ; reliques, île.
+- **Créatures refaites (branche `feature/creatures-detaillees`, 06/12, empilée sur les trois autres)** : style A
+  (`make_creatures.py`, 1 400 à 3 200 triangles), envoyées sur Roblox (asset v2 `132186511671735`, repère `compass` ;
+  v1 en ligne `113632555569787`). Nouveaux rôles de couleur `Belly`, `Fuzz`, `Core` (`CreatureMeshes`). 296 tests OK ;
+  en partie : 12 modèles chargés, orientation et ailes bonnes, aucune erreur liée. **Rendu validé par l'utilisateur
+  (06/12)** ; ailes seules animées pour l'instant (pas de pattes ni d'antennes mobiles).
+- **Reliques refaites (branche `feature/reliques-detaillees`, 06/12, empilée sur les quatre autres)** : style A
+  (`make_relics.py` : pièce cannelée à perles, feuille à liseré, engrenages à rayons, truelle à gemme ; 1 400 à
+  11 900 triangles), envoyées sur Roblox (asset v2 `124019924614545`, v1 en ligne `87931223139945`). 296 tests OK,
+  les 4 modèles se chargent (`RelicMeshes`). **Rendu validé par l'utilisateur (06/12)** ; pas de version
+  légère pour la qualité basse.
+- **Île refaite (branche `feature/ile-detaillee`, 06/12, empilée sur les cinq autres)** : style A (`make_island.py` : portails à
+  colonnes cannelées, anneau nervuré, socles/piédestaux perlés, pot à côtes, cailloux arrondis ; 570 à 9 900 triangles ;
+  socle 3 800, piédestal 3 000, ×27 chacun), envoyée sur Roblox (asset v2 `83192176065174`, v1 en ligne `97816552967420`).
+  296 tests OK, les 8 modèles se chargent, 72 objets habillés, aucune erreur liée. **Rendu à voir par l'utilisateur** (lancer
+  une partie). Reste : fluidité sur téléphone (socles/piédestaux ×27 à surveiller) et fusion des six branches dans `main`.
+
 - Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion. Point 6 terminé (animations des boss faites,
   06/12) ; reste le **point 7**, graphismes en qualité haute, décor compris (`TestPlanet`, `TestTrees`).
 - **Point 6** : 2 événements par planète au moins, dont un **happening unique**.

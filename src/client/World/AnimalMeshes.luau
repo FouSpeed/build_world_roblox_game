@@ -60,7 +60,9 @@ function AnimalMeshes.build(species: string, model: Model): boolean
 	if light then
 		styles.Light = { color = light }
 	end
-	MeshKit.copy(template, model, CFrame.identity, function(role: string): Style
+	-- Une pièce mobile s'appelle "<Rôle>_<Genre>_<pivot>" (AnimalAnimator) : le rôle est avant le premier « _ ».
+	MeshKit.copy(template, model, CFrame.identity, function(name: string): Style
+		local role = string.match(name, "^[^_]+") or name
 		return styles[role] or FIXED[role] or FIXED.Dark
 	end, nil, look.Size)
 	return true

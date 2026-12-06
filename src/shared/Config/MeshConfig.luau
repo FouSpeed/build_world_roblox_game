@@ -15,32 +15,39 @@ export type Family = {
 local MeshConfig: { [string]: Family } = {
 	-- Les 12 créatures (make_creatures.py).
 	Creatures = {
-		Asset = 113632555569787,
+		Asset = 132186511671735, -- v2 arrondi premium (12/2026) ; la v1 (113632555569787, repère butterfly/EyeWhite/Wing_R) est celle de la version en ligne
 		Folder = "CreatureMeshes",
-		Compass = { Model = "butterfly", Front = "EyeWhite", Right = "Wing_R" },
+		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},
 	-- Les 6 formes de la machine offerte et la feuille posée dessus (make_machines.py).
 	Machines = {
-		Asset = 109658784550506,
+		Asset = 95652535276930, -- v3 « arrondi premium », pièces mobiles séparées (12/2026) ; la v1 (109658784550506) reste celle de la version en ligne
 		Folder = "MachineMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},
 	-- Les 5 formes d'arbre, l'arbre du vide et le fruit (make_trees.py).
 	Trees = {
-		Asset = 117229078837809,
+		Asset = 134309844309427, -- v2 arrondi premium (12/2026) ; la v1 (117229078837809) sert à TreesLite
 		Folder = "TreeMeshes",
+		Compass = { Model = "compass", Front = "Front", Right = "Right" },
+	},
+	-- Les arbres d'avant le style arrondi premium : moins de triangles, pour la qualité basse
+	-- (client/World/TreeMeshes). Mêmes noms de modèles.
+	TreesLite = {
+		Asset = 117229078837809,
+		Folder = "TreeLiteMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},
 	-- Le décor de l'île : rochers, portails, anneau de l'observatoire, socle, pot, statue
 	-- (make_island.py ; posés par client/World/IslandMeshes).
 	Island = {
-		Asset = 97816552967420,
+		Asset = 83192176065174, -- v2 « arrondi premium » (la v1 en ligne : 97816552967420)
 		Folder = "IslandMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},
 	-- Les 12 animaux, avec leur panier ou leur bloc de terre (make_animals.py).
 	Animals = {
-		Asset = 76008702631007,
+		Asset = 93366505127191, -- v3 arrondi premium, pièces mobiles (12/2026) ; v2 sans pièces mobiles : 100406026308369 ; v1 (version en ligne) : 76008702631007
 		Folder = "AnimalMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},
@@ -52,7 +59,7 @@ local MeshConfig: { [string]: Family } = {
 	},
 	-- Les 4 reliques, centrées sur l'origine (make_relics.py).
 	Relics = {
-		Asset = 87931223139945,
+		Asset = 124019924614545, -- v2 arrondi premium (12/2026) ; la v1 (87931223139945) est celle de la version en ligne
 		Folder = "RelicMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},

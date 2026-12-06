@@ -25,6 +25,7 @@ def P(x, y, z):
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    Group.created.clear()
 
 
 def _active():
@@ -125,8 +126,11 @@ def flat(objs):
 class Group:
     """Un objet du jeu : ses pièces par rôle, sous un parent vide."""
 
+    created = []  # dans l'ordre de création (pour l'aperçu)
+
     def __init__(self, name):
         self.name = name
+        Group.created.append(self)
         self.root = bpy.data.objects.new(name, None)
         bpy.context.scene.collection.objects.link(self.root)
         marker = self.add("Origin", [ball(0.04, (0, 0, 0), seg=4, rings=2)], (1, 0, 1), smooth=False)
@@ -223,3 +227,80 @@ def preview(path, columns=3, spacing=6.0, ortho=16.0, facing=-1):
 
 def here(file):
     return os.path.dirname(os.path.abspath(file))
+
+
+# Aperçu soigné (Cycles) : sol herbe, ciel, soleil, noms des objets. Les couleurs sont lues comme le
+# jeu les lit (sRGB) ; Fire, FireHot et Glow brillent comme du Neon, Iron est métallique.
+EMISSIVE = {"Fire": 2.2, "ChimneyFire": 2.2, "FireHot": 4.5, "Glow": 1.4, "Orb": 1.4, "Spinner": 1.4, "NodeX": 1.4, "NodeZ": 1.4}
+METALLIC = {"Iron": 0.85}
+ROUGHNESS = {"Iron": 0.32, "Leather": 0.75, "Wood": 0.7}
+
+
+def _finish_materials():
+    for mat in bpy.data.materials:
+        role = mat.name.rsplit("_", 1)[-1]
+        lin = tuple(ch**2.2 for ch in mat.diffuse_color[:3])
+        try:
+            mat.use_nodes = True
+        except Exception:
+            pass
+        bsdf = mat.node_tree.nodes["Principled BSDF"]
+        bsdf.inputs["Base Color"].default_value = (*lin, 1)
+        bsdf.inputs["Roughness"].default_value = ROUGHNESS.get(role, 0.62)
+        bsdf.inputs["Metallic"].default_value = METALLIC.get(role, 0.0)
+        if role in EMISSIVE:
+            bsdf.inputs["Emission Color"].default_value = (*lin, 1)
+            bsdf.inputs["Emission Strength"].default_value = EMISSIVE[role]
+
+
+def showcase(path, columns=4, spacing=8.5, width=2200, height=1150, samples=64, label_dist=3.9, size=0.7, zoom=1.0):
+    """Les objets sur une grille, vus de l'avant (+Z) en perspective, avec leur nom. À appeler
+    après l'export : ajoute un sol, des étiquettes et des lumières."""
+    items = [g.root for g in Group.created if g.name != "compass"]
+    rows = (len(items) + columns - 1) // columns
+    for i, root in enumerate(items):
+        x, z = (i % columns) * spacing, (i // columns) * spacing * 1.2
+        root.location = P(x, 0, z)
+        bpy.ops.object.text_add(location=P(x, 0.05, z + label_dist), rotation=(math.radians(90), 0, 0))
+        text = _active()
+        text.data.body = root.name
+        text.data.size = size
+        text.data.align_x = "CENTER"
+        text.data.extrude = 0.04
+        label = bpy.data.materials.new("label_Text")
+        label.diffuse_color = (0.95, 0.95, 0.95, 1)
+        text.data.materials.append(label)
+    bpy.ops.mesh.primitive_plane_add(size=160, location=(0, 0, -0.01))
+    ground = bpy.data.materials.new("ground_Ground")
+    ground.diffuse_color = (112 / 255, 168 / 255, 92 / 255, 1)
+    _active().data.materials.append(ground)
+    _finish_materials()
+
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = samples
+    scene.cycles.use_denoising = True
+    scene.render.resolution_x, scene.render.resolution_y = width, height
+    scene.view_settings.view_transform = "Standard"
+    world = bpy.data.worlds.new("w")
+    scene.world = world
+    world.use_nodes = True
+    bg = world.node_tree.nodes["Background"]
+    bg.inputs[0].default_value = (*(ch**2.2 for ch in (150 / 255, 190 / 255, 235 / 255)), 1)
+    bg.inputs[1].default_value = 1.1
+    sun_data = bpy.data.lights.new("sun", "SUN")
+    sun_data.energy, sun_data.angle, sun_data.color = 4.0, 0.12, (1.0, 0.95, 0.86)
+    sun = bpy.data.objects.new("sun", sun_data)
+    scene.collection.objects.link(sun)
+    sun.rotation_euler = (math.radians(50), math.radians(8), math.radians(-35))
+    cam_data = bpy.data.cameras.new("cam")
+    cam_data.lens = 34
+    cam = bpy.data.objects.new("cam", cam_data)
+    scene.collection.objects.link(cam)
+    target = P((columns - 1) * spacing / 2, 1.8, (rows - 1) * spacing * 0.6)
+    dist = max((columns - 1) * spacing + 7, 14) * 1.45 * zoom
+    cam.location = target + P(dist * 0.05, dist * 0.52, dist * 0.8)
+    cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+    scene.camera = cam
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
