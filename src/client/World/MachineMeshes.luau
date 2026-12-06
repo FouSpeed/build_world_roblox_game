@@ -48,6 +48,25 @@ local FIXED: { [string]: Style } = {
 	Fire = { color = Color3.fromRGB(255, 125, 35), neon = true },
 	ChimneyFire = { color = Color3.fromRGB(255, 125, 35), neon = true },
 	FireHot = { color = Color3.fromRGB(255, 214, 70), neon = true },
+	-- Machines à thème (planètes 6 à 10)
+	AccentRed = { color = Color3.fromRGB(230, 70, 90) },
+	AccentYellow = { color = Color3.fromRGB(255, 210, 80) },
+	AccentBlue = { color = Color3.fromRGB(90, 170, 240) },
+	AccentMint = { color = Color3.fromRGB(150, 225, 185) },
+	AccentPink = { color = Color3.fromRGB(255, 150, 190) },
+	Cream = { color = Color3.fromRGB(255, 244, 228) },
+	CapSpots = { color = Color3.fromRGB(255, 244, 228) },
+	Gill = { color = Color3.fromRGB(222, 200, 170) },
+	Cloud = { color = Color3.fromRGB(240, 246, 255) },
+	Wisp = { color = Color3.fromRGB(240, 246, 255) },
+	StirRed = { color = Color3.fromRGB(230, 70, 90) },
+	StirWhite = { color = Color3.fromRGB(255, 244, 228) },
+	Key = { color = Color3.fromRGB(240, 200, 70) },
+	Gear = { color = Color3.fromRGB(150, 156, 172) },
+	GearB = { color = Color3.fromRGB(240, 200, 70) },
+	Crank = { color = Color3.fromRGB(150, 156, 172) },
+	CrankKnob = { color = Color3.fromRGB(230, 70, 90) },
+	Wheel = { color = DARK },
 }
 
 -- La machine offerte de chaque style de planète.
@@ -58,6 +77,11 @@ local RECYCLERS: { [string]: string } = {
 	ocean = "press",
 	lava = "forge",
 	cosmic = "reactor",
+	candy = "sweetpot",
+	mushroom = "shroombin",
+	crystal = "geode",
+	cloud = "cloudtub",
+	toy = "toybox",
 }
 
 -- Où attendent les feuilles sur la machine offerte (repère de la machine, sol à y = 0).
@@ -68,6 +92,11 @@ local LEAVES: { [string]: { Vector3 } } = {
 	press = { Vector3.new(-0.9, 1.6, 0.8), Vector3.new(1, 1.6, 0.6), Vector3.new(-0.6, 1.6, -0.9) },
 	forge = { Vector3.new(-1, 0, 2.3), Vector3.new(1, 0, 2.25), Vector3.new(-1, 2.75, 0.2) },
 	reactor = { Vector3.new(-1.2, 0.5, 1), Vector3.new(1.3, 0.5, 0.7), Vector3.new(0.2, 0.5, 1.5) },
+	sweetpot = { Vector3.new(-0.8, 2.75, 0.7), Vector3.new(0.5, 2.8, -0.6), Vector3.new(0.1, 2.85, 0.5) },
+	shroombin = { Vector3.new(-0.7, 2.0, 0.8), Vector3.new(0.8, 2.0, 0.4), Vector3.new(0.2, 2.1, 1.0) },
+	geode = { Vector3.new(-1.3, 2.0, 0.9), Vector3.new(1.35, 2.0, 0.6), Vector3.new(0.2, 2.0, 1.55) },
+	cloudtub = { Vector3.new(-0.7, 2.0, 0.6), Vector3.new(0.8, 2.0, -0.2), Vector3.new(0.1, 2.0, 0.9) },
+	toybox = { Vector3.new(-0.7, 2.15, 0.6), Vector3.new(0.7, 2.15, -0.5), Vector3.new(0.3, 2.15, 0.7) },
 }
 
 local function styleOf(role: string, colors: PlanetCatalog.Colors): Style
@@ -77,6 +106,8 @@ local function styleOf(role: string, colors: PlanetCatalog.Colors): Style
 		return { color = colors.TileDark }
 	elseif role == "Glow" or role == "Orb" or role == "Spinner" or role == "NodeX" or role == "NodeZ" then
 		return { color = colors.DetailAlt or colors.Foliage, neon = true }
+	elseif role == "Foliage" then
+		return { color = colors.Foliage }
 	elseif role == "Leaf" then
 		return { color = colors.Leaf }
 	elseif role == "Vein" then

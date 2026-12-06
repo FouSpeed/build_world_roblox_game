@@ -87,6 +87,32 @@ local MOTIONS: { [string]: { [string]: { Motion } } } = {
 		Fire = { flame(0.52, 0.08) },
 		FireHot = { flame(0.52, 0.1) },
 	},
+	-- Machines à thème (planètes 6 à 10)
+	sweetpot = { -- la cuillère en sucre d'orge tourne dans le chaudron
+		StirRed = { spin(Vector3.zero, Y, 0.9) },
+		StirWhite = { spin(Vector3.zero, Y, 0.9) },
+		Glow = { pulse(0.1, 2.4, Vector3.one) },
+	},
+	shroombin = { -- le grand chapeau monte et descend doucement
+		Foliage = { bob(Vector3.new(0, 0.1, 0), 1.3) },
+		Gill = { bob(Vector3.new(0, 0.1, 0), 1.3) },
+		CapSpots = { bob(Vector3.new(0, 0.1, 0), 1.3) },
+		Glow = { pulse(0.1, 2.2, Vector3.one) },
+	},
+	geode = {
+		Glow = { pulse(0.04, 2.1, Vector3.one) },
+	},
+	cloudtub = { -- les petits nuages tournent, la cuve respire
+		Wisp = { spin(Vector3.zero, Y, 0.6) },
+		Cloud = { pulse(0.012, 1.5, Vector3.new(0, 1, 0)) },
+	},
+	toybox = { -- manivelle, clé à ressort et engrenages
+		Crank = { spin(Vector3.new(2.15, 1.25, 0), X, 1.4) },
+		CrankKnob = { spin(Vector3.new(2.15, 1.25, 0), X, 1.4) },
+		Key = { spin(Vector3.new(0, 0, -1.3), Y, 0.8) },
+		Gear = { spin(Vector3.new(-0.8, 1.25, 1.6), Z, -1.2) },
+		GearB = { spin(Vector3.new(0.3, 0.95, 1.6), Z, 1.6) },
+	},
 }
 
 -- Effets : lumière, fumée, étincelles. `idle` et `work` : particules par seconde au repos et au travail.
@@ -179,6 +205,18 @@ local FX: { [string]: { FxSpec } } = {
 	},
 	crate = {
 		{ pos = Vector3.new(0, 1.95, 0), size = Vector3.new(2.2, 0.2, 2.2), kind = "steam", idle = 1.5, work = 6 },
+	},
+	sweetpot = {
+		{ pos = Vector3.new(0, 3.0, 0), size = Vector3.new(2.4, 0.4, 2.4), kind = "frost", idle = 3, work = 9 },
+	},
+	shroombin = {
+		{ pos = Vector3.new(0, 2.2, 0), size = Vector3.new(2.2, 0.2, 2.2), kind = "steam", idle = 1.5, work = 6 },
+	},
+	geode = {
+		{ pos = Vector3.new(0, 2.8, 0), size = Vector3.new(2.2, 1, 2.2), kind = "frost", idle = 3, work = 9 },
+	},
+	cloudtub = {
+		{ pos = Vector3.new(0, 2.1, 0), size = Vector3.new(2.2, 0.2, 2.2), kind = "steam", idle = 1.5, work = 6 },
 	},
 }
 
