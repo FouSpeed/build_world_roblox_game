@@ -1,5 +1,6 @@
 --!strict
--- Chantier 9 : la machine offerte (seule machine du jeu), faite par Blender en 6 formes (famille "Machines" de MeshConfig). Les rôles
+-- Chantier 9 : la machine offerte (seule machine du jeu), faite par Blender en 6 formes (famille "Machines" de MeshConfig), refaites
+-- en style « arrondi premium » (décembre 2026, très détaillées : de 4 000 à 12 000 triangles chacune). Les rôles
 -- TileLight, TileDark, Glow et Leaf prennent les couleurs de la planète ; les autres sont fixes
 -- (les mêmes que les machines en blocs de Models).
 
@@ -18,7 +19,7 @@ local FOLDER = "MachineMeshes"
 local DARK = Color3.fromRGB(52, 42, 38)
 
 local FIXED: { [string]: Style } = {
-	Inside = { color = DARK },
+	Inside = { color = Color3.fromRGB(30, 22, 26) },
 	Wood = { color = Color3.fromRGB(166, 112, 62) },
 	WoodDark = { color = Color3.fromRGB(110, 72, 42) },
 	Metal = { color = Color3.fromRGB(110, 122, 142) },
@@ -29,11 +30,15 @@ local FIXED: { [string]: Style } = {
 	Frost = { color = Color3.fromRGB(118, 178, 222) },
 	Rim = { color = Color3.fromRGB(246, 252, 255) },
 	Ice = { color = Color3.fromRGB(196, 238, 255), glass = true, transparency = 0.25 },
-	Stone = { color = Color3.fromRGB(62, 54, 62) },
-	StoneDark = { color = DARK },
+	Stone = { color = Color3.fromRGB(112, 100, 120) },
+	StoneAlt = { color = Color3.fromRGB(132, 118, 138) },
+	StoneDark = { color = Color3.fromRGB(58, 50, 62) },
 	Iron = { color = Color3.fromRGB(150, 156, 172) },
 	Shell = { color = Color3.fromRGB(232, 230, 246) },
-	Fire = { color = Color3.fromRGB(240, 140, 40), neon = true },
+	Leather = { color = Color3.fromRGB(128, 78, 52) },
+	FrostDark = { color = Color3.fromRGB(84, 142, 194) },
+	Fire = { color = Color3.fromRGB(255, 125, 35), neon = true },
+	FireHot = { color = Color3.fromRGB(255, 214, 70), neon = true },
 }
 
 -- La machine offerte de chaque style de planète.
@@ -52,7 +57,7 @@ local LEAVES: { [string]: { Vector3 } } = {
 	crusher = { Vector3.new(-0.6, 2.38, 0.42), Vector3.new(0.5, 2.38, -0.42), Vector3.new(0.3, 0, 2.1) },
 	kiln = { Vector3.new(-1.3, 0.5, 0.9), Vector3.new(0.9, 0, 2.1), Vector3.new(0.4, 2.02, 0.3) },
 	press = { Vector3.new(-0.9, 1.6, 0.8), Vector3.new(1, 1.6, 0.6), Vector3.new(-0.6, 1.6, -0.9) },
-	forge = { Vector3.new(-1, 0, 1.9), Vector3.new(1, 0, 1.85), Vector3.new(-0.4, 2.43, 0.9) },
+	forge = { Vector3.new(-1, 0, 2.3), Vector3.new(1, 0, 2.25), Vector3.new(-1, 2.75, 0.2) },
 	reactor = { Vector3.new(-1.2, 0.5, 1), Vector3.new(1.3, 0.5, 0.7), Vector3.new(0.2, 0.5, 1.5) },
 }
 
