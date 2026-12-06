@@ -769,6 +769,95 @@ local function stormcloud(parent: Instance, gold: boolean): (Model, Pose?)
 	return model, if gold then nil else pose
 end
 
+-- Le Robot à clé : un jouet de fer-blanc rouge et bleu, une grande clé dans le dos. Quand il
+-- attaque, il lève les poings au-dessus de sa tête, puis les abat.
+local function robot(parent: Instance, gold: boolean): (Model, Pose?)
+	local model, oval, block, done = kit(parent, "Robot", gold)
+	local red, blue, steel, yellow = rgb(222, 62, 62), rgb(70, 132, 224), rgb(176, 184, 198), rgb(255, 208, 60)
+	local dark = rgb(48, 52, 66)
+	-- Un tapis de jeu sous ses pieds : trois cubes de bois éparpillés (ils ne bougent pas).
+	if not gold then
+		for step = 1, 3 do
+			local angle = step / 3 * 2 * math.pi + 0.5
+			block(
+				Vector3.new(1.4, 1.4, 1.4),
+				Vector3.new(math.cos(angle) * 5, 0.7, math.sin(angle) * 5),
+				({ rgb(240, 90, 80), rgb(90, 190, 110), rgb(250, 210, 70) })[step],
+				CFrame.Angles(0, angle * 2, 0)
+			)
+		end
+	end
+	-- Pieds et jambes.
+	for _, side in { -1, 1 } do
+		block(Vector3.new(2.4, 1.2, 3.6), Vector3.new(side * 1.7, 0.6, -0.2), dark)
+		block(Vector3.new(1.3, 1.6, 1.3), Vector3.new(side * 1.7, 1.9, 0), steel)
+	end
+	-- Le corps, son plastron et ses boutons.
+	block(Vector3.new(5.6, 4.2, 4.2), Vector3.new(0, 4.6, 0), red)
+	block(Vector3.new(3.4, 2.2, 0.35), Vector3.new(0, 4.9, -2.15), yellow)
+	for step, color in { rgb(70, 132, 224), rgb(90, 200, 120), rgb(255, 255, 255) } do
+		local light = oval(Vector3.new(0.7, 0.7, 0.4), Vector3.new((step - 2) * 1.0, 5.1, -2.45), color)
+		if not gold then
+			light.Material = Enum.Material.Neon
+		end
+	end
+	block(Vector3.new(2.6, 0.4, 0.3), Vector3.new(0, 3.9, -2.4), dark)
+	-- La tête : un grand carré bleu, deux yeux ronds, une grille en guise de bouche.
+	block(Vector3.new(4.6, 3.2, 3.8), Vector3.new(0, 8, 0), blue)
+	for _, side in { -1, 1 } do
+		oval(Vector3.new(1.3, 1.3, 0.5), Vector3.new(side * 1.2, 8.5, -1.95), rgb(255, 255, 255))
+		local pupil = oval(Vector3.new(0.6, 0.6, 0.4), Vector3.new(side * 1.2, 8.45, -2.25), rgb(255, 70, 40))
+		if not gold then
+			pupil.Material = Enum.Material.Neon
+		end
+		block(Vector3.new(1.5, 0.3, 0.3), Vector3.new(side * 1.2, 9.4, -2), dark, CFrame.Angles(0, 0, side * 0.35))
+		oval(Vector3.new(0.9, 0.9, 0.9), Vector3.new(side * 2.5, 8, 0), steel) -- les boulons des oreilles
+	end
+	for step = -2, 2 do
+		block(Vector3.new(0.3, 0.7, 0.3), Vector3.new(step * 0.45, 7.1, -1.95), dark)
+	end
+	block(Vector3.new(0.3, 1.4, 0.3), Vector3.new(0, 10.3, 0), steel)
+	oval(Vector3.new(0.9, 0.9, 0.9), Vector3.new(0, 11.1, 0), red)
+
+	-- Ce qui bouge : les bras (tournent autour de l'épaule) et la clé (tourne dans le dos).
+	local shoulder = 6.1
+	local arms: { { part: BasePart, at: CFrame, side: number } } = {}
+	for _, side in { -1, 1 } do
+		local upper = block(Vector3.new(1.3, 3.4, 1.3), Vector3.new(side * 3.5, shoulder - 1.7, 0), steel)
+		local fist = block(Vector3.new(2.1, 2.1, 2.1), Vector3.new(side * 3.5, shoulder - 3.8, 0), yellow)
+		table.insert(arms, { part = upper, at = upper.CFrame, side = side })
+		table.insert(arms, { part = fist, at = fist.CFrame, side = side })
+	end
+	local keyPoint = Vector3.new(0, 5, 2.6)
+	local key: { { part: BasePart, at: CFrame } } = {}
+	for _, part in {
+		block(Vector3.new(0.6, 0.6, 1.2), Vector3.new(0, 5, 2.6), steel),
+		block(Vector3.new(4.4, 0.6, 0.6), Vector3.new(0, 5, 3.3), yellow),
+		oval(Vector3.new(1.7, 1.7, 0.6), Vector3.new(-2.2, 5, 3.3), yellow),
+		oval(Vector3.new(1.7, 1.7, 0.6), Vector3.new(2.2, 5, 3.3), yellow),
+	} do
+		table.insert(key, { part = part, at = part.CFrame })
+	end
+
+	local function pose(clock: number, wind: number?)
+		local origin = model:GetPivot()
+		local lift = raised(wind)
+		local shake = if wind then math.sin(clock * 45) * 0.12 * lift else 0
+		local base = origin * CFrame.new(0, math.abs(math.sin(clock * 3)) * 0.15, 0)
+		for _, entry in arms do
+			local swing = if wind then lift * 2.7 else math.sin(clock * 3 + entry.side) * 0.15
+			local turn = around(Vector3.new(entry.side * 3.5, shoulder, 0), CFrame.Angles(swing + shake, 0, 0))
+			entry.part.CFrame = base * turn * entry.at
+		end
+		for _, entry in key do
+			entry.part.CFrame = base * around(keyPoint, CFrame.Angles(0, 0, clock * (if wind then 7 else 2))) * entry.at
+		end
+	end
+	done() -- le pivot d'abord : la pose s'en sert
+	pose(0, nil)
+	return model, if gold then nil else pose
+end
+
 EventModels.CandyColors = CANDY
 EventModels.PinataBar = 9.6 -- hauteur de la barre qui porte la piñata
 EventModels.PinataBody = -4.4 -- milieu de la piñata, sous la barre
@@ -875,6 +964,7 @@ EventModels.Bosses = {
 	toad = toad,
 	crystalfox = crystalfox,
 	stormcloud = stormcloud,
+	robot = robot,
 } :: { [string]: (Instance, boolean) -> (Model, Pose?) }
 
 -- Le rocher brûlant que crache le volcan.
@@ -936,6 +1026,12 @@ function EventModels.impact(parent: Instance, name: string, index: number): (Par
 		end
 		part = Shapes.ellipsoid(parent, Vector3.new(0.9, 1.4, 0.9), CFrame.identity, rgb(150, 180, 240))
 		return part, spin, 1
+	elseif name == "robot" then
+		-- Un boulon ou un cube de bois qui saute.
+		local color = ({ rgb(222, 62, 62), rgb(70, 132, 224), rgb(255, 208, 60), rgb(90, 190, 110) })[index % 4 + 1]
+		local size = if index % 2 == 0 then Vector3.new(1.3, 1.3, 1.3) else Vector3.new(0.8, 2.2, 0.8)
+		part = Shapes.block(parent, size, CFrame.identity, color)
+		return part, lean, 1.5
 	end
 	part = Shapes.ellipsoid(parent, Vector3.new(1.9, 1.9, 1.9), CFrame.identity, CANDY[index % #CANDY + 1])
 	part.Transparency = 0.15
@@ -1262,6 +1358,93 @@ function EventModels.shovel(parent: Instance): Model
 	block(Vector3.new(0.9, 0.3, 0.3), Vector3.new(0, -0.55, 0), rgb(200, 60, 50))
 	block(Vector3.new(1.1, 1, 0.18), Vector3.new(0, 2.9, 0), rgb(190, 200, 215)).Material = Enum.Material.Metal
 	oval(Vector3.new(1.1, 0.9, 0.18), Vector3.new(0, 3.4, 0), rgb(190, 200, 215)).Material = Enum.Material.Metal
+	return done()
+end
+
+-- Le train jouet. Tout regarde vers -Z (l'avant) et pose ses roues sur le sol à l'origine.
+EventModels.TrainColors = { rgb(232, 70, 70), rgb(80, 150, 235), rgb(250, 200, 60), rgb(100, 200, 120) }
+EventModels.CarHeight = 3.4 -- où un jouet se pose, au-dessus du rail
+
+-- Deux roues rouges à jante jaune de chaque côté.
+local function wheels(oval: any, at: { number }, radius: number)
+	for _, side in { -1, 1 } do
+		for _, z in at do
+			oval(Vector3.new(0.5, radius * 2, radius * 2), Vector3.new(side * 1.75, radius, z), rgb(52, 56, 70))
+			oval(Vector3.new(0.55, radius * 1.1, radius * 1.1), Vector3.new(side * 1.78, radius, z), rgb(255, 208, 60))
+		end
+	end
+end
+
+-- La locomotive : chaudière ronde, cheminée qui fume, cabine à toit jaune.
+function EventModels.locomotive(parent: Instance): Model
+	local _, oval, block, done = kit(parent, "Locomotive", false)
+	local red, blue, yellow = rgb(232, 70, 70), rgb(80, 150, 235), rgb(255, 208, 60)
+	block(Vector3.new(3.6, 0.7, 6.2), Vector3.new(0, 1.15, 0), rgb(60, 64, 80))
+	oval(Vector3.new(3, 2.7, 3.8), Vector3.new(0, 2.7, -1.2), red)
+	block(Vector3.new(3.4, 2.7, 2.1), Vector3.new(0, 2.85, 1.9), blue)
+	block(Vector3.new(3.9, 0.35, 2.6), Vector3.new(0, 4.35, 1.9), yellow)
+	block(Vector3.new(1, 1.5, 1), Vector3.new(0, 4.5, -1.7), yellow)
+	local stack = oval(Vector3.new(1.5, 0.6, 1.5), Vector3.new(0, 5.4, -1.7), rgb(60, 64, 80))
+	local lamp = oval(Vector3.new(0.9, 0.9, 0.5), Vector3.new(0, 2.7, -3.2), rgb(255, 250, 200))
+	lamp.Material = Enum.Material.Neon
+	block(Vector3.new(0.5, 1.2, 0.3), Vector3.new(-0.9, 5.2, 1.9), rgb(255, 255, 255))
+	wheels(oval, { -2.1, 0, 2.1 }, 0.85)
+	local puffs = Instance.new("ParticleEmitter")
+	puffs.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	puffs.Color = ColorSequence.new(rgb(245, 245, 250))
+	puffs.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	puffs.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 3.2) })
+	puffs.Lifetime = NumberRange.new(0.9, 1.4)
+	puffs.Rate = 9
+	puffs.Speed = NumberRange.new(2, 3)
+	puffs.EmissionDirection = Enum.NormalId.Top
+	puffs.Parent = stack
+	return done()
+end
+
+-- Un wagon ouvert, d'une couleur de jouet selon son rang.
+function EventModels.wagon(parent: Instance, index: number): Model
+	local _, oval, block, done = kit(parent, "Wagon", false)
+	local color = EventModels.TrainColors[index % #EventModels.TrainColors + 1]
+	block(Vector3.new(3.6, 0.7, 5.4), Vector3.new(0, 1.15, 0), rgb(60, 64, 80))
+	block(Vector3.new(3.4, 0.35, 5.2), Vector3.new(0, 1.7, 0), color)
+	for _, side in { -1, 1 } do
+		block(Vector3.new(0.35, 1.2, 5.2), Vector3.new(side * 1.5, 2.45, 0), color)
+		block(Vector3.new(3.4, 1.2, 0.35), Vector3.new(0, 2.45, side * 2.4), color)
+	end
+	block(Vector3.new(0.5, 0.4, 2.6), Vector3.new(0, 1.2, -3.8), rgb(60, 64, 80)) -- l'attelage
+	wheels(oval, { -1.6, 1.6 }, 0.85)
+	return done()
+end
+
+-- Un jouet à prendre sur un wagon, centré sur son pivot : un cube, une balle ou un canard.
+function EventModels.toy(parent: Instance, id: number): Model
+	local _, oval, block, done = kit(parent, "Toy", false)
+	local core: Part
+	local kind = id % 3
+	if kind == 0 then
+		core = block(Vector3.new(1.5, 1.5, 1.5), Vector3.zero, rgb(240, 90, 80), CFrame.Angles(0, 0.5, 0))
+		block(Vector3.new(1.55, 0.4, 1.55), Vector3.zero, rgb(255, 255, 255), CFrame.Angles(0, 0.5, 0))
+	elseif kind == 1 then
+		core = oval(Vector3.new(1.6, 1.6, 1.6), Vector3.zero, rgb(80, 150, 235))
+		oval(Vector3.new(1.65, 0.4, 1.65), Vector3.zero, rgb(255, 255, 255))
+	else
+		core = oval(Vector3.new(1.7, 1.3, 1.4), Vector3.new(0, -0.15, 0), rgb(255, 214, 60))
+		oval(Vector3.new(1, 1, 1), Vector3.new(0, 0.7, -0.5), rgb(255, 214, 60))
+		block(Vector3.new(0.5, 0.2, 0.5), Vector3.new(0, 0.6, -1.1), rgb(255, 140, 40))
+	end
+	sparkle(core, rgb(255, 235, 140))
+	return done()
+end
+
+-- Un morceau de rail (deux barres et une traverse), long de `EventModels.RailLength`.
+EventModels.RailLength = 2.9
+function EventModels.rail(parent: Instance): Model
+	local _, _, block, done = kit(parent, "Rail", false)
+	block(Vector3.new(3.4, 0.2, 0.9), Vector3.new(0, 0.1, 0), rgb(150, 100, 60))
+	for _, side in { -1, 1 } do
+		block(Vector3.new(0.3, 0.35, EventModels.RailLength), Vector3.new(side * 1.2, 0.3, 0), rgb(190, 196, 210))
+	end
 	return done()
 end
 

@@ -2,8 +2,9 @@
 -- Les événements d'une planète, côté serveur : un boss à battre à l'épée avec ses animaux, ou le
 -- happening de la planète (grand vent sur la Terre, géodes sur la Roche, trésor enfoui dans le
 -- Désert, marée sur l'Océan, éruption sur la Lave, piñata sur les Bonbons, trampolines sur les
--- Champignons, cristaux chantants sur le Cristal, course d'anneaux sur les Nuages). Chaque joueur a les siens. Le serveur décide de
--- tout ; le client ne fait que montrer. Voir EventConfig.
+-- Champignons, cristaux chantants sur le Cristal, course d'anneaux sur les Nuages, train jouet sur
+-- les Jouets). Chaque joueur a les siens. Le serveur décide de tout ; le client ne fait que
+-- montrer. Voir EventConfig.
 
 local EventConfig = require(script.Parent.Parent.Config.EventConfig)
 local PlanetCatalog = require(script.Parent.Parent.Config.PlanetCatalog)
@@ -12,6 +13,7 @@ local SphereMath = require(script.Parent.Parent.Planet.SphereMath)
 local BossShapes = require(script.Parent.BossShapes)
 local Economy = require(script.Parent.Economy)
 local SimCore = require(script.Parent.SimCore)
+local TrainTrack = require(script.Parent.TrainTrack)
 
 type Sim = SimCore.Sim
 type PlanetEvent = SimCore.PlanetEvent
@@ -28,6 +30,7 @@ local HAPPENINGS: { [string]: any } = {
 	trampolines = EventConfig.Trampolines,
 	crystals = EventConfig.Crystals,
 	rings = EventConfig.Rings,
+	train = EventConfig.Train,
 }
 
 local PlanetEvents = {}
@@ -89,7 +92,7 @@ function PlanetEvents.state(sim: Sim): { [string]: any }?
 	local pieces = {}
 	for id, piece in event.pieces do
 		if not piece.hidden then
-			table.insert(pieces, { id = id, up = piece.up, age = piece.age, hp = piece.hp })
+			table.insert(pieces, { id = id, up = piece.up, age = piece.age, hp = piece.hp, wagon = piece.wagon })
 		end
 	end
 	local happening = HAPPENINGS[event.name]
@@ -100,6 +103,7 @@ function PlanetEvents.state(sim: Sim): { [string]: any }?
 		name = event.name,
 		planet = event.planet,
 		started = event.started,
+		run = event.run, -- train jouet : le client roule avec le même temps
 		left = event.left,
 		hp = event.hp,
 		health = event.health,
@@ -153,7 +157,7 @@ function PlanetEvents.start(sim: Sim, kind: string, planet: number): boolean
 		animalTimer = 0,
 		pieces = {},
 		nextPiece = 1,
-		spawnTimer = if name == "tide" then EventConfig.Tide.Rise else 0,
+		spawnTimer = if name == "tide" then EventConfig.Tide.Rise elseif name == "train" then EventConfig.Train.Every else 0,
 		high = name == "tide", -- la marée commence haute
 		heat = 1,
 		clue = nil,
@@ -163,6 +167,7 @@ function PlanetEvents.start(sim: Sim, kind: string, planet: number): boolean
 		caught = 0,
 		coins = 0,
 		age = 0,
+		run = 0,
 	}
 	announce(sim)
 	return true
@@ -420,7 +425,16 @@ local function take(sim: Sim, id: number, by: string)
 		event.left = math.min(event.left + EventConfig.Rings.TimeBonus, EventConfig.Rings.MaxTime)
 		left = event.left
 	end
-	SimCore.emit(sim, { type = "eventGone", piece = id, caught = true, value = value, by = by, up = piece.up, left = left })
+	SimCore.emit(sim, {
+		type = "eventGone",
+		piece = id,
+		caught = true,
+		value = value,
+		by = by,
+		up = piece.up,
+		left = left,
+		run = event.run, -- train jouet : le client se recale
+	})
 end
 
 -- La mélodie repart du début, après un temps d'attente.
@@ -484,8 +498,12 @@ function PlanetEvents.touch(sim: Sim, id: number, toucherUp: Vector3?, by: strin
 		return false
 	end
 	local settings = HAPPENINGS[event.name]
-	if event.name == "rings" or surface:distance(piece.up, toucherUp) > settings.TapReach then
-		return false -- les anneaux se traversent, on ne les prend pas à distance
+	if
+		event.name == "rings"
+		or event.name == "train"
+		or surface:distance(piece.up, toucherUp) > settings.TapReach
+	then
+		return false -- anneaux et jouets du train se prennent en passant, pas à distance
 	end
 	if event.name == "crystals" then
 		return playCrystal(sim, id)
@@ -942,6 +960,52 @@ local function stepRings(sim: Sim, dt: number, playerUp: Vector3?)
 	end
 end
 
+-- Le train jouet : les wagons roulent sur le rail et lancent chacun leur tour un jouet, qui
+-- retombe un peu plus loin ; on le ramasse en courant dessus, avant qu'il disparaisse.
+local function stepTrain(sim: Sim, dt: number, playerUp: Vector3?)
+	local event = sim.event :: PlanetEvent
+	local settings = EventConfig.Train
+	local _, surface = shown(sim)
+	local center = event.up :: Vector3
+	event.run += dt
+	for id, toy in event.pieces do
+		toy.age += dt
+		if toy.age >= settings.Fall + settings.Rest then
+			event.pieces[id] = nil
+			SimCore.emit(sim, { type = "eventGone", piece = id, caught = false })
+		elseif
+			playerUp
+			and toy.age >= settings.Fall - 1e-6
+			and surface:distance(toy.up, playerUp) <= settings.TouchReach
+		then
+			take(sim, id, "player")
+		end
+	end
+	if event.nextPiece > settings.Total then
+		return
+	end
+	event.spawnTimer += dt
+	if event.spawnTimer >= settings.Every then
+		event.spawnTimer = 0
+		local id = event.nextPiece
+		event.nextPiece += 1
+		-- Les wagons à tour de rôle (la locomotive, le n° 1, n'en lance pas).
+		local wagon = 2 + (id - 1) % (settings.Wagons - 1)
+		local from = TrainTrack.place(surface.radius, center, TrainTrack.angle(event.run, wagon))
+		local up = spot(sim, from, settings.MinThrow, settings.MaxThrow, true)
+		event.pieces[id] = { up = up, age = 0, hp = 1, wagon = wagon }
+		SimCore.emit(sim, {
+			type = "eventPiece",
+			id = event.id,
+			piece = id,
+			up = up,
+			hp = 1,
+			wagon = wagon,
+			run = event.run,
+		})
+	end
+end
+
 local STEPS: { [string]: (Sim, number, Vector3?) -> () } = {
 	wind = stepWind,
 	geodes = stepGeodes,
@@ -952,6 +1016,7 @@ local STEPS: { [string]: (Sim, number, Vector3?) -> () } = {
 	trampolines = stepTrampolines,
 	crystals = stepCrystals,
 	rings = stepRings,
+	train = stepTrain,
 }
 
 -- `playerUp` : la place du joueur sur la planète où il se trouve, nil s'il n'est sur aucune.
@@ -1002,6 +1067,9 @@ function PlanetEvents.step(sim: Sim, dt: number, playerUp: Vector3?)
 				event.up = spot(sim, here, settings.MinDistance, settings.MaxDistance, true)
 			elseif event.name == "crystals" then
 				local settings = EventConfig.Crystals
+				event.up = spot(sim, here, settings.MinDistance, settings.MaxDistance, true)
+			elseif event.name == "train" then
+				local settings = EventConfig.Train
 				event.up = spot(sim, here, settings.MinDistance, settings.MaxDistance, true)
 			end
 		end

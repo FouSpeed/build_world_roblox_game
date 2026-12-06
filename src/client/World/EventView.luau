@@ -12,6 +12,7 @@ local EventConfig = require(Shared.Config.EventConfig)
 local MovementConfig = require(Shared.Config.MovementConfig)
 local BossShapes = require(Shared.Game.BossShapes)
 local PlayerData = require(Shared.Game.PlayerData)
+local TrainTrack = require(Shared.Game.TrainTrack)
 local Locale = require(Shared.Locale)
 
 local AnimalModels = require(script.Parent.AnimalModels)
@@ -44,11 +45,14 @@ local DEBRIS = {
 	toad = rgb(130, 210, 80),
 	crystalfox = rgb(170, 200, 255),
 	stormcloud = rgb(255, 238, 90),
+	robot = rgb(255, 208, 60),
 	eruption = rgb(255, 110, 30),
 }
 local DANGER = rgb(255, 60, 50)
 -- Les happenings sans outil : on ramasse.
-local NO_TOOL = { wind = true, tide = true, eruption = true, trampolines = true, crystals = true, rings = true }
+local NO_TOOL =
+	{ wind = true, tide = true, eruption = true, trampolines = true, crystals = true, rings = true, train = true }
+local TRAIN_SEGMENTS = 40 -- morceaux de rail posés autour du rond
 local STAR_HEIGHT = 7.5 -- l'étoile au-dessus de son trampoline : assez bas pour rester à l'écran
 local REBOUNCE = 1.2 -- secondes avant de rebondir sur le même champignon
 local SEA_HIGH, SEA_LOW = 1.7, -1.5 -- hauteur de la mer par rapport au sol
@@ -131,6 +135,9 @@ function EventView.new(mine: boolean): EventView
 	local pieces: { [number]: { model: Model, mark: Instance?, up: Vector3, hitAt: number } } = {}
 	local whirl: { Part } = {}
 	local whirlUp: Vector3? = nil
+	-- Train jouet : le rail et les voitures (la locomotive d'abord).
+	local track: { Model } = {}
+	local cars: { Model } = {}
 	local arm = ToolSwing.new(folder)
 	local toolName = ""
 	local standing: BasePart? = nil -- le personnage, s'il est sur la planète affichée
@@ -423,6 +430,14 @@ function EventView.new(mine: boolean): EventView
 		end
 		table.clear(whirl)
 		whirlUp = nil
+		for _, model in track do
+			model:Destroy()
+		end
+		table.clear(track)
+		for _, model in cars do
+			model:Destroy()
+		end
+		table.clear(cars)
 		if sea then
 			sea:Destroy()
 			sea = nil
@@ -474,7 +489,7 @@ function EventView.new(mine: boolean): EventView
 		local copy = table.clone(state)
 		copy.pieces = {}
 		for _, entry in state.pieces or {} do
-			copy.pieces[entry.id] = { up = entry.up, age = entry.age, hp = entry.hp }
+			copy.pieces[entry.id] = { up = entry.up, age = entry.age, hp = entry.hp, wagon = entry.wagon }
 		end
 		self.state = copy
 	end
@@ -844,6 +859,65 @@ function EventView.new(mine: boolean): EventView
 		end
 	end
 
+	-- Train jouet : le rail se pose, puis la locomotive et ses wagons roulent dessus (la place de
+	-- chacun vient du temps de route, comme sur le serveur) ; les wagons lancent des jouets au sol.
+	local function drawTrain(view: PlanetView.PlanetView, state: any, dt: number)
+		local center, run = state.up, state.run
+		if not center or not run then
+			return
+		end
+		local radius = view.surface.radius
+		-- Pose un morceau sur le rail à cet angle, tourné dans le sens de la marche.
+		local function lay(model: Model, angle: number)
+			local here = view:frame(TrainTrack.place(radius, center, angle))
+			local there = view:frame(TrainTrack.place(radius, center, angle + 0.02))
+			local up = here.UpVector
+			local direction = there.Position - here.Position
+			direction -= up * direction:Dot(up)
+			local at = here.Position + up * 0.05
+			model:PivotTo(CFrame.lookAt(at, at + direction, up))
+		end
+		if #track == 0 then
+			for index = 1, TRAIN_SEGMENTS do
+				local piece = EventModels.rail(folder)
+				lay(piece, (index - 0.5) / TRAIN_SEGMENTS * 2 * math.pi)
+				track[index] = piece
+			end
+		end
+		for wagon = 1, EventConfig.Train.Wagons do
+			local car = cars[wagon]
+			if not car then
+				car = if wagon == 1 then EventModels.locomotive(folder) else EventModels.wagon(folder, wagon)
+				cars[wagon] = car
+			end
+			lay(car, TrainTrack.angle(run, wagon))
+			car:PivotTo(car:GetPivot() * CFrame.new(0, 0.4, 0)) -- les roues sur les rails
+		end
+		for id, entry in state.pieces do
+			entry.age += dt
+			local drawn = pieces[id]
+			if not drawn then
+				-- Une colonne dorée marque l'endroit où il retombe.
+				local mark = Shapes.pillar(folder, 3, 0.1, view:frame(entry.up) * CFrame.new(0, 0.1, 0), GOLD)
+				mark.Material = Enum.Material.Neon
+				mark.Transparency = 0.55
+				drawn = { model = EventModels.toy(folder, id), mark = mark, up = entry.up, hitAt = -10 }
+				pieces[id] = drawn
+			end
+			-- Il part de son wagon (là où il était à ce moment), monte en arc et se pose.
+			local flight = math.min(1, entry.age / EventConfig.Train.Fall)
+			local ground = view:frame(entry.up)
+			local launch = view:frame(TrainTrack.place(radius, center, TrainTrack.angle(run - entry.age, entry.wagon or 2)))
+			local from = launch.Position + launch.UpVector * EventModels.CarHeight
+			local to = ground.Position + ground.UpVector * 1
+			local arc = launch.UpVector * (math.sin(flight * math.pi) * 9)
+			local bob = if flight >= 1 then math.sin(clock * 4 + id) * 0.25 else 0
+			drawn.model:PivotTo(
+				CFrame.new(from:Lerp(to, flight) + arc + ground.UpVector * bob) * CFrame.Angles(clock * 3 + id, clock * 2, 0)
+			)
+		end
+	end
+
 	-- Les champignons utilisés rebondissent une dernière fois, puis rentrent.
 	local function drawLeaving(view: PlanetView.PlanetView)
 		for index = #leaving, 1, -1 do
@@ -894,6 +968,8 @@ function EventView.new(mine: boolean): EventView
 			drawCrystals(view, state, dt)
 		elseif state.name == "rings" then
 			drawRings(view, root, state, dt)
+		elseif state.name == "train" then
+			drawTrain(view, state, dt)
 		elseif state.name == "pinata" then
 			drawPinata(view, root, state, dt)
 		elseif state.name == "tide" then
@@ -985,8 +1061,9 @@ function EventView.new(mine: boolean): EventView
 						drawn.hitAt = clock
 					end
 				else
-					state.pieces[event.piece] = { up = event.up, age = 0, hp = event.hp }
+					state.pieces[event.piece] = { up = event.up, age = 0, hp = event.hp, wagon = event.wagon }
 				end
+				state.run = event.run or state.run -- train jouet : on se recale sur le serveur
 			elseif event.type == "eventNote" then
 				-- Cristaux : la mélodie, puis le jeu du joueur.
 				local what = event.what
@@ -1030,6 +1107,7 @@ function EventView.new(mine: boolean): EventView
 				end
 			elseif event.type == "eventGone" then
 				state.pieces[event.piece] = nil
+				state.run = event.run or state.run
 				if event.left then
 					state.left = event.left -- course d'anneaux : du temps en plus
 				end
@@ -1064,6 +1142,9 @@ function EventView.new(mine: boolean): EventView
 			local state = self.state
 			if state then
 				state.left = math.max(0, state.left - dt)
+				if state.started and state.run then
+					state.run += dt -- le train roule, qu'on le regarde ou non
+				end
 			end
 			if view ~= drawnOn then
 				clearBoss()
