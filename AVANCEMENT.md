@@ -16,8 +16,12 @@ Dernière mise à jour : 6 décembre 2026 (objets détaillés fusionnés dans `m
   `Belly`, `Fuzz`, `Core`), reliques, île (`make_island.py`). Scripts Blender dans `assets/models/make_*.py` ;
   assets v2/v3 dans `MeshConfig` (les v1 restent celles de la version en ligne). Rendus validés, sauf l'**île à
   regarder en jeu** (portails, anneau, socles d'œufs, piédestaux des records).
-- **À faire** : mesurer la fluidité sur téléphone (27 socles + 27 piédestaux, arbres rares, machines ; alléger en
-  qualité basse si besoin). Pas fait : arbres à thème en blocs (bonbons, champignons, cristal, nuages, jouets),
+- **Fluidité (mesure Studio, 06/12)** : qualité haute, planète Lave, 10 vues : ~540 000 triangles et ~100 appels de
+  dessin (repère Roblox : 800 000 / 600), ~14 000 instances. Le compteur est celui de toute la scène, pas de la vue.
+  Les arbres ne se redessinent pas quand on change de qualité en cours de partie : mesurer la qualité basse en
+  la réglant avant de lancer.
+- **À faire** : essai sur un vrai téléphone (planète 10, la plus chargée) ; alléger en qualité basse si ça ralentit
+  (reliques et île n'ont pas de version basse). Pas fait : arbres à thème en blocs (bonbons, champignons, cristal, nuages, jouets),
   tête/oreilles/respiration des animaux, pattes et antennes des créatures, qualité basse des reliques et de l'île.
 
 - Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion. Point 6 terminé (animations des boss faites,
