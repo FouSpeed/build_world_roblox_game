@@ -83,6 +83,10 @@ export type PlanetEvent = {
 	slam: { up: Vector3, left: number, forward: Vector3?, reach: number? }?,
 	stunnedUntil: number, -- le joueur est assommé jusque-là (`age`)
 	high: boolean, -- marée : la mer est haute
+	-- Cristaux chantants : "listen" (la mélodie joue) ou "play" (au joueur), les cristaux dans
+	-- l'ordre de la mélodie, ceux déjà rejoués, la manche, l'attente avant la prochaine note et
+	-- combien en ont été jouées.
+	song: { phase: string, sequence: { number }, progress: number, round: number, wait: number, shown: number }?,
 	caught: number,
 	coins: number,
 }

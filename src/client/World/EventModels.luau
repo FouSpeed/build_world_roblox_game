@@ -607,6 +607,94 @@ local function toad(parent: Instance, gold: boolean): (Model, Pose?)
 	return model, if gold then nil else pose
 end
 
+-- Le Renard de cristal : il se cabre, la queue en éventail dressée, avant d'abattre ses pointes.
+local function crystalfox(parent: Instance, gold: boolean): (Model, Pose?)
+	local model, oval, block, done = kit(parent, "CrystalFox", gold)
+	local ice, deep, violet, pink = rgb(170, 222, 255), rgb(110, 170, 235), rgb(176, 130, 255), rgb(255, 130, 200)
+	local dark = rgb(54, 52, 96)
+	-- Les éclats plantés autour de lui : eux ne bougent pas.
+	if not gold then
+		for step = 1, 9 do
+			local angle = step / 9 * 2 * math.pi + 0.2
+			local height = 1.6 + (step % 3) * 0.9
+			local spike = block(
+				Vector3.new(0.8, height, 0.8),
+				Vector3.new(math.cos(angle) * 5.2, height / 2 - 0.1, math.sin(angle) * 5.2),
+				if step % 2 == 0 then violet else deep,
+				CFrame.Angles(math.sin(angle) * 0.25, angle, math.cos(angle) * 0.25)
+			)
+			spike.Material = Enum.Material.Glass
+		end
+	end
+
+	-- Tout ce qui suit se cabre avec lui.
+	local body: { { part: BasePart, at: CFrame } } = {}
+	local function keep(part: Part): Part
+		table.insert(body, { part = part, at = part.CFrame })
+		return part
+	end
+	keep(oval(Vector3.new(3.4, 3.2, 5.6), Vector3.new(0, 3.1, 0.6), ice))
+	keep(oval(Vector3.new(2.6, 1.6, 3.2), Vector3.new(0, 2.2, -0.4), rgb(236, 248, 255)))
+	-- La tête, le museau et les oreilles en éclats.
+	keep(oval(Vector3.new(2.9, 2.5, 2.7), Vector3.new(0, 4.5, -2.5), ice))
+	keep(oval(Vector3.new(1.35, 1.15, 1.9), Vector3.new(0, 4.1, -4), rgb(236, 248, 255)))
+	keep(oval(Vector3.new(0.55, 0.45, 0.4), Vector3.new(0, 4.35, -4.9), dark))
+	for _, side in { -1, 1 } do
+		keep(block(Vector3.new(0.7, 2.6, 0.9), Vector3.new(side * 0.95, 6.5, -2.2), violet, CFrame.Angles(0, 0, -side * 0.22))).Material =
+			Enum.Material.Glass
+		keep(block(Vector3.new(0.3, 1.6, 0.4), Vector3.new(side * 0.95, 6.4, -2.4), pink, CFrame.Angles(0, 0, -side * 0.22))).Material =
+			Enum.Material.Neon
+		keep(oval(Vector3.new(0.7, 0.85, 0.4), Vector3.new(side * 0.95, 4.85, -3.7), rgb(255, 255, 255)))
+		keep(oval(Vector3.new(0.38, 0.55, 0.3), Vector3.new(side * 0.95, 4.8, -3.95), rgb(255, 60, 170))).Material = Enum.Material.Neon
+		keep(oval(Vector3.new(0.7, 0.4, 0.3), Vector3.new(side * 1.5, 4.1, -3.5), pink))
+		-- Quatre pattes à bouts sombres.
+		keep(block(Vector3.new(0.95, 2.3, 1), Vector3.new(side * 1.15, 1.15, -1.5), deep))
+		keep(block(Vector3.new(0.95, 2.3, 1.1), Vector3.new(side * 1.15, 1.15, 2.4), deep))
+		keep(oval(Vector3.new(1.1, 0.5, 1.5), Vector3.new(side * 1.15, 0.25, -1.7), dark))
+		keep(oval(Vector3.new(1.1, 0.5, 1.5), Vector3.new(side * 1.15, 0.25, 2.2), dark))
+	end
+	-- Des cristaux plantés le long du dos.
+	for step = 0, 3 do
+		local size = 1.8 - step * 0.28
+		keep(block(
+			Vector3.new(0.7, size, 0.7),
+			Vector3.new(0, 4.9 + step * 0.05, -0.6 + step * 1.1),
+			if step % 2 == 0 then violet else pink,
+			CFrame.Angles(0.35, 0, 0)
+		)).Material = Enum.Material.Glass
+	end
+
+	-- La queue : cinq cristaux en éventail, qui se balancent.
+	local tail: { BasePart } = {}
+	local colors = { violet, deep, pink, deep, violet }
+	for index, color in colors do
+		local size = if index == 3 then 4.4 else 3.6
+		local part = block(Vector3.new(0.9, size, 0.9), Vector3.zero, color)
+		part.Material = if index % 2 == 1 then Enum.Material.Glass else Enum.Material.Neon
+		table.insert(tail, part)
+	end
+
+	local function pose(clock: number, wind: number?)
+		local origin = model:GetPivot()
+		local lift = raised(wind)
+		-- Il se cabre : l'avant monte, la queue se dresse. À la fin il retombe d'un coup.
+		local base = origin * around(Vector3.new(0, 2, 2.4), CFrame.Angles(lift * 0.32, 0, 0))
+		for _, entry in body do
+			entry.part.CFrame = base * entry.at
+		end
+		local root = base * CFrame.new(0, 3.2, 2.9)
+		for index, part in tail do
+			local spread = (index - 3) * (0.34 + lift * 0.25)
+			local sway = math.sin(clock * 2.2 + index * 0.9) * 0.08
+			local size = part.Size.Y
+			part.CFrame = root * CFrame.Angles(-1 - lift * 0.55 + sway, 0, spread) * CFrame.new(0, size / 2, 0)
+		end
+	end
+	done() -- le pivot d'abord : la pose s'en sert
+	pose(0, nil)
+	return model, if gold then nil else pose
+end
+
 EventModels.CandyColors = CANDY
 EventModels.PinataBar = 9.6 -- hauteur de la barre qui porte la piñata
 EventModels.PinataBody = -4.4 -- milieu de la piñata, sous la barre
@@ -711,6 +799,7 @@ EventModels.Bosses = {
 	dragon = dragon,
 	gummyking = gummyking,
 	toad = toad,
+	crystalfox = crystalfox,
 } :: { [string]: (Instance, boolean) -> (Model, Pose?) }
 
 -- Le rocher brûlant que crache le volcan.
@@ -758,6 +847,11 @@ function EventModels.impact(parent: Instance, name: string, index: number): (Par
 		local size = if index % 3 == 0 then Vector3.new(1, 1.6, 1) else Vector3.new(3, 0.9, 3)
 		part = Shapes.ellipsoid(parent, size, CFrame.identity, color)
 		return part, spin, if index % 3 == 0 then 1.8 else 0.4
+	elseif name == "crystalfox" then
+		local color = ({ rgb(170, 222, 255), rgb(176, 130, 255), rgb(255, 130, 200) })[index % 3 + 1]
+		part = Shapes.block(parent, Vector3.new(0.9, 3.8, 0.9), CFrame.identity, color)
+		part.Material = Enum.Material.Neon
+		return part, lean, 1.6
 	end
 	part = Shapes.ellipsoid(parent, Vector3.new(1.9, 1.9, 1.9), CFrame.identity, CANDY[index % #CANDY + 1])
 	part.Transparency = 0.15
@@ -836,6 +930,52 @@ function EventModels.trampoline(parent: Instance, id: number): Model
 		oval(Vector3.new(0.8, 0.35, 0.8), Vector3.new(math.cos(angle) * 1.8, 1.88, math.sin(angle) * 1.8), cream)
 	end
 	return done()
+end
+
+-- Un cristal chantant : un prisme sur son socle, de la couleur de sa note. Voir `lightCrystal`.
+EventModels.NoteColors = { rgb(255, 110, 190), rgb(90, 220, 255), rgb(255, 220, 90), rgb(170, 120, 255) }
+
+function EventModels.songCrystal(parent: Instance, index: number): Model
+	local color = EventModels.NoteColors[(index - 1) % #EventModels.NoteColors + 1]
+	local model, oval, _, done = kit(parent, "SongCrystal", false)
+	oval(Vector3.new(3.8, 0.7, 3.8), Vector3.new(0, 0.3, 0), rgb(84, 84, 126))
+	local parts = {}
+	for _, spec in {
+		{ Vector3.new(0, 0.5, 0), 1.9, 5.4 },
+		{ Vector3.new(1.3, 0.5, 0.5), 1, 2.6 },
+		{ Vector3.new(-1.2, 0.5, -0.6), 0.9, 2.2 },
+	} do
+		local foot = CFrame.new(spec[1] :: Vector3) * CFrame.Angles(0, index + (spec[3] :: number), 0)
+		local body, tip = Shapes.crystal(model, foot, spec[2] :: number, spec[3] :: number, color)
+		body.Name = "Prism"
+		tip.Name = "Prism"
+		table.insert(parts, body)
+		table.insert(parts, tip)
+	end
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = 14
+	light.Brightness = 0
+	light.Parent = parts[1]
+	for _, part in parts do
+		part.Material = Enum.Material.Glass
+		part.Transparency = 0.25
+	end
+	return done()
+end
+
+-- Allume un cristal chantant : `amount` de 0 (éteint) à 1 (en pleine lumière).
+function EventModels.lightCrystal(model: Model, amount: number)
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") and part.Name == "Prism" then
+			part.Material = if amount > 0.05 then Enum.Material.Neon else Enum.Material.Glass
+			part.Transparency = 0.25 * (1 - amount)
+			local light = part:FindFirstChildOfClass("PointLight")
+			if light then
+				light.Brightness = amount * 4
+			end
+		end
+	end
 end
 
 -- L'étoile à attraper en l'air, centrée sur son pivot.

@@ -4,7 +4,7 @@
 -- l'événement commence. Le rater ne coûte rien.
 
 local EventConfig = {
-	-- Les planètes qui ont des événements, avec leur boss et leur happening à elles : les sept
+	-- Les planètes qui ont des événements, avec leur boss et leur happening à elles : les huit
 	-- premières pour l'instant.
 	Planets = {
 		[1] = { Boss = "mole", Happening = "wind" },
@@ -14,6 +14,7 @@ local EventConfig = {
 		[5] = { Boss = "dragon", Happening = "eruption" },
 		[6] = { Boss = "gummyking", Happening = "pinata" },
 		[7] = { Boss = "toad", Happening = "trampolines" },
+		[8] = { Boss = "crystalfox", Happening = "crystals" },
 	} :: { [number]: { Boss: string, Happening: string } },
 
 	FirstMin = 120, -- secondes avant le premier d'une session
@@ -175,6 +176,27 @@ local EventConfig = {
 		BounceReach = 3.5,
 		Bounce = 9, -- hauteur du rebond, en studs
 		TapReach = 5, -- un ami attrape l'étoile en appuyant, une fois sur le champignon
+		Value = 2,
+		AllBonus = 20,
+	},
+
+	-- Les cristaux chantants : quatre cristaux en cercle jouent une mélodie, qu'il faut rejouer en
+	-- appuyant sur eux dans le même ordre. Chaque manche ajoute une note ; une erreur la fait
+	-- rejouer. `Total` : les notes de toutes les manches (3, 4, 5, puis 6), payées par manche réussie.
+	Crystals = {
+		Duration = 80,
+		Total = 18,
+		Rounds = 4,
+		FirstLength = 3, -- notes de la première manche
+		Count = 4, -- cristaux
+		Radius = 7, -- studs entre le milieu du cercle et chaque cristal
+		MinDistance = 8, -- où se met le cercle, par rapport au joueur
+		MaxDistance = 14,
+		Pause = 1.3, -- secondes avant que la mélodie commence
+		NoteEvery = 0.75, -- secondes entre deux notes
+		Tail = 0.6, -- après la dernière note, avant « à toi »
+		TapReach = 22, -- portée d'un appui
+		Pitches = { 0.8, 1, 1.26, 1.5 }, -- la hauteur du son de chaque cristal
 		Value = 2,
 		AllBonus = 20,
 	},

@@ -42,11 +42,12 @@ local DEBRIS = {
 	dragon = rgb(255, 140, 30),
 	gummyking = rgb(255, 80, 140),
 	toad = rgb(130, 210, 80),
+	crystalfox = rgb(170, 200, 255),
 	eruption = rgb(255, 110, 30),
 }
 local DANGER = rgb(255, 60, 50)
 -- Les happenings sans outil : on ramasse.
-local NO_TOOL = { wind = true, tide = true, eruption = true, trampolines = true }
+local NO_TOOL = { wind = true, tide = true, eruption = true, trampolines = true, crystals = true }
 local STAR_HEIGHT = 7.5 -- l'étoile au-dessus de son trampoline : assez bas pour rester à l'écran
 local REBOUNCE = 1.2 -- secondes avant de rebondir sur le même champignon
 local SEA_HIGH, SEA_LOW = 1.7, -1.5 -- hauteur de la mer par rapport au sol
@@ -792,6 +793,26 @@ function EventView.new(mine: boolean): EventView
 		end
 	end
 
+	-- Cristaux chantants : ils sortent de terre, brillent quand ils jouent leur note, et battent
+	-- doucement quand c'est au joueur.
+	local function drawCrystals(view: PlanetView.PlanetView, state: any, dt: number)
+		local idle = if state.phase == "play" then 0.2 + math.sin(clock * 4) * 0.08 else 0
+		for id, entry in state.pieces do
+			entry.age += dt
+			local drawn = pieces[id]
+			if not drawn then
+				drawn = { model = EventModels.songCrystal(folder, id), mark = nil, up = entry.up, hitAt = -10 }
+				pieces[id] = drawn
+			end
+			local rise = math.min(1, entry.age / RISE)
+			local lit = math.max(math.max(0, 1 - (clock - drawn.hitAt) / 0.6), idle)
+			EventModels.lightCrystal(drawn.model, lit)
+			drawn.model:PivotTo(
+				view:frame(drawn.up) * CFrame.new(0, (1 - rise) * -5 + lit * 0.4, 0) * CFrame.Angles(0, id * 1.7 + clock * 0.2 * lit, 0)
+			)
+		end
+	end
+
 	-- Les champignons utilisés rebondissent une dernière fois, puis rentrent.
 	local function drawLeaving(view: PlanetView.PlanetView)
 		for index = #leaving, 1, -1 do
@@ -838,6 +859,8 @@ function EventView.new(mine: boolean): EventView
 		if state.name == "trampolines" then
 			drawTrampolines(view, state, dt)
 			drawLeaving(view)
+		elseif state.name == "crystals" then
+			drawCrystals(view, state, dt)
 		elseif state.name == "pinata" then
 			drawPinata(view, root, state, dt)
 		elseif state.name == "tide" then
@@ -931,6 +954,36 @@ function EventView.new(mine: boolean): EventView
 				else
 					state.pieces[event.piece] = { up = event.up, age = 0, hp = event.hp }
 				end
+			elseif event.type == "eventNote" then
+				-- Cristaux : la mélodie, puis le jeu du joueur.
+				local what = event.what
+				if what == "listen" or what == "play" then
+					state.phase = what
+					state.length = event.length
+					state.round = event.round
+					state.progress = 0
+					return
+				end
+				local drawn = pieces[event.crystal]
+				if not drawn then
+					return
+				end
+				drawn.hitAt = clock
+				local view = drawnOn
+				if what == "good" then
+					state.progress = event.progress
+				elseif what == "bad" then
+					float(drawn.model:GetPivot().Position + Vector3.yAxis * 5, "✗", DANGER, 3.4)
+				elseif what == "round" then
+					state.caught += state.length or 0
+					state.progress = state.length or 0
+					float(drawn.model:GetPivot().Position + Vector3.yAxis * 5, `+{Locale.number(event.value)}`, GOLD, 3)
+					if view then
+						for index, color in EventModels.NoteColors do
+							burst(view:frame(pieces[index] and pieces[index].up or drawn.up), color)
+						end
+					end
+				end
 			elseif event.type == "eventTide" then
 				state.high = event.high
 			elseif event.type == "eventHeat" then
@@ -1015,7 +1068,10 @@ function EventView.new(mine: boolean): EventView
 			end
 			local best, bestDistance = nil :: number?, PICK_PIECE
 			-- Une feuille est visée en son centre ; une géode ou un coffre, un peu plus haut.
-			local height = if self.state and self.state.name == "wind" then 0 else 1.2
+			local height = if not self.state then 1.2
+				elseif self.state.name == "wind" then 0
+				elseif self.state.name == "crystals" then 2.4
+				else 1.2
 			for id, drawn in pieces do
 				local gap = distance((drawn.model:GetPivot() * CFrame.new(0, height, 0)).Position)
 				-- Au trampoline, on peut aussi viser l'étoile.

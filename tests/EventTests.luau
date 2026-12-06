@@ -70,7 +70,7 @@ end)
 
 suite:test("pas d'événement sur une planète sans événements ou hors d'atteinte", function()
 	local sim = ready()
-	check(not PlanetEvents.start(sim, "boss", 8), "le Cristal n'a pas encore d'événement")
+	check(not PlanetEvents.start(sim, "boss", 9), "la planète 9 n'a pas encore d'événement")
 	check(not PlanetEvents.start(sim, "boss", 2), "la Roche n'est pas encore atteinte")
 	check(not PlanetEvents.start(sim, "autre", 1), "sorte inconnue acceptée")
 end)
@@ -177,6 +177,7 @@ suite:test("chaque boss a sa zone, avec une place pour y échapper", function()
 		dragon = { 12, 12 },
 		gummyking = { 4.5, 0 },
 		toad = { 5.2, 3 },
+		crystalfox = { 3.2, 0 },
 	}
 	for _, settings in EventConfig.Planets do
 		local name = settings.Boss
@@ -541,6 +542,84 @@ suite:test("les trampolines : toutes les étoiles donnent la prime", function()
 	end
 	local ended = last(sim:drain(), "planetEventEnd")
 	check(sim.event == nil and ended and ended.won, "pas toutes prises à temps")
+end)
+
+suite:test("le Cristal : le Renard de cristal et son trophée", function()
+	local sim, up = onPlanet(8)
+	check(PlanetEvents.start(sim, "boss", 8), "pas parti")
+	pass(sim, 0.1, up)
+	check(sim.event.name == "crystalfox" and sim.event.up, "pas de renard")
+	sim.event.hp = 1
+	check(PlanetEvents.hit(sim, sim.event.up), "coup refusé")
+	check(sim.data.trophies["8"], "pas de trophée")
+end)
+
+suite:test("les cristaux chantants : la mélodie, une erreur la rejoue, une manche rapporte", function()
+	local sim, up = onPlanet(8)
+	local settings = EventConfig.Crystals
+	check(PlanetEvents.start(sim, "happening", 8), "pas parti")
+	pass(sim, 0.1, up)
+	local event = sim.event
+	pass(sim, 0.1, up)
+	local count = 0
+	for _ in event.pieces do
+		count += 1
+	end
+	check(event.name == "crystals" and count == settings.Count, `{count} cristaux`)
+	local first = event.pieces[1]
+	check(not PlanetEvents.touch(sim, 1, first.up), "appui pendant l'écoute")
+	sim:drain()
+	pass(sim, settings.Pause + settings.NoteEvery * settings.FirstLength + settings.Tail + 0.5, up)
+	local shown = 0
+	for _, news in sim:drain() do
+		if news.type == "eventNote" and news.what == "show" then
+			shown += 1
+		end
+	end
+	check(shown == settings.FirstLength, `{shown} notes jouées`)
+	check(event.song.phase == "play" and sim:eventState().phase == "play", "pas à nous de jouer")
+	-- Un mauvais cristal : la mélodie recommence, la même, sans rien rapporter.
+	local sequence = table.clone(event.song.sequence)
+	local wrong = sequence[1] % settings.Count + 1
+	local coins = sim.data.coins
+	check(PlanetEvents.touch(sim, wrong, event.pieces[wrong].up), "appui refusé")
+	check(event.song.phase == "listen" and event.song.progress == 0, "pas rejoué")
+	check(table.concat(event.song.sequence, ",") == table.concat(sequence, ","), "la mélodie a changé")
+	check(sim.data.coins == coins, "des pièces pour une erreur")
+	-- Puis la bonne : la manche rapporte une pièce par note, et la suivante a une note de plus.
+	pass(sim, settings.Pause + settings.NoteEvery * #sequence + settings.Tail + 0.5, up)
+	check(event.song.phase == "play", "pas à nous de jouer, la deuxième fois")
+	for _, id in sequence do
+		check(PlanetEvents.touch(sim, id, event.pieces[id].up), "bon cristal refusé")
+	end
+	check(sim.data.coins > coins and event.caught == #sequence, "pas de pièces pour la manche")
+	check(event.song.round == 2 and #event.song.sequence == #sequence + 1, "la manche suivante n'a pas une note de plus")
+	check(event.song.phase == "listen", "pas d'écoute après la manche")
+end)
+
+suite:test("les cristaux chantants : toutes les manches donnent la prime", function()
+	local sim, up = onPlanet(8)
+	check(PlanetEvents.start(sim, "happening", 8), "pas parti")
+	pass(sim, 0.1, up)
+	local before = sim.data.coins
+	for _ = 1, 800 do
+		if not sim.event then
+			break
+		end
+		pass(sim, 0.1, up)
+		local song = sim.event and sim.event.song
+		if song and song.phase == "play" then
+			for _, id in table.clone(song.sequence) do
+				PlanetEvents.touch(sim, id, sim.event.pieces[id].up)
+				if not sim.event then
+					break
+				end
+			end
+		end
+	end
+	local ended = last(sim:drain(), "planetEventEnd")
+	check(sim.event == nil and ended and ended.won, "pas toutes les manches à temps")
+	check(ended.reward > 0 and sim.data.coins > before, "pas de pièces")
 end)
 
 suite:test("sur la Terre terminée, il faut y retourner", function()
