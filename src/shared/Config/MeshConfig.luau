@@ -47,7 +47,7 @@ local MeshConfig: { [string]: Family } = {
 	},
 	-- Les 12 animaux, avec leur panier ou leur bloc de terre (make_animals.py).
 	Animals = {
-		Asset = 76008702631007,
+		Asset = 100406026308369, -- v2 arrondi premium (12/2026) ; la v1 (76008702631007) est celle de la version en ligne
 		Folder = "AnimalMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},
