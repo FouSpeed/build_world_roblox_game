@@ -16,7 +16,7 @@ Dernière mise à jour : 6 décembre 2026 (objets détaillés fusionnés dans `m
   `Belly`, `Fuzz`, `Core`), reliques, île (`make_island.py`). Scripts Blender dans `assets/models/make_*.py` ;
   assets v2/v3 dans `MeshConfig` (les v1 restent celles de la version en ligne). Rendus validés, sauf l'**île à
   regarder en jeu** (portails, anneau, socles d'œufs, piédestaux des records).
-- **Arbres à thème en 3D (06/12, branche `feature/arbres-a-theme`)** : 5 modèles Blender faits (`make_trees.py` : sucette, champignon, gerbe de cristal, arbre-nuage, pile de cubes) et branchés dans `TreeMeshes` (blocs gardés en qualité basse, et tant que `trees.glb` n'est pas envoyé). `trees.glb` envoyé (asset 80566057254142, dans `MeshConfig.Trees`). **À faire : regarder en jeu (`TestPlanet` 6 à 10), puis fusionner.**
+- **Arbres à thème en 3D (06/12, branche `feature/arbres-a-theme`)** : 5 modèles Blender faits (`make_trees.py` : sucette, champignon, gerbe de cristal, arbre-nuage, pile de cubes) et branchés dans `TreeMeshes` (blocs gardés en qualité basse, et tant que `trees.glb` n'est pas envoyé). `trees.glb` envoyé (asset 80566057254142, dans `MeshConfig.Trees`). Vérifié en partie (06/12) : les 5 arbres se chargent sur les planètes 6 à 10 (rôles lus) ; capture Bonbons OK. **À faire : un coup d'œil à chaque planète 7 à 10 par l'utilisateur, puis fusionner.**
 - **Décor des planètes en 3D (06/12, fusionné dans `main`)** : 31 modèles Blender
   (`make_scenery.py`, asset 115507833770492, famille `Scenery`, `World/SceneryMeshes`) en qualité haute ; blocs gardés en
   qualité basse et à l'observatoire. Vérifié par texte sur la planète Lave (pics, mares, braises) ; capture blanche : **à
