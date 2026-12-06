@@ -253,7 +253,7 @@ def _finish_materials():
             bsdf.inputs["Emission Strength"].default_value = EMISSIVE[role]
 
 
-def showcase(path, columns=4, spacing=8.5, width=2200, height=1150, samples=64):
+def showcase(path, columns=4, spacing=8.5, width=2200, height=1150, samples=64, label_dist=3.9, size=0.7, zoom=1.0):
     """Les objets sur une grille, vus de l'avant (+Z) en perspective, avec leur nom. À appeler
     après l'export : ajoute un sol, des étiquettes et des lumières."""
     items = [g.root for g in Group.created if g.name != "compass"]
@@ -261,10 +261,10 @@ def showcase(path, columns=4, spacing=8.5, width=2200, height=1150, samples=64):
     for i, root in enumerate(items):
         x, z = (i % columns) * spacing, (i // columns) * spacing * 1.2
         root.location = P(x, 0, z)
-        bpy.ops.object.text_add(location=P(x, 0.05, z + 3.9), rotation=(math.radians(90), 0, 0))
+        bpy.ops.object.text_add(location=P(x, 0.05, z + label_dist), rotation=(math.radians(90), 0, 0))
         text = _active()
         text.data.body = root.name
-        text.data.size = 0.7
+        text.data.size = size
         text.data.align_x = "CENTER"
         text.data.extrude = 0.04
         label = bpy.data.materials.new("label_Text")
@@ -298,7 +298,7 @@ def showcase(path, columns=4, spacing=8.5, width=2200, height=1150, samples=64):
     cam = bpy.data.objects.new("cam", cam_data)
     scene.collection.objects.link(cam)
     target = P((columns - 1) * spacing / 2, 1.8, (rows - 1) * spacing * 0.6)
-    dist = max((columns - 1) * spacing + 7, 14) * 1.45
+    dist = max((columns - 1) * spacing + 7, 14) * 1.45 * zoom
     cam.location = target + P(dist * 0.05, dist * 0.52, dist * 0.8)
     cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = cam
