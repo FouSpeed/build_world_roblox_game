@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AnimalConfig = require(Shared.Config.AnimalConfig)
 local PlayerData = require(Shared.Game.PlayerData)
 
+local AnimalAnimator = require(script.Parent.AnimalAnimator)
 local AnimalModels = require(script.Parent.AnimalModels)
 local Shapes = require(script.Parent.Shapes)
 
@@ -192,6 +193,7 @@ function AnimalView.new(
 			hop = math.abs(math.sin(walker.elapsed * HOPS_PER_SECOND * math.pi)) * HOP_HEIGHT
 		end
 		walker.model:PivotTo(frame(up, walker.heading) * CFrame.new(0, hop, 0))
+		AnimalAnimator.setWalking(walker.model, alpha < 1)
 	end
 
 	local function start(walker: Walker, from: Vector3, to: Vector3, duration: number, load: number?)
@@ -223,6 +225,7 @@ function AnimalView.new(
 					local species, stars = PlayerData.parseAnimal(animal.key)
 					local model = AnimalModels.build(species, stars)
 					dress(model, species, theme)
+					AnimalAnimator.attach(model, species)
 					model.Parent = parent
 					walker = {
 						key = animal.key,
