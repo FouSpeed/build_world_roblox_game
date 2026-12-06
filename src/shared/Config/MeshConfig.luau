@@ -48,7 +48,7 @@ local MeshConfig: { [string]: Family } = {
 	-- Le décor naturel des planètes : 31 sortes, en qualité haute (make_scenery.py ; posé par
 	-- client/World/SceneryMeshes).
 	Scenery = {
-		Asset = 0, -- à envoyer sur Roblox (assets/models/scenery.glb)
+		Asset = 115507833770492, -- envoyé le 06/12/2026 (assets/models/scenery.glb)
 		Folder = "SceneryMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},

@@ -16,6 +16,10 @@ Dernière mise à jour : 6 décembre 2026 (objets détaillés fusionnés dans `m
   `Belly`, `Fuzz`, `Core`), reliques, île (`make_island.py`). Scripts Blender dans `assets/models/make_*.py` ;
   assets v2/v3 dans `MeshConfig` (les v1 restent celles de la version en ligne). Rendus validés, sauf l'**île à
   regarder en jeu** (portails, anneau, socles d'œufs, piédestaux des records).
+- **Décor des planètes en 3D (06/12, branche `feature/decor-premium`, pas encore fusionné)** : 31 modèles Blender
+  (`make_scenery.py`, asset 115507833770492, famille `Scenery`, `World/SceneryMeshes`) en qualité haute ; blocs gardés en
+  qualité basse et à l'observatoire. Vérifié par texte sur la planète Lave (pics, mares, braises) ; capture blanche : **à
+  regarder en vrai** sur chaque planète, puis cocher le point 7 et fusionner.
 - **Fluidité (mesure Studio, 06/12)** : qualité haute, planète Lave, 10 vues : ~540 000 triangles et ~100 appels de
   dessin (repère Roblox : 800 000 / 600), ~14 000 instances. Le compteur est celui de toute la scène, pas de la vue.
   Les arbres ne se redessinent pas quand on change de qualité en cours de partie : mesurer la qualité basse en
