@@ -27,7 +27,7 @@ local MeshConfig: { [string]: Family } = {
 	},
 	-- Les 5 formes d'arbre, l'arbre du vide et le fruit (make_trees.py).
 	Trees = {
-		Asset = 117229078837809,
+		Asset = 134309844309427, -- v2 arrondi premium (12/2026) ; la v1 (117229078837809) sert à TreesLite
 		Folder = "TreeMeshes",
 		Compass = { Model = "compass", Front = "Front", Right = "Right" },
 	},
