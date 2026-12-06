@@ -9,6 +9,7 @@ local PlanetCatalog = require(Shared.Config.PlanetCatalog)
 local Scenery = require(Shared.Planet.Scenery)
 local SphereMath = require(Shared.Planet.SphereMath)
 
+local SceneryMeshes = require(script.Parent.SceneryMeshes)
 local Shapes = require(script.Parent.Shapes)
 
 type Colors = PlanetCatalog.Colors
@@ -212,7 +213,8 @@ local draws: { [string]: Draw } = {
 }
 
 -- Pose sur la case `tile` son décor, s'il y en a un (voir Scenery.at). `up` : direction du
--- centre de la case ; `radius` : hauteur du sol dans une direction.
+-- centre de la case ; `radius` : hauteur du sol dans une direction ; `premium` : en qualité haute,
+-- les modèles de Blender (SceneryMeshes) plutôt que les blocs, s'ils sont chargés.
 function SceneryModels.decorate(
 	parent: Instance,
 	kind: PlanetCatalog.PlanetKind,
@@ -221,7 +223,8 @@ function SceneryModels.decorate(
 	size: number,
 	center: Vector3,
 	up: Vector3,
-	radius: (direction: Vector3) -> number
+	radius: (direction: Vector3) -> number,
+	premium: boolean?
 )
 	local item = if Scenery.reserved(kind, tile) then nil else Scenery.at(kind, tile, share)
 	if not item then
@@ -231,7 +234,11 @@ function SceneryModels.decorate(
 	local angle = math.pi / 2 / kind.TilesPerEdge -- ce que couvre une case
 	local direction = (up + (right * item.x + right:Cross(up) * item.z) * angle).Unit
 	local base = CFrame.fromMatrix(center + direction * radius(direction), SphereMath.tangentUnit(right, direction), direction)
-	draws[item.kind](parent, base * CFrame.Angles(0, item.turn, 0), size * item.scale, kind.Colors)
+	local place = base * CFrame.Angles(0, item.turn, 0)
+	if premium and SceneryMeshes.build(parent, item.kind, place, size * item.scale, kind.Colors) then
+		return
+	end
+	draws[item.kind](parent, place, size * item.scale, kind.Colors)
 end
 
 local CLOUD = Color3.fromRGB(250, 250, 255)
