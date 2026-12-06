@@ -66,9 +66,26 @@ local function around(point: Vector3, angles: CFrame): CFrame
 	return CFrame.new(point) * angles * CFrame.new(-point)
 end
 
--- La Taupe géante.
-local function mole(parent: Instance, gold: boolean): Model
+-- Un groupe de pièces qui bougent ensemble : chacune garde sa place de départ.
+type Limb = { { part: BasePart, at: CFrame } }
+
+local function limbAdd(limb: Limb, part: BasePart): BasePart
+	table.insert(limb, { part = part, at = part.CFrame })
+	return part
+end
+
+-- Replace un groupe, tourné autour d'un point du modèle.
+local function limbPose(limb: Limb, origin: CFrame, turn: CFrame)
+	for _, entry in limb do
+		entry.part.CFrame = origin * turn * entry.at
+	end
+end
+
+-- La Taupe géante : elle creuse des deux pattes, et les lève au-dessus de sa tête avant de les abattre.
+local function mole(parent: Instance, gold: boolean): (Model, Pose?)
 	local model, oval, block, done = kit(parent, "Mole", gold)
+	local paws: { [number]: Limb } = { [-1] = {}, [1] = {} }
+	local helmet: Limb = {}
 	local fur, belly, pink = rgb(104, 74, 62), rgb(176, 138, 112), rgb(246, 150, 162)
 	-- La butte de terre retournée.
 	if not gold then
@@ -91,35 +108,58 @@ local function mole(parent: Instance, gold: boolean): Model
 		oval(Vector3.new(0.36, 0.46, 0.2), Vector3.new(side * 0.9, 4.95, -2.32), rgb(30, 22, 30))
 		block(Vector3.new(1.1, 0.24, 0.3), Vector3.new(side * 0.95, 5.55, -2.1), rgb(54, 36, 32), CFrame.Angles(0, 0, side * 0.35))
 		block(Vector3.new(0.4, 0.55, 0.2), Vector3.new(side * 0.24, 3.05, -2.95), rgb(255, 252, 240))
-		oval(Vector3.new(2.1, 1.3, 1.7), Vector3.new(side * 2.8, 2.1, -1.5), pink, CFrame.Angles(0, side * -0.4, side * 0.5))
+		limbAdd(paws[side], oval(Vector3.new(2.1, 1.3, 1.7), Vector3.new(side * 2.8, 2.1, -1.5), pink, CFrame.Angles(0, side * -0.4, side * 0.5)))
 		for claw = -1, 1 do
-			block(
-				Vector3.new(0.26, 0.26, 0.85),
-				Vector3.new(side * 2.9 + claw * 0.5, 1.75 - claw * side * 0.25, -2.4),
-				rgb(250, 240, 225),
-				CFrame.Angles(-0.25, 0, 0)
+			limbAdd(
+				paws[side],
+				block(
+					Vector3.new(0.26, 0.26, 0.85),
+					Vector3.new(side * 2.9 + claw * 0.5, 1.75 - claw * side * 0.25, -2.4),
+					rgb(250, 240, 225),
+					CFrame.Angles(-0.25, 0, 0)
+				)
 			)
 		end
 	end
 	-- Son casque de mineur et sa lampe.
-	oval(Vector3.new(3.9, 1.9, 3.9), Vector3.new(0, 6.15, -0.1), rgb(255, 196, 40))
-	block(Vector3.new(4.2, 0.3, 4.2), Vector3.new(0, 5.85, -0.1), rgb(235, 160, 25))
-	local lamp = oval(Vector3.new(1, 1, 0.6), Vector3.new(0, 6.35, -2), rgb(255, 250, 200))
+	limbAdd(helmet, oval(Vector3.new(3.9, 1.9, 3.9), Vector3.new(0, 6.15, -0.1), rgb(255, 196, 40)))
+	limbAdd(helmet, block(Vector3.new(4.2, 0.3, 4.2), Vector3.new(0, 5.85, -0.1), rgb(235, 160, 25)))
+	local lamp = limbAdd(helmet, oval(Vector3.new(1, 1, 0.6), Vector3.new(0, 6.35, -2), rgb(255, 250, 200)))
 	if not gold then
 		lamp.Material = Enum.Material.Neon
 	end
-	return done()
+
+	local function pose(clock: number, wind: number?)
+		local origin = model:GetPivot()
+		local lift = raised(wind)
+		for side, limb in paws do
+			-- Au repos, il gratte la terre : une patte, puis l'autre. À l'attaque, les deux se lèvent.
+			local dig = math.max(0, math.sin(clock * 5 + (if side == 1 then math.pi else 0))) * 0.7
+			local angle = if wind then 0.2 + lift * 2.7 else 0.1 + dig
+			limbPose(limb, origin, around(Vector3.new(side * 2.2, 3, -1), CFrame.Angles(angle, 0, side * -lift * 0.3)))
+		end
+		-- Le casque dodeline, plus fort quand il s'abat.
+		local nod = math.sin(clock * 2.5) * 0.04 + lift * 0.2
+		limbPose(helmet, origin, around(Vector3.new(0, 5.6, 0), CFrame.Angles(nod, 0, math.sin(clock * 1.7) * 0.03)))
+	end
+	done() -- le pivot d'abord : la pose s'en sert
+	pose(0, nil)
+	return model, if gold then nil else pose
 end
 
 -- Le Golem de pierre : de gros rochers, de la mousse et des cristaux sur les épaules.
-local function golem(parent: Instance, gold: boolean): Model
+local function golem(parent: Instance, gold: boolean): (Model, Pose?)
 	local model, oval, block, done, paint = kit(parent, "Golem", gold)
 	local stone, dark, moss = rgb(92, 98, 116), rgb(62, 66, 84), rgb(104, 160, 84)
-	local function glow(part: BasePart)
+	local function glow(part: BasePart): BasePart
 		if not gold then
 			part.Material = Enum.Material.Neon
 		end
+		return part
 	end
+	local arms: { [number]: Limb } = { [-1] = {}, [1] = {} }
+	local head: Limb = {}
+	local heart: BasePart
 	-- Les gravats autour de lui.
 	if not gold then
 		for step = 1, 9 do
@@ -136,18 +176,20 @@ local function golem(parent: Instance, gold: boolean): Model
 	block(Vector3.new(2.6, 2, 2.4), Vector3.new(0, 1, 0), dark)
 	block(Vector3.new(4.8, 3.4, 3.4), Vector3.new(0, 3.5, 0), stone, CFrame.Angles(0, 0, 0.04))
 	oval(Vector3.new(4.4, 2, 3.2), Vector3.new(0, 5.1, 0.1), stone)
-	block(Vector3.new(2.8, 2.1, 2.4), Vector3.new(0, 6.2, -0.4), stone, CFrame.Angles(0.06, 0, 0))
-	block(Vector3.new(3.1, 0.55, 0.7), Vector3.new(0, 6.85, -1.5), dark, CFrame.Angles(-0.15, 0, 0))
-	oval(Vector3.new(2, 0.7, 1.8), Vector3.new(0.3, 7.35, -0.2), moss)
+	limbAdd(head, block(Vector3.new(2.8, 2.1, 2.4), Vector3.new(0, 6.2, -0.4), stone, CFrame.Angles(0.06, 0, 0)))
+	limbAdd(head, block(Vector3.new(3.1, 0.55, 0.7), Vector3.new(0, 6.85, -1.5), dark, CFrame.Angles(-0.15, 0, 0)))
+	limbAdd(head, oval(Vector3.new(2, 0.7, 1.8), Vector3.new(0.3, 7.35, -0.2), moss))
 	-- Son cœur de lave et sa bouche.
-	glow(block(Vector3.new(1.1, 1.1, 0.3), Vector3.new(0, 3.7, -1.72), rgb(255, 150, 40), CFrame.Angles(0, 0, math.pi / 4)))
-	block(Vector3.new(1.4, 0.28, 0.2), Vector3.new(0, 5.5, -1.62), dark)
+	heart = block(Vector3.new(1.1, 1.1, 0.3), Vector3.new(0, 3.7, -1.72), rgb(255, 150, 40), CFrame.Angles(0, 0, math.pi / 4))
+	glow(heart)
+	limbAdd(head, block(Vector3.new(1.4, 0.28, 0.2), Vector3.new(0, 5.5, -1.62), dark))
 	for _, side in { -1, 1 } do
-		glow(block(Vector3.new(0.6, 0.45, 0.2), Vector3.new(side * 0.65, 6.3, -1.62), rgb(255, 190, 60), CFrame.Angles(0, 0, side * 0.25)))
-		block(Vector3.new(1.9, 1.7, 2), Vector3.new(side * 3, 4.8, 0), dark, CFrame.Angles(0, 0, side * -0.25))
-		block(Vector3.new(1.2, 2.4, 1.3), Vector3.new(side * 3.45, 3.1, -0.4), stone, CFrame.Angles(-0.25, 0, side * 0.1))
-		block(Vector3.new(2, 1.8, 2.1), Vector3.new(side * 3.55, 1.45, -1), dark, CFrame.Angles(0, side * 0.3, 0))
-		oval(Vector3.new(1.5, 0.6, 1.5), Vector3.new(side * 3, 5.75, 0), moss)
+		local arm = arms[side]
+		limbAdd(head, glow(block(Vector3.new(0.6, 0.45, 0.2), Vector3.new(side * 0.65, 6.3, -1.62), rgb(255, 190, 60), CFrame.Angles(0, 0, side * 0.25))))
+		limbAdd(arm, block(Vector3.new(1.9, 1.7, 2), Vector3.new(side * 3, 4.8, 0), dark, CFrame.Angles(0, 0, side * -0.25)))
+		limbAdd(arm, block(Vector3.new(1.2, 2.4, 1.3), Vector3.new(side * 3.45, 3.1, -0.4), stone, CFrame.Angles(-0.25, 0, side * 0.1)))
+		limbAdd(arm, block(Vector3.new(2, 1.8, 2.1), Vector3.new(side * 3.55, 1.45, -1), dark, CFrame.Angles(0, side * 0.3, 0)))
+		limbAdd(arm, oval(Vector3.new(1.5, 0.6, 1.5), Vector3.new(side * 3, 5.75, 0), moss))
 		for index = -1, 1 do
 			local color = paint(rgb(150, 110, 255):Lerp(rgb(110, 210, 255), (index + 1) / 2))
 			local foot = CFrame.new(side * (2.8 + index * 0.45), 5.5, 0.7 - math.abs(index) * 0.3)
@@ -155,14 +197,43 @@ local function golem(parent: Instance, gold: boolean): Model
 			local first, second = Shapes.crystal(model, foot, 0.5, 1.5 - math.abs(index) * 0.5, color)
 			glow(first)
 			glow(second)
+			limbAdd(arm, first)
+			limbAdd(arm, second)
 		end
 	end
-	return done()
+
+	local function pose(clock: number, wind: number?)
+		local origin = model:GetPivot()
+		local lift = raised(wind)
+		for side, arm in arms do
+			-- Au repos, les poings se balancent ; à l'attaque, il les dresse au-dessus de lui.
+			local swing = math.sin(clock * 1.6 + (if side == 1 then math.pi else 0)) * 0.12
+			local angle = if wind then 0.1 + lift * 2.7 else swing
+			limbPose(arm, origin, around(Vector3.new(side * 3, 5.3, 0), CFrame.Angles(angle, 0, side * -lift * 0.35)))
+		end
+		-- La tête se penche en avant quand il frappe.
+		local nod = math.sin(clock * 1.2) * 0.03 + lift * 0.25
+		limbPose(head, origin, around(Vector3.new(0, 5.6, 0), CFrame.Angles(nod, 0, 0)))
+		-- Son cœur bat, plus vite quand il attaque.
+		local beat = 0.5 + 0.5 * math.sin(clock * (if wind then 9 else 3))
+		if not gold then
+			heart.Color = rgb(255, 120, 30):Lerp(rgb(255, 215, 90), beat)
+			heart.Size = Vector3.new(1.1, 1.1, 0.3) * (0.92 + beat * 0.2)
+		end
+	end
+	done() -- le pivot d'abord : la pose s'en sert
+	pose(0, nil)
+	return model, if gold then nil else pose
 end
 
--- Le Scorpion géant : grosses pinces, pattes et dard recourbé au-dessus du dos.
-local function scorpion(parent: Instance, gold: boolean): Model
-	local _, oval, block, done = kit(parent, "Scorpion", gold)
+-- Le Scorpion géant : grosses pinces, pattes et dard recourbé au-dessus du dos. Les pinces claquent,
+-- les pattes trottinent ; à l'attaque la queue se cambre en arrière, puis le dard fouette vers l'avant.
+local function scorpion(parent: Instance, gold: boolean): (Model, Pose?)
+	local model, oval, block, done = kit(parent, "Scorpion", gold)
+	local tailLimb: Limb = {}
+	local arms: { [number]: Limb } = { [-1] = {}, [1] = {} }
+	local jaws: { { limb: Limb, side: number, jaw: number } } = {}
+	local legs: { { limb: Limb, phase: number } } = {}
 	local shell, dark, claw = rgb(150, 48, 40), rgb(96, 30, 34), rgb(190, 70, 44)
 	-- Le sable soulevé autour de lui.
 	if not gold then
@@ -191,10 +262,10 @@ local function scorpion(parent: Instance, gold: boolean): Model
 	}
 	for index, at in tail do
 		local size = 2 - index * 0.16
-		oval(Vector3.new(size, size, size), at, if index % 2 == 0 then dark else shell)
+		limbAdd(tailLimb, oval(Vector3.new(size, size, size), at, if index % 2 == 0 then dark else shell))
 	end
-	oval(Vector3.new(1.3, 1.3, 1.5), Vector3.new(0, 7, 0.2), claw)
-	local sting = block(Vector3.new(0.35, 1.5, 0.35), Vector3.new(0, 6.2, -0.45), rgb(255, 220, 90), CFrame.Angles(0.6, 0, 0))
+	limbAdd(tailLimb, oval(Vector3.new(1.3, 1.3, 1.5), Vector3.new(0, 7, 0.2), claw))
+	local sting = limbAdd(tailLimb, block(Vector3.new(0.35, 1.5, 0.35), Vector3.new(0, 6.2, -0.45), rgb(255, 220, 90), CFrame.Angles(0.6, 0, 0)))
 	if not gold then
 		sting.Material = Enum.Material.Neon
 	end
@@ -203,23 +274,59 @@ local function scorpion(parent: Instance, gold: boolean): Model
 		oval(Vector3.new(0.4, 0.5, 0.25), Vector3.new(side * 0.55, 2.95, -2.87), rgb(30, 20, 30))
 		block(Vector3.new(0.95, 0.24, 0.3), Vector3.new(side * 0.6, 3.55, -2.65), dark, CFrame.Angles(0, 0, side * 0.35))
 		-- Le bras et sa pince ouverte.
-		block(Vector3.new(0.8, 0.8, 2.4), Vector3.new(side * 2.2, 1.9, -2), dark, CFrame.Angles(0, side * -0.75, 0))
-		oval(Vector3.new(2.2, 1.5, 2.2), Vector3.new(side * 3, 2.2, -3), claw)
+		limbAdd(arms[side], block(Vector3.new(0.8, 0.8, 2.4), Vector3.new(side * 2.2, 1.9, -2), dark, CFrame.Angles(0, side * -0.75, 0)))
+		limbAdd(arms[side], oval(Vector3.new(2.2, 1.5, 2.2), Vector3.new(side * 3, 2.2, -3), claw))
 		for _, jaw in { -1, 1 } do
-			oval(
-				Vector3.new(0.7, 0.8, 2),
-				Vector3.new(side * 3 + jaw * 0.6, 2.2, -4.3),
-				if jaw == 1 then shell else claw,
-				CFrame.Angles(0, jaw * 0.28, 0)
+			local limb: Limb = {}
+			limbAdd(
+				limb,
+				oval(
+					Vector3.new(0.7, 0.8, 2),
+					Vector3.new(side * 3 + jaw * 0.6, 2.2, -4.3),
+					if jaw == 1 then shell else claw,
+					CFrame.Angles(0, jaw * 0.28, 0)
+				)
 			)
+			table.insert(jaws, { limb = limb, side = side, jaw = jaw })
 		end
 		for leg = 0, 2 do
 			local z = -0.6 + leg * 1.2
-			block(Vector3.new(1.8, 0.42, 0.42), Vector3.new(side * 2.5, 2, z), dark, CFrame.Angles(0, 0, side * 0.35))
-			block(Vector3.new(0.42, 2.1, 0.42), Vector3.new(side * 3.45, 1.25, z), shell, CFrame.Angles(0, 0, side * 0.3))
+			local limb: Limb = {}
+			limbAdd(limb, block(Vector3.new(1.8, 0.42, 0.42), Vector3.new(side * 2.5, 2, z), dark, CFrame.Angles(0, 0, side * 0.35)))
+			limbAdd(limb, block(Vector3.new(0.42, 2.1, 0.42), Vector3.new(side * 3.45, 1.25, z), shell, CFrame.Angles(0, 0, side * 0.3)))
+			-- Les pattes d'un côté et de l'autre, une sur deux, bougent en alternance.
+			table.insert(legs, { limb = limb, phase = (leg + (if side == 1 then 1 else 0)) % 2 * math.pi })
 		end
 	end
-	return done()
+
+	local function pose(clock: number, wind: number?)
+		local origin = model:GetPivot()
+		local lift = raised(wind)
+		-- La queue se cambre en arrière pendant l'attaque, puis fouette vers l'avant.
+		local strike = if wind and wind > 0.8 then math.sin((wind - 0.8) / 0.2 * math.pi) * 0.4 else 0
+		local arch = lift * 0.75 - strike + math.sin(clock * 2) * 0.05
+		limbPose(tailLimb, origin, around(Vector3.new(0, 2.6, 2.7), CFrame.Angles(arch, math.sin(clock * 1.3) * 0.06 * (1 - lift), 0)))
+		-- Les bras s'écartent un peu à l'attaque ; les pinces claquent, grandes ouvertes avant le coup.
+		for side, limb in arms do
+			limbPose(limb, origin, around(Vector3.new(side * 1.5, 2, -1), CFrame.Angles(lift * 0.5, 0, 0)))
+		end
+		for _, entry in jaws do
+			local close = if wind
+				then (1 - lift) * 0.45 - lift * 0.15
+				else (0.5 + 0.5 * math.sin(clock * 3 + entry.side)) * 0.45
+			local turn = around(Vector3.new(entry.side * 3, 2.2, -3.3), CFrame.Angles(0, entry.jaw * close, 0))
+			-- Les mâchoires suivent aussi le bras.
+			local armTurn = around(Vector3.new(entry.side * 1.5, 2, -1), CFrame.Angles(lift * 0.5, 0, 0))
+			limbPose(entry.limb, origin, armTurn * turn)
+		end
+		for _, entry in legs do
+			local step = math.max(0, math.sin(clock * 7 + entry.phase)) * (if wind then 0.04 else 0.18)
+			limbPose(entry.limb, origin, CFrame.new(0, step, 0))
+		end
+	end
+	done() -- le pivot d'abord : la pose s'en sert
+	pose(0, nil)
+	return model, if gold then nil else pose
 end
 
 -- La Pieuvre géante : coiffée d'un chapeau de pirate, ses six tentacules ondulent ; ceux de devant

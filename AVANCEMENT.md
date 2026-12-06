@@ -25,7 +25,8 @@ Dernière mise à jour : 6 décembre 2026 (événements des Jouets, dans `main`)
   d'anneaux (dix anneaux dans l'ordre, du temps en plus à chacun), `TestPlanet` 9.
   Jouets : Robot à clé (zone en ligne + barre) et train jouet (les wagons lancent des jouets à
   ramasser en courant ; position des wagons commune serveur/client dans `Game/TrainTrack`),
-  `TestPlanet` 10. **Animations** (demandé) : Pieuvre, Dragon faits ; Taupe, Golem, Scorpion à faire.
+  `TestPlanet` 10. **Animations** (demandé) : Pieuvre, Dragon faits ; Taupe, Golem, Scorpion faits sur
+  `feature/animations-boss` (06/12), à valider en partie (`TestPlanet` 6, `TestEvent` 1) avant fusion.
   Les tests ne chargent pas le client : après un nouveau modèle, lancer une partie et lire la console.
 - DA validée (04/12) : 3 créatures neuves chacune ; sol (qui ne rappelle aucune autre planète), arbre,
   décor, couleurs propres ; animaux des œufs : mêmes pouvoirs, accessoire au thème (`Themes`).
