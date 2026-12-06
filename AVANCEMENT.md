@@ -17,7 +17,12 @@ Dernière mise à jour : 6 décembre 2026 (animations des boss, dans `main`)
   anneaux du réacteur, soufflet, glaçon), flammes, lumière, fumée, étincelles, givre, vapeur ; calme au repos,
   plus vite quand des feuilles attendent (`setQueue`) ; lumière et particules coupées en qualité basse.
   Contrôle automatique OK (tout bouge) ; **rendu à voir en partie** (forge = `TestPlanet 5`). Ensuite, même
-  style pour arbres, animaux, créatures, reliques, île ; mesurer la fluidité sur téléphone.
+  style pour animaux, créatures, reliques, île ; mesurer la fluidité sur téléphone.
+- **Arbres refaits (branche `feature/arbres-detailles`, 06/12, empilée sur la précédente)** : même style A (`make_trees.py`),
+  envoyés sur Roblox (asset v2 `134309844309427`). Les anciens arbres légers (v1 `117229078837809`) servent en qualité
+  basse (famille `TreesLite`, dossier `TreeLiteMeshes`). Code synchronisé, 296 tests OK, aucune erreur en console ;
+  **rendu à valider en jeu par l'utilisateur** (`TestPlanet` n'avance que vers l'avant : `TestVisit N` pour revenir ;
+  `TestRare`, `TestTrees`). Arbres à thème en blocs (bonbons, champignons, cristal, nuages, jouets) pas refaits.
 
 - Liste : `docs/a-ameliorer.md`, à cocher à chaque fusion. Point 6 terminé (animations des boss faites,
   06/12) ; reste le **point 7**, graphismes en qualité haute, décor compris (`TestPlanet`, `TestTrees`).
